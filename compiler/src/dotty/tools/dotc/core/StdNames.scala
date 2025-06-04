@@ -604,6 +604,7 @@ object StdNames {
     val productElementName   = "productElementName".N
     val productIterator      = "productIterator".N
     val productPrefix        = "productPrefix".N
+    val qualified            = "qualified".N
     val quotes               = "quotes".N
     val raw_                 = "raw".N
     val readOnlyCapability   = "readOnlyCapability".N
