@@ -187,7 +187,7 @@ object Scaladoc:
       ss.unsupportedSettings.filter(s => !s.isDefault).foreach { s =>
         report.warning(s"Setting ${s.name} is currently not supported.")
       }
-      val destFile = ss.outputDir.valueSetByUser.fold(defaultDest())(_.file)
+      val destFile = ss.outputDir.valueSetByUser.fold(defaultDest())(x => File(x.path))
       val printableProjectName = ss.projectName.valueSetByUser.fold("")("for " + _ )
       report.inform(
         s"Generating documentation $printableProjectName in $destFile")

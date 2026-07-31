@@ -5,7 +5,7 @@ import dotty.tools.dotc.config.PathResolver.Defaults
 import dotty.tools.dotc.config.Settings.*
 import dotty.tools.dotc.config.SourceVersion
 import dotty.tools.dotc.core.Contexts.*
-import dotty.tools.io.*
+import dotty.tools.nio.*
 import Setting.ChoiceWithHelp
 import ScalaSettingCategories.*
 
@@ -30,7 +30,7 @@ type ScalaSettings = ScalaSettings.type
 
 trait AllScalaSettings extends SettingGroup, CommonScalaSettings, PluginSettings, VerboseSettings, OptimizerSettings, WarningSettings, XSettings, YSettings:
   /* Path related settings */
-  val semanticdbTarget: Setting[String] = PathSetting(RootSetting, "semanticdb-target", "Specify an alternative output directory for SemanticDB files.", "")
+  val semanticdbTarget: Setting[Option[FileContainer]] = OptionalFileContainerSetting(RootSetting, "semanticdb-target", allowsJar = false, "Specify an alternative output directory for SemanticDB files.")
   val semanticdbText: Setting[Boolean] = BooleanSetting(RootSetting, "semanticdb-text", "Specifies whether to include source code in SemanticDB files or not.")
 
   val source: Setting[String] = ChoiceSetting(RootSetting, "source", "source version", "source version", ScalaSettingsProperties.supportedSourceVersions, SourceVersion.defaultSourceVersion.toString, aliases = List("--source"))
@@ -71,10 +71,10 @@ trait CommonScalaSettings extends SettingGroup:
   val javabootclasspath: Setting[String] = PathSetting(RootSetting, "javabootclasspath", "Override java boot classpath.", Defaults.javaBootClassPath, aliases = List("--java-boot-class-path"))
   val javaextdirs: Setting[String] = PathSetting(RootSetting, "javaextdirs", "Override java extdirs classpath.", Defaults.javaExtDirs, aliases = List("--java-extension-directories"))
   val sourcepath: Setting[String] = PathSetting(RootSetting, "sourcepath", "Specify location(s) of source files.", Defaults.scalaSourcePath, aliases = List("--source-path"))
-  val sourceroot: Setting[AbstractFile] = FileContainerSetting(RootSetting, "sourceroot", allowsJar = false, "Specify workspace root directory.", new PlainDirectory(Directory(".")))
+  val sourceroot: Setting[FileContainer] = FileContainerSetting(RootSetting, "sourceroot", allowsJar = false, "Specify workspace root directory.", FileContainer.workingDirectory())
 
   val classpath: Setting[String] = PathSetting(RootSetting, "classpath", "Specify where to find user class files.", ScalaSettingsProperties.defaultClasspath, aliases = List("-cp", "--class-path"))
-  val outputDir: Setting[AbstractFile] = FileContainerSetting(RootSetting, "d", allowsJar = true, "Destination for generated classfiles.", new PlainDirectory(Directory(".")))
+  val outputDir: Setting[FileContainer] = FileContainerSetting(RootSetting, "d", allowsJar = true, "Destination for generated classfiles.", FileContainer.workingDirectory())
   val color: Setting[String] = ChoiceSetting(RootSetting, "color", "mode", "Colored output", List("always", "never"/*, "auto"*/), "always"/* "auto"*/, aliases = List("--color"))
   val verbose: Setting[Boolean] = BooleanSetting(RootSetting, "verbose", "Output messages about what the compiler is doing.", aliases = List("--verbose"))
   val version: Setting[Boolean] = BooleanSetting(RootSetting, "version", "Print product version and exit.", aliases = List("--version"))
@@ -97,7 +97,7 @@ trait CommonScalaSettings extends SettingGroup:
   val preview: Setting[Boolean] = BooleanSetting(RootSetting, "preview", "Enable the use of preview features anywhere in the project.")
 
   /* Coverage settings */
-  val coverageOutputDir: Setting[String] = PathSetting(RootSetting, "coverage-out", "Destination for coverage classfiles and instrumentation data.", "", aliases = List("--coverage-out"))
+  val coverageOutputDir: Setting[Option[FileContainer]] = OptionalFileContainerSetting(RootSetting, "coverage-out", allowsJar = false, "Destination for coverage classfiles and instrumentation data.", aliases = List("--coverage-out"))
   val coverageExcludeClasslikes: Setting[List[String]] = MultiStringSetting(RootSetting, "coverage-exclude-classlikes", "packages, classes and modules", "List of regexes for packages, classes and modules to exclude from coverage.", aliases = List("--coverage-exclude-classlikes"))
   val coverageExcludeFiles: Setting[List[String]] = MultiStringSetting(RootSetting, "coverage-exclude-files", "files", "List of regexes for files to exclude from coverage.", aliases = List("--coverage-exclude-files"))
 
@@ -113,24 +113,27 @@ trait CommonScalaSettings extends SettingGroup:
 
 
   /* Settings that depend on other settings */
-  private object FileContainerLazyLoader extends SettingLazyLoader[AbstractFile]:
+  private object FileContainerLazyLoader extends SettingLazyLoader[FileContainer]:
     override def check(argValue: String, argDescription: String): Option[String] =
-      val path = Directory(argValue)
-      if path.ext.isJar || path.isDirectory then None
-      else Some(s"'$argValue' does not exist or is not a $argDescription")
-    override def load(argValue: String, state: SettingsState): AbstractFile =
-      // TODO: use JAR compression level, Java output version
-      val path = Directory(argValue)
-      if path.ext.isJar then JarArchive.create(path) else new PlainDirectory(path)
-  protected def FileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, default: AbstractFile, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = false, deprecation: Option[Deprecation] = None, ignoreInvalidArgs: Boolean = false): Setting[AbstractFile] =
+      FileContainer.getOnDisk(argValue) match
+        case Some(_) => None // ok, existing directory
+        case None if argValue.endsWith(".jar") => None // ok, JAR, doesn't need to exist on disk
+        case None => Some(s"'$argValue' does not exist or is not a $argDescription")
+    override def load(argValue: String, state: SettingsState): FileContainer =
+      FileContainer.getOnDisk(argValue) match
+        case Some(fc) => fc
+        case None =>
+          val manifest = List(Properties.ScalaCompilerVersion.toString -> Properties.versionNumberString).toMap
+          FileContainer.outputArchiveFromPath(argValue, javaOutputVersion.valueIn(state), XjarCompressionLevel.valueIn(state), manifest)
+  protected def FileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, default: FileContainer, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = false, deprecation: Option[Deprecation] = None, ignoreInvalidArgs: Boolean = false): Setting[FileContainer] =
     publish(Setting(category, prependName(name), descr, default, if allowsJar then "directory or .jar file" else "directory", aliases = aliases, preferPrevious = preferPrevious, deprecation = deprecation, ignoreInvalidArgs = ignoreInvalidArgs, lazyLoader = Some(FileContainerLazyLoader)))
 
-  private object OptionalFileContainerLazyLoader extends SettingLazyLoader[Option[AbstractFile]]:
+  private object OptionalFileContainerLazyLoader extends SettingLazyLoader[Option[FileContainer]]:
     override def check(argValue: String, argDescription: String): Option[String] =
       FileContainerLazyLoader.check(argValue, argDescription)
-    override def load(argValue: String, state: SettingsState): Option[AbstractFile] =
+    override def load(argValue: String, state: SettingsState): Option[FileContainer] =
       Some(FileContainerLazyLoader.load(argValue, state))
-  protected def OptionalFileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = false, deprecation: Option[Deprecation] = None, ignoreInvalidArgs: Boolean = false): Setting[Option[AbstractFile]] =
+  protected def OptionalFileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = false, deprecation: Option[Deprecation] = None, ignoreInvalidArgs: Boolean = false): Setting[Option[FileContainer]] =
     publish(Setting(category, prependName(name), descr, None, if allowsJar then "directory or .jar file" else "directory", aliases = aliases, preferPrevious = preferPrevious, deprecation = deprecation, ignoreInvalidArgs = ignoreInvalidArgs, lazyLoader = Some(OptionalFileContainerLazyLoader)))
 end CommonScalaSettings
 
@@ -447,7 +450,7 @@ private sealed trait XSettings extends CommonScalaSettings:
 
   val XtermConflict: Setting[String] = ChoiceSetting(AdvancedSetting, "Xresolve-term-conflict", "strategy", "Resolve term conflicts", List("package", "object", "error"), "error")
   val XnoGenericSig: Setting[Boolean] = BooleanSetting(AdvancedSetting, "Xno-generic-signatures", "Suppress generation of generic signatures for Java.")
-  val Xdumpclasses: Setting[Option[AbstractFile]] = OptionalFileContainerSetting(AdvancedSetting, "Xdump-classes", false, "Dump the generated bytecode to .class files (useful for reflective compilation that utilizes in-memory classloaders).")
+  val Xdumpclasses: Setting[Option[FileContainer]] = OptionalFileContainerSetting(AdvancedSetting, "Xdump-classes", false, "Dump the generated bytecode to .class files (useful for reflective compilation that utilizes in-memory classloaders).")
   val XkindProjector: Setting[String] = ChoiceSetting(AdvancedSetting, "Xkind-projector", "[underscores, enable, disable]", "Allow `*` as type lambda placeholder to be compatible with kind projector. When invoked as -Xkind-projector:underscores will repurpose `_` to be a type parameter placeholder, this will disable usage of underscore as a wildcard.", List("disable", "", "underscores"), "disable", legacyArgs = true)
 
   val XmaxFuel: Setting[Int] = IntSetting(AdvancedSetting, "Xmax-fuel", "Max fuel for recursive operations before abandoning.", 550)
@@ -463,7 +466,7 @@ private sealed trait XSettings extends CommonScalaSettings:
 
   /** Pipeline compilation options */
   val XjavaTasty: Setting[Boolean] = BooleanSetting(AdvancedSetting, "Xjava-tasty", "Pickler phase should compute TASTy for .java defined symbols for use by build tools", aliases = List("-Xpickle-java", "-Yjava-tasty", "-Ypickle-java"), preferPrevious = true)
-  val XearlyTastyOutput: Setting[Option[AbstractFile]] = OptionalFileContainerSetting(AdvancedSetting, "Xearly-tasty-output", allowsJar = true, "Destination to write generated .tasty files to for use in pipelined compilation.", aliases = List("-Xpickle-write", "-Yearly-tasty-output", "-Ypickle-write"), ignoreInvalidArgs = true, preferPrevious = true)
+  val XearlyTastyOutput: Setting[Option[FileContainer]] = OptionalFileContainerSetting(AdvancedSetting, "Xearly-tasty-output", allowsJar = true, "Destination to write generated .tasty files to for use in pipelined compilation.", aliases = List("-Xpickle-write", "-Yearly-tasty-output", "-Ypickle-write"), ignoreInvalidArgs = true, preferPrevious = true)
   val XallowOutlineFromTasty: Setting[Boolean] = BooleanSetting(AdvancedSetting, "Xallow-outline-from-tasty", "Allow outline TASTy to be loaded with the -from-tasty option.", aliases = List("-Yallow-outline-from-tasty"))
 
   val XmixinForceForwarders = ChoiceSetting(
