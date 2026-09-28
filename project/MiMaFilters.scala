@@ -20,6 +20,7 @@ object MiMaFilters {
         ProblemFilters.exclude[MissingClassProblem]("scala.runtime.stdLibPatches.language$experimental$methodBlockEndMarkers$"),
         // new experimental language feature: error handling (SIP-84)
         ProblemFilters.exclude[MissingClassProblem]("scala.language$experimental$errorHandling$"),
+        ProblemFilters.exclude[DirectMissingMethodProblem]("scala.None.toMaybe"),
         // new experimental language feature: relaxed null checks under strictEquality (SIP-79)
         ProblemFilters.exclude[MissingClassProblem]("scala.language$experimental$relaxedNullChecks$"),
         ProblemFilters.exclude[MissingClassProblem]("scala.runtime.stdLibPatches.language$experimental$relaxedNullChecks$"),
