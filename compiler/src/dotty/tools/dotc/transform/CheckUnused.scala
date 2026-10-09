@@ -67,7 +67,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
           if depth < 10 && prefix.exists && !prefix.classSymbol.isEffectiveRoot then
             resolveUsage(prefix.classSymbol, nme.NO_NAME, NoPrefix, tree.srcPos, resolvingImports)
             loopOverPrefixes(prefix.normalizedPrefix, depth + 1)
-        if tree.srcPos.isZeroExtentSynthetic then
+        if tree.srcPos.isZeroExtentSynthetic && !tree.hasAttachment(ImplicitArg) then
           loopOverPrefixes(tree.typeOpt.normalizedPrefix, depth = 0)
         resolveUsage(tree.symbol, name, tree.typeOpt.importPrefix.skipPackageObject, tree.srcPos, resolvingImports)
     else if tree.hasType then
@@ -129,6 +129,19 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
         case Select(_: New, nme.CONSTRUCTOR) if ctx.outersIterator.exists(_.owner eq f.symbol.owner) =>
           ignoreArgsOfSelfConstruction(tree, f.symbol)
         case _ =>
+    // regular application of implicit method, avoid resolving prefixes of args
+    val Apply(fun, args) = tree
+    val funTpe = fun.typeOpt
+    if funTpe.exists && funTpe.widen.stripPoly.isImplicitMethod && args.exists(_.span.isSynthetic) then
+      val t = new TreeTraverser:
+        def traverse(tree: Tree)(using Context) = tree match
+          case Ident(_) =>
+            tree.putAttachment(ImplicitArg, ())
+          case Select(qual, _) if tree.srcPos.isSynthetic && tree.symbol == defn.ClassTagModule_apply =>
+            // synthetic ClassTag.apply does not resolve the qual
+            qual.putAttachment(Ignore, ())
+          case tree => traverseChildren(tree)
+      args.foreach(t.traverse(_))
     ctx
   override def transformApply(tree: Apply)(using Context): tree.type =
     // check for multiversal equals
@@ -562,6 +575,9 @@ object CheckUnused:
 
   /** Tree is an inlined parameter. */
   val InlinedParameter = Property.StickyKey[Unit]
+
+  /** Argument was supplied implicitly. */
+  val ImplicitArg = Property.StickyKey[Unit]
 
   def PostTyper() = CheckUnused(PhaseMode.Aggregate, "PostTyper")
 
