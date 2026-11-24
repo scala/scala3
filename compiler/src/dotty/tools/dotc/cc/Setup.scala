@@ -1065,8 +1065,9 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       case _ =>
     end postProcess
 
-    /** Check that @consume annotations only appear on parameters and not on
-     *  anonymous function parameters.
+    /** Check that @consume annotations only appear on member methods and their
+     *  term parameters, and not on anonymous function parameters or user-defined
+     *  `unapply` / `unapplySeq` extractors.
      */
     def checkProperConsume(tree: Tree)(using Context): Unit = tree match
       case tree: MemberDef =>
@@ -1083,6 +1084,16 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 em"""consume cannot be used here. Only member methods and their term parameters
                     |can have a consume modifier.""",
                 tree.srcPos)
+            else
+              val meth = if sym.is(Param) then sym.owner else sym
+              if meth.is(Method)
+                 && (meth.name == nme.unapply || meth.name == nme.unapplySeq)
+                 && !Synthetics.isSyntheticCompanionMethod(meth, nme.unapply, nme.unapplySeq)
+              then
+                report.error(
+                  em"""consume cannot be used on user-defined extractor method ${meth.name}.
+                      |Only synthetic extractors of linear case classes may consume their scrutinee.""",
+                  tree.srcPos)
       case _ =>
 
   end setupTransformer
