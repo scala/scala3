@@ -839,15 +839,28 @@ class Namer { typer: Typer =>
       finally
         if typeCheck then ctx.run.advanceLate()
 
+    /** The symbols entered into packages for the unit: classes, modules and module classes. */
+    def packageLevelSymbols()(using Context): List[Symbol] =
+      val syms = mutable.ListBuffer.empty[Symbol]
+      def collect(tree: Tree): Unit = collectExpanded(expanded(tree))
+      def collectExpanded(xtree: Tree): Unit = xtree match
+        case Thicket(trees) => trees.foreach(collectExpanded)
+        case pkg: PackageDef => pkg.stats.foreach(collect)
+        case xtree: MemberDef if hasDefinedSymbol(xtree) => syms += symbolOfTree(xtree)
+        case _ =>
+      collect(unit.untpdTree)
+      syms.toList
+
     unit.untpdTree =
       if (unit.isJava) new JavaParser(unit.source).parse()
-      else new Parser(unit.source).parse()
+      else ctx.base.lateCompilation.parsed(unit.source.file.nn, new Parser(unit.source).parse())
 
     atPhase(Phases.typerPhase) {
       inContext(PrepareInlineable.initContext(ctx)) {
         // inline body annotations are set in namer, capturing the current context
         // we need to prepare the context for inlining.
         lateEnter()
+        ctx.base.lateCompilation.entered(unit.source.file.nn, packageLevelSymbols())
         if typeCheck then
           typeCheckCB { () =>
             lateTypeCheck()

@@ -125,6 +125,29 @@ object SymbolLoaders {
     )
   }
 
+  /** Undo late entering of `src`: give the symbols it entered into packages (`roots`, as reported
+   *  to `LateCompilation.entered`) a fresh source loader. The next completion of any of them parses
+   *  and enters the file again, in the then current run. The symbols themselves are kept, since
+   *  the Namer refines existing package members when it enters a late file.
+   */
+  def reloadFromSource(src: AbstractFile, roots: List[Symbol])(using Context): Unit =
+    val loader = new SourcefileLoader(src)
+    val byName = roots.map(sym => sym.name -> sym).toMap
+    def reset(sym: Symbol, info: Type): Unit =
+      val denot = sym.denot
+      denot.resetFlag(Touched)
+      denot.annotations = Nil
+      denot.info = info
+    for sym <- roots do
+      if sym.is(ModuleVal) then
+        byName.get(sym.name.moduleClassName) match
+          case Some(moduleClass: ClassSymbol) =>
+            reset(moduleClass, loader.proxy.withDecls(newScope).withSourceModule(sym))
+            reset(sym, TypeRef(sym.owner.thisType, moduleClass))
+          case _ =>
+      else if sym.isClass && !sym.is(ModuleClass) then
+        reset(sym, loader)
+
   /** Enter all toplevel classes and objects in file `src` into package `owner`, provided
    *  they are in the right package. Issue a warning if a class or object is in the wrong
    *  package, i.e. if the file path differs from the declared package clause.
@@ -555,7 +578,7 @@ class SourcefileLoader(srcfile: AbstractFile) extends SymbolLoader {
   def description(using Context): String = "source file " + srcfile.toString
   def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(srcfile)
   def doComplete(root: SymDenotation)(using Context): Unit =
-    ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.settings.YretainTrees.value)
+    ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.base.lateCompilation.typeCheck)
 }
 
 /** A NoCompleter which is also a SymbolLoader. */

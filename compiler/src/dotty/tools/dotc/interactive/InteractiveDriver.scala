@@ -7,14 +7,17 @@ import scala.collection.*
 
 import dotty.tools.dotc.sbt.interfaces.ProgressCallback
 
-import ast.{Trees, tpd}
+import ast.{Trees, tpd, untpd}
 import config.*
 import core.*, core.Decorators.*
 import Contexts.*, Names.*, NameOps.*, Symbols.*, SymDenotations.*, Trees.*, Types.*
 import reporting.*
 import util.*
 
-private class InteractiveContextBase(sourcePackage: CachedLogicalPackage) extends ContextBase {
+private class InteractiveContextBase(
+    sourcePackage: CachedLogicalPackage,
+    override val lateCompilation: LateCompilation
+) extends ContextBase {
 
   override protected def newPlatform(using Context): Platform = {
       if (settings.scalajs.value) new SJSPlatform(sourcePackage.value)
@@ -33,15 +36,35 @@ class CachedLogicalPackage(extractor: Context ?=> Option[LogicalPackage]) {
 object CachedLogicalPackage:
   val none: CachedLogicalPackage = CachedLogicalPackage(_ ?=> None)
 
-/** A Driver subclass designed to be used from IDEs */
+/** A Driver subclass designed to be used from IDEs
+ *
+ *  @param lazySourcePath  Complete the files loaded from the source path on demand, instead of
+ *                         typechecking every loaded file in full. Since the completers only work in
+ *                         the run that created them, each run then starts by undoing the loading
+ *                         done by the previous run, and loads again what it needs.
+ *  @param transformLateTree  Applied to the parsed tree of every Scala file loaded from the source
+ *                         path, before its symbols are entered. Used to prune it, for instance.
+ */
 class InteractiveDriver(
     val settings: List[String],
-    logicalRootPackage: CachedLogicalPackage
+    logicalRootPackage: CachedLogicalPackage,
+    val lazySourcePath: Boolean = false,
+    transformLateTree: untpd.Tree => Context ?=> untpd.Tree = tree => tree
 ) extends Driver {
   import tpd.*
 
+  /** The files entered on demand since the start of the last run, with their package-level symbols */
+  private val enteredLazily = new mutable.LinkedHashMap[io.AbstractFile, List[Symbol]]
+
+  private val lateCompilation: LateCompilation = new LateCompilation:
+    def typeCheck(using Context): Boolean = !lazySourcePath
+    override def parsed(file: io.AbstractFile, tree: untpd.Tree)(using Context): untpd.Tree =
+      transformLateTree(tree)
+    override def entered(file: io.AbstractFile, roots: List[Symbol])(using Context): Unit =
+      if lazySourcePath then enteredLazily(file) = roots
+
   override protected def initCtx: Context =
-    new InteractiveContextBase(logicalRootPackage).initialCtx
+    new InteractiveContextBase(logicalRootPackage, lateCompilation).initialCtx
 
   override def sourcesRequired: Boolean = false
 
@@ -90,6 +113,8 @@ class InteractiveDriver(
       myCtx = run.runContext.withRootImports
 
       given Context = myCtx
+
+      reloadEnteredLazily()
 
       myOpenedFiles(uri) = source
 
@@ -163,6 +188,17 @@ class InteractiveDriver(
     }
     cleanupTree(tree)
   }
+
+  /** Undo the loading done on demand by previous runs. Their completers only work in the run that
+   *  created them, so the files are parsed and entered again if this run needs them.
+   */
+  private def reloadEnteredLazily()(using Context): Unit =
+    if enteredLazily.nonEmpty then
+      atPhase(ctx.base.typerPhase) {
+        for (file, roots) <- enteredLazily do
+          SymbolLoaders.reloadFromSource(file, roots)
+      }
+      enteredLazily.clear()
 
   /**
    * Initialize this driver and compiler.
