@@ -1491,7 +1491,13 @@ trait Applications extends Compatibility {
             // an inline function that it should expand only if there are no enclosing
             // applications of inline functions.
             tree.args match {
-              case (arg @ Match(EmptyTree, cases)) :: Nil =>
+              case (arg @ Match(EmptyTree, cases0)) :: Nil =>
+                // Drop parentheses around patterns such as `case (x: T) => ...`
+                def stripParens(pat: untpd.Tree): untpd.Tree = pat match
+                  case untpd.Parens(pat1) => stripParens(pat1)
+                  case _ => pat
+                val cases = cases0.mapConserve: cdef =>
+                  untpd.cpy.CaseDef(cdef)(pat = stripParens(cdef.pat))
                 cases.foreach {
                   case CaseDef(Typed(_: untpd.Ident, _), _, _) => // OK
                   case CaseDef(Bind(_, Typed(_: untpd.Ident, _)), _, _) => // OK
