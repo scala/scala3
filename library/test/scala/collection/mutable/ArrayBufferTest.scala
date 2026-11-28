@@ -531,4 +531,66 @@ class ArrayBufferTest {
     b(2) = 42
     assertThrows[java.util.ConcurrentModificationException](it.hasNext)
   }
+
+  @Test def `traversals throw on mutation`: Unit = {
+    def mutating(f: ArrayBuffer[Int] => (Int => Any) => Any): Unit = {
+      val b = ArrayBuffer(1, 2, 3)
+      assertThrows[java.util.ConcurrentModificationException](f(b)(_ => b += 4))
+    }
+    mutating(b => b.foreach(_))
+    mutating(b => b.map(_))
+    mutating(b => g => b.iterator.foreach(g))
+    mutating(b => g => b.reverseIterator.foreach(g))
+  }
+
+  @Test def `copies of a subclass use its factories`: Unit = {
+    val b = new ArrayBufferTest.Sub[Int]
+    b ++= List(1, 2, 3)
+    assertTrue(b.clone().isInstanceOf[ArrayBufferTest.Sub[?]])
+    assertTrue(b.reverse.isInstanceOf[ArrayBufferTest.Sub[?]])
+    assertTrue(b.map(_ + 1).isInstanceOf[ArrayBufferTest.Sub[?]])
+  }
+
+  @Test def `copies are independent`: Unit = {
+    val b = ArrayBuffer(1, 2, 3)
+    val c = b.clone()
+    val r = b.reverse
+    val m = b.map(_ * 2)
+    b(0) = 10
+    c += 4; r += 0; m += 8
+    assertEquals(ArrayBuffer(10, 2, 3), b)
+    assertEquals(ArrayBuffer(1, 2, 3, 4), c)
+    assertEquals(ArrayBuffer(3, 2, 1, 0), r)
+    assertEquals(ArrayBuffer(2, 4, 6, 8), m)
+    assertEquals(ArrayBuffer(), ArrayBuffer.empty[Int].clone() += 0 -= 0)
+  }
+
+  @Test def `iterators slice like List`: Unit = {
+    val b = ArrayBuffer(1, 2, 3, 4, 5)
+    val l = b.toList
+    for (i <- -1 to 6; j <- -1 to 6; k <- -1 to 6) {
+      def check(expected: List[Int], it: => Iterator[Int]): Unit = {
+        assertEquals(s"drop $i", expected.drop(i), it.drop(i).toList)
+        assertEquals(s"take $i", expected.take(i), it.take(i).toList)
+        assertEquals(s"slice $i $j", expected.slice(i, j), it.slice(i, j).toList)
+        assertEquals(s"drop $i slice $j $k", expected.drop(i).slice(j, k), it.drop(i).slice(j, k).toList)
+        assertEquals(s"slice $i $j drop $k", expected.slice(i, j).drop(k), it.slice(i, j).drop(k).toList)
+        assertEquals(s"slice $i $j knownSize", expected.slice(i, j).size, it.slice(i, j).knownSize)
+      }
+      check(l, b.iterator)
+      check(l.reverse, b.reverseIterator)
+    }
+  }
+}
+
+object ArrayBufferTest {
+  class Sub[A] extends ArrayBuffer[A] {
+    override def iterableFactory: scala.collection.SeqFactory[ArrayBuffer] = SubFactory
+  }
+
+  object SubFactory extends scala.collection.SeqFactory.Delegate[ArrayBuffer](ArrayBuffer) {
+    override def empty[A]: ArrayBuffer[A] = new Sub[A]
+    override def from[A](it: IterableOnce[A]): ArrayBuffer[A] = new Sub[A] ++= it
+    override def newBuilder[A]: Builder[A, ArrayBuffer[A]] = new GrowableBuilder[A, ArrayBuffer[A]](new Sub[A])
+  }
 }

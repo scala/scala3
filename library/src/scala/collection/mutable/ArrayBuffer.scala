@@ -128,6 +128,63 @@ class ArrayBuffer[A] private (initialElements: Array[AnyRef], initialSize: Int)
   // TODO: return `IndexedSeqView` rather than `ArrayBufferView`
   override def view: ArrayBufferView[A] = new ArrayBufferView(this, () => mutationCount)
 
+  // The iterators, `foreach` and `map` detect concurrent mutation like `view.iterator`, without going through the view
+  override def iterator: Iterator[A] = new ArrayBuffer.ArrayBufferIterator(this, reverse = false)
+
+  override def reverseIterator: Iterator[A] = new ArrayBuffer.ArrayBufferIterator(this, reverse = true)
+
+  override def foreach[U](f: A => U): Unit = {
+    val n = size0
+    val expectedCount = mutationCount
+    var i = 0
+    while (i < n) {
+      f(array(i).asInstanceOf[A])
+      MutationTracker.checkMutationsForIteration(expectedCount, mutationCount)
+      i += 1
+    }
+  }
+
+  // The overrides below copy the array directly. A subclass keeps the inherited versions, which build their
+  // results with its own factories.
+  @inline private def isExactlyArrayBuffer = getClass eq classOf[ArrayBuffer[?]]
+
+  override def map[B](f: A => B): ArrayBuffer[B] = if (!isExactlyArrayBuffer) super.map(f) else {
+    val n = size0
+    val expectedCount = mutationCount
+    val res = ArrayBuffer.alloc(n)
+    var i = 0
+    while (i < n) {
+      res(i) = f(array(i).asInstanceOf[A]).asInstanceOf[AnyRef]
+      MutationTracker.checkMutationsForIteration(expectedCount, mutationCount)
+      i += 1
+    }
+    new ArrayBuffer[B](res, n)
+  }
+
+  override def reverse: ArrayBuffer[A] = if (!isExactlyArrayBuffer) super.reverse else {
+    val n = size0
+    val res = ArrayBuffer.alloc(n)
+    var i = 0
+    while (i < n) {
+      res(i) = array(n - 1 - i)
+      i += 1
+    }
+    new ArrayBuffer[A](res, n)
+  }
+
+  override def clone(): ArrayBuffer[A] = if (!isExactlyArrayBuffer) super.clone() else {
+    // A mostly empty buffer is copied, so that the clone doesn't keep its capacity.
+    // opt: otherwise the array is cloned, which is faster than copying it, notably on Scala.js.
+    val res =
+      if (size0 >= array.length / 2) array.clone()
+      else {
+        val a = ArrayBuffer.alloc(size0)
+        System.arraycopy(array, 0, a, 0, size0)
+        a
+      }
+    new ArrayBuffer[A](res, size0)
+  }
+
   override def iterableFactory: SeqFactory[ArrayBuffer] = ArrayBuffer
 
   /** Note: This does not actually resize the internal representation.
@@ -177,7 +234,7 @@ class ArrayBuffer[A] private (initialElements: Array[AnyRef], initialSize: Int)
     ensureSize(size0 + 1)
     Array.copy(array, index, array, index + 1, size0 - index)
     size0 += 1
-    this(index) = elem
+    array(index) = elem.asInstanceOf[AnyRef]
   }
 
   def prepend(elem: A): this.type = {
@@ -218,9 +275,13 @@ class ArrayBuffer[A] private (initialElements: Array[AnyRef], initialSize: Int)
    */
   def remove(@deprecatedName("n", "2.13.0") index: Int): A = {
     checkWithinBounds(index, index + 1)
-    val res = this(index)
-    Array.copy(array, index + 1, array, index, size0 - (index + 1))
-    reduceToSize(size0 - 1)
+    // opt: `reduceToSize` made removing at the end slower, notably on Scala.js
+    val res = array(index).asInstanceOf[A]
+    val last = size0 - 1
+    if (index < last) Array.copy(array, index + 1, array, index, last - index)
+    mutationCount += 1
+    array(last) = null.asInstanceOf[AnyRef] // for the GC
+    size0 = last
     res
   }
 
@@ -328,6 +389,38 @@ object ArrayBuffer extends StrictOptimizedSeqFactory[ArrayBuffer] {
   }
 
   def empty[A]: ArrayBuffer[A] = new ArrayBuffer[A]()
+
+  // An array for `n` elements, sized like the one of `from`
+  private def alloc(n: Int): Array[AnyRef] = ensureSize(emptyArray, 0, n)
+
+  // opt: like `ArrayBufferView`'s iterators, without the indirection through the view and the mutation count closure
+  @SerialVersionUID(3L)
+  private final class ArrayBufferIterator[A](self: ArrayBuffer[A], reverse: Boolean) extends AbstractIterator[A] with Serializable {
+    private val expectedCount = self.mutationCount
+    private val step = if (reverse) -1 else 1
+    private var remainder = self.length
+    private var pos = if (reverse) remainder - 1 else 0
+    override def knownSize: Int = remainder
+    def hasNext: Boolean = {
+      MutationTracker.checkMutationsForIteration(expectedCount, self.mutationCount)
+      remainder > 0
+    }
+    def next(): A =
+      if (remainder > 0) {
+        val r = self(pos)
+        pos += step
+        remainder -= 1
+        r
+      } else Iterator.empty.next()
+
+    // `until < 0` means no limit, see `Iterator.drop`
+    override protected def sliceIterator(from: Int, until: Int): Iterator[A]^{this} = {
+      val skip = Math.min(Math.max(from, 0), remainder)
+      pos += skip * step
+      remainder = if (until < 0) remainder - skip else Math.max(0, Math.min(remainder, until) - skip)
+      this
+    }
+  }
 
   /** The increased size for an array-backed collection.
    *
