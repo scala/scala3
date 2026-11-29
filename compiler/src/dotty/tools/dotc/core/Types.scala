@@ -6047,10 +6047,13 @@ object Types extends TypeUtils {
       def samClass(tp: Type)(using Context): Symbol = tp match {
         case tp: ClassInfo =>
           val cls = tp.cls
+          // A SAM expansion passes no arguments to a trait, so a trait taking
+          // only varargs does not qualify, unlike a class.
           def takesNoArgs(tp: Type) =
             !tp.classSymbol.primaryConstructor.exists
               // e.g. `ContextFunctionN` does not have constructors
-              || tp.applicableConstructors(argTypes = Nil, adaptVarargs = true).lengthCompare(1) == 0
+              || tp.applicableConstructors(argTypes = Nil, adaptVarargs = !tp.classSymbol.is(Trait))
+                   .lengthCompare(1) == 0
           // we require a unique constructor so that SAM expansion is deterministic
           val noArgsNeeded: Boolean =
             takesNoArgs(tp)
