@@ -132,6 +132,7 @@ class FirstTransform extends MiniPhase with SymTransformer { thisPhase =>
     impl.self match
       case self: ValDef if !self.tpt.isEmpty && Feature.ccEnabled =>
         val tsym = newSymbol(ctx.owner, tpnme.SELF, PrivateLocal, TypeAlias(self.tpt.tpe))
+          .enteredAfter(thisPhase)
         val tdef = untpd.cpy.TypeDef(self)(tpnme.SELF, self.tpt).withType(tsym.typeRef)
         cpy.Template(impl)(self = EmptyValDef, body = tdef :: impl.body)
       case _ =>
