@@ -961,6 +961,7 @@ object StdNames {
     final val VOLATILEkw: N     = kw("volatile")
     final val WHILEkw: N        = kw("while")
 
+    final val MODULEid: N         = "module"
     final val RECORDid: N         = "record"
     final val VARid: N            = "var"
     final val YIELDid: N          = "yield"
