@@ -119,6 +119,14 @@ class ArrayDequeTest {
   }
 
   @Test
+  def sortWrapped(): Unit = {
+    val a = new ArrayDeque[Int](8)
+    a ++= Seq(5, 3, 1)
+    a.prependAll(Seq(4, 2)) // wraps around the end of the array
+    assertEquals(ArrayDeque(1, 2, 3, 4, 5), a.sortInPlace())
+  }
+
+  @Test
   def sameAsArrayBuffer(): Unit = {
     val rnd = new scala.util.Random(42)
     for (round <- 0 until 2000) {

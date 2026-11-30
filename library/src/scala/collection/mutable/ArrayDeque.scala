@@ -101,6 +101,17 @@ class ArrayDeque[A] protected (
     this
   }
 
+  override def sortInPlace[B >: A]()(implicit ord: Ordering[B]): this.type = {
+    val n = length
+    if (n > 1) {
+      if (start_+(n - 1) < start) { // Make the elements contiguous
+        reset(copySliceToArray(srcStart = 0, dest = new Array[AnyRef | Null](array.length), destStart = 0, maxItems = n), start = 0, end = n)
+      }
+      scala.util.Sorting.stableSort(array.asInstanceOf[Array[B]], start, start + n)
+    }
+    this
+  }
+
   override def prependAll(elems: IterableOnce[A]^): this.type = {
     val it = elems.iterator
     if (it.nonEmpty) {
