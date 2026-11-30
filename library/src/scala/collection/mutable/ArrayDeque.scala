@@ -495,7 +495,10 @@ class ArrayDeque[A] protected (
   /** Ensures the internal array can hold at least `hint` elements. */
   def ensureSize(hint: Int): Unit = if (hint > array.length) grow(hint)
 
-  def length = len
+  // Equal to `len`.
+  // opt: bounding it by `array.length` lets the JVM and JS JITs drop array bounds checks in loops over
+  // `0 until length` that call `apply`.
+  def length = Math.min(len, array.length)
 
   override def isEmpty = len == 0
 
