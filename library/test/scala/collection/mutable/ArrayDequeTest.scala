@@ -114,8 +114,8 @@ class ArrayDequeTest {
     assertEquals(256, a.capacity)
     a.remove(0)
     assertEquals(256, a.capacity)
-    a.trimToSize()  // The capacity stays a power of two
-    assertEquals(256, a.capacity)
+    a.trimToSize()
+    assertEquals(255, a.capacity)
   }
 
   @Test
@@ -132,6 +132,22 @@ class ArrayDequeTest {
     assertEquals(List(0, 10, 1, 2, 3, 4, 5, 6), a.clone().toList)
     a += 7
     assertEquals(ArrayDeque(0, 10, 1, 2, 3, 4, 5, 6, 7), a)
+    assertEquals(16, a.capacity)
+  }
+
+  @Test
+  def exactlySizedArrays(): Unit = {
+    // Arrays whose length is not a power of two are used like in ArrayBuffer, without wrapping around
+    val a = new PeekingArrayDeque[Int](5)
+    a ++= Seq(1, 2, 3, 4, 5)
+    assertEquals(5, a.capacity)
+    assertEquals(5, a.remove(4))
+    a.insert(1, 10) // shifts the suffix instead of wrapping
+    assertEquals(ArrayDeque(1, 10, 2, 3, 4), a)
+    assertEquals(5, a.capacity)
+    a.remove(4)
+    a.prepend(0) // moves the elements to a power-of-two array, where they can wrap
+    assertEquals(ArrayDeque(0, 1, 10, 2, 3), a)
     assertEquals(16, a.capacity)
   }
 
