@@ -63,14 +63,16 @@ object Typer {
    *  accessed by an Ident.
    */
   enum BindingPrec {
-    case NothingBound, PackageClause, WildImport, NamedImport, Inheritance, Definition
+    case NothingBound, ModuleImport, PackageClause, WildImport, NamedImport, Inheritance, Definition
 
-    def isImportPrec = this == NamedImport || this == WildImport
+    def isImportPrec = this == NamedImport || this == WildImport || this == ModuleImport
 
     /** special cases: definitions beat imports, and named imports beat
-     *  wildcard imports, provided both are in contexts with same scope */
+     *  wildcard imports, provided both are in contexts with same scope.
+     *  Both also beat Java module imports. */
     def beats(prevPrec: BindingPrec): Boolean =
       this == Definition || this == NamedImport && prevPrec == WildImport
+      || (this == NamedImport || this == WildImport) && prevPrec == ModuleImport
   }
 
   /** Assert tree has a position, unless it is empty or a typed splice, or we are in interactive mode where some positions are missing */
@@ -295,6 +297,14 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         then
           // Don't let two ambiguous wildcard imports rule over
           // a winning named import. See pos/i18529.
+          found
+        else if newPrec == ModuleImport && ctx.outersIterator.exists: ctx =>
+          val importInfo = ctx.importInfoIfImportContext
+          (importInfo `ne` null) && !importInfo.isRootImport && !importInfo.isJavaModuleImport
+          && (namedImportRef(importInfo).exists || wildImportRef(importInfo).exists)
+        then
+          // Likewise for two ambiguous Java module imports, which also lose to
+          // a wildcard import
           found
         else
           if !scala2pkg && !previous.isError && !found.isError then
@@ -567,12 +577,13 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
               def updateUnimported() =
                 if (curImport.unimported ne NoSymbol) unimported += curImport.unimported
               val namedImp = namedImportRef(curImport)
+              val wildPrec = if curImport.isJavaModuleImport then ModuleImport else WildImport
               if (namedImp.exists)
                 checkImportAlternatives(namedImp, NamedImport, ctx)(using outer)
-              else if (isPossibleImport(WildImport) && !curImport.importSym.isCompleting) {
+              else if (isPossibleImport(wildPrec) && !curImport.importSym.isCompleting) {
                 val wildImp = wildImportRef(curImport)
                 if (wildImp.exists)
-                  checkImportAlternatives(wildImp, WildImport, ctx)(using outer)
+                  checkImportAlternatives(wildImp, wildPrec, ctx)(using outer)
                 else {
                   updateUnimported()
                   loop(ctx)(using outer)

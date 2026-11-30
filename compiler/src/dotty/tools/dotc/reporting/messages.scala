@@ -1492,7 +1492,7 @@ class AmbiguousReference(
       case BindingPrec.Definition => "defined"
       case BindingPrec.Inheritance => "inherited"
       case BindingPrec.NamedImport => "imported by name"
-      case BindingPrec.WildImport => "imported"
+      case BindingPrec.WildImport | BindingPrec.ModuleImport => "imported"
       case BindingPrec.PackageClause => "found"
       case BindingPrec.NothingBound => assert(false)
     }
