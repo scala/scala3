@@ -141,6 +141,17 @@ class ArrayDequeTest {
     sut.addOne(100)
     assertThrows[java.util.ConcurrentModificationException](it.hasNext)
   }
+
+  @Test
+  def insertAllItself(): Unit = {
+    for (idx <- 1 to 3) {
+      val d = ArrayDeque(1, 2, 3, 4)
+      val b = ArrayBuffer(1, 2, 3, 4)
+      d.insertAll(idx, d)
+      b.insertAll(idx, b)
+      assertEquals(b, d)
+    }
+  }
 }
 
 object ArrayDequeTest {
@@ -172,4 +183,5 @@ object ArrayDequeTest {
       assertEquals(1, it.size)
     }
   }
+
 }

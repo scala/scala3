@@ -186,6 +186,9 @@ class ArrayDeque[A] protected (
       prependAll(elems)
     } else if (idx == n) {
       addAll(elems)
+    } else if (elems.asInstanceOf[AnyRef] eq this) {
+      // Moving the elements would overwrite the source
+      insertAll(idx, ArrayDeque.from(this))
     } else {
       // Get both an iterator and the length of the source (by copying the source to an IndexedSeq if needed)
       val (it, srcLength) = {
