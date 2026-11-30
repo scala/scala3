@@ -105,14 +105,18 @@ trait MemberLookup {
     members.asInstanceOf[Iterator[Symbol]]
   }
 
-  private def hackIsNotAbsent(using Quotes)(rsym: reflect.Symbol) =
+  private def hackIsNotAbsent(using Quotes)(rsym: reflect.Symbol): Boolean =
     import dotty.tools.dotc
     given dotc.core.Contexts.Context = quotes.asInstanceOf[scala.quoted.runtime.impl.QuotesImpl].ctx
     val sym = rsym.asInstanceOf[dotc.core.Symbols.Symbol]
     // note: Predef has .info = NoType for some reason
     val iorc = sym.infoOrCompleter
     iorc match
-      case _: dotc.core.SymDenotations.ModuleCompleter | dotc.core.SymDenotations.NoCompleter | dotc.core.Types.NoType | _: dotc.core.NoLoader => false
+      // an object not completed yet, e.g. `scala.None` from the Scala 2 standard library,
+      // exists if its module class does
+      case mc: dotc.core.SymDenotations.ModuleCompleter =>
+        hackIsNotAbsent(mc.moduleClass.asInstanceOf[reflect.Symbol])
+      case dotc.core.SymDenotations.NoCompleter | dotc.core.Types.NoType | _: dotc.core.NoLoader => false
       case _ => true
 
   private def localLookup(using Quotes)(
@@ -186,7 +190,9 @@ trait MemberLookup {
             val nameSel = MemberLookup.Selector(methodName, sel.kind)
             val lookedUp = localLookup(nameSel, owner).toSeq
             // note: those flag lookups are necessary b/c for objects we return their classes
-            val typeMatch = lookedUp.find(s => s.isType && !s.flags.is(Flags.Module))
+            // `flags` completes the symbol, after which the class root of an object without a
+            // companion class, entered for its class file, is absent: check after it
+            val typeMatch = lookedUp.find(s => s.isType && !s.flags.is(Flags.Module) && hackIsNotAbsent(s))
             if typeMatch.isDefined then typeMatch
             else {
               val termMatches =
@@ -232,7 +238,7 @@ trait MemberLookup {
         lookedUp.foreach { s =>
           if s.isPackageDef then pk = Some(s)
           else if s.flags.is(Flags.Module) then tm = Some(s)
-          else if s.isClassDef || s.isTypeDef then tp = Some(s)
+          else if (s.isClassDef || s.isTypeDef) && hackIsNotAbsent(s) then tp = Some(s)
         }
         pk.flatMap(downwardLookup(qs, _, neverForce))
         .orElse(tp.flatMap(downwardLookup(qs, _, neverForce)))
