@@ -373,7 +373,7 @@ class MemberRenderer(signatureRenderer: SignatureRenderer)(using DocContext) ext
       val rawGroups = membersInGroups.groupBy(_.docs.flatMap(_.group)).collect {
           case (Some(groupName), members) =>
             ExpandedGroup(
-              names.get(groupName).fold(raw(groupName))(renderDocPart),
+              names.get(groupName).fold(raw(text(groupName)))(renderDocPart),
               descriptions.get(groupName).fold(raw(""))(renderDocPart),
               prios.getOrElse(groupName, 1000)
             ) -> members

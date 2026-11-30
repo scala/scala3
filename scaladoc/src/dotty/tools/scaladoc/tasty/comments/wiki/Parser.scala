@@ -5,6 +5,7 @@ import scala.collection.mutable
 import scala.annotation.tailrec
 
 import dotty.tools.scaladoc.tasty.comments.Regexes._
+import dotty.tools.scaladoc.tasty.comments.SafeHtml
 
 /** Original wikiparser from NSC
   * @author Ingo Maier
@@ -467,10 +468,7 @@ final class Parser(
   def getInline(isInlineEnd: => Boolean, textTransform: String => String = identity): Inline = {
 
       def inline0(): Inline = {
-        if (char == safeTagMarker) {
-          val tag = htmlTag()
-          HtmlTag(tag.data + readHTMLFrom(tag))
-        }
+        if (char == safeTagMarker) htmlTag()
         else if (check("'''")) bold()
         else if (check("''")) italic()
         else if (check("`"))  monospace()
@@ -526,11 +524,16 @@ final class Parser(
 
     }
 
-  def htmlTag(): HtmlTag = {
+  /** Checks each tag again, because a section or code block can split a tag the cleaner marked as safe.
+   *  Sanitizing also covers the text up to the closing tag, which the cleaner skips inside code and links. */
+  def htmlTag(): Inline = {
     jump(safeTagMarker)
     val read = readUntil(safeTagMarker)
     if (char != endOfText) jump(safeTagMarker)
-    HtmlTag(read)
+    SafeHtml.safeTag(read) match {
+      case Some(tag) => HtmlTag(SafeHtml.sanitize(tag + readHTMLFrom(HtmlTag(tag))))
+      case None => Text(read)
+    }
   }
 
   def bold(): Inline = {
