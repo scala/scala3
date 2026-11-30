@@ -259,6 +259,8 @@ object MiMaFilters {
         ProblemFilters.exclude[FinalClassProblem]("scala.collection.immutable.Range$Partial$"),
         // The private `Sorting.mergeSort` function has a different implementation detail
         ProblemFilters.exclude[DirectMissingMethodProblem]("scala.util.Sorting.scala$util$Sorting$$mergeSort$default$5"),
+        // `ArrayDeque` stores its length instead of an end index; the field was `private[ArrayDeque]`
+        ProblemFilters.exclude[DirectMissingMethodProblem]("scala.collection.mutable.ArrayDeque.end_=(Int)Unit"),
       ),
 
       // Breaking changes since last LTS

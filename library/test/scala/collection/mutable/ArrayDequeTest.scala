@@ -111,11 +111,28 @@ class ArrayDequeTest {
     val a = new PeekingArrayDeque().addAll(0 to 255)
 
     a.trimToSize()  // Can't shrink
-    assertEquals(a.capacity, 512)
-    a.remove(0)     // No reallocation because array isn't empty enough
-    assertEquals(a.capacity, 512)
-    a.trimToSize()  // Shrink to 256
-    assertEquals(a.capacity, 256)
+    assertEquals(256, a.capacity)
+    a.remove(0)
+    assertEquals(256, a.capacity)
+    a.trimToSize()  // The capacity stays a power of two
+    assertEquals(256, a.capacity)
+  }
+
+  @Test
+  def fillsArrayCompletely(): Unit = {
+    val a = new PeekingArrayDeque[Int](8)
+    a ++= Seq(2, 3, 4, 5, 6, 7)
+    a.prepend(1).prepend(0) // wraps around the end of the array
+    assertEquals(8, a.capacity)
+    assertEquals(ArrayDeque(0, 1, 2, 3, 4, 5, 6, 7), a)
+    assertEquals(7, a.remove(7))
+    a.insert(1, 10)
+    assertEquals(ArrayDeque(0, 10, 1, 2, 3, 4, 5, 6), a)
+    assertEquals(8, a.capacity)
+    assertEquals(List(0, 10, 1, 2, 3, 4, 5, 6), a.clone().toList)
+    a += 7
+    assertEquals(ArrayDeque(0, 10, 1, 2, 3, 4, 5, 6, 7), a)
+    assertEquals(16, a.capacity)
   }
 
   @Test
