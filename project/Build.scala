@@ -26,6 +26,8 @@ import scala.util.Properties.isJavaAtLeast
 import org.portablescala.sbtplatformdeps.PlatformDepsPlugin.autoImport._
 import org.scalajs.linker.interface.{ModuleInitializer, StandardConfig}
 
+import dotty.tools.sbtplugin.CoursierUserAgent
+
 object DottyJSPlugin extends AutoPlugin {
   import Build._
 
@@ -289,6 +291,9 @@ object Build {
 
     // Do not cut off the bottom of large stack traces (default is 1024)
     javaOptions ++= "-XX:MaxJavaStackTraceDepth=1000000" :: agentOptions,
+
+    // Tests resolve dependencies with coursier, so they need to identify themselves to Maven Central too
+    javaOptions ++= CoursierUserAgent.javaOptions,
 
     excludeLintKeys ++= Set(
       // We set these settings in `commonSettings`, if a project
@@ -672,7 +677,7 @@ object Build {
         "org.jline" % "jline-reader" % "3.29.0",   // used by the REPL
         "org.jline" % "jline-terminal" % "3.29.0",
         "org.jline" % "jline-terminal-jni" % "3.29.0", // needed for Windows
-        ("io.get-coursier" %% "coursier" % "2.1.26" % Test).cross(CrossVersion.for3Use2_13),
+        ("io.get-coursier" %% "coursier" % "2.1.27" % Test).cross(CrossVersion.for3Use2_13),
       ),
 
       // For convenience, change the baseDirectory when running the compiler
@@ -1253,7 +1258,7 @@ object Build {
     Seq(
       libraryDependencies ++= Seq(
         "at.yawk.lz4" % "lz4-java" % "1.12.1",
-        "io.get-coursier" % "interface" % "1.0.30",
+        "io.get-coursier" % "interface" % "1.0.31",
         ("org.scalameta" % "mtags-interfaces" % mtagsVersion)
           .exclude("org.eclipse.lsp4j","org.eclipse.lsp4j")
           .exclude("org.eclipse.lsp4j","org.eclipse.lsp4j.jsonrpc"),
@@ -1868,7 +1873,7 @@ object Build {
         "-Dplugin.scala2ForJSVersion=2.13.13",
         "-Dplugin.scalaJSVersion=" + scalaJSVersion,
         "-Dsbt.boot.directory=" + ((ThisBuild / baseDirectory).value / ".sbt-scripted").getAbsolutePath // Workaround sbt/sbt#3469
-      ),
+      ) ++ CoursierUserAgent.javaOptions,
       // Pass along ivy home and repositories settings to sbt instances run from the tests
       scriptedLaunchOpts ++= {
         val repositoryPath = (io.Path.userHome / ".sbt" / "repositories").absolutePath
@@ -1905,7 +1910,7 @@ object Build {
         "-Dplugin.sbtDottyVersion=" + sbtDottyVersion,
         "-Ddotty.communitybuild.dir=" + baseDirectory.value / "target",
         "-Dsbt.boot.directory=" + ((ThisBuild / baseDirectory).value / ".sbt-scripted").getAbsolutePath // Workaround sbt/sbt#3469
-      ),
+      ) ++ CoursierUserAgent.javaOptions,
       // Pass along ivy home and repositories settings to sbt instances run from the tests
       scriptedLaunchOpts ++= {
         val repositoryPath = (io.Path.userHome / ".sbt" / "repositories").absolutePath
