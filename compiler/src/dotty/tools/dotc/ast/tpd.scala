@@ -324,33 +324,43 @@ object tpd extends Trees.Instance[Type] with TypedTreeInfo {
    *  @param superArgs    the arguments to pass to the superclass constructor
    *  @param adaptVarargs if true, allow matching a vararg superclass constructor
    *                      with a missing argument in superArgs, and synthesize an
-   *                      empty repeated parameter in the supercall in this case
+   *                      empty repeated parameter in the supercall in this case.
+   *                      Likewise, pass an empty repeated parameter to a parent
+   *                      trait whose only parameter is a vararg.
    */
   def ClassDef(cls: ClassSymbol, constr: DefDef, body: List[Tree],
       superArgs: List[Tree] = Nil, adaptVarargs: Boolean = false)(using Context): TypeDef =
     val firstParent :: otherParents = cls.info.parents: @unchecked
 
-    def adaptedSuperArgs(ctpe: Type): List[Tree] = ctpe match
+    def adaptedArgs(parent: Type, args: List[Tree], ctpe: Type): List[Tree] = ctpe match
       case ctpe: PolyType =>
-        adaptedSuperArgs(ctpe.instantiate(firstParent.argTypes))
+        adaptedArgs(parent, args, ctpe.instantiate(parent.argTypes))
       case ctpe: MethodType
-      if ctpe.paramInfos.length == superArgs.length + 1 =>
+      if ctpe.paramInfos.length == args.length + 1 =>
         // last argument must be a vararg, otherwise isApplicable would have failed
-        superArgs :+
+        args :+
           repeated(Nil, TypeTree(ctpe.paramInfos.last.argInfos.head, inferred = true))
       case _ =>
-        superArgs
+        args
+
+    def parentCall(parent: Type, args: List[Tree]): Tree =
+      val parentConstr = parent.applicableConstructors(args.tpes, adaptVarargs) match
+        case Nil => assert(false, i"no applicable parent constructor of $parent for supercall arguments $args")
+        case constr :: Nil => constr
+        case _ => assert(false, i"multiple applicable parent constructors of $parent for supercall arguments $args")
+      New(parent, parentConstr.asTerm, adaptedArgs(parent, args, parentConstr.info))
 
     val superRef =
       if cls.is(Trait) then TypeTree(firstParent)
-      else
-        val parentConstr = firstParent.applicableConstructors(superArgs.tpes, adaptVarargs) match
-          case Nil => assert(false, i"no applicable parent constructor of $firstParent for supercall arguments $superArgs")
-          case constr :: Nil => constr
-          case _ => assert(false, i"multiple applicable parent constructors of $firstParent for supercall arguments $superArgs")
-        New(firstParent, parentConstr.asTerm, adaptedSuperArgs(parentConstr.info))
+      else parentCall(firstParent, superArgs)
 
-    ClassDefWithParents(cls, constr, superRef :: otherParents.map(TypeTree(_)), body)
+    def traitRef(parent: Type): Tree =
+      val parentCls = parent.classSymbol
+      if adaptVarargs && parentCls.is(Trait) && parentCls.asClass.paramAccessors.exists(_.isTerm)
+      then parentCall(parent, Nil)
+      else TypeTree(parent)
+
+    ClassDefWithParents(cls, constr, superRef :: otherParents.map(traitRef), body)
   end ClassDef
 
   def ClassDefWithParents(cls: ClassSymbol, constr: DefDef, parents: List[Tree], body: List[Tree])(using Context): TypeDef = {
