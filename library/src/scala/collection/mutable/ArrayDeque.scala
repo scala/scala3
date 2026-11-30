@@ -120,13 +120,9 @@ class ArrayDeque[A] protected (
           reset(array = array2, start = 0, end = finalLength)
 
         // Just fill up from (start - srcLength) to (start - 1) and move back start
+        // The source may be a view of this deque, so it is read before `start` moves
         case srcLength =>
-          // Optimized version of `elems.zipWithIndex.foreach((elem, i) => _set(i - srcLength, elem))`
-          var i = 0
-          while(i < srcLength) {
-            _set(i - srcLength, it.next())
-            i += 1
-          }
+          copyFromIterator(it, start_-(srcLength), srcLength)
           start = start_-(srcLength)
       }
     }
@@ -137,7 +133,12 @@ class ArrayDeque[A] protected (
     elems.knownSize match {
       case srcLength if srcLength > 0 =>
         ensureSize(srcLength + length)
-        elems.iterator.foreach(appendAssumingCapacity)
+        if (srcLength <= array.length - end) {
+          // opt: copy in bulk when the free space is contiguous, which is an `arraycopy` for array-backed sources
+          end = end_+(IterableOnce.copyElemsToArray(elems, array.asInstanceOf[Array[Any]], end, srcLength))
+        } else {
+          elems.iterator.foreach(appendAssumingCapacity)
+        }
       case _ => elems.iterator.foreach(+=)
     }
     this
@@ -158,23 +159,14 @@ class ArrayDeque[A] protected (
         array2(idx) = elem.asInstanceOf[AnyRef]
         copySliceToArray(srcStart = idx, dest = array2, destStart = idx + 1, maxItems = n)
         reset(array = array2, start = 0, end = finalLength)
-      } else if (n <= idx * 2) {
-        var i = n - 1
-        while(i >= idx) {
-          _set(i + 1, _get(i))
-          i -= 1
-        }
+      } else if (n <= idx * 2) { // Cheaper to shift the suffix right
         end = end_+(1)
-        i += 1
-        _set(i, elem)
-      } else {
-        var i = 0
-        while(i < idx) {
-          _set(i - 1, _get(i))
-          i += 1
-        }
+        moveElems(idx, idx + 1, n - idx)
+        _set(idx, elem)
+      } else { // Cheaper to shift the prefix left
         start = start_-(1)
-        _set(i, elem)
+        moveElems(1, 0, idx)
+        _set(idx, elem)
       }
     }
   }
@@ -210,27 +202,13 @@ class ArrayDeque[A] protected (
           copySliceToArray(srcStart = idx, dest = array2, destStart = idx + srcLength, maxItems = n)
           reset(array = array2, start = 0, end = finalLength)
         } else if (2*idx >= n) { // Cheaper to shift the suffix right
-          var i = n - 1
-          while(i >= idx) {
-            _set(i + srcLength, _get(i))
-            i -= 1
-          }
           end = end_+(srcLength)
-          while(it.hasNext) {
-            i += 1
-            _set(i, it.next())
-          }
+          moveElems(idx, idx + srcLength, n - idx)
+          copyFromIterator(it, start_+(idx), srcLength)
         } else {  // Cheaper to shift prefix left
-          var i = 0
-          while(i < idx) {
-            _set(i - srcLength, _get(i))
-            i += 1
-          }
           start = start_-(srcLength)
-          while(it.hasNext) {
-            _set(i, it.next())
-            i += 1
-          }
+          moveElems(srcLength, 0, idx)
+          copyFromIterator(it, start_+(idx), srcLength)
         }
       }
     }
@@ -251,26 +229,12 @@ class ArrayDeque[A] protected (
         copySliceToArray(srcStart = suffixStart, dest = array2, destStart = idx, maxItems = n)
         reset(array = array2, start = 0, end = finalLength)
       } else if (2*idx <= finalLength) { // Cheaper to move the prefix right
-        var i = suffixStart - 1
-        while(i >= removals) {
-          _set(i, _get(i - removals))
-          i -= 1
-        }
-        while(i >= 0) {
-          _set(i, null.asInstanceOf[A])
-          i -= 1
-        }
+        moveElems(0, removals, idx)
+        clearSlots(0, removals)
         start = start_+(removals)
       } else {  // Cheaper to move the suffix left
-        var i = idx
-        while(i < finalLength) {
-          _set(i, _get(i + removals))
-          i += 1
-        }
-        while(i < n) {
-          _set(i, null.asInstanceOf[A])
-          i += 1
-        }
+        moveElems(suffixStart, idx, n - suffixStart)
+        clearSlots(finalLength, removals)
         end = end_-(removals)
       }
     } else {
@@ -519,6 +483,53 @@ class ArrayDeque[A] protected (
   @inline private def _get(idx: Int): A = array(start_+(idx)).asInstanceOf[A]
 
   @inline private def _set(idx: Int, elem: A) = array(start_+(idx)) = elem.asInstanceOf[AnyRef]
+
+  // Moves `count` elements from index `from` to index `to`; the ranges may overlap.
+  // Indices are relative to `start` and must stay below `array.length`.
+  @inline private def moveElems(from: Int, to: Int, count: Int): Unit = {
+    val cap = array.length
+    if (to > from) { // Copy back to front, in chunks that do not wrap around in source or destination
+      var n = count
+      while (n > 0) {
+        val src = start_+(from + n - 1)
+        val dst = start_+(to + n - 1)
+        val chunk = Math.min(n, Math.min(src, dst) + 1)
+        System.arraycopy(array, src - chunk + 1, array, dst - chunk + 1, chunk)
+        n -= chunk
+      }
+    } else if (to < from) {
+      var done = 0
+      while (done < count) {
+        val src = start_+(from + done)
+        val dst = start_+(to + done)
+        val chunk = Math.min(count - done, cap - Math.max(src, dst))
+        System.arraycopy(array, src, array, dst, chunk)
+        done += chunk
+      }
+    }
+  }
+
+  // Writes `count` elements of `it` to the slots from `pos` on
+  private def copyFromIterator(it: Iterator[A]^, pos: Int, count: Int): Unit =
+    if (count <= array.length - pos) it.copyToArray(array.asInstanceOf[Array[A]], pos, count)
+    else { // An iterator may not be used after `copyToArray`, so a range that wraps around is filled one by one
+      var p = pos
+      var i = 0
+      while (i < count) {
+        array(p) = it.next().asInstanceOf[AnyRef]
+        p += 1
+        if (p == array.length) p = 0
+        i += 1
+      }
+    }
+
+  // Nulls out `count` slots from index `from` (relative to `start`), so that removed elements can be collected
+  @inline private def clearSlots(from: Int, count: Int): Unit = {
+    val pos = start_+(from)
+    val first = Math.min(count, array.length - pos)
+    java.util.Arrays.fill(array, pos, pos + first, null)
+    if (first < count) java.util.Arrays.fill(array, 0, count - first, null)
+  }
 
   // Assumes that 0 <= len.
   private def resize(len: Int) = if (mustGrow(len) || canShrink(len)) {

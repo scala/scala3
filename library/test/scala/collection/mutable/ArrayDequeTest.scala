@@ -176,6 +176,35 @@ class ArrayDequeTest {
   }
 
   @Test
+  def prependAllViewOfItself(): Unit = {
+    for (initialSize <- List(4, 16)) {
+      val d = new ArrayDeque[Int](initialSize)
+      d ++= List(1, 2, 3)
+      d.prependAll(d.view.map(_ * 10))
+      assertEquals(List(10, 20, 30, 1, 2, 3), d.toList)
+    }
+  }
+
+  @Test
+  def prependAllWrappingAround(): Unit = {
+    // An iterator need not advance in `copyToArray`
+    val src = new scala.collection.AbstractIterable[Int] {
+      override def knownSize = 3
+      def iterator = new scala.collection.AbstractIterator[Int] {
+        private val it = List(7, 8, 9).iterator
+        def hasNext = it.hasNext
+        def next() = it.next()
+        override def copyToArray[B >: Int](dest: Array[B], start: Int, len: Int): Int = List(7, 8, 9).copyToArray(dest, start, len)
+      }
+    }
+    val d = new ArrayDeque[Int](8)
+    d ++= List(1, 2, 3)
+    d.removeHead()
+    d.prependAll(src)
+    assertEquals(List(7, 8, 9, 2, 3), d.toList)
+  }
+
+  @Test
   def insertAllItself(): Unit = {
     for (idx <- 1 to 3) {
       val d = ArrayDeque(1, 2, 3, 4)
