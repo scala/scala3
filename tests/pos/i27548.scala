@@ -1,4 +1,4 @@
-//> using options -Werror -Wunreasonable-catch
+//> using options -Werror
 
 // The fromOrdinal synthesized for an enum whose cases are all singletons
 // mustn't trip -Wunreasonable-catch

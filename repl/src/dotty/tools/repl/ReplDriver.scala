@@ -440,7 +440,7 @@ class ReplDriver(settings: Array[String],
   private def withoutUniversalMembers(completions: List[Completion])(using Context): List[Completion] =
     val universalOwners: Set[Symbol] =
       Set(defn.AnyClass, defn.ObjectClass) ++
-        List("Ensuring", "StringFormat")
+        List("ArrowAssoc", "Ensuring", "StringFormat")
           .map(name => getClassIfDefined(s"scala.Predef.$name"))
           .filter(_.exists)
     val universalMethods: Set[Symbol] =
