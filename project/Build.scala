@@ -1022,6 +1022,7 @@ object Build {
       commonMiMaSettings,
       mimaForwardIssueFilters := MiMaFilters.Scala3Library.ForwardsBreakingChanges,
       mimaBackwardIssueFilters := MiMaFilters.Scala3Library.BackwardsBreakingChanges,
+      mimaBinaryApi ++= MiMaFilters.Scala3Library.BinaryApiTracking,
       customMimaReportBinaryIssues("MiMaFilters.Scala3Library"),
       scala2LibraryClasspath := Vector((`scala2-library` / Compile / packageBin).value),
       // Generate library.properties, used by scala.util.Properties
@@ -1112,6 +1113,7 @@ object Build {
       commonMiMaSettings,
       mimaForwardIssueFilters := MiMaFilters.Scala3Library.ForwardsBreakingChanges,
       mimaBackwardIssueFilters := MiMaFilters.Scala3Library.BackwardsBreakingChanges,
+      mimaBinaryApi ++= MiMaFilters.Scala3Library.BinaryApiTracking,
       customMimaReportBinaryIssues("MiMaFilters.Scala3Library"),
       scala2LibraryClasspath := Vector((`scala2-library` / Compile / packageBin).value),
       // Generate Scala 3 runtime properties overlay
