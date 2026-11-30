@@ -124,6 +124,40 @@ class ArrayDeque[A] protected (
     this
   }
 
+  override def foreach[U](f: A => U): Unit = {
+    val n = len
+    var i = 0
+    while (i < n) {
+      f(this(i))
+      i += 1
+    }
+  }
+
+  override def iterator: Iterator[A] = new ArrayDeque.ArrayDequeIterator(this)
+
+  // opt: loops over the two parts of `array` separately, to avoid wrapping the index for every element
+  override def foldLeft[B](z: B)(op: (B, A) => B): B = {
+    val arr = array
+    val n = len
+    val first = Math.min(n, arr.length - start)
+    var acc = z
+    var i = start
+    val end1 = start + first
+    while (i < end1) {
+      acc = op(acc, arr(i).asInstanceOf[A])
+      i += 1
+    }
+    i = 0
+    val end2 = n - first
+    while (i < end2) {
+      acc = op(acc, arr(i).asInstanceOf[A])
+      i += 1
+    }
+    acc
+  }
+
+  override def reverseIterator: Iterator[A] = new ArrayDeque.ArrayDequeReverseIterator(this)
+
   override def sortInPlace[B >: A]()(implicit ord: Ordering[B]): this.type = {
     if (len > 1) {
       if (start_+(len - 1) < start) resize(array.length) // Make the elements contiguous
@@ -685,6 +719,56 @@ object ArrayDeque extends StrictOptimizedSeqFactory[ArrayDeque] {
     }
 
   def empty[A]: ArrayDeque[A] = new ArrayDeque[A]()
+
+  // The iterators walk `array` directly rather than through a view, wrapping the index only when it leaves the array.
+  // opt: each direction has its own `next`, which keeps the wrapping check to one comparison.
+  @SerialVersionUID(3L)
+  private abstract class ArrayDequeIteratorBase[A](self: ArrayDeque[A]) extends AbstractIterator[A] with Serializable {
+    protected val arr = self.array
+    protected var remainder = self.len
+    protected var i: Int
+    protected def step: Int
+    // `j` is at most one array length out of bounds
+    protected final def wrap(j: Int): Int = if (j >= arr.length) j - arr.length else if (j < 0) j + arr.length else j
+    override def knownSize: Int = remainder
+    def hasNext: Boolean = remainder > 0
+
+    // `until < 0` means no limit, see `Iterator.drop`
+    override protected def sliceIterator(from: Int, until: Int): Iterator[A]^{this} = {
+      val skip = Math.min(Math.max(from, 0), remainder)
+      i = wrap(i + skip * step)
+      remainder = if (until < 0) remainder - skip else Math.max(0, Math.min(remainder, until) - skip)
+      this
+    }
+  }
+
+  @SerialVersionUID(3L)
+  private final class ArrayDequeIterator[A](self: ArrayDeque[A]) extends ArrayDequeIteratorBase[A](self) {
+    protected var i = self.start
+    protected def step = 1
+    def next(): A =
+      if (remainder > 0) {
+        val r = arr(i)
+        i += 1
+        if (i == arr.length) i = 0
+        remainder -= 1
+        r.asInstanceOf[A]
+      } else Iterator.empty.next()
+  }
+
+  @SerialVersionUID(3L)
+  private final class ArrayDequeReverseIterator[A](self: ArrayDeque[A]) extends ArrayDequeIteratorBase[A](self) {
+    protected var i = wrap(self.start + remainder - 1)
+    protected def step = -1
+    def next(): A =
+      if (remainder > 0) {
+        val r = arr(i)
+        i -= 1
+        if (i < 0) i = arr.length - 1
+        remainder -= 1
+        r.asInstanceOf[A]
+      } else Iterator.empty.next()
+  }
 
   final val DefaultInitialSize = 16
 

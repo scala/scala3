@@ -192,6 +192,26 @@ class ArrayDequeTest {
     }
   }
 
+  @Test def `iterators slice like List`: Unit = {
+    val linear = ArrayDeque(1, 2, 3, 4, 5)
+    val wrapped = new PeekingArrayDeque[Int](8)
+    wrapped ++= Seq(4, 5)
+    wrapped.prependAll(Seq(1, 2, 3)) // wraps around the end of the array
+    assertEquals(8, wrapped.capacity)
+    for (d <- List(linear, wrapped); i <- -1 to 6; j <- -1 to 6; k <- -1 to 6) {
+      def check(expected: List[Int], it: => Iterator[Int]): Unit = {
+        assertEquals(s"drop $i", expected.drop(i), it.drop(i).toList)
+        assertEquals(s"take $i", expected.take(i), it.take(i).toList)
+        assertEquals(s"slice $i $j", expected.slice(i, j), it.slice(i, j).toList)
+        assertEquals(s"drop $i slice $j $k", expected.drop(i).slice(j, k), it.drop(i).slice(j, k).toList)
+        assertEquals(s"slice $i $j drop $k", expected.slice(i, j).drop(k), it.slice(i, j).drop(k).toList)
+        assertEquals(s"slice $i $j knownSize", expected.slice(i, j).size, it.slice(i, j).knownSize)
+      }
+      check(List(1, 2, 3, 4, 5), d.iterator)
+      check(List(5, 4, 3, 2, 1), d.reverseIterator)
+    }
+  }
+
   @Test def `head of empty throws NoSuchElement`: Unit =
     assertThrows[NoSuchElementException](ArrayDeque.empty[Int].head, _.endsWith("head of empty ArrayDeque"))
 
