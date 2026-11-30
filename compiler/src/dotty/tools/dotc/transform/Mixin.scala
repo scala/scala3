@@ -337,7 +337,9 @@ class Mixin extends MiniPhase with SymTransformer { thisPhase =>
             if atPhase(erasurePhase) { !getter.is(Private) } then
               mixinGenericInfos(forwarder) = atPhase(erasurePhase) { cls.thisType.memberInfo(getter) }
           
-            transformFollowing(DefDef(forwarder, rhs))
+            // A trait argument such as a closure may define symbols owned by the
+            // primary constructor, where it was typed. It is now the forwarder's body.
+            transformFollowing(DefDef(forwarder, rhs.changeOwnerAfter(cls.primaryConstructor, forwarder, thisPhase)))
           else
             EmptyTree
         }
