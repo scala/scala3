@@ -466,6 +466,23 @@ covtest
 EnumTypes
 Object
 covtest.EnumTypes
+test
+1090
+1102
+32
+s
+Apply
+false
+0
+false
+s"${list}\\n"
+
+27
+Enum.scala
+covtest
+EnumTypes
+Object
+covtest.EnumTypes
 calculateEarthWeightOnPlanets
 1183
 1222
@@ -477,7 +494,7 @@ false
 false
 earthWeight/Planet.Earth.surfaceGravity
 
-27
+28
 Enum.scala
 covtest
 EnumTypes
@@ -494,7 +511,7 @@ false
 false
 Planet.Earth.surfaceGravity
 
-28
+29
 Enum.scala
 covtest
 EnumTypes
@@ -511,7 +528,7 @@ false
 false
 for p <- Planet.values do\n        println(s"Your weight on $p is ${p.surfaceWeight(mass)}")
 
-29
+30
 Enum.scala
 covtest
 EnumTypes
@@ -528,7 +545,7 @@ false
 false
 Planet.values
 
-30
+31
 Enum.scala
 covtest
 EnumTypes
@@ -545,7 +562,24 @@ false
 false
 println(s"Your weight on $p is ${p.surfaceWeight(mass)}")
 
-31
+32
+Enum.scala
+covtest
+EnumTypes
+Object
+covtest.EnumTypes
+$anonfun
+1271
+1319
+37
+s
+Apply
+false
+0
+false
+s"Your weight on $p is ${p.surfaceWeight(mass)}"
+
+33
 Enum.scala
 covtest
 EnumTypes
@@ -562,7 +596,7 @@ false
 false
 p.surfaceWeight(mass)
 
-32
+34
 Enum.scala
 covtest
 EnumTypes
@@ -579,7 +613,7 @@ false
 false
 def calculateEarthWeightOnPlanets
 
-33
+35
 Enum.scala
 covtest
 EnumTypes
@@ -596,7 +630,7 @@ false
 false
 println("Example 2:")
 
-34
+36
 Enum.scala
 covtest
 EnumTypes
@@ -613,7 +647,7 @@ false
 false
 calculateEarthWeightOnPlanets(80)
 
-35
+37
 Enum.scala
 covtest
 EnumTypes
