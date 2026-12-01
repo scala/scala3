@@ -22,6 +22,8 @@ import scala.language.`2.13`
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Byte private extends AnyVal {
+  this: Byte =>
+
   def toByte: Byte
   def toShort: Short
   def toChar: Char
