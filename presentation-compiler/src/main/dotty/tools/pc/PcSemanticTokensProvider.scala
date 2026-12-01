@@ -139,6 +139,12 @@ final class PcSemanticTokensProvider(
     then addPwrToMod(SemanticTokenModifiers.Abstract)
     if sym.annotations.exists(_.symbol.decodedName == "deprecated")
     then addPwrToMod(SemanticTokenModifiers.Deprecated)
+    // Members of objects and static Java members are owned by a module class
+    if sym.isTerm && !sym.is(Flags.Module) &&
+      // we want to only have members as static, avoids using sym.info
+      typ != getTypeId(SemanticTokenTypes.Class) &&
+      sym.owner.is(Flags.ModuleClass) && !sym.owner.is(Flags.Package)
+    then addPwrToMod(SemanticTokenModifiers.Static)
 
     if isDeclaration then addPwrToMod(SemanticTokenModifiers.Declaration)
     if isDefinition then addPwrToMod(SemanticTokenModifiers.Definition)
