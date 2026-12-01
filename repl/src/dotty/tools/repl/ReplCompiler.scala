@@ -226,12 +226,12 @@ class ReplCompiler extends Compiler:
       def wrap(trees: List[untpd.Tree]): untpd.PackageDef = {
         import untpd.*
 
-        val stats = trees match
-          case init :+ last if last.isTerm =>
-            init :+ ValDef(TempResultName.fresh(), TypeTree(), last)
+        val stats = trees.map: tree =>
+          if tree.isTerm then
+            ValDef(TempResultName.fresh(), TypeTree(), tree)
               .withMods(Modifiers(Synthetic)) // hidden from "did you mean" suggestions
-              .withSpan(last.span)
-          case _ => trees
+              .withSpan(tree.span)
+          else tree
         val valdef = ValDef("expr".toTermName, TypeTree(), Block(stats, syntheticUnitLiteral).withSpan(Span(0, expr.length)))
         val tmpl = Template(emptyConstructor, Nil, Nil, EmptyValDef, List(valdef))
         val wrapper = TypeDef("$wrapper".toTypeName, tmpl)

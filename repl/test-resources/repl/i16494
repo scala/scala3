@@ -9,6 +9,8 @@ scala> def f(x: Int) = x
 def f(x: Int): Int
 scala> :type f
 Int => Int
+scala> :type 1; f; "abc"
+String
 scala> :type class A; new A
 A
 scala> :type trait T; new T {}
