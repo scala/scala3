@@ -9,7 +9,6 @@ import util.common.alwaysTrue
 import scala.collection.mutable
 import CCState.*
 import Periods.{NoRunId, RunId, RunWidth}
-import compiletime.uninitialized
 import StdNames.nme
 import CaptureSet.{Refs, emptyRefs, VarState}
 import Annotations.Annotation
@@ -57,7 +56,7 @@ object Capabilities:
 
   // Per-capability caches, allocated on first use.
   private final class CapabilityCaches:
-    var myCaptureSet: CaptureSet | Null = uninitialized
+    var myCaptureSet: CaptureSet | Null = null
     var captureSetValid: Validity = invalid
     var mySingletonCaptureSet: CaptureSet.Const | Null = null
     var myDerived: List[DerivedCapability] = Nil
@@ -673,9 +672,7 @@ object Capabilities:
 
     /** The capture set consisting of exactly this reference */
     def singletonCaptureSet(using Context): CaptureSet.Const =
-      if caches.mySingletonCaptureSet == null then
-        caches.mySingletonCaptureSet = CaptureSet(this)
-      caches.mySingletonCaptureSet.uncheckedNN
+      initialize(caches.mySingletonCaptureSet, caches.mySingletonCaptureSet = _, CaptureSet(this))
 
     /** The capture set of the type underlying this reference */
     def captureSetOfInfo(using Context): CaptureSet =
