@@ -27,7 +27,7 @@ import io.{AbstractFile, PlainFile, Path}
 import scala.io.Codec
 import collection.mutable
 import printing.*
-import config.{JavaPlatform, SJSPlatform, Platform, ScalaSettings}
+import config.{JavaPlatform, SJSPlatform, Platform, ScalaSettings, AllScalaSettings}
 import StdNames.nme
 import compiletime.uninitialized
 import scala.annotation.internal.sharable
@@ -581,7 +581,7 @@ object Contexts {
       s"""Context(
          |${outersIterator.map(ctx => cinfo(using ctx)).mkString("\n\n")})""".stripMargin
 
-    def settings: ScalaSettings            = base.settings
+    def settings: AllScalaSettings         = base.settings
     def definitions: Definitions           = base.definitions
     def platform: Platform                 = base.platform
     def pendingUnderlying: mutable.Set[Type]       = base.pendingUnderlying
@@ -950,12 +950,14 @@ object Contexts {
 
   /** A context base defines state and associated methods that exist once per
    *  logical compiler instance.
+   *
+   *  @param settings the settings group of this compiler instance, e.g. `ScalaSettings` or `ReplSettings`
    */
-  class ContextBase extends ContextState
-                       with Phases.PhasesBase
-                       with Plugins {
+  class ContextBase(val settings: AllScalaSettings) extends ContextState
+                                                       with Phases.PhasesBase
+                                                       with Plugins {
 
-    val settings: ScalaSettings = ScalaSettings
+    def this() = this(ScalaSettings)
 
     /** The initial context */
     val initialCtx: Context = FreshContext.initial(this: @unchecked, settings)

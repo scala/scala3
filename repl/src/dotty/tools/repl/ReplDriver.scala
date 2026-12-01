@@ -103,6 +103,8 @@ class ReplDriver(settings: Array[String],
    */
   override def sourcesRequired: Boolean = false
 
+  override protected def initCtx: Context = ContextBase(ReplSettings).initialCtx
+
   /** Create a fresh and initialized context with IDE mode enabled */
   private def initialCtx(settings: List[String]) = {
     val rootCtx = initCtx.fresh.addMode(Mode.ReadPositions | Mode.Interactive)
@@ -149,7 +151,7 @@ class ReplDriver(settings: Array[String],
   /** the initial, empty state of the REPL session */
   final def initialState: State =
     val emptyState = State(0, 0, Map.empty, Set.empty, false, rootCtx)
-    val initScript = rootCtx.settings.replInitScript.value(using rootCtx)
+    val initScript = ReplSettings.replInitScript.value(using rootCtx)
     val combinedScript = initScript.trim() match
       case "" => extraPredef
       case script => s"$extraPredef\n$script"
@@ -195,7 +197,7 @@ class ReplDriver(settings: Array[String],
    *  Possible reason for unsuccessful run are raised flags in CLI like --help or --version
    */
   final def tryRunning = if shouldStart then
-    if rootCtx.settings.replQuitAfterInit.value(using rootCtx) then initialState
+    if ReplSettings.replQuitAfterInit.value(using rootCtx) then initialState
     else runUntilQuit()
 
   /** Run REPL with `state` until `:quit` command found
@@ -552,7 +554,7 @@ class ReplDriver(settings: Array[String],
 
           inContext(newState.context):
             val (updatedState, definitions) =
-              if (!ctx.settings.XreplDisableEvaluation.value)
+              if (!ReplSettings.XreplDisableEvaluation.value)
                 renderDefinitions(unit.tpdTree, newestWrapper)(using newStateWithImports)
               else
                 (newStateWithImports, Seq.empty)
