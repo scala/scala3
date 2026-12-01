@@ -30,6 +30,9 @@ object MiMaFilters {
         ProblemFilters.exclude[MissingFieldProblem]("scala.runtime.stdLibPatches.language#experimental.methodBlockEndMarkers"),
         // new annotation encoding capture checking's `x.except[C]` capabilities
         ProblemFilters.exclude[MissingClassProblem]("scala.annotation.internal.exceptCapability"),
+            // new experimental language feature: relaxed null checks under strictEquality (SIP-79)
+        ProblemFilters.exclude[MissingClassProblem]("scala.language$experimental$relaxedNullChecks$"),
+        ProblemFilters.exclude[MissingClassProblem]("scala.runtime.stdLibPatches.language$experimental$relaxedNullChecks$"),
         // Range's parameter default values are now compiled by Scala 3 instead of copied from Scala 2.13, so they are no longer final
         ProblemFilters.exclude[FinalMethodProblem]("scala.collection.immutable.Range.copy$default$1"),
         ProblemFilters.exclude[FinalMethodProblem]("scala.collection.immutable.Range.copy$default$2"),
