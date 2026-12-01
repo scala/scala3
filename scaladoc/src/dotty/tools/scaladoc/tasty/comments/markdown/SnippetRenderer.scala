@@ -122,17 +122,6 @@ object SnippetRenderer:
           line.copy(classes = line.classes ++ classes.toSet ++ Set("tooltip"), messages = messages.map(_.message))
     }
 
-  private def messagesHTML(messages: Seq[SnippetCompilerMessage]): String =
-    if messages.isEmpty
-      then ""
-      else
-        val content = messages
-          .map { msg =>
-            s"""<span class="${compileMessageCSSClass(msg)}">${msg.message}</span>"""
-          }
-          .mkString("<br>")
-        s"""<hr>$content"""
-
   private def snippetLabel(name: String): String = div(cls := "snippet-meta")(
     div(cls := "snippet-label")(name)
   ).toString

@@ -103,8 +103,14 @@ abstract class MarkupConversion[T](val repr: Repr)(using dctx: DocContext) {
   import SymOps._
 
   def resolveLink(queryStr: String): DocLink =
-    if SchemeUri.matches(queryStr) then DocLink.ToURL(queryStr)
-    else QueryParser(queryStr).tryReadQuery() match
+    queryStr match
+      case SchemeUri(scheme: String) if !SafeHtml.isSafeUrl(queryStr) =>
+        DocLink.UnresolvedDRI(queryStr, s"`$scheme:` links are not allowed")
+      case SchemeUri(_) => DocLink.ToURL(queryStr)
+      case _ => resolveQuery(queryStr)
+
+  private def resolveQuery(queryStr: String): DocLink =
+    QueryParser(queryStr).tryReadQuery() match
       case Left(err) =>
         report.warning(s"Unable to parse query `$queryStr`: ${err.getMessage}", srcPos)
         val msg = s"Unable to parse query: ${err.getMessage}"
@@ -137,7 +143,8 @@ abstract class MarkupConversion[T](val repr: Repr)(using dctx: DocContext) {
               report.warning(s"$txt: $queryStr", pos)
             DocLink.UnresolvedDRI(queryStr, txt)
 
-  private val SchemeUri = """[a-z]+:.*""".r
+  // Upper case schemes are member queries, which cannot run script.
+  private val SchemeUri = """([a-z]+):.*""".r
 
   private def single(annot: String, xs: List[String], filter: Boolean = true): Option[T] =
     (if (filter) filterEmpty(xs) else xs.map(stringToMarkup)) match {
