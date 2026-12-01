@@ -34,7 +34,7 @@ object SymDenotations {
   /** A sym-denotation represents the contents of a definition
    *  during a period.
    */
-  class SymDenotation private[SymDenotations] (
+  into class SymDenotation private[SymDenotations] (
     symbol: Symbol,
     final val maybeOwner: Symbol,
     final val name: Name,
@@ -1920,7 +1920,7 @@ object SymDenotations {
 
   /** The contents of a class definition during a period
    */
-  class ClassDenotation private[SymDenotations] (
+  into class ClassDenotation private[SymDenotations] (
     symbol: Symbol,
     maybeOwner: Symbol,
     name: Name,

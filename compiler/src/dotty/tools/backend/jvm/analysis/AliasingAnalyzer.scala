@@ -20,7 +20,7 @@ import scala.collection.mutable
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.*
 import org.objectweb.asm.tree.analysis.*
-import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
+import dotty.tools.backend.jvm.BCodeUtils.{peekStack, stackTop}
 
 /**
  * A subclass of Frame that tracks aliasing of values stored in local variables and on the stack.

@@ -171,9 +171,9 @@ object Spans {
   val NoSpan: Span = Span(1, 0)
 
   /** The coordinate of a symbol. This is either an index or
-   *  a zero-range span.
+   *  a zero-range span. Indices and spans convert to coordinates.
    */
-  class Coord(val encoding: Int) extends AnyVal {
+  into class Coord(val encoding: Int) extends AnyVal {
     def isIndex: Boolean = encoding > 0
     def isSpan: Boolean = encoding <= 0
     def toIndex: Int = {
@@ -188,10 +188,15 @@ object Spans {
   }
 
   /** An index coordinate */
-  implicit def indexCoord(n: Int): Coord = new Coord(n + 1)
-  implicit def spanCoord(span: Span): Coord =
+  def indexCoord(n: Int): Coord = new Coord(n + 1)
+
+  /** A span coordinate */
+  def spanCoord(span: Span): Coord =
     if (span.exists) new Coord(-(span.point + 1))
     else NoCoord
+
+  given Conversion[Int, Coord] = indexCoord(_)
+  given Conversion[Span, Coord] = spanCoord(_)
 
   /** A sentinel for a missing coordinate */
   val NoCoord: Coord = new Coord(0)

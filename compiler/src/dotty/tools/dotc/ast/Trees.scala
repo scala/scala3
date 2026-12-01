@@ -1936,7 +1936,7 @@ object Trees {
         receiver: tpd.Tree, method: TermName, args: List[Tree], targs: List[Type],
         expectedType: Type)(using parentCtx: Context): tpd.Tree = {
       given ctx: Context = parentCtx.retractMode(Mode.ImplicitsEnabled)
-      import dotty.tools.dotc.ast.tpd.TreeOps
+      import dotty.tools.dotc.ast.tpd.{select, appliedToTypes}
 
       val typer = ctx.typer
       val proto = FunProto(args, expectedType)

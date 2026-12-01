@@ -18,7 +18,7 @@ import scala.annotation.tailrec
 import org.objectweb.asm.{Opcodes, Type}
 import org.objectweb.asm.tree.{AbstractInsnNode, InsnNode, MethodNode}
 import org.objectweb.asm.tree.analysis.{Analyzer, BasicInterpreter, BasicValue}
-import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
+import dotty.tools.backend.jvm.BCodeUtils.{getValue, stackTop}
 
 abstract class TypeFlowInterpreter extends BasicInterpreter(org.objectweb.asm.Opcodes.ASM7) {
   import TypeFlowInterpreter.*
