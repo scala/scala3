@@ -12,9 +12,8 @@ import core.Names.*
 import core.NameKinds.TempResultName
 import core.Constants.*
 import util.Store
-import dotty.tools.uncheckedNN
+import dotty.tools.initialize
 import ast.tpd.*
-import compiletime.uninitialized
 
 import scala.annotation.threadUnsafe
 import scala.collection.mutable
@@ -46,10 +45,8 @@ class CapturedVars extends MiniPhase with IdentityDenotTransformer:
   }
 
   private var myRefInfo: RefInfo | Null = null
-  private def refInfo(using Context): RefInfo = {
-    if (myRefInfo == null) myRefInfo = new RefInfo()
-    myRefInfo.uncheckedNN
-  }
+  private def refInfo(using Context): RefInfo =
+    initialize(myRefInfo, myRefInfo = _, new RefInfo())
 
   override def prepareForUnit(tree: Tree)(using Context): Context =
     captured.clear()

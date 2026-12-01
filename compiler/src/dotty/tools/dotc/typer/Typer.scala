@@ -318,15 +318,14 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
        *  @param using_Context the outer context of `precCtx`
        */
       def checkImportAlternatives(previous: Type, prevPrec: BindingPrec, prevCtx: Context)(using Context): Type =
-
-        def addAltImport(altImp: TermRef) =
-          if !TypeComparer.isSameRef(previous, altImp)
-              && !altImports.uncheckedNN.exists(TypeComparer.isSameRef(_, altImp))
-          then
-            altImports.uncheckedNN += altImp
-
         val curImport = ctx.importInfoIfImportContext
         if altImports != null && curImport != null then
+          def addAltImport(altImp: TermRef) =
+            if !TypeComparer.isSameRef(previous, altImp)
+              && !altImports.exists(TypeComparer.isSameRef(_, altImp))
+            then
+              altImports += altImp
+
           namedImportRef(curImport) match
             case altImp: TermRef =>
               if prevPrec == WildImport then
@@ -347,6 +346,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           if found eq previous then checkNewOrShadowed(found, prevPrec)(using prevCtx)
           else found
       end checkImportAlternatives
+
 
       def selection(imp: ImportInfo, name: Name, checkBounds: Boolean): Type =
         imp.importSym.info match
@@ -566,11 +566,11 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             else if (isPossibleImport(NamedImport) && curImport != null && (curImport ne outer.importInfo)) {
               def updateUnimported() =
                 if (curImport.unimported ne NoSymbol) unimported += curImport.unimported
-              val namedImp = namedImportRef(curImport.uncheckedNN)
+              val namedImp = namedImportRef(curImport)
               if (namedImp.exists)
                 checkImportAlternatives(namedImp, NamedImport, ctx)(using outer)
               else if (isPossibleImport(WildImport) && !curImport.importSym.isCompleting) {
-                val wildImp = wildImportRef(curImport.uncheckedNN)
+                val wildImp = wildImportRef(curImport)
                 if (wildImp.exists)
                   checkImportAlternatives(wildImp, WildImport, ctx)(using outer)
                 else {
