@@ -554,9 +554,10 @@ extension (cls: ClassSymbol) {
           && bc.givenSelfType.dealiasKeepAnnots.match
             case CapturingOrRetainsType(_, refs) => refs.isAlwaysEmpty
             case selfType =>
-              isCaptureChecking  // At Setup we have not processed self types yet, so
-                                 // unless a self type is explicitly given, we can't tell
-                                 // and err on the side of impure.
+              (isCaptureChecking || !bc.isDefinedInCurrentRun)
+              // For classes in the current run, Setup has not processed self types yet, so
+              // unless a self type is explicitly given, we can't tell
+              // and err on the side of impure.
               && selfType.exists && selfType.captureSet.isAlwaysEmpty
 
   def baseClassHasExplicitNonUniversalSelfType(using Context): Boolean =
