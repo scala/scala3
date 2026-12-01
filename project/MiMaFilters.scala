@@ -75,8 +75,6 @@ object MiMaFilters {
         ProblemFilters.exclude[FinalClassProblem]("scala.collection.immutable.Range$Partial$"),
         // The private `Sorting.mergeSort` function has a different implementation detail
         ProblemFilters.exclude[DirectMissingMethodProblem]("scala.util.Sorting.scala$util$Sorting$$mergeSort$default$5"),
-        // `MurmurHash3` is private[scala.util.hashing] so could in theory have been used externally
-        ProblemFilters.exclude[DirectMissingMethodProblem]("scala.util.hashing.MurmurHash3.arrayHash(java.lang.Object,Int)Int"),
         // THIS IS FINE, IT SHOULD HAVE BEEN THIS WAY
         ProblemFilters.exclude[MissingTypesProblem]("scala.Function1$"),
         ProblemFilters.exclude[MissingTypesProblem]("scala.Function1$UnliftOps$"),
