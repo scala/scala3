@@ -3,7 +3,7 @@ package repl
 
 import dotc.ast.Trees.*
 import dotc.ast.{tpd, untpd}
-import dotc.ast.tpd.TreeOps
+import dotc.ast.tpd.isInstantiation
 import dotc.core.Contexts.*
 import dotc.core.CompilationUnitInfo
 import dotc.core.Decorators.*

@@ -134,7 +134,7 @@ class JSCodeGen()(using genCtx: Context) {
   implicit def implicitLocalNames: LocalNameGenerator = localNames.get
 
   def currentThisTypeNullable: jstpe.Type =
-    encodeClassType(currentClassSym)
+    encodeClassType(currentClassSym.get)
 
   def currentThisType: jstpe.Type = {
     currentThisTypeNullable match {
@@ -364,7 +364,7 @@ class JSCodeGen()(using genCtx: Context) {
         case stat: DefDef =>
           val sym = stat.symbol
           if isDelambdafyTarget(sym) then
-            delambdafyTargetDefDefs(sym) = stat
+            delambdafyTargetDefDefs.get(sym) = stat
           else
             b += stat
 
@@ -380,7 +380,7 @@ class JSCodeGen()(using genCtx: Context) {
   }
 
   private def consumeDelambdafyTarget(sym: Symbol): DefDef = {
-    delambdafyTargetDefDefs.remove(sym) match {
+    delambdafyTargetDefDefs.get.remove(sym) match {
       case null =>
         throw new FatalError(i"Cannot resolve delambdafy target $sym at ${sym.sourcePos}")
       case defDef =>
@@ -648,7 +648,7 @@ class JSCodeGen()(using genCtx: Context) {
       val isNested = sym.isNestedJSClass
 
       if (isNested)
-        localNames.reserveLocalName(JSSuperClassParamName)
+        localNames.get.reserveLocalName(JSSuperClassParamName)
 
       val (captures, ctor) = genJSClassCapturesAndConstructor(constructorTrees.toList)
 
@@ -1339,7 +1339,7 @@ class JSCodeGen()(using genCtx: Context) {
      * Do this now so we have the pos of the super ctor call.
      * +=: prepends to the ListBuffer in O(1) -- yes, it's a cryptic name.
      */
-    if (isStaticModule(currentClassSym))
+    if (isStaticModule(currentClassSym.get))
       js.StoreModule()(using jsSuperCall.get.pos) +=: postSuperStats
 
     new PrimaryJSCtor(sym, genParamsAndInfo(sym, dd.paramss),
@@ -1679,7 +1679,7 @@ class JSCodeGen()(using genCtx: Context) {
 
       if (primitives.isPrimitive(sym) && sym != defn.newArrayMethod) {
         None
-      } else if (sym.is(Deferred) && currentClassSym.isNonNativeJSClass) {
+      } else if (sym.is(Deferred) && currentClassSym.get.isNonNativeJSClass) {
         // scala-js/#4409: Do not emit abstract methods in non-native JS classes
         None
       } else if (sym.is(Deferred)) {
@@ -1689,7 +1689,7 @@ class JSCodeGen()(using genCtx: Context) {
       } else if (isIgnorableDefaultParam) {
         // #11592
         None
-      } else if (sym.is(Bridge) && sym.name.is(DefaultGetterName) && currentClassSym.isNonNativeJSClass) {
+      } else if (sym.is(Bridge) && sym.name.is(DefaultGetterName) && currentClassSym.get.isNonNativeJSClass) {
         /* #12572 Bridges for default accessors in non-native JS classes must not be emitted,
          * because they call another default accessor, making their entire body an
          * <undefined-param> that cannot be eliminated.
@@ -1763,12 +1763,12 @@ class JSCodeGen()(using genCtx: Context) {
 
     val jsParams = paramsSyms.map(genParamDef(_))
 
-    def genBody() = localNames.makeLabeledIfRequiresEnclosingReturn(resultIRType) {
+    def genBody() = localNames.get.makeLabeledIfRequiresEnclosingReturn(resultIRType) {
       if (resultIRType == jstpe.VoidType) genStat(tree)
       else genExpr(tree)
     }
 
-    if (namespace.isStatic || !currentClassSym.isNonNativeJSClass) {
+    if (namespace.isStatic || !currentClassSym.get.isNonNativeJSClass) {
       val flags = js.MemberFlags.empty.withNamespace(namespace)
       js.MethodDef(flags, methodName, originalName, jsParams, resultIRType, Some(genBody()))(
             optimizerHints, Unversioned)
@@ -1914,7 +1914,7 @@ class JSCodeGen()(using genCtx: Context) {
              * js.Any. Add the symbol to the corresponding set to inform
              * the Ident resolver how to replace it and don't emit the symbol.
              */
-            undefinedDefaultParams += sym
+            undefinedDefaultParams.get += sym
             js.Skip()
           case _ =>
             js.VarDef(encodeLocalSym(sym), originalNameOfLocal(sym),
@@ -1991,7 +1991,7 @@ class JSCodeGen()(using genCtx: Context) {
           assert(!sym.is(Package), "Cannot use package as value: " + tree)
           if (sym.is(Module)) {
             genLoadModule(sym)
-          } else if (undefinedDefaultParams.contains(sym)) {
+          } else if (undefinedDefaultParams.get.contains(sym)) {
             /* This is a default parameter whose assignment was moved to
              * a local variable. Put an undefined param instead.
              */
@@ -2136,7 +2136,7 @@ class JSCodeGen()(using genCtx: Context) {
           "Trying to generate `this` inside the body")
     }*/
 
-    thisLocalVarName.fold[js.Tree] {
+    thisLocalVarName.get.fold[js.Tree] {
       js.This()(currentThisType)
     } { thisLocalName =>
       js.VarRef(thisLocalName)(currentThisTypeNullable)
@@ -2355,7 +2355,7 @@ class JSCodeGen()(using genCtx: Context) {
     val Apply(fun @ Select(sup @ Super(qual, _), _), args) = tree: @unchecked
     val sym = fun.symbol
 
-    if (currentClassSym.isNonNativeJSClass) {
+    if (currentClassSym.get.isNonNativeJSClass) {
       genJSSuperCall(tree, isStat)
     } else {
       /* #3013 `qual` can be `this.$outer()` in some cases since Scala 2.12,
@@ -2365,7 +2365,7 @@ class JSCodeGen()(using genCtx: Context) {
           genExpr(qual), sym, genActualArgs(sym, args))
 
       // Initialize the module instance just after the super constructor call.
-      if (isStaticModule(currentClassSym) && !isModuleInitialized.get.value &&
+      if (isStaticModule(currentClassSym.get) && !isModuleInitialized.get.value &&
           currentMethodSym.get.isClassConstructor) {
         isModuleInitialized.get.value = true
         js.Block(superCall, js.StoreModule())
@@ -3231,8 +3231,8 @@ class JSCodeGen()(using genCtx: Context) {
     val isTargetStatic = isMethodStaticInIR(target)
 
     // #25342 If we can use js.await, then so can the forcefully inlined target
-    if (methodsAllowingJSAwait.contains(currentMethodSym))
-      methodsAllowingJSAwait += target
+    if (methodsAllowingJSAwait.get.contains(currentMethodSym.get))
+      methodsAllowingJSAwait.get += target
 
     // Gen the receiver and arguments
     val genReceiver =
@@ -4143,7 +4143,7 @@ class JSCodeGen()(using genCtx: Context) {
 
       case JS_NEW_TARGET =>
         // js.new.target
-        val valid = currentMethodSym.get.isClassConstructor && currentClassSym.isNonNativeJSClass
+        val valid = currentMethodSym.get.isClassConstructor && currentClassSym.get.isNonNativeJSClass
         if (!valid) {
           report.error(
               "Illegal use of js.`new`.target.\n" +
@@ -4177,7 +4177,7 @@ class JSCodeGen()(using genCtx: Context) {
             (outerStats ::: innerStats, closure)
 
         val (stats, fun @ Closure(_, target, _)) = extractStatsAndClosure(args.head)
-        methodsAllowingJSAwait += target.symbol
+        methodsAllowingJSAwait.get += target.symbol
         val genStats = stats.map(genStat(_))
         val asyncExpr = genClosure(fun) match {
           case js.NewLambda(_, closure: js.Closure)
@@ -4193,7 +4193,7 @@ class JSCodeGen()(using genCtx: Context) {
       case JS_AWAIT =>
         // js.await(arg)
         val (arg, permitValue) = genArgs2
-        if (!methodsAllowingJSAwait.contains(currentMethodSym)) {
+        if (!methodsAllowingJSAwait.get.contains(currentMethodSym.get)) {
           // This is an orphan await
           if (!(args(1).tpe <:< jsdefn.WasmJSPI_allowOrphanJSAwaitModuleClassRef)) {
             report.error(

@@ -16,7 +16,7 @@ package analysis
 
 import org.objectweb.asm.tree.analysis.*
 import org.objectweb.asm.tree.{AbstractInsnNode, MethodNode}
-import dotty.tools.backend.jvm.BCodeUtils.AnalyzerExtensions
+import dotty.tools.backend.jvm.BCodeUtils.frameAt
 
 
 /**

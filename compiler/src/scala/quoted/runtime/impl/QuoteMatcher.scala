@@ -694,7 +694,7 @@ class QuoteMatcher(debug: Boolean) {
             }.transform
           ).transform(tree)
 
-          TreeOps(body).changeNonLocalOwners(owner)
+          tpd.changeNonLocalOwners(body)(owner)
         }
 
         def bodyFn(lambdaArgss: List[List[Tree]]): Tree =

@@ -48,7 +48,7 @@ import scala.annotation.internal.sharable
 import scala.annotation.threadUnsafe
 import scala.util.control.NonFatal
 
-object Types extends TypeUtils {
+object Types extends TypeUtils, TypeApplications {
 
   @sharable private var nextId = 0
 
@@ -7200,8 +7200,6 @@ object Types extends TypeUtils {
   }
 
   // ----- Helpers and Decorator implicits --------------------------------------
-
-  implicit def decorateTypeApplications(tpe: Type): TypeApplications = new TypeApplications(tpe)
 
   extension (tps1: List[Type]) {
     @tailrec def hashIsStable: Boolean =
