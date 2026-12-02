@@ -6,5 +6,5 @@ object EmailAddress extends EmailAddressOps[EmailAddress]:
   given (using s: ToExpr[String]): ToExpr[EmailAddress] = s
 
   def parse(s: String): Either[String, EmailAddress] =
-    if (s contains "@") Right(s)
+    if (s.contains("@")) Right(s)
     else Left("No @ symbol")
