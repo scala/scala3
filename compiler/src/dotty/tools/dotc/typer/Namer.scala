@@ -940,7 +940,6 @@ class Namer { typer: Typer =>
         assert(ctx.mode.is(Mode.Interactive), s"completing $denot in wrong run ${ctx.runId}, was created in ${creationContext.runId}")
         rebaseContextRunIfLateCompiled()
       if ctx.runId > creationContext.runId then // if the context wasn't rebased above
-        // Created in an earlier run, and not moved onto this one by `rebaseContextRunIfLateCompiled`
         denot.info = UnspecifiedErrorType
       else
         try
