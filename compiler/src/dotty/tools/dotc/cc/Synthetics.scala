@@ -39,7 +39,7 @@ object Synthetics:
     || isSyntheticCopyDefaultGetterMethod(symd)
     || (symd.symbol eq defn.Object_eq)
     || (symd.symbol eq defn.Object_ne)
-    || defn.isFunctionClass(symd.owner) && functionCombinatorNames.contains(symd.name)
+    || (symd.owner == defn.Function1 || symd.owner == defn.Function2) && functionCombinatorNames.contains(symd.name)
 
   /** Method is excluded from regular capture checking.
    *  Excluded are synthetic class members
