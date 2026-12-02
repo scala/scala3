@@ -8,7 +8,7 @@ import core.Contexts.Context
 
 enum MigrationVersion(val warnFrom: SourceVersion, val errorFrom: SourceVersion):
   case Scala2to3 extends MigrationVersion(`3.0`, `3.0`)
-  case OverrideValParameter extends MigrationVersion(`3.0`, future)
+  case OverrideValParameter extends MigrationVersion(`3.0`, `3.11`)
   // we tighten for-comprehension without `case` to error in 3.4,
   // but we keep pat-defs as warnings for now ("@unchecked"),
   // until we propose an alternative way to assert exhaustivity to the typechecker.
