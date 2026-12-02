@@ -1,8 +1,8 @@
 final class StringExtract(val s: String) extends AnyVal {
   def length                      = s.length
   def lengthCompare(n: Int)       = s.length compare n
-  def apply(idx: Int): Char       = s charAt idx
-  def head: Char                  = s charAt 0
+  def apply(idx: Int): Char       = s.charAt(idx)
+  def head: Char                  = s.charAt(0)
   def tail: String                = s drop 1
   def drop(n: Int): Seq[Char]     = toSeq.drop(n)
   def toSeq: Seq[Char]            = s.toSeq
@@ -14,8 +14,8 @@ final class ThreeStringExtract(val s: String) extends AnyVal {
   def get: (List[Int], Double, Seq[Char]) = ((s.length :: Nil, s.length.toDouble, toSeq))
   def length                              = s.length
   def lengthCompare(n: Int)               = s.length compare n
-  def apply(idx: Int): Char               = s charAt idx
-  def head: Char                          = s charAt 0
+  def apply(idx: Int): Char               = s.charAt(idx)
+  def head: Char                          = s.charAt(0)
   def tail: String                        = s drop 1
   def drop(n: Int): Seq[Char]             = toSeq.drop(n)
   def toSeq: Seq[Char]                    = s.toSeq

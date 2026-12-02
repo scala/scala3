@@ -19,7 +19,7 @@ object DepBug {
   }
   {
     import dep.*
-    a m (b) // error: not found: a
+    a.m(b) // error: not found: a
   }
-  dep.a m (dep b) // error (follow on)
+  dep.a.m(dep b) // error (follow on)
 }

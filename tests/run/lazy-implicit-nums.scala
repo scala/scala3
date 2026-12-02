@@ -32,7 +32,7 @@ object Test {
   }
 
   implicit def ShapedCountable[T, U](implicit
-    ev1: T shaped U,
+    ev1: shaped[T, U],
     ev2: Countable[U]
   ): Countable[T] =
     new Countable[T] {

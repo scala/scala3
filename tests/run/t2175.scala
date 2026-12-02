@@ -13,7 +13,7 @@ object Test
 {
   def main(args: Array[String]): Unit = {
     val x = Property(10)
-    x update 25
+    x.update(25)
     assert(x.apply == 25)
   }
 }

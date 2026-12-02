@@ -20,13 +20,13 @@ object Main {
   import Semigroup.sumSemigroup // this is not sufficient
   def f1 = {
     import Semigroup.stringAppend // necessary to make the extension method visible
-    println("Hi" append " mum")
-    println(1 append 2)
+    println("Hi".append(" mum"))
+    println(1.append(2))
   }
 
   def f2 = {
     implicit val intSumAppend: Semigroup[Int] = sumSemigroup[Int]
-    println(3 append 4)
+    println(3.append(4))
   }
 
   def f3 = {
