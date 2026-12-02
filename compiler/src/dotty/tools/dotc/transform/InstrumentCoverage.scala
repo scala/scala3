@@ -19,7 +19,7 @@ import core.NameOps.isContextFunction
 import core.StdNames.nme
 import core.Types.*
 import core.Decorators.*
-import cc.CapturingOrRetainsType
+import cc.CapturingType
 import coverage.*
 import typer.LiftImpure
 import util.{Property, SourcePosition, SourceFile}
@@ -84,7 +84,7 @@ object LiftCoverage extends LiftImpure:
     val liftedRef = tpd.ref(lifted.termRef)
     val hasCaptures =
       liftedType.existsPart:
-        case CapturingOrRetainsType(_, refs) => !refs.isAlwaysEmpty
+        case CapturingType.OrRetains(_, refs) => !refs.isAlwaysEmpty
         case _ => false
     if liftingArgs && hasCaptures then tpd.Typed(liftedRef, tpd.TypeTree(liftedType, inferred = true))
     else liftedRef

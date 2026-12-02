@@ -4062,3 +4062,15 @@ class UnreasonableCatch(tpe: Option[Type])(using Context)
        |try to catch" ${hl("Error")}s, and on some platforms such as Scala.js,
        |such errors will immediately terminate the application and cannot be caught."""
 }
+
+final class InferUnionWarning(tp: Type)(using Context)
+  extends Message(ErrorMessageID.InferUnionWarningID):
+
+  def kind: MessageKind = MessageKind.Type
+
+  def msg(using Context): String =
+    i"""A type argument was inferred to be union type $tp
+       |This may indicate a programming error.
+       |"""
+
+  def explain(using Context): String = ""

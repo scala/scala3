@@ -21,7 +21,7 @@ import core.Constants.*
 import core.Definitions.*
 import core.Annotations.BodyAnnotation
 import core.MissingType
-import typer.NoChecking
+import typer.Checking.NoChecking
 import inlines.Inlines
 import typer.ProtoTypes.*
 import typer.ErrorReporting.errorTree

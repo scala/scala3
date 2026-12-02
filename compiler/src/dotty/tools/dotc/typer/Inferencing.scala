@@ -627,6 +627,35 @@ object Inferencing {
     case FlexibleType(hi) => hasCaptureConversionArg(hi)
     case tp: AppliedType => tp.args.exists(_.typeSymbol == defn.TypeBox_CAP)
     case _ => false
+
+  /** An enumeration controlling the degree of forcing in "is-fully-defined" checks. */
+  @sharable object ForceDegree:
+    class Value(val ifBottom: IfBottom):
+
+      /** Does `tv` need to be instantiated? */
+      def appliesTo(tv: TypeVar): Boolean = true
+
+      /** Should we try to improve the computed instance type by replacing bottom types
+       *  with fresh type variables?
+       */
+      def canImprove(tv: TypeVar): Boolean = false
+
+      override def toString = s"ForceDegree.Value($ifBottom)"
+    end Value
+
+    val none: Value = new Value(IfBottom.ok):
+      override def appliesTo(tv: TypeVar) = false
+      override def toString = "ForceDegree.none"
+    val all: Value = new Value(IfBottom.ok):
+      override def toString = "ForceDegree.all"
+    val failBottom: Value = new Value(IfBottom.fail):
+      override def toString = "ForceDegree.failBottom"
+    val flipBottom: Value = new Value(IfBottom.flip):
+      override def toString = "ForceDegree.flipBottom"
+  end ForceDegree
+
+  enum IfBottom:
+    case ok, fail, flip
 }
 
 trait Inferencing { this: Typer =>
@@ -867,32 +896,3 @@ trait Inferencing { this: Typer =>
         case _ =>
   end constrainIfDependentParamRef
 }
-
-/** An enumeration controlling the degree of forcing in "is-fully-defined" checks. */
-@sharable object ForceDegree:
-  class Value(val ifBottom: IfBottom):
-
-    /** Does `tv` need to be instantiated? */
-    def appliesTo(tv: TypeVar): Boolean = true
-
-    /** Should we try to improve the computed instance type by replacing bottom types
-     *  with fresh type variables?
-     */
-    def canImprove(tv: TypeVar): Boolean = false
-
-    override def toString = s"ForceDegree.Value($ifBottom)"
-  end Value
-
-  val none: Value = new Value(IfBottom.ok):
-    override def appliesTo(tv: TypeVar) = false
-    override def toString = "ForceDegree.none"
-  val all: Value = new Value(IfBottom.ok):
-    override def toString = "ForceDegree.all"
-  val failBottom: Value = new Value(IfBottom.fail):
-    override def toString = "ForceDegree.failBottom"
-  val flipBottom: Value = new Value(IfBottom.flip):
-    override def toString = "ForceDegree.flipBottom"
-end ForceDegree
-
-enum IfBottom:
-  case ok, fail, flip

@@ -1914,7 +1914,7 @@ object CaptureSet:
         case tp: (TypeRef | TypeParamRef) =>
           if tp.derivesFromCapSet then tp.captureSet
           else empty
-        case tp @ CapturingOrRetainsType(parent, refs) =>
+        case tp @ CapturingType.OrRetains(parent, refs) =>
           if parent.isBoxed && !tp.isBoxed then refs
           else recur(parent) ++ refs
         case tpd @ defn.RefinedFunctionOf(rinfo: MethodOrPoly) if followResult =>

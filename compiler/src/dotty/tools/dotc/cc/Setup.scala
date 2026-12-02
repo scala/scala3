@@ -959,7 +959,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
    */
   private def instanceCanBeImpure(tp: Type)(using Context): Boolean = {
     tp.dealiasKeepAnnots match
-      case CapturingOrRetainsType(_, refs) =>
+      case CapturingType.OrRetains(_, refs) =>
         !refs.isAlwaysEmpty
       case tp: (TypeRef | AppliedType) =>
         val sym = tp.typeSymbol
@@ -1001,7 +1001,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         needsVariable(tp.tp1) && needsVariable(tp.tp2)
       case tp: OrType =>
         needsVariable(tp.tp1) || needsVariable(tp.tp2)
-      case CapturingOrRetainsType(parent, refs) =>
+      case CapturingType.OrRetains(parent, refs) =>
         needsVariable(parent)
         && refs.isConst       // if refs is a variable, no need to add another
         && !refs.isUniversal  // if refs is {caps.any}, an added variable would not change anything

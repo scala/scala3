@@ -14,9 +14,8 @@ import reporting.trace
 import config.Printers.typr
 import config.Feature
 import typer.ProtoTypes.*
-import typer.ForceDegree
+import typer.Inferencing.{ForceDegree, IfBottom}
 import typer.Inferencing.*
-import typer.IfBottom
 import Annotations.Annotation
 import cc.{CapturingType, derivedCapturingType, CaptureSet, captureSet, isBoxed}
 import CaptureSet.{IdentityCaptRefMap, VarState}
