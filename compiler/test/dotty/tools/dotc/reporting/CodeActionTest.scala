@@ -195,14 +195,14 @@ class CodeActionTest extends DottyTest:
     checkCodeAction(
       code =
         """implicit class infixOpTest(val s1: String) extends AnyVal {
-          |  def q(s2: String): String | Null = null
+          |  infix def q(s2: String): String | Null = null
           |}
           | val s: String = ???
           | val t: String = s q s""".stripMargin,
         title = "Add .nn",
       expected =
         """implicit class infixOpTest(val s1: String) extends AnyVal {
-          |  def q(s2: String): String | Null = null
+          |  infix def q(s2: String): String | Null = null
           |}
           | val s: String = ???
           | val t: String = (s q s).nn""".stripMargin,
@@ -215,14 +215,14 @@ class CodeActionTest extends DottyTest:
     checkCodeAction(
       code =
         """implicit class infixOpTest(val s1: String) extends AnyVal {
-          |  def q(s2: String, s3: String): String | Null = null
+          |  infix def q(s2: String, s3: String): String | Null = null
           |}
           | val s: String = ???
           | val t: String = s q (s, s)""".stripMargin,
         title = "Add .nn",
       expected =
         """implicit class infixOpTest(val s1: String) extends AnyVal {
-          |  def q(s2: String, s3: String): String | Null = null
+          |  infix def q(s2: String, s3: String): String | Null = null
           |}
           | val s: String = ???
           | val t: String = (s q (s, s)).nn""".stripMargin,
