@@ -21,7 +21,7 @@ import staging.StagingLevel.*
  *
  *  Otherwise, everything is as in Typer.
  */
-class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel) with ReChecking {
+class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel) with Checking.ReChecking {
   import tpd.*
 
   private def assertTyped(tree: untpd.Tree)(using Context): Unit =

@@ -2,6 +2,8 @@ package dotty.tools
 package dotc
 package typer
 
+import Inferencing.IfBottom
+
 // Modelling the decision in IsFullyDefined
 object InstantiateModel:
   enum LB { case NN; case LL; case L1 }; import LB.*

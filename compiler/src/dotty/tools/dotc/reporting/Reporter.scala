@@ -206,7 +206,7 @@ abstract class Reporter extends interfaces.ReporterResult {
   def issueIfNotSuppressed(dia: Diagnostic)(using Context): Unit =
 
     def go() =
-      import Action.*
+      import WConf.Action.*
       dia match
         case w: Warning => WConf.parsed.action(dia) match
           case Error   => issueUnconfigured(w.toError)
@@ -225,9 +225,9 @@ abstract class Reporter extends interfaces.ReporterResult {
       case w: Warning if run != null =>
         val sup = run.suppressions
         if sup.suppressionsComplete(w.pos.source) then sup.nowarnAction(w) match
-          case Action.Warning => go()
-          case Action.Verbose => w.setVerbose(); go()
-          case Action.Silent =>
+          case WConf.Action.Warning => go()
+          case WConf.Action.Verbose => w.setVerbose(); go()
+          case WConf.Action.Silent =>
         else
           // ParseResult.isIncomplete creates a new source file and reporter to check if the input is complete.
           // The reporter's warnings are discarded, and we should not add them to the run's suspended messages,

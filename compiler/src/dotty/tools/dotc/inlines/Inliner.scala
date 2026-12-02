@@ -10,7 +10,7 @@ import Names.Name
 import NameKinds.{InlineBinderName, DefaultGetterName}
 import ProtoTypes.shallowSelectionProto
 import SymDenotations.SymDenotation
-import Inferencing.isFullyDefined
+import Inferencing.{isFullyDefined, ForceDegree}
 import config.Feature
 import config.Printers.inlining
 import ErrorReporting.errorTree

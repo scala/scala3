@@ -21,7 +21,7 @@ import Names.*
 import StdNames.*
 import ProtoTypes.*
 import ErrorReporting.*
-import Inferencing.{fullyDefinedType, isFullyDefined}
+import Inferencing.{fullyDefinedType, isFullyDefined, ForceDegree}
 import Scopes.newScope
 import Typer.BindingPrec
 import BindingPrec.*
