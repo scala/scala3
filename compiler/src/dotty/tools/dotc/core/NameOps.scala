@@ -7,7 +7,7 @@ import java.nio.CharBuffer
 import scala.io.Codec
 import Int.MaxValue
 import Names.*, StdNames.*, Contexts.*, Symbols.*, Flags.*, NameKinds.*, Types.*
-import util.Chars.{isOperatorPart, isIdentifierPart, digit2int}
+import util.Chars.{CodePoint, isOperatorPart, isIdentifierPart, digit2int}
 import Decorators.*
 import Definitions.*
 import nme.*
@@ -93,14 +93,22 @@ object NameOps {
     def isOperatorName: Boolean =
       name match
         case name: SimpleName =>
-          var i = name.length - 1
+          // The code point ending at index `end` (exclusive), which can be a surrogate pair
+          def codePointBefore(end: Int): CodePoint =
+            val c = name(end - 1)
+            if end >= 2 && Character.isLowSurrogate(c) && Character.isHighSurrogate(name(end - 2))
+            then Character.toCodePoint(name(end - 2), c)
+            else c
+          var i = name.length
           // Ends with operator characters
-          while i >= 0 && isOperatorPart(name(i)) do i -= 1
-          if i == -1 then return true
+          while i > 0 && isOperatorPart(codePointBefore(i)) do
+            i -= Character.charCount(codePointBefore(i))
+          if i == 0 then return true
           // Optionally prefixed with alpha-numeric characters followed by `_`
-          if name(i) != '_' then return false
-          while i >= 0 && isIdentifierPart(name(i)) do i -= 1
-          i == -1
+          if name(i - 1) != '_' then return false
+          while i > 0 && isIdentifierPart(codePointBefore(i)) do
+            i -= Character.charCount(codePointBefore(i))
+          i == 0
         case _ => false
 
     /** Is name of a variable pattern? */
