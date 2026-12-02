@@ -4,4 +4,4 @@ object Test:
   implicit class ShouldWrapper(lhs: Boolean):
     def shouldBe(rhs: Boolean): Unit = ???
 
-  typeChecks("class Bar") shouldBe true
+  typeChecks("class Bar").shouldBe(true)

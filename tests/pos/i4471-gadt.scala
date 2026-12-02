@@ -22,7 +22,7 @@ object i4471 {
     ) => op3_ match {
       case Par(_: Swap[r, s], _: Id[p2_]) =>
         Some(
-          AssocLR[v, w, u]() andThen Par(Id[v](), Swap[w, u]()) andThen AssocRL[v, u, w]()
+          AssocLR[v, w, u]().andThen(Par(Id[v](), Swap[w, u]())).andThen(AssocRL[v, u, w]())
         )
       case _ => None
     }

@@ -39,14 +39,14 @@ s1.union(s2)        // also OK
 
 s1.difference(s2)   // OK
 s1 `difference` s2  // OK
-s1 difference s2    // gives a deprecation warning
+s1 difference s2    // error
 
 s1 * s2             // OK
 s1 `*` s2           // also OK, but unusual
 s1.*(s2)            // also OK, but unusual
 ```
 
-Infix operations involving alphanumeric operators are deprecated, unless
+Infix operations involving alphanumeric operators are an error, unless
 one of the following conditions holds:
 
  - the operator definition carries an `infix` modifier, or
@@ -95,8 +95,8 @@ The purpose of the `infix` modifier is to achieve consistency across a code base
 
     can be applied using infix syntax, i.e. `A op B`.
 
- 5. To smooth migration to Scala 3.0, alphanumeric operators will only be deprecated from Scala 3.1 onwards,
-or if the `-source future` option is given in Dotty/Scala 3.
+ 5. Using an alphanumeric operator without `infix` modifier as an infix operation is deprecated from Scala 3.4,
+and an error from Scala 3.11. Under `-source 3.11-migration`, it is a warning, and `-rewrite` puts the operator in backticks.
 
 ## The `@targetName` Annotation
 

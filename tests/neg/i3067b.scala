@@ -5,5 +5,5 @@ class Foo[A] {
 class Test[T](f: Foo[String] => T)
 
 object o {
-  implicit object b extends Test(_ map identity)  // error: type needs to be given // error: cyclic reference
+  implicit object b extends Test(_.map(identity))  // error: type needs to be given // error: cyclic reference
 }

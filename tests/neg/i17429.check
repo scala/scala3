@@ -1,5 +1,5 @@
--- Warning: tests/warn/i17429.scala:3:17 -------------------------------------------------------------------------------
-3 |    println(A(1) plus A(2)) // warn
+-- Error: tests/neg/i17429.scala:3:17 ----------------------------------------------------------------------------------
+3 |    println(A(1) plus A(2)) // error
   |                 ^^^^
   |                 Alphanumeric method plus is not declared infix; it should not be used as infix operator.
   |                 Instead, use method syntax .plus(...) or backticked identifier `plus`.

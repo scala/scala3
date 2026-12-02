@@ -7,14 +7,14 @@ object Test extends App {
   val tupleXXL2: Tuple = ("36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60")
 
   // All possible combinations of zipping two tuples
-  println(emptyTuple zip emptyTuple)
-  println(emptyTuple zip tuple1)
-  println(tuple1 zip emptyTuple)
-  println(tupleXXL1 zip emptyTuple)
-  println(emptyTuple zip tupleXXL1)
-  println(tuple1 zip tuple2)
-  println(tuple1 zip tupleXXL1)
-  println(tupleXXL1 zip tuple1)
-  println(tupleXXL1 zip tupleXXL2)
+  println(emptyTuple.zip(emptyTuple))
+  println(emptyTuple.zip(tuple1))
+  println(tuple1.zip(emptyTuple))
+  println(tupleXXL1.zip(emptyTuple))
+  println(emptyTuple.zip(tupleXXL1))
+  println(tuple1.zip(tuple2))
+  println(tuple1.zip(tupleXXL1))
+  println(tupleXXL1.zip(tuple1))
+  println(tupleXXL1.zip(tupleXXL2))
 }
 
