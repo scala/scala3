@@ -1,0 +1,81 @@
+== multi
+-- two
+(f[x], g[y]) x=scala.Int y=java.lang.String f[Int]=scala.Option[scala.Int] g[Int]=scala.collection.immutable.List[scala.Int]
+(f[x], g[y]) x=scala.Int y=java.lang.String f[Int]=scala.Option[scala.Int] g[Int]=scala.Option[scala.Int]
+no match
+-- binary
+f[x, y] x=scala.Int y=java.lang.String f[Int, Int]=scala.collection.immutable.Map[scala.Int, scala.Int]
+f[x, y] x=scala.Int y=java.lang.String f[Int, Int]=scala.util.Either[scala.Int, scala.Int]
+f[x, y] x=scala.Int y=java.lang.String f[Int, Int]=scala.Tuple2[scala.Int, scala.Int]
+no match
+-- partial
+unary x=scala.Int
+binary x=scala.Int y=java.lang.String
+ternary
+no match
+-- mixed
+(a, f[a]) a=scala.Int
+(a, f[a]) a=scala.Int | java.lang.String
+-- order
+first: f[String]
+second: f[x] x=scala.Int
+== nested
+-- inList
+List[f[x]] x=scala.Int f[Char]=scala.Option[scala.Char]
+List[f[x]] x=java.lang.String f[Char]=scala.collection.immutable.Vector[scala.Char]
+no match
+no match
+-- inEither
+Either[f[x], y] x=scala.Int y=java.lang.String
+no match
+-- inFun
+f[x] => f[y] x=scala.Int y=java.lang.String
+no match
+-- inTuple
+(f[Int], f[x]) x=java.lang.String
+no match
+-- twice
+Either[f[Int], f[String]]
+no match
+-- argIsApplied
+f[g[x]] x=scala.Int
+no match
+-- deep
+Option[List[f[x]]] x=scala.Int
+no match
+-- contra
+f[x] => Any x=scala.Int
+f[x] => Any x=java.lang.String
+(f[x] => Any) => Any x=scala.Int
+no match
+f[x] => Any x=scala.Int
+f[x] => Any x=scala.Int
+f[x] x=scala.Int
+f[x] x=scala.Int
+== corner
+-- variance
+covariant hole x=scala.Int
+invariant hole x=scala.Int
+invariant hole x=scala.Int
+contravariant hole x=scala.Int
+-- higherOrder
+h[g] g[Int]=scala.Option[scala.Int]
+h[Option, x] x=scala.Int
+h[g, x] g[Boolean]=scala.collection.immutable.List[scala.Boolean] x=scala.Int
+no match
+-- abstractTycon
+f[Boolean]=F[scala.Boolean] x=scala.Int
+same: x=java.lang.String; different: no match
+-- special
+f[x] x=scala.Nothing
+no match
+no match
+no match
+f[x] x=scala.Int
+-- unused
+Int
+-- tyconShape
+unary x=scala.Int
+binary x=scala.Int y=java.lang.String
+binary x=scala.Int y=java.lang.String
+unary x=scala.Int
