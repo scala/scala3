@@ -4096,6 +4096,9 @@ object Types extends TypeUtils {
                 if tp.annot.refersToParamOf(thisLambdaType) then TrueDeps
                 else compute(status, tp.parent, theAcc)
           case _: ThisType | _: BoundType | NoPrefix => status
+          case tp: LambdaType =>
+            val status1 = tp.paramInfos.foldLeft(status)(compute(_, _, theAcc))
+            compute(status1, tp.resType, theAcc)
           case t: LazyRef =>
             if t.completed then compute(status, t.ref, theAcc)
             else Unknown
