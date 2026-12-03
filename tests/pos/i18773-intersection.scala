@@ -6,6 +6,6 @@ trait Pair[T <: BigInt | BigDecimal]:
   def observe(bi: BigInt): B
 
 class Both extends Pair[BigInt]:
-  override def observe(bi: BigInt) = new A with B {} // error
+  override def observe(bi: BigInt) = new A with B {}
 
-val ab: A & B = Both().observe(BigInt(1)) // error
+val ab: A & B = Both().observe(BigInt(1))

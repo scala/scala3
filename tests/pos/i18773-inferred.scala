@@ -3,4 +3,4 @@ trait Accumulator[T <: BigInt | BigDecimal]:
   def observe(bi: BigInt): Accumulator[T]
 
 class DiscreteAccumulator extends Accumulator[BigInt]:
-  override def observe(bi: BigInt) = this // error
+  override def observe(bi: BigInt) = this

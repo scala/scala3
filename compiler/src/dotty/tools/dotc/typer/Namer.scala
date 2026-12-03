@@ -2197,6 +2197,7 @@ class Namer { typer: Typer =>
           assert(ctx.reporter.errorsReported)
           NoType
         else bcs.tail.foldLeft(NoType: Type) { (tp, cls) =>
+          @scala.annotation.tailrec
           def instantiatedResType(info: Type, paramss: List[List[Symbol]]): Type = info match
             case info: PolyType =>
               paramss match
@@ -2214,14 +2215,21 @@ class Namer { typer: Typer =>
               if paramss.isEmpty then info.widenExpr
               else NoType
 
-          val iDenot = cls.info.nonPrivateDecl(sym.name).matchingDenotation(site, schema, sym.targetName)
-          val iSym = iDenot.symbol
-          if iSym.is(Tracked) then isTracked = true
-          val iRawInfo = iDenot.info
-          val iResType = instantiatedResType(iRawInfo, paramss).asSeenFrom(site, cls)
-          if (iResType.exists)
-            typr.println(i"using inherited type for ${mdef.name}; raw: $iRawInfo, inherited: $iResType")
-          tp & iResType
+          val iDenot = cls.info.nonPrivateDecl(sym.name).matchingAlternatives(site, schema, sym.targetName)
+
+          def inheritedResType(iDenot: Denotation): Type = iDenot match
+            case iDenot: MultiDenotation =>
+              inheritedResType(iDenot.denot1) & inheritedResType(iDenot.denot2)
+            case iDenot: SingleDenotation =>
+              val iSym = iDenot.symbol
+              if iSym.is(Tracked) then isTracked = true
+              val iRawInfo = iDenot.info
+              val iResType = instantiatedResType(iRawInfo, paramss).asSeenFrom(site, cls)
+              if (iResType.exists)
+                typr.println(i"using inherited type for ${mdef.name}; raw: $iRawInfo, inherited: $iResType")
+              iResType
+
+          tp & inheritedResType(iDenot)
         }
     end inherited
 
