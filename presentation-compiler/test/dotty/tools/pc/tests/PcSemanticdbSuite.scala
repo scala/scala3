@@ -58,7 +58,17 @@ class PcSemanticdbSuite extends BasePCSuite:
          |  override def observe(bi: BigInt): DiscreteAccumulator = ???
          |}
          |""".stripMargin,
-      ""
+      """|package a
+         |
+         |trait Accumulator/*<-a::Accumulator#*/[T/*<-a::Accumulator#[T]*/ <: BigInt/*->scala::package.BigInt#*/ |/*->scala::`|`#*/ BigDecimal/*->scala::package.BigDecimal#*/] {
+         |  def observe/*<-a::Accumulator#observe().*/(n/*<-a::Accumulator#observe().(n)*/: T/*->a::Accumulator#[T]*/): Accumulator/*->a::Accumulator#*/[T/*->a::Accumulator#[T]*/]
+         |  def observe/*<-a::Accumulator#observe(+1).*/(bi/*<-a::Accumulator#observe(+1).(bi)*/: BigInt/*->scala::package.BigInt#*/): Accumulator/*->a::Accumulator#*/[T/*->a::Accumulator#[T]*/]
+         |}
+         |
+         |class DiscreteAccumulator/*<-a::DiscreteAccumulator#*/ extends Accumulator/*->a::Accumulator#*/[BigInt/*->scala::package.BigInt#*/] {
+         |  override def observe/*<-a::DiscreteAccumulator#observe().*/(bi/*<-a::DiscreteAccumulator#observe().(bi)*/: BigInt/*->scala::package.BigInt#*/): DiscreteAccumulator/*->a::DiscreteAccumulator#*/ = ???/*->scala::Predef.`???`().*/
+         |}
+         |""".stripMargin
     )
 
   def check(

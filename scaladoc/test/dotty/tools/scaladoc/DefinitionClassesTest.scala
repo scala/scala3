@@ -18,7 +18,7 @@ class DefinitionClassesTest extends ScaladocTest("definitionClasses"):
         case o => Seq(o.toString)
       )
     assertEquals(
-      Nil,
+      List(Seq("Accumulator")),
       observe
     )
   }

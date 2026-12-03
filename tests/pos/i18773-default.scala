@@ -5,4 +5,4 @@ trait Defaulted[T <: BigInt | BigDecimal]:
 class WithDefault extends Defaulted[BigInt]:
   override def observe(bi: BigInt): WithDefault = this
 
-val observed = WithDefault().observe() // error
+val observed = WithDefault().observe()

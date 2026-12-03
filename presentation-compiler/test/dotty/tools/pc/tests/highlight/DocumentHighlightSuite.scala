@@ -1529,12 +1529,12 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
   @Test def i18773 =
     check(
       """|trait Accumulator[T <: BigInt | BigDecimal] {
-         |  def observe(n: T): Accumulator[T]
-         |  def observe(bi: BigInt): Accumulator[T]
+         |  def <<observe>>(n: T): Accumulator[T]
+         |  def <<observe>>(bi: BigInt): Accumulator[T]
          |}
          |
          |class DiscreteAccumulator extends Accumulator[BigInt] {
-         |  override def obs@@erve(bi: BigInt): DiscreteAccumulator = ???
+         |  override def <<obs@@erve>>(bi: BigInt): DiscreteAccumulator = ???
          |}
          |""".stripMargin
     )
@@ -1546,8 +1546,8 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
          |  def observe(bi: BigInt): Accumulator[T]
          |}
          |
-         |class Discrete@@Accumulator extends Accumulator[BigInt] {
-         |  override def observe(bi: BigInt): DiscreteAccumulator = ???
+         |class <<Discrete@@Accumulator>> extends Accumulator[BigInt] {
+         |  override def observe(bi: BigInt): <<DiscreteAccumulator>> = ???
          |}
          |""".stripMargin
     )

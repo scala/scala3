@@ -182,7 +182,7 @@ class InfoSuite extends BasePCSuite {
          |""".stripMargin
     )
     assertEquals(
-      None,
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
       overriddenSymbols("a/DiscreteAccumulator#observe()."),
       "a/DiscreteAccumulator#observe()."
     )
@@ -203,7 +203,7 @@ class InfoSuite extends BasePCSuite {
          |""".stripMargin
     )
     assertEquals(
-      None,
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
       overriddenSymbols("a/DiscreteAccumulator#observe()."),
       "a/DiscreteAccumulator#observe()."
     )
@@ -224,7 +224,7 @@ class InfoSuite extends BasePCSuite {
          |""".stripMargin
     )
     assertEquals(
-      None,
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
       overriddenSymbols("a/DiscreteAccumulator#observe()."),
       "a/DiscreteAccumulator#observe()."
     )
@@ -243,7 +243,7 @@ class InfoSuite extends BasePCSuite {
          |""".stripMargin
     )
     assertEquals(
-      None,
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
       overriddenSymbols("a/DiscreteAccumulator#observe()."),
       "a/DiscreteAccumulator#observe()."
     )

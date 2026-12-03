@@ -373,5 +373,5 @@ class HoverDefnSuite extends BaseHoverSuite:
          |  <<override def obs@@erve(bi: BigInt): DiscreteAccumulator = ???>>
          |}
          |""".stripMargin,
-      ""
+      "override def observe(bi: BigInt): DiscreteAccumulator".hover
     )

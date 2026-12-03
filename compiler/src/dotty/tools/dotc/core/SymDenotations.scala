@@ -1485,11 +1485,17 @@ object SymDenotations {
      *
      *                   site: Subtype of both inClass and C
      */
-    final def matchingDecl(inClass: Symbol, site: Type, name: Name = this.name)(using Context): Symbol = {
+    final def matchingDecl(inClass: Symbol, site: Type, name: Name = this.name)(using Context): Symbol =
+      matchingDeclAlternatives(inClass, site, name).checkUnique.symbol
+
+    /** The non-private declarations of `inClass` named `name` whose type, seen from `site`,
+     *  matches this symbol's: a MultiDenotation if several match.
+     */
+    final def matchingDeclAlternatives(inClass: Symbol, site: Type, name: Name = this.name)(using Context): Denotation = {
       var denot = inClass.info.nonPrivateDecl(name)
       if (denot.isTerm) // types of the same name always match
-        denot = denot.matchingDenotation(site, site.memberInfo(symbol), symbol.targetName)
-      denot.symbol
+        denot = denot.matchingAlternatives(site, site.memberInfo(symbol), symbol.targetName)
+      denot
     }
 
     /** The non-private member of `site` whose name and type matches the type of this symbol
@@ -1539,7 +1545,14 @@ object SymDenotations {
 
     private def overriddenFromType(tp: Type)(using Context): Iterator[Symbol] =
       tp.baseClasses match {
-        case _ :: inherited => inherited.iterator.map(overriddenSymbol(_)).filter(_.exists)
+        case _ :: inherited =>
+          val site = owner.thisType
+          inherited.iterator.flatMap { bc =>
+            matchingDeclAlternatives(bc, site) match
+              case denot: SingleDenotation =>
+                if denot.exists then Iterator.single(denot.symbol) else Iterator.empty
+              case denot => denot.alternatives.iterator.map(_.symbol)
+          }
         case Nil => Iterator.empty
       }
 

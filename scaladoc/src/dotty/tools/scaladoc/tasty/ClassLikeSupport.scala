@@ -431,7 +431,7 @@ trait ClassLikeSupport:
       else specificKind(basicDefKind)
 
     val origin = if !methodSymbol.isOverridden then Origin.RegularlyDefined else
-      val overriddenSyms = methodSymbol.allOverriddenSymbols.map(_.owner)
+      val overriddenSyms = methodSymbol.allOverriddenSymbols.map(_.owner).distinct
       Origin.Overrides(overriddenSyms.map(s => Overridden(s.name, s.dri)).toSeq)
 
     val modifiers = methodKind match
