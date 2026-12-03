@@ -56,7 +56,7 @@ private object ZipContainer:
       None
 
 private final class ZipContainer private(val underlyingPath: String, version: String, compressionLevel: Int, manifest: Map[String, String]) extends ZipEntryContainerBase:
-  val archive: Option[ZipFile] = ZipContainer.openArchive(underlyingPath, version, this)
+  val archive: Option[ZipFile] = ZipContainer.openArchive(underlyingPath, version, this: @unchecked)
   var modified: Boolean = false
 
   override def name: String =
