@@ -38,4 +38,7 @@ class Methods/*<-example::Methods#*/[T/*<-example::Methods#[T]*/] {
   def m20/*<-example::Methods#m20().*/(a/*<-example::Methods#m20().(a)*/: Int/*->scala::Int#*/) = ???/*->scala::Predef.`???`().*/
   def m20/*<-example::Methods#m20(+1).*/(b/*<-example::Methods#m20(+1).(b)*/: String/*->scala::Predef.String#*/) = ???/*->scala::Predef.`???`().*/
   var m20/*<-example::Methods#m20(+2).*/ = m17/*->example::Methods#m17.*/
+  def m21/*<-example::Methods#m21().*/(a/*<-example::Methods#m21().(a)*/: Int/*->scala::Int#*/)[U/*<-example::Methods#m21().[U]*/](b/*<-example::Methods#m21().(b)*/: U/*->example::Methods#m21().[U]*/) = ???/*->scala::Predef.`???`().*/
+  def m22/*<-example::Methods#m22().*/[A/*<-example::Methods#m22().[A]*/](a/*<-example::Methods#m22().(a)*/: A/*->example::Methods#m22().[A]*/)[B/*<-example::Methods#m22().[B]*/](b/*<-example::Methods#m22().(b)*/: B/*->example::Methods#m22().[B]*/)(c/*<-example::Methods#m22().(c)*/: Int/*->scala::Int#*/) = ???/*->scala::Predef.`???`().*/
+  def m23/*<-example::Methods#m23().*/(x/*<-example::Methods#m23().(x)*/: { def y/*<-local6*/(a/*<-local3*/: Int/*->scala::Int#*/)[U/*<-local4*/](b/*<-local5*/: U/*->local4*/): U/*->local4*/ }) = ???/*->scala::Predef.`???`().*/
 }

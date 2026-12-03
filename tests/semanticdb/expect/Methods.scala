@@ -38,4 +38,7 @@ class Methods[T] {
   def m20(a: Int) = ???
   def m20(b: String) = ???
   var m20 = m17
+  def m21(a: Int)[U](b: U) = ???
+  def m22[A](a: A)[B](b: B)(c: Int) = ???
+  def m23(x: { def y(a: Int)[U](b: U): U }) = ???
 }

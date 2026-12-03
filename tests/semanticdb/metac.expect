@@ -2895,11 +2895,11 @@ Schema => SemanticDB v4
 Uri => Methods.scala
 Text => empty
 Language => Scala
-Symbols => 82 entries
-Occurrences => 157 entries
+Symbols => 98 entries
+Occurrences => 184 entries
 
 Symbols:
-example/Methods# => class Methods [typeparam T ] extends Object { self: Methods[T] => +44 decls }
+example/Methods# => class Methods [typeparam T ] extends Object { self: Methods[T] => +47 decls }
 example/Methods#AList# => type AList [typeparam T ] = List[T]
 example/Methods#AList#[T] => typeparam T 
 example/Methods#List# => class List [typeparam T ] extends Object { self: List[T] => +2 decls }
@@ -2978,9 +2978,25 @@ example/Methods#m20().(a) => param a: Int
 example/Methods#m20(+1). => method m20 (param b: String): Nothing
 example/Methods#m20(+1).(b) => param b: String
 example/Methods#m20(+2). => var method m20 m17.type
+example/Methods#m21(). => method m21 [typeparam U ](param a: Int)(param b: U): Nothing
+example/Methods#m21().(a) => param a: Int
+example/Methods#m21().(b) => param b: U
+example/Methods#m21().[U] => typeparam U 
+example/Methods#m22(). => method m22 [typeparam A , typeparam B ](param a: A)(param b: B)(param c: Int): Nothing
+example/Methods#m22().(a) => param a: A
+example/Methods#m22().(b) => param b: B
+example/Methods#m22().(c) => param c: Int
+example/Methods#m22().[A] => typeparam A 
+example/Methods#m22().[B] => typeparam B 
+example/Methods#m23(). => method m23 (param x: Object { abstract method y [typeparam U ](param a: Int)(param b: U): U }): Nothing
+example/Methods#m23().(x) => param x: Object { abstract method y [typeparam U ](param a: Int)(param b: U): U }
 local0 => abstract val method x Int
 local1 => abstract val method x Int
 local2 => abstract method y => Int
+local3 => param a: Int
+local4 => typeparam U 
+local5 => param b: U
+local6 => abstract method y [typeparam U ](param a: Int)(param b: U): U
 
 Occurrences:
 [0:8..0:15): example <- example/
@@ -3140,6 +3156,33 @@ Occurrences:
 [38:23..38:26): ??? -> scala/Predef.`???`().
 [39:6..39:9): m20 <- example/Methods#m20(+2).
 [39:12..39:15): m17 -> example/Methods#m17.
+[40:6..40:9): m21 <- example/Methods#m21().
+[40:10..40:11): a <- example/Methods#m21().(a)
+[40:13..40:16): Int -> scala/Int#
+[40:18..40:19): U <- example/Methods#m21().[U]
+[40:21..40:22): b <- example/Methods#m21().(b)
+[40:24..40:25): U -> example/Methods#m21().[U]
+[40:29..40:32): ??? -> scala/Predef.`???`().
+[41:6..41:9): m22 <- example/Methods#m22().
+[41:10..41:11): A <- example/Methods#m22().[A]
+[41:13..41:14): a <- example/Methods#m22().(a)
+[41:16..41:17): A -> example/Methods#m22().[A]
+[41:19..41:20): B <- example/Methods#m22().[B]
+[41:22..41:23): b <- example/Methods#m22().(b)
+[41:25..41:26): B -> example/Methods#m22().[B]
+[41:28..41:29): c <- example/Methods#m22().(c)
+[41:31..41:34): Int -> scala/Int#
+[41:38..41:41): ??? -> scala/Predef.`???`().
+[42:6..42:9): m23 <- example/Methods#m23().
+[42:10..42:11): x <- example/Methods#m23().(x)
+[42:19..42:20): y <- local6
+[42:21..42:22): a <- local3
+[42:24..42:27): Int -> scala/Int#
+[42:29..42:30): U <- local4
+[42:32..42:33): b <- local5
+[42:35..42:36): U -> local4
+[42:39..42:40): U -> local4
+[42:46..42:49): ??? -> scala/Predef.`???`().
 
 expect/NamedApplyBlock.scala
 ----------------------------
@@ -3865,15 +3908,32 @@ Schema => SemanticDB v4
 Uri => RightAssociativeExtension.scala
 Text => empty
 Language => Scala
-Symbols => 5 entries
-Occurrences => 12 entries
+Symbols => 22 entries
+Occurrences => 46 entries
 Synthetics => 1 entries
 
 Symbols:
-ext/RightAssociativeExtension$package. => final package object ext extends Object { self: ext.type => +3 decls }
+ext/RightAssociativeExtension$package. => final package object ext extends Object { self: ext.type => +6 decls }
+ext/RightAssociativeExtension$package.`%:`(). => method %: [typeparam A , typeparam E ](implicit given param x$1: Ordering[A])(param e: E)(param a: A)(implicit given param x$3: Numeric[A])(param g: Int)(implicit given param x$6: DummyImplicit): Int
+ext/RightAssociativeExtension$package.`%:`().(a) => param a: A
+ext/RightAssociativeExtension$package.`%:`().(e) => param e: E
+ext/RightAssociativeExtension$package.`%:`().(g) => param g: Int
+ext/RightAssociativeExtension$package.`%:`().(x$1) => implicit given param x$1: Ordering[A]
+ext/RightAssociativeExtension$package.`%:`().(x$3) => implicit given param x$3: Numeric[A]
+ext/RightAssociativeExtension$package.`%:`().(x$6) => implicit given param x$6: DummyImplicit
+ext/RightAssociativeExtension$package.`%:`().[A] => typeparam A 
+ext/RightAssociativeExtension$package.`%:`().[E] => typeparam E 
+ext/RightAssociativeExtension$package.`+:`(). => method +: [typeparam A , typeparam B ](param l: List[B])(param a: A): List[B]
+ext/RightAssociativeExtension$package.`+:`().(a) => param a: A
+ext/RightAssociativeExtension$package.`+:`().(l) => param l: List[B]
+ext/RightAssociativeExtension$package.`+:`().[A] => typeparam A 
+ext/RightAssociativeExtension$package.`+:`().[B] => typeparam B 
 ext/RightAssociativeExtension$package.`:*:`(). => method :*: (param i: Int)(param s: String): Tuple2[String, Int]
 ext/RightAssociativeExtension$package.`:*:`().(i) => param i: Int
 ext/RightAssociativeExtension$package.`:*:`().(s) => param s: String
+ext/RightAssociativeExtension$package.`~:`(). => method ~: [typeparam T ](param s: String): Option[T]
+ext/RightAssociativeExtension$package.`~:`().(s) => param s: String
+ext/RightAssociativeExtension$package.`~:`().[T] => typeparam T 
 ext/RightAssociativeExtension$package.b. => val method b Tuple2[String, Int]
 
 Occurrences:
@@ -3889,6 +3949,40 @@ Occurrences:
 [3:40..3:41): i -> ext/RightAssociativeExtension$package.`:*:`().(i)
 [5:4..5:5): b <- ext/RightAssociativeExtension$package.b.
 [5:14..5:17): :*: -> ext/RightAssociativeExtension$package.`:*:`().
+[7:11..7:12): A <- ext/RightAssociativeExtension$package.`+:`().[A]
+[7:14..7:15): a <- ext/RightAssociativeExtension$package.`+:`().(a)
+[7:17..7:18): A -> ext/RightAssociativeExtension$package.`+:`().[A]
+[8:6..8:8): +: <- ext/RightAssociativeExtension$package.`+:`().
+[8:9..8:10): B <- ext/RightAssociativeExtension$package.`+:`().[B]
+[8:12..8:13): l <- ext/RightAssociativeExtension$package.`+:`().(l)
+[8:15..8:19): List -> scala/package.List#
+[8:20..8:21): B -> ext/RightAssociativeExtension$package.`+:`().[B]
+[8:25..8:29): List -> scala/package.List#
+[8:30..8:31): B -> ext/RightAssociativeExtension$package.`+:`().[B]
+[8:35..8:38): ??? -> scala/Predef.`???`().
+[10:11..10:12): A <- ext/RightAssociativeExtension$package.`%:`().[A]
+[10:20..10:28): Ordering -> scala/package.Ordering#
+[10:29..10:30): A -> ext/RightAssociativeExtension$package.`%:`().[A]
+[10:33..10:34): a <- ext/RightAssociativeExtension$package.`%:`().(a)
+[10:36..10:37): A -> ext/RightAssociativeExtension$package.`%:`().[A]
+[10:45..10:52): Numeric -> scala/package.Numeric#
+[10:53..10:54): A -> ext/RightAssociativeExtension$package.`%:`().[A]
+[11:6..11:8): %: <- ext/RightAssociativeExtension$package.`%:`().
+[11:9..11:10): E <- ext/RightAssociativeExtension$package.`%:`().[E]
+[11:12..11:13): e <- ext/RightAssociativeExtension$package.`%:`().(e)
+[11:15..11:16): E -> ext/RightAssociativeExtension$package.`%:`().[E]
+[11:18..11:19): g <- ext/RightAssociativeExtension$package.`%:`().(g)
+[11:21..11:24): Int -> scala/Int#
+[11:32..11:45): DummyImplicit -> scala/DummyImplicit#
+[11:48..11:51): Int -> scala/Int#
+[11:54..11:57): ??? -> scala/Predef.`???`().
+[13:11..13:12): s <- ext/RightAssociativeExtension$package.`~:`().(s)
+[13:14..13:20): String -> scala/Predef.String#
+[14:6..14:8): ~: <- ext/RightAssociativeExtension$package.`~:`().
+[14:9..14:10): T <- ext/RightAssociativeExtension$package.`~:`().[T]
+[14:13..14:19): Option -> scala/Option#
+[14:20..14:21): T -> ext/RightAssociativeExtension$package.`~:`().[T]
+[14:25..14:28): ??? -> scala/Predef.`???`().
 
 Synthetics:
 [3:36..3:42):(s, i) => Tuple2.apply[String, Int](*)
