@@ -1519,10 +1519,12 @@ object SymDenotations {
     final def memberCanMatchInheritedSymbols(using Context): Boolean =
       !isConstructor && !is(Private)
 
-    /** The symbol, in class `inClass`, that is overridden by this denotation in class `siteClass`.*/
-    final def overriddenSymbol(inClass: ClassSymbol, siteClass: ClassSymbol = owner.asClass)(using Context): Symbol =
-      if (!canMatchInheritedSymbols && (owner ne inClass)) NoSymbol
-      else matchingDecl(inClass, siteClass.thisType)
+    /** Does this symbol, seen from its owner, override `other`? */
+    final def overrides(other: Symbol)(using Context): Boolean =
+      canMatchInheritedSymbols
+      && (matchingDeclAlternatives(other.owner, owner.thisType) match
+        case d: SingleDenotation => d.symbol == other // no closure on the common path
+        case ds => ds.hasAltWith(_.symbol == other))
 
     /** All symbols overridden by this denotation. */
     final def allOverriddenSymbols(using Context): Iterator[Symbol] =

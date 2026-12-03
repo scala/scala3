@@ -547,9 +547,7 @@ object TreeChecker {
           else qualTpe.nonPrivateMember(tree.name)
         val memberSyms = member.alternatives.map(_.symbol)
         assert(memberSyms.exists(mbr =>
-                 sym == mbr ||
-                 sym.overriddenSymbol(mbr.owner.asClass) == mbr ||
-                 mbr.overriddenSymbol(sym.owner.asClass) == sym),
+                 sym == mbr || sym.overrides(mbr) || mbr.overrides(sym)),
                i"""symbols differ for $tree
                   |was                 : $sym
                   |alternatives by type: $memberSyms%, % of types ${memberSyms.map(_.info)}%, %

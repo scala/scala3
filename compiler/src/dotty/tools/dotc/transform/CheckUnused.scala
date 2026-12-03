@@ -1161,7 +1161,7 @@ object CheckUnused:
           if bc == defn.PolyFunctionClass then
             sym.name == nme.apply
           else
-            sym.overriddenSymbol(inClass = bc, siteClass = owner).exists
+            sym.matchingDeclAlternatives(bc, owner.thisType).exists
       }
     def isAnnotated: Boolean = sym.hasAnnotation(defn.UnusedAnnot)
     // pick the symbol the user wrote for purposes of tracking
