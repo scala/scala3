@@ -11,6 +11,7 @@ import core.Flags.*
 import core.NameKinds
 import core.StdNames.nme
 import SymbolInformation.{Kind => k}
+import dotty.tools.dotc.typer.Deriving
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.dotc.core.Names.Designator
@@ -73,7 +74,7 @@ private[semanticdb] object Scala3:
     */
   case class WildcardTypeSymbol(owner: Symbol, bounds: TypeBounds) extends FakeSymbol
 
-  case class TermParamRefSymbol(owner: Symbol, name: Name, tp: Type) extends FakeSymbol
+  case class TermParamRefSymbol(owner: Symbol, name: Name, tp: Type, isSynthetic: Boolean) extends FakeSymbol
   case class TypeParamRefSymbol(owner: Symbol, name: Name, tp: TypeBounds) extends FakeSymbol
   case class RefinementSymbol(owner: Symbol, name: Name, tp: Type) extends FakeSymbol
   type SemanticSymbol = Symbol | FakeSymbol
@@ -144,6 +145,7 @@ private[semanticdb] object Scala3:
               symbol = symbolName,
               language = Language.SCALA,
               kind = SymbolInformation.Kind.PARAMETER,
+              properties = if s.isSynthetic then SymbolInformation.Property.SYNTHETIC.value else 0,
               displayName = s.name.show.unescapeUnicode,
               signature = s.tp.toSemanticSig(s.owner),
             )
@@ -289,6 +291,26 @@ private[semanticdb] object Scala3:
       def isSyntheticWithIdent(using Context): Boolean =
         sym.is(Synthetic) && !sym.isAnonymous && !sym.name.isEmptyNumbered
 
+      /** Does the compiler create the symbol, with no definition in the source? */
+      def isSynthetic(using Context): Boolean =
+        if sym.isOneOf(Synthetic | Invisible) then
+          if sym.isClass then !sym.isAnonymousClass && !sym.is(Given)
+          else !sym.isTypeParam && !sym.isPackageObject
+        else if sym.name.is(NameKinds.ContextBoundParamName) then true
+        else if sym.is(TermParam) then sym.owner.isSyntheticParam(sym.name)
+        else
+          sym.name.is(NameKinds.DefaultGetterName)
+          || sym.isOldStyleImplicitConversion(forImplicitClassOnly = true)
+          || sym.is(Given) && Deriving.isDerived(sym.name)
+
+      /** For a term parameter `name` without its own mark: is it synthesized in this method? */
+      def isSyntheticParam(name: Name)(using Context): Boolean =
+        // `Desugar` drops the parser's mark on the copies of a class parameter; the accessor keeps it
+        if sym.isPrimaryConstructor then sym.owner.info.decl(name).symbol.isSynthetic
+        else if sym.isGivenInstanceSummoner then
+          sym.info.finalResultType.typeSymbol.info.decl(name).symbol.isSynthetic
+        else !sym.isAnonymousFunction && sym.isSynthetic
+
       /** The semanticdb name of the given symbol */
       def symbolName(using builder: SemanticSymbolBuilder)(using Context): String =
         builder.symbolName(sym)
@@ -380,6 +402,8 @@ private[semanticdb] object Scala3:
           props |= SymbolInformation.Property.OPAQUE.value
         if sym.isAnyOverride then
           props |= SymbolInformation.Property.OVERRIDE.value
+        if sym.isSynthetic then
+          props |= SymbolInformation.Property.SYNTHETIC.value
         if sym.is(ExtensionMethod) then
           props |= SymbolInformation.Property.EXTENSION.value
         props
@@ -474,6 +498,7 @@ private[semanticdb] object Scala3:
       def isInfix: Boolean = (info.properties & SymbolInformation.Property.INFIX.value) != 0
       def isOpaque: Boolean = (info.properties & SymbolInformation.Property.OPAQUE.value) != 0
       def isOverride: Boolean = (info.properties & SymbolInformation.Property.OVERRIDE.value) != 0
+      def isSynthetic: Boolean = (info.properties & SymbolInformation.Property.SYNTHETIC.value) != 0
       def isExtension: Boolean = (info.properties & SymbolInformation.Property.EXTENSION.value) != 0
 
       def isUnknownKind: Boolean = info.kind.isUnknownKind

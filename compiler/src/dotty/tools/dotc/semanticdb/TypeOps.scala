@@ -66,6 +66,16 @@ private[semanticdb] class TypeOps:
   private def registerFakeSymbol(sym: FakeSymbol)(using Context, SemanticSymbolBuilder): Unit =
     fakeSymbols.add(sym)
 
+  private def fakeTermParam(owner: Symbol, binder: TermLambda, name: Name, info: Type)(
+    using Context, SemanticSymbolBuilder
+  ): TermParamRefSymbol =
+    // a refinement member in the method's type is not synthesized with the method
+    def hasClause(tpe: Type): Boolean = tpe match
+      case mp: MethodOrPoly => (mp eq binder) || hasClause(mp.resType)
+      case _ => false
+    val isSynthetic = hasClause(owner.info) && owner.isSyntheticParam(name)
+    TermParamRefSymbol(owner, name, info, isSynthetic).tap(registerFakeSymbol)
+
   extension (tpe: Type)
     def lookupSym(name: Name)(using Context): Option[Symbol] = {
       def loop(ty: Type): Option[Symbol] = ty match
@@ -193,9 +203,7 @@ private[semanticdb] class TypeOps:
             resType match {
               case mt: MethodType =>
                 val syms = mt.paramNames.lazyZip(mt.paramInfos).map { (name, info) =>
-                  paramRefSymtab.lookup(mt, name).getOrElse {
-                    TermParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
-                  }
+                  paramRefSymtab.lookup(mt, name).getOrElse(fakeTermParam(sym, mt, name, info))
                 }.sscope
                 paramClauses += syms
                 resType = mt.resType
@@ -319,7 +327,7 @@ private[semanticdb] class TypeOps:
                   None
                 case idx =>
                   val info = tref.binder.paramInfos(idx)
-                  Some(TermParamRefSymbol(sym, tref.paramName, info).tap(registerFakeSymbol))
+                  Some(fakeTermParam(sym, tref.binder, tref.paramName, info))
           tsym match
             case Some(ref) =>
               val ssym = ref.symbolName

@@ -499,8 +499,8 @@ Occurrences => 5 entries
 
 Symbols:
 angiven/AnonymousGiven$package. => final package object angiven extends Object { self: angiven.type => +2 decls }
-angiven/AnonymousGiven$package.bar(). => method bar (implicit given param x$1: Foo): Int
-angiven/AnonymousGiven$package.bar().(x$1) => implicit given param x$1: Foo
+angiven/AnonymousGiven$package.bar(). => method bar (implicit given synthetic param x$1: Foo): Int
+angiven/AnonymousGiven$package.bar().(x$1) => implicit given synthetic param x$1: Foo
 angiven/Foo# => trait Foo extends Object { self: Foo => +1 decls }
 angiven/Foo#`<init>`(). => primary ctor <init> (): Foo
 
@@ -525,27 +525,27 @@ Synthetics => 2 entries
 
 Symbols:
 caseclass/CaseClass# => case class CaseClass extends Object with Product with Serializable { self: CaseClass => +8 decls }
-caseclass/CaseClass#_1(). => method _1 => Int
-caseclass/CaseClass#_2(). => method _2 => Int
+caseclass/CaseClass#_1(). => synthetic method _1 => Int
+caseclass/CaseClass#_2(). => synthetic method _2 => Int
 caseclass/CaseClass#`<init>`(). => primary ctor <init> (val param int1: Int, val param int2: Int): CaseClass
 caseclass/CaseClass#`<init>`().(int1) => val param int1: Int
 caseclass/CaseClass#`<init>`().(int2) => val param int2: Int
-caseclass/CaseClass#copy$default$1(). => method copy$default$1 => Int @uncheckedVariance
-caseclass/CaseClass#copy$default$2(). => method copy$default$2 => Int @uncheckedVariance
-caseclass/CaseClass#copy(). => method copy (param int1: Int, param int2: Int): CaseClass
-caseclass/CaseClass#copy().(int1) => param int1: Int
-caseclass/CaseClass#copy().(int2) => param int2: Int
+caseclass/CaseClass#copy$default$1(). => synthetic method copy$default$1 => Int @uncheckedVariance
+caseclass/CaseClass#copy$default$2(). => synthetic method copy$default$2 => Int @uncheckedVariance
+caseclass/CaseClass#copy(). => synthetic method copy (synthetic param int1: Int, synthetic param int2: Int): CaseClass
+caseclass/CaseClass#copy().(int1) => synthetic param int1: Int
+caseclass/CaseClass#copy().(int2) => synthetic param int2: Int
 caseclass/CaseClass#int1. => val method int1 Int
 caseclass/CaseClass#int2. => val method int2 Int
 caseclass/CaseClass. => final object CaseClass extends Object { self: CaseClass.type => +5 decls }
 caseclass/CaseClass.apply(). => method apply (param int: Int): CaseClass
 caseclass/CaseClass.apply().(int) => param int: Int
 caseclass/CaseClass.apply(+1). => method apply (): CaseClass
-caseclass/CaseClass.apply(+2). => method apply (param int1: Int, param int2: Int): CaseClass
-caseclass/CaseClass.apply(+2).(int1) => param int1: Int
-caseclass/CaseClass.apply(+2).(int2) => param int2: Int
-caseclass/CaseClass.unapply(). => method unapply (param x$1: CaseClass): CaseClass
-caseclass/CaseClass.unapply().(x$1) => param x$1: CaseClass
+caseclass/CaseClass.apply(+2). => synthetic method apply (synthetic param int1: Int, synthetic param int2: Int): CaseClass
+caseclass/CaseClass.apply(+2).(int1) => synthetic param int1: Int
+caseclass/CaseClass.apply(+2).(int2) => synthetic param int2: Int
+caseclass/CaseClass.unapply(). => synthetic method unapply (synthetic param x$1: CaseClass): CaseClass
+caseclass/CaseClass.unapply().(x$1) => synthetic param x$1: CaseClass
 
 Occurrences:
 [0:8..0:17): caseclass <- caseclass/
@@ -590,53 +590,53 @@ classes/C1# => final class C1 extends AnyVal { self: C1 => +2 decls }
 classes/C1#`<init>`(). => primary ctor <init> (val param x1: Int): C1
 classes/C1#`<init>`().(x1) => val param x1: Int
 classes/C1#x1. => val method x1 Int
-classes/C1. => final object C1 extends Object { self: C1.type => +2 decls }
+classes/C1. => final synthetic object C1 extends Object { self: C1.type => +2 decls }
 classes/C2# => final class C2 extends AnyVal { self: C2 => +2 decls }
 classes/C2#`<init>`(). => primary ctor <init> (val param x2: Int): C2
 classes/C2#`<init>`().(x2) => val param x2: Int
 classes/C2#x2. => val method x2 Int
 classes/C2. => final object C2 extends Object { self: C2.type => +2 decls }
 classes/C3# => case class C3 extends Object with Product with Serializable { self: C3 => +5 decls }
-classes/C3#_1(). => method _1 => Int
+classes/C3#_1(). => synthetic method _1 => Int
 classes/C3#`<init>`(). => primary ctor <init> (val param x: Int): C3
 classes/C3#`<init>`().(x) => val param x: Int
-classes/C3#copy$default$1(). => method copy$default$1 => Int @uncheckedVariance
-classes/C3#copy(). => method copy (param x: Int): C3
-classes/C3#copy().(x) => param x: Int
+classes/C3#copy$default$1(). => synthetic method copy$default$1 => Int @uncheckedVariance
+classes/C3#copy(). => synthetic method copy (synthetic param x: Int): C3
+classes/C3#copy().(x) => synthetic param x: Int
 classes/C3#x. => val method x Int
-classes/C3. => final object C3 extends Object { self: C3.type => +4 decls }
-classes/C3.apply(). => method apply (param x: Int): C3
-classes/C3.apply().(x) => param x: Int
-classes/C3.toString(). => override method toString => String <: scala/Any#toString().
-classes/C3.unapply(). => method unapply (param x$1: C3): C3
-classes/C3.unapply().(x$1) => param x$1: C3
+classes/C3. => final synthetic object C3 extends Object { self: C3.type => +4 decls }
+classes/C3.apply(). => synthetic method apply (synthetic param x: Int): C3
+classes/C3.apply().(x) => synthetic param x: Int
+classes/C3.toString(). => override synthetic method toString => String <: scala/Any#toString().
+classes/C3.unapply(). => synthetic method unapply (synthetic param x$1: C3): C3
+classes/C3.unapply().(x$1) => synthetic param x$1: C3
 classes/C4# => case class C4 extends Object with Product with Serializable { self: C4 => +5 decls }
-classes/C4#_1(). => method _1 => Int
+classes/C4#_1(). => synthetic method _1 => Int
 classes/C4#`<init>`(). => primary ctor <init> (val param x: Int): C4
 classes/C4#`<init>`().(x) => val param x: Int
-classes/C4#copy$default$1(). => method copy$default$1 => Int @uncheckedVariance
-classes/C4#copy(). => method copy (param x: Int): C4
-classes/C4#copy().(x) => param x: Int
+classes/C4#copy$default$1(). => synthetic method copy$default$1 => Int @uncheckedVariance
+classes/C4#copy(). => synthetic method copy (synthetic param x: Int): C4
+classes/C4#copy().(x) => synthetic param x: Int
 classes/C4#x. => val method x Int
 classes/C4. => final object C4 extends Object { self: C4.type => +3 decls }
-classes/C4.apply(). => method apply (param x: Int): C4
-classes/C4.apply().(x) => param x: Int
-classes/C4.unapply(). => method unapply (param x$1: C4): C4
-classes/C4.unapply().(x$1) => param x$1: C4
+classes/C4.apply(). => synthetic method apply (synthetic param x: Int): C4
+classes/C4.apply().(x) => synthetic param x: Int
+classes/C4.unapply(). => synthetic method unapply (synthetic param x$1: C4): C4
+classes/C4.unapply().(x$1) => synthetic param x$1: C4
 classes/C6# => case class C6 extends Object with Product with Serializable { self: C6 => +5 decls }
-classes/C6#_1(). => method _1 => Int
+classes/C6#_1(). => synthetic method _1 => Int
 classes/C6#`<init>`(). => primary ctor <init> (param x: Int): C6
 classes/C6#`<init>`().(x) => param x: Int
-classes/C6#copy$default$1(). => method copy$default$1 => Int @uncheckedVariance
-classes/C6#copy(). => method copy (param x: Int): C6
-classes/C6#copy().(x) => param x: Int
+classes/C6#copy$default$1(). => synthetic method copy$default$1 => Int @uncheckedVariance
+classes/C6#copy(). => synthetic method copy (synthetic param x: Int): C6
+classes/C6#copy().(x) => synthetic param x: Int
 classes/C6#x. => private val method x Int
-classes/C6. => final object C6 extends Object { self: C6.type => +4 decls }
-classes/C6.apply(). => method apply (param x: Int): C6
-classes/C6.apply().(x) => param x: Int
-classes/C6.toString(). => override method toString => String <: scala/Any#toString().
-classes/C6.unapply(). => method unapply (param x$1: C6): C6
-classes/C6.unapply().(x$1) => param x$1: C6
+classes/C6. => final synthetic object C6 extends Object { self: C6.type => +4 decls }
+classes/C6.apply(). => synthetic method apply (synthetic param x: Int): C6
+classes/C6.apply().(x) => synthetic param x: Int
+classes/C6.toString(). => override synthetic method toString => String <: scala/Any#toString().
+classes/C6.unapply(). => synthetic method unapply (synthetic param x$1: C6): C6
+classes/C6.unapply().(x$1) => synthetic param x$1: C6
 classes/C7# => class C7 extends Object { self: C7 => +2 decls }
 classes/C7#`<init>`(). => primary ctor <init> (param x: Int): C7
 classes/C7#`<init>`().(x) => param x: Int
@@ -685,8 +685,8 @@ classes/M.C5# => implicit class C5 extends Object { self: C5 => +2 decls }
 classes/M.C5#`<init>`(). => primary ctor <init> (param x: Int): C5
 classes/M.C5#`<init>`().(x) => param x: Int
 classes/M.C5#x. => private[this] val method x Int
-classes/M.C5(). => final implicit method C5 (param x: Int): C5
-classes/M.C5().(x) => param x: Int
+classes/M.C5(). => final implicit synthetic method C5 (synthetic param x: Int): C5
+classes/M.C5().(x) => synthetic param x: Int
 classes/N. => final object N extends Object { self: N.type => +3 decls }
 classes/N.anonClass. => val method anonClass C7
 classes/N.anonFun. => val method anonFun List[Int]
@@ -891,9 +891,9 @@ ctorparams/UsedInMethod#get(). => method get => Int
 ctorparams/UsedInMethod#x. => private[this] val method x Int
 ctorparams/WithContextBound# => class WithContextBound [typeparam T ] extends Object { self: WithContextBound[T] => +3 decls }
 ctorparams/WithContextBound#[T] => typeparam T 
-ctorparams/WithContextBound#`<init>`(). => primary ctor <init> [typeparam T ](implicit given param evidence$1: Show[T])(): WithContextBound[T]
-ctorparams/WithContextBound#`<init>`().(evidence$1) => implicit given param evidence$1: Show[T]
-ctorparams/WithContextBound#evidence$1. => private[this] implicit val given method evidence$1 Show[T]
+ctorparams/WithContextBound#`<init>`(). => primary ctor <init> [typeparam T ](implicit given synthetic param evidence$1: Show[T])(): WithContextBound[T]
+ctorparams/WithContextBound#`<init>`().(evidence$1) => implicit given synthetic param evidence$1: Show[T]
+ctorparams/WithContextBound#evidence$1. => private[this] implicit val given synthetic method evidence$1 Show[T]
 ctorparams/WithUsing# => class WithUsing extends Object { self: WithUsing => +2 decls }
 ctorparams/WithUsing#`<init>`(). => primary ctor <init> (implicit given param s: Show[Int])(): WithUsing
 ctorparams/WithUsing#`<init>`().(s) => implicit given param s: Show[Int]
@@ -1040,14 +1040,14 @@ Synthetics => 2 entries
 Symbols:
 endmarkers/Container# => class Container extends Object { self: Container => +5 decls }
 endmarkers/Container#`<init>`(). => primary ctor <init> (): Container
-endmarkers/Container#`baz_=`(). => var method baz_= (param x$1: Int): Unit
-endmarkers/Container#`baz_=`().(x$1) => param x$1: Int
+endmarkers/Container#`baz_=`(). => var method baz_= (synthetic param x$1: Int): Unit
+endmarkers/Container#`baz_=`().(x$1) => synthetic param x$1: Int
 endmarkers/Container#bar. => val method bar Tuple3[Int, Int, Int]
 endmarkers/Container#baz(). => var method baz Int
 endmarkers/Container#foo(). => method foo => Tuple3[Int, Int, Int]
 endmarkers/EndMarkers$package. => final package object endmarkers extends Object { self: endmarkers.type => +8 decls }
-endmarkers/EndMarkers$package.`topLevelVar_=`(). => var method topLevelVar_= (param x$1: String): Unit
-endmarkers/EndMarkers$package.`topLevelVar_=`().(x$1) => param x$1: String
+endmarkers/EndMarkers$package.`topLevelVar_=`(). => var method topLevelVar_= (synthetic param x$1: String): Unit
+endmarkers/EndMarkers$package.`topLevelVar_=`().(x$1) => synthetic param x$1: String
 endmarkers/EndMarkers$package.given_Stuff_String. => final implicit given object given_Stuff_String extends Object with Stuff[String] { self: given_Stuff_String.type => +2 decls }
 endmarkers/EndMarkers$package.given_Stuff_String.do(). => method do => String <: endmarkers/Stuff#do().
 endmarkers/EndMarkers$package.topLevelMethod(). => method topLevelMethod => String
@@ -1170,16 +1170,16 @@ enumVal/Color# => abstract sealed enum class Color extends Object with Enum { se
 enumVal/Color#`<init>`(). => primary ctor <init> (val param rgb: Int): Color
 enumVal/Color#`<init>`().(rgb) => val param rgb: Int
 enumVal/Color#rgb. => val method rgb Int
-enumVal/Color. => final object Color extends Object { self: Color.type => +8 decls }
-enumVal/Color.$values. => private[this] val method $values Array[Color]
+enumVal/Color. => final synthetic object Color extends Object { self: Color.type => +8 decls }
+enumVal/Color.$values. => private[this] val synthetic method $values Array[Color]
 enumVal/Color.Blue. => case val static enum method Blue Color
 enumVal/Color.Green. => case val static enum method Green Color & A
 enumVal/Color.Red. => case val static enum method Red Color
-enumVal/Color.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Color
-enumVal/Color.fromOrdinal().(ordinal) => param ordinal: Int
-enumVal/Color.valueOf(). => method valueOf (param $name: String): Color
-enumVal/Color.valueOf().($name) => param $name: String
-enumVal/Color.values(). => method values => Array[Color]
+enumVal/Color.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Color
+enumVal/Color.fromOrdinal().(ordinal) => synthetic param ordinal: Int
+enumVal/Color.valueOf(). => synthetic method valueOf (synthetic param $name: String): Color
+enumVal/Color.valueOf().($name) => synthetic param $name: String
+enumVal/Color.values(). => synthetic method values => Array[Color]
 
 Occurrences:
 [0:8..0:15): enumVal <- enumVal/
@@ -1221,76 +1221,76 @@ _empty_/Enums.Coin# => abstract sealed enum class Coin extends Object with Enum 
 _empty_/Enums.Coin#`<init>`(). => primary ctor <init> (param value: Int): Coin
 _empty_/Enums.Coin#`<init>`().(value) => param value: Int
 _empty_/Enums.Coin#value. => private[this] val method value Int
-_empty_/Enums.Coin. => final object Coin extends Object { self: Coin.type => +10 decls }
-_empty_/Enums.Coin.$values. => private[this] val method $values Array[Coin]
+_empty_/Enums.Coin. => final synthetic object Coin extends Object { self: Coin.type => +10 decls }
+_empty_/Enums.Coin.$values. => private[this] val synthetic method $values Array[Coin]
 _empty_/Enums.Coin.Dime. => case val static enum method Dime Coin
 _empty_/Enums.Coin.Dollar. => case val static enum method Dollar Coin
 _empty_/Enums.Coin.Nickel. => case val static enum method Nickel Coin
 _empty_/Enums.Coin.Penny. => case val static enum method Penny Coin
 _empty_/Enums.Coin.Quarter. => case val static enum method Quarter Coin
-_empty_/Enums.Coin.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Coin
-_empty_/Enums.Coin.fromOrdinal().(ordinal) => param ordinal: Int
-_empty_/Enums.Coin.valueOf(). => method valueOf (param $name: String): Coin
-_empty_/Enums.Coin.valueOf().($name) => param $name: String
-_empty_/Enums.Coin.values(). => method values => Array[Coin]
+_empty_/Enums.Coin.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Coin
+_empty_/Enums.Coin.fromOrdinal().(ordinal) => synthetic param ordinal: Int
+_empty_/Enums.Coin.valueOf(). => synthetic method valueOf (synthetic param $name: String): Coin
+_empty_/Enums.Coin.valueOf().($name) => synthetic param $name: String
+_empty_/Enums.Coin.values(). => synthetic method values => Array[Coin]
 _empty_/Enums.Colour# => abstract sealed enum class Colour extends Object with Enum { self: Colour => +1 decls }
 _empty_/Enums.Colour#`<init>`(). => primary ctor <init> (): Colour
-_empty_/Enums.Colour. => final object Colour extends Object { self: Colour.type => +9 decls }
-_empty_/Enums.Colour.$new(). => private[this] method $new (param _$ordinal: Int, param $name: String): Colour
-_empty_/Enums.Colour.$new().($name) => param $name: String
-_empty_/Enums.Colour.$new().(_$ordinal) => param _$ordinal: Int
-_empty_/Enums.Colour.$values. => private[this] val method $values Array[Colour]
+_empty_/Enums.Colour. => final synthetic object Colour extends Object { self: Colour.type => +9 decls }
+_empty_/Enums.Colour.$new(). => private[this] synthetic method $new (synthetic param _$ordinal: Int, synthetic param $name: String): Colour
+_empty_/Enums.Colour.$new().($name) => synthetic param $name: String
+_empty_/Enums.Colour.$new().(_$ordinal) => synthetic param _$ordinal: Int
+_empty_/Enums.Colour.$values. => private[this] val synthetic method $values Array[Colour]
 _empty_/Enums.Colour.Blue. => case val static enum method Blue Colour
 _empty_/Enums.Colour.Green. => case val static enum method Green Colour
 _empty_/Enums.Colour.Red. => case val static enum method Red Colour
-_empty_/Enums.Colour.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Colour
-_empty_/Enums.Colour.fromOrdinal().(ordinal) => param ordinal: Int
-_empty_/Enums.Colour.valueOf(). => method valueOf (param $name: String): Colour
-_empty_/Enums.Colour.valueOf().($name) => param $name: String
-_empty_/Enums.Colour.values(). => method values => Array[Colour]
+_empty_/Enums.Colour.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Colour
+_empty_/Enums.Colour.fromOrdinal().(ordinal) => synthetic param ordinal: Int
+_empty_/Enums.Colour.valueOf(). => synthetic method valueOf (synthetic param $name: String): Colour
+_empty_/Enums.Colour.valueOf().($name) => synthetic param $name: String
+_empty_/Enums.Colour.values(). => synthetic method values => Array[Colour]
 _empty_/Enums.Directions# => abstract sealed enum class Directions extends Object with Enum { self: Directions => +1 decls }
 _empty_/Enums.Directions#`<init>`(). => primary ctor <init> (): Directions
-_empty_/Enums.Directions. => final object Directions extends Object { self: Directions.type => +10 decls }
-_empty_/Enums.Directions.$new(). => private[this] method $new (param _$ordinal: Int, param $name: String): Directions
-_empty_/Enums.Directions.$new().($name) => param $name: String
-_empty_/Enums.Directions.$new().(_$ordinal) => param _$ordinal: Int
-_empty_/Enums.Directions.$values. => private[this] val method $values Array[Directions]
+_empty_/Enums.Directions. => final synthetic object Directions extends Object { self: Directions.type => +10 decls }
+_empty_/Enums.Directions.$new(). => private[this] synthetic method $new (synthetic param _$ordinal: Int, synthetic param $name: String): Directions
+_empty_/Enums.Directions.$new().($name) => synthetic param $name: String
+_empty_/Enums.Directions.$new().(_$ordinal) => synthetic param _$ordinal: Int
+_empty_/Enums.Directions.$values. => private[this] val synthetic method $values Array[Directions]
 _empty_/Enums.Directions.East. => case val static enum method East Directions
 _empty_/Enums.Directions.North. => case val static enum method North Directions
 _empty_/Enums.Directions.South. => case val static enum method South Directions
 _empty_/Enums.Directions.West. => case val static enum method West Directions
-_empty_/Enums.Directions.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Directions
-_empty_/Enums.Directions.fromOrdinal().(ordinal) => param ordinal: Int
-_empty_/Enums.Directions.valueOf(). => method valueOf (param $name: String): Directions
-_empty_/Enums.Directions.valueOf().($name) => param $name: String
-_empty_/Enums.Directions.values(). => method values => Array[Directions]
+_empty_/Enums.Directions.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Directions
+_empty_/Enums.Directions.fromOrdinal().(ordinal) => synthetic param ordinal: Int
+_empty_/Enums.Directions.valueOf(). => synthetic method valueOf (synthetic param $name: String): Directions
+_empty_/Enums.Directions.valueOf().($name) => synthetic param $name: String
+_empty_/Enums.Directions.values(). => synthetic method values => Array[Directions]
 _empty_/Enums.Maybe# => abstract sealed enum class Maybe [covariant typeparam A ] extends Object with Enum { self: Maybe[A] => +2 decls }
 _empty_/Enums.Maybe#[A] => covariant typeparam A 
 _empty_/Enums.Maybe#`<init>`(). => primary ctor <init> [covariant typeparam A ](): Maybe[A]
-_empty_/Enums.Maybe. => final object Maybe extends Object { self: Maybe.type => +6 decls }
+_empty_/Enums.Maybe. => final synthetic object Maybe extends Object { self: Maybe.type => +6 decls }
 _empty_/Enums.Maybe.Just# => final case enum class Just [covariant typeparam A ] extends Maybe[A] { self: Just[A] => +7 decls }
 _empty_/Enums.Maybe.Just#[A] => covariant typeparam A 
-_empty_/Enums.Maybe.Just#_1(). => method _1 => A
+_empty_/Enums.Maybe.Just#_1(). => synthetic method _1 => A
 _empty_/Enums.Maybe.Just#`<init>`(). => primary ctor <init> [covariant typeparam A ](val param value: A): Just[A]
 _empty_/Enums.Maybe.Just#`<init>`().(value) => val param value: A
-_empty_/Enums.Maybe.Just#copy$default$1(). => method copy$default$1 [covariant typeparam A ]: A
+_empty_/Enums.Maybe.Just#copy$default$1(). => synthetic method copy$default$1 [covariant typeparam A ]: A
 _empty_/Enums.Maybe.Just#copy$default$1().[A] => typeparam A 
-_empty_/Enums.Maybe.Just#copy(). => method copy [covariant typeparam A ](param value: A): Just[A]
-_empty_/Enums.Maybe.Just#copy().(value) => param value: A
+_empty_/Enums.Maybe.Just#copy(). => synthetic method copy [covariant typeparam A ](synthetic param value: A): Just[A]
+_empty_/Enums.Maybe.Just#copy().(value) => synthetic param value: A
 _empty_/Enums.Maybe.Just#copy().[A] => typeparam A 
-_empty_/Enums.Maybe.Just#ordinal(). => method ordinal => Int <: scala/reflect/Enum#ordinal().
+_empty_/Enums.Maybe.Just#ordinal(). => synthetic method ordinal => Int <: scala/reflect/Enum#ordinal().
 _empty_/Enums.Maybe.Just#value. => val method value A
-_empty_/Enums.Maybe.Just. => final object Just extends Object { self: Just.type => +4 decls }
-_empty_/Enums.Maybe.Just.apply(). => method apply [typeparam A ](param value: A): Just[A]
-_empty_/Enums.Maybe.Just.apply().(value) => param value: A
+_empty_/Enums.Maybe.Just. => final synthetic object Just extends Object { self: Just.type => +4 decls }
+_empty_/Enums.Maybe.Just.apply(). => synthetic method apply [typeparam A ](synthetic param value: A): Just[A]
+_empty_/Enums.Maybe.Just.apply().(value) => synthetic param value: A
 _empty_/Enums.Maybe.Just.apply().[A] => typeparam A 
-_empty_/Enums.Maybe.Just.toString(). => override method toString => String <: scala/Any#toString().
-_empty_/Enums.Maybe.Just.unapply(). => method unapply [typeparam A ](param x$1: Just[A]): Just[A]
-_empty_/Enums.Maybe.Just.unapply().(x$1) => param x$1: Just[A]
+_empty_/Enums.Maybe.Just.toString(). => override synthetic method toString => String <: scala/Any#toString().
+_empty_/Enums.Maybe.Just.unapply(). => synthetic method unapply [typeparam A ](synthetic param x$1: Just[A]): Just[A]
+_empty_/Enums.Maybe.Just.unapply().(x$1) => synthetic param x$1: Just[A]
 _empty_/Enums.Maybe.Just.unapply().[A] => typeparam A 
 _empty_/Enums.Maybe.None. => case val static enum method None Maybe[Nothing]
-_empty_/Enums.Maybe.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Maybe[_] forSome { type _  }
-_empty_/Enums.Maybe.fromOrdinal().(ordinal) => param ordinal: Int
+_empty_/Enums.Maybe.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Maybe[_] forSome { type _  }
+_empty_/Enums.Maybe.fromOrdinal().(ordinal) => synthetic param ordinal: Int
 _empty_/Enums.Planet# => abstract sealed enum class Planet extends Enum[Planet] with Enum { self: Planet => +6 decls }
 _empty_/Enums.Planet#G. => private[this] final val method G 6.673E-11
 _empty_/Enums.Planet#`<init>`(). => primary ctor <init> (param mass: Double, param radius: Double): Planet
@@ -1301,8 +1301,8 @@ _empty_/Enums.Planet#radius. => private[this] val method radius Double
 _empty_/Enums.Planet#surfaceGravity(). => method surfaceGravity => Double
 _empty_/Enums.Planet#surfaceWeight(). => method surfaceWeight (param otherMass: Double): Double
 _empty_/Enums.Planet#surfaceWeight().(otherMass) => param otherMass: Double
-_empty_/Enums.Planet. => final object Planet extends Object { self: Planet.type => +13 decls }
-_empty_/Enums.Planet.$values. => private[this] val method $values Array[Planet]
+_empty_/Enums.Planet. => final synthetic object Planet extends Object { self: Planet.type => +13 decls }
+_empty_/Enums.Planet.$values. => private[this] val synthetic method $values Array[Planet]
 _empty_/Enums.Planet.Earth. => case val static enum method Earth Planet
 _empty_/Enums.Planet.Jupiter. => case val static enum method Jupiter Planet
 _empty_/Enums.Planet.Mars. => case val static enum method Mars Planet
@@ -1311,51 +1311,51 @@ _empty_/Enums.Planet.Neptune. => case val static enum method Neptune Planet
 _empty_/Enums.Planet.Saturn. => case val static enum method Saturn Planet
 _empty_/Enums.Planet.Uranus. => case val static enum method Uranus Planet
 _empty_/Enums.Planet.Venus. => case val static enum method Venus Planet
-_empty_/Enums.Planet.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Planet
-_empty_/Enums.Planet.fromOrdinal().(ordinal) => param ordinal: Int
-_empty_/Enums.Planet.valueOf(). => method valueOf (param $name: String): Planet
-_empty_/Enums.Planet.valueOf().($name) => param $name: String
-_empty_/Enums.Planet.values(). => method values => Array[Planet]
+_empty_/Enums.Planet.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Planet
+_empty_/Enums.Planet.fromOrdinal().(ordinal) => synthetic param ordinal: Int
+_empty_/Enums.Planet.valueOf(). => synthetic method valueOf (synthetic param $name: String): Planet
+_empty_/Enums.Planet.valueOf().($name) => synthetic param $name: String
+_empty_/Enums.Planet.values(). => synthetic method values => Array[Planet]
 _empty_/Enums.Suits# => abstract sealed enum class Suits extends Object with Enum { self: Suits => +1 decls }
 _empty_/Enums.Suits#`<init>`(). => primary ctor <init> (): Suits
 _empty_/Enums.Suits. => final object Suits extends Object { self: Suits.type => +13 decls }
-_empty_/Enums.Suits.$new(). => private[this] method $new (param _$ordinal: Int, param $name: String): Suits
-_empty_/Enums.Suits.$new().($name) => param $name: String
-_empty_/Enums.Suits.$new().(_$ordinal) => param _$ordinal: Int
-_empty_/Enums.Suits.$values. => private[this] val method $values Array[Suits]
+_empty_/Enums.Suits.$new(). => private[this] synthetic method $new (synthetic param _$ordinal: Int, synthetic param $name: String): Suits
+_empty_/Enums.Suits.$new().($name) => synthetic param $name: String
+_empty_/Enums.Suits.$new().(_$ordinal) => synthetic param _$ordinal: Int
+_empty_/Enums.Suits.$values. => private[this] val synthetic method $values Array[Suits]
 _empty_/Enums.Suits.Clubs. => case val static enum method Clubs Suits
 _empty_/Enums.Suits.Diamonds. => case val static enum method Diamonds Suits
 _empty_/Enums.Suits.Hearts. => case val static enum method Hearts Suits
 _empty_/Enums.Suits.Spades. => case val static enum method Spades Suits
-_empty_/Enums.Suits.derived$CanEqual. => implicit lazy val given method derived$CanEqual CanEqual[Suits, Suits]
-_empty_/Enums.Suits.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Suits
-_empty_/Enums.Suits.fromOrdinal().(ordinal) => param ordinal: Int
+_empty_/Enums.Suits.derived$CanEqual. => implicit lazy val given synthetic method derived$CanEqual CanEqual[Suits, Suits]
+_empty_/Enums.Suits.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Suits
+_empty_/Enums.Suits.fromOrdinal().(ordinal) => synthetic param ordinal: Int
 _empty_/Enums.Suits.isBlack(). => extension method isBlack (param suit: Suits): Boolean
 _empty_/Enums.Suits.isBlack().(suit) => param suit: Suits
 _empty_/Enums.Suits.isRed(). => extension method isRed (param suit: Suits): Boolean
 _empty_/Enums.Suits.isRed().(suit) => param suit: Suits
-_empty_/Enums.Suits.valueOf(). => method valueOf (param $name: String): Suits
-_empty_/Enums.Suits.valueOf().($name) => param $name: String
-_empty_/Enums.Suits.values(). => method values => Array[Suits]
+_empty_/Enums.Suits.valueOf(). => synthetic method valueOf (synthetic param $name: String): Suits
+_empty_/Enums.Suits.valueOf().($name) => synthetic param $name: String
+_empty_/Enums.Suits.values(). => synthetic method values => Array[Suits]
 _empty_/Enums.Tag# => abstract sealed enum class Tag [typeparam A ] extends Object with Enum { self: Tag[A] => +2 decls }
 _empty_/Enums.Tag#[A] => typeparam A 
 _empty_/Enums.Tag#`<init>`(). => primary ctor <init> [typeparam A ](): Tag[A]
-_empty_/Enums.Tag. => final object Tag extends Object { self: Tag.type => +7 decls }
-_empty_/Enums.Tag.$values. => private[this] val method $values Array[Tag[_] forSome { type _  }]
+_empty_/Enums.Tag. => final synthetic object Tag extends Object { self: Tag.type => +7 decls }
+_empty_/Enums.Tag.$values. => private[this] val synthetic method $values Array[Tag[_] forSome { type _  }]
 _empty_/Enums.Tag.BooleanTag. => case val static enum method BooleanTag Tag[Boolean]
 _empty_/Enums.Tag.IntTag. => case val static enum method IntTag Tag[Int]
-_empty_/Enums.Tag.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Tag[_] forSome { type _  }
-_empty_/Enums.Tag.fromOrdinal().(ordinal) => param ordinal: Int
-_empty_/Enums.Tag.valueOf(). => method valueOf (param $name: String): Tag[_] forSome { type _  >: Int & Boolean <: Int | Boolean }
-_empty_/Enums.Tag.valueOf().($name) => param $name: String
-_empty_/Enums.Tag.values(). => method values => Array[Tag[_] forSome { type _  }]
+_empty_/Enums.Tag.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): Tag[_] forSome { type _  }
+_empty_/Enums.Tag.fromOrdinal().(ordinal) => synthetic param ordinal: Int
+_empty_/Enums.Tag.valueOf(). => synthetic method valueOf (synthetic param $name: String): Tag[_] forSome { type _  >: Int & Boolean <: Int | Boolean }
+_empty_/Enums.Tag.valueOf().($name) => synthetic param $name: String
+_empty_/Enums.Tag.values(). => synthetic method values => Array[Tag[_] forSome { type _  }]
 _empty_/Enums.WeekDays# => abstract sealed enum class WeekDays extends Object with Enum { self: WeekDays => +1 decls }
 _empty_/Enums.WeekDays#`<init>`(). => primary ctor <init> (): WeekDays
-_empty_/Enums.WeekDays. => final object WeekDays extends Object { self: WeekDays.type => +13 decls }
-_empty_/Enums.WeekDays.$new(). => private[this] method $new (param _$ordinal: Int, param $name: String): WeekDays
-_empty_/Enums.WeekDays.$new().($name) => param $name: String
-_empty_/Enums.WeekDays.$new().(_$ordinal) => param _$ordinal: Int
-_empty_/Enums.WeekDays.$values. => private[this] val method $values Array[WeekDays]
+_empty_/Enums.WeekDays. => final synthetic object WeekDays extends Object { self: WeekDays.type => +13 decls }
+_empty_/Enums.WeekDays.$new(). => private[this] synthetic method $new (synthetic param _$ordinal: Int, synthetic param $name: String): WeekDays
+_empty_/Enums.WeekDays.$new().($name) => synthetic param $name: String
+_empty_/Enums.WeekDays.$new().(_$ordinal) => synthetic param _$ordinal: Int
+_empty_/Enums.WeekDays.$values. => private[this] val synthetic method $values Array[WeekDays]
 _empty_/Enums.WeekDays.Friday. => case val static enum method Friday WeekDays
 _empty_/Enums.WeekDays.Monday. => case val static enum method Monday WeekDays
 _empty_/Enums.WeekDays.Saturday. => case val static enum method Saturday WeekDays
@@ -1363,11 +1363,11 @@ _empty_/Enums.WeekDays.Sunday. => case val static enum method Sunday WeekDays
 _empty_/Enums.WeekDays.Thursday. => case val static enum method Thursday WeekDays
 _empty_/Enums.WeekDays.Tuesday. => case val static enum method Tuesday WeekDays
 _empty_/Enums.WeekDays.Wednesday. => case val static enum method Wednesday WeekDays
-_empty_/Enums.WeekDays.fromOrdinal(). => method fromOrdinal (param ordinal: Int): WeekDays
-_empty_/Enums.WeekDays.fromOrdinal().(ordinal) => param ordinal: Int
-_empty_/Enums.WeekDays.valueOf(). => method valueOf (param $name: String): WeekDays
-_empty_/Enums.WeekDays.valueOf().($name) => param $name: String
-_empty_/Enums.WeekDays.values(). => method values => Array[WeekDays]
+_empty_/Enums.WeekDays.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): WeekDays
+_empty_/Enums.WeekDays.fromOrdinal().(ordinal) => synthetic param ordinal: Int
+_empty_/Enums.WeekDays.valueOf(). => synthetic method valueOf (synthetic param $name: String): WeekDays
+_empty_/Enums.WeekDays.valueOf().($name) => synthetic param $name: String
+_empty_/Enums.WeekDays.values(). => synthetic method values => Array[WeekDays]
 _empty_/Enums.`<:<`# => abstract sealed enum class <:< [contravariant typeparam A , typeparam B ] extends Object with Enum { self: <:<[A, B] => +3 decls }
 _empty_/Enums.`<:<`#[A] => contravariant typeparam A 
 _empty_/Enums.`<:<`#[B] => typeparam B 
@@ -1376,27 +1376,27 @@ _empty_/Enums.`<:<`. => final object <:< extends Object { self: <:<.type => +6 d
 _empty_/Enums.`<:<`.Refl# => final case enum class Refl [typeparam C ] extends <:<[C, C] { self: Refl[C] => +4 decls }
 _empty_/Enums.`<:<`.Refl#[C] => typeparam C 
 _empty_/Enums.`<:<`.Refl#`<init>`(). => primary ctor <init> [typeparam C ](): Refl[C]
-_empty_/Enums.`<:<`.Refl#copy(). => method copy [typeparam C ](): Refl[C]
+_empty_/Enums.`<:<`.Refl#copy(). => synthetic method copy [typeparam C ](): Refl[C]
 _empty_/Enums.`<:<`.Refl#copy().[C] => typeparam C 
-_empty_/Enums.`<:<`.Refl#ordinal(). => method ordinal => Int <: scala/reflect/Enum#ordinal().
-_empty_/Enums.`<:<`.Refl. => final object Refl extends Object { self: Refl.type => +4 decls }
-_empty_/Enums.`<:<`.Refl.apply(). => method apply [typeparam C ](): Refl[C]
+_empty_/Enums.`<:<`.Refl#ordinal(). => synthetic method ordinal => Int <: scala/reflect/Enum#ordinal().
+_empty_/Enums.`<:<`.Refl. => final synthetic object Refl extends Object { self: Refl.type => +4 decls }
+_empty_/Enums.`<:<`.Refl.apply(). => synthetic method apply [typeparam C ](): Refl[C]
 _empty_/Enums.`<:<`.Refl.apply().[C] => typeparam C 
-_empty_/Enums.`<:<`.Refl.toString(). => override method toString => String <: scala/Any#toString().
-_empty_/Enums.`<:<`.Refl.unapply(). => method unapply [typeparam C ](param x$1: Refl[C]): true
-_empty_/Enums.`<:<`.Refl.unapply().(x$1) => param x$1: Refl[C]
+_empty_/Enums.`<:<`.Refl.toString(). => override synthetic method toString => String <: scala/Any#toString().
+_empty_/Enums.`<:<`.Refl.unapply(). => synthetic method unapply [typeparam C ](synthetic param x$1: Refl[C]): true
+_empty_/Enums.`<:<`.Refl.unapply().(x$1) => synthetic param x$1: Refl[C]
 _empty_/Enums.`<:<`.Refl.unapply().[C] => typeparam C 
 _empty_/Enums.`<:<`.`given_<:<_T_T`(). => final implicit given method given_<:<_T_T [typeparam T ]: <:<[T, T]
 _empty_/Enums.`<:<`.`given_<:<_T_T`().[T] => typeparam T 
-_empty_/Enums.`<:<`.fromOrdinal(). => method fromOrdinal (param ordinal: Int): <:<[_, _] forSome { type _ ; type _  }
-_empty_/Enums.`<:<`.fromOrdinal().(ordinal) => param ordinal: Int
+_empty_/Enums.`<:<`.fromOrdinal(). => synthetic method fromOrdinal (synthetic param ordinal: Int): <:<[_, _] forSome { type _ ; type _  }
+_empty_/Enums.`<:<`.fromOrdinal().(ordinal) => synthetic param ordinal: Int
 _empty_/Enums.some1. => val method some1 Option[Int]
 _empty_/Enums.unwrap(). => extension method unwrap [typeparam A , typeparam B ](param opt: Option[A])(implicit given param ev: <:<[A, Option[B]]): Option[B]
 _empty_/Enums.unwrap().(ev) => implicit given param ev: <:<[A, Option[B]]
 _empty_/Enums.unwrap().(opt) => param opt: Option[A]
 _empty_/Enums.unwrap().[A] => typeparam A 
 _empty_/Enums.unwrap().[B] => typeparam B 
-local0 => param x: Option[B]
+local0 => synthetic param x: Option[B]
 
 Occurrences:
 [0:7..0:12): Enums <- _empty_/Enums.
@@ -1592,7 +1592,7 @@ Synthetics => 7 entries
 Symbols:
 example/EtaExpansion# => class EtaExpansion extends Object { self: EtaExpansion => +1 decls }
 example/EtaExpansion#`<init>`(). => primary ctor <init> (): EtaExpansion
-local0 => param x: Int
+local0 => synthetic param x: Int
 
 Occurrences:
 [0:8..0:15): example <- example/
@@ -1692,9 +1692,9 @@ ext/Extension$package.a. => val method a Int
 ext/Extension$package.c. => val method c Tuple2[String, Int]
 ext/Extension$package.foo(). => extension method foo (param s: String): Int
 ext/Extension$package.foo().(s) => param s: String
-ext/Extension$package.readInto(). => extension method readInto (param s: String)[typeparam T ](implicit given param x$2: Read[T]): Option[T]
+ext/Extension$package.readInto(). => extension method readInto (param s: String)[typeparam T ](implicit given synthetic param x$2: Read[T]): Option[T]
 ext/Extension$package.readInto().(s) => param s: String
-ext/Extension$package.readInto().(x$2) => implicit given param x$2: Read[T]
+ext/Extension$package.readInto().(x$2) => implicit given synthetic param x$2: Read[T]
 ext/Extension$package.readInto().[T] => typeparam T 
 ext/Functor# => trait Functor [typeparam F [type _ ]] extends Object { self: Functor[F] => +3 decls }
 ext/Functor#[F] => typeparam F [type _ ]
@@ -1803,7 +1803,7 @@ local1 => param b: Int
 local2 => val local c: Int
 local3 => param a: Int
 local4 => param b: Int
-local5 => param x$1: Tuple2[Int, Int]
+local5 => synthetic param x$1: Tuple2[Int, Int]
 local6 => val local c: Int
 local7 => val local d: Int
 local8 => val local e: Tuple4[Int, Int, Int, Int]
@@ -2067,10 +2067,10 @@ example/ImplicitConversion.newAny2stringadd#`+`().(other) => param other: String
 example/ImplicitConversion.newAny2stringadd#`<init>`(). => primary ctor <init> [typeparam A ](param self: A): newAny2stringadd[A]
 example/ImplicitConversion.newAny2stringadd#`<init>`().(self) => param self: A
 example/ImplicitConversion.newAny2stringadd#self. => private val method self A
-example/ImplicitConversion.newAny2stringadd(). => final implicit method newAny2stringadd [typeparam A ](param self: A): newAny2stringadd[A]
-example/ImplicitConversion.newAny2stringadd().(self) => param self: A
+example/ImplicitConversion.newAny2stringadd(). => final implicit synthetic method newAny2stringadd [typeparam A ](synthetic param self: A): newAny2stringadd[A]
+example/ImplicitConversion.newAny2stringadd().(self) => synthetic param self: A
 example/ImplicitConversion.newAny2stringadd().[A] => typeparam A 
-example/ImplicitConversion.newAny2stringadd. => final object newAny2stringadd extends Object { self: newAny2stringadd.type => +2 decls }
+example/ImplicitConversion.newAny2stringadd. => final synthetic object newAny2stringadd extends Object { self: newAny2stringadd.type => +2 decls }
 
 Occurrences:
 [0:8..0:15): example <- example/
@@ -2195,9 +2195,9 @@ Symbols:
 _empty_/InfoMacro. => final object InfoMacro extends Object { self: InfoMacro.type => +3 decls }
 _empty_/InfoMacro.reportInfo(). => inline macro reportInfo (param msg: String): Unit
 _empty_/InfoMacro.reportInfo().(msg) => param msg: String
-_empty_/InfoMacro.reportInfoMacro(). => method reportInfoMacro (param msg: Expr[String])(implicit given param x$2: Quotes): Expr[Unit]
+_empty_/InfoMacro.reportInfoMacro(). => method reportInfoMacro (param msg: Expr[String])(implicit given synthetic param x$2: Quotes): Expr[Unit]
 _empty_/InfoMacro.reportInfoMacro().(msg) => param msg: Expr[String]
-_empty_/InfoMacro.reportInfoMacro().(x$2) => implicit given param x$2: Quotes
+_empty_/InfoMacro.reportInfoMacro().(x$2) => implicit given synthetic param x$2: Quotes
 local0 => implicit given param contextual$1: Quotes
 
 Occurrences:
@@ -2383,8 +2383,8 @@ givens/InventedNames$package.e. => val method e Char
 givens/InventedNames$package.f. => val method f Float
 givens/InventedNames$package.g. => val method g Long
 givens/InventedNames$package.given_Char. => final implicit lazy val given method given_Char Char
-givens/InventedNames$package.given_Double(). => final implicit given method given_Double (implicit given param x$1: Int): Double
-givens/InventedNames$package.given_Double().(x$1) => implicit given param x$1: Int
+givens/InventedNames$package.given_Double(). => final implicit given method given_Double (implicit given synthetic param x$1: Int): Double
+givens/InventedNames$package.given_Double().(x$1) => implicit given synthetic param x$1: Int
 givens/InventedNames$package.given_Float. => final implicit lazy val given method given_Float Float
 givens/InventedNames$package.given_List_T(). => final implicit given method given_List_T [typeparam T ]: List[T]
 givens/InventedNames$package.given_List_T().[T] => typeparam T 
@@ -2392,12 +2392,12 @@ givens/InventedNames$package.given_String. => final implicit lazy val given meth
 givens/InventedNames$package.given_X. => final implicit given object given_X extends Object with X { self: given_X.type => +2 decls }
 givens/InventedNames$package.given_X.doX(). => method doX => Int <: givens/X#doX().
 givens/InventedNames$package.given_Y# => implicit given class given_Y extends Object with Y { self: given_Y => +3 decls }
-givens/InventedNames$package.given_Y#`<init>`(). => primary ctor <init> (implicit val given param x$1: X)(): given_Y
-givens/InventedNames$package.given_Y#`<init>`().(x$1) => implicit val given param x$1: X
+givens/InventedNames$package.given_Y#`<init>`(). => primary ctor <init> (implicit val given synthetic param x$1: X)(): given_Y
+givens/InventedNames$package.given_Y#`<init>`().(x$1) => implicit val given synthetic param x$1: X
 givens/InventedNames$package.given_Y#doY(). => method doY => String <: givens/Y#doY().
-givens/InventedNames$package.given_Y#x$1. => protected implicit val given method x$1 X
-givens/InventedNames$package.given_Y(). => final implicit given method given_Y (implicit given param x$1: X): given_Y
-givens/InventedNames$package.given_Y().(x$1) => implicit given param x$1: X
+givens/InventedNames$package.given_Y#x$1. => protected implicit val given synthetic method x$1 X
+givens/InventedNames$package.given_Y(). => final implicit given method given_Y (implicit given synthetic param x$1: X): given_Y
+givens/InventedNames$package.given_Y().(x$1) => implicit given synthetic param x$1: X
 givens/InventedNames$package.given_Z_T# => implicit given class given_Z_T [typeparam T ] extends Object with Z[T] { self: given_Z_T[T] => +3 decls }
 givens/InventedNames$package.given_Z_T#[T] => typeparam T 
 givens/InventedNames$package.given_Z_T#`<init>`(). => primary ctor <init> [typeparam T ](): given_Z_T[T]
@@ -2912,8 +2912,8 @@ example/Methods#`<init>`(). => primary ctor <init> [typeparam T ](): Methods[T]
 example/Methods#`m8().`(). => method m8(). (): Nothing
 example/Methods#`m9().`# => class m9(). extends Object { self: m9(). => +1 decls }
 example/Methods#`m9().`#`<init>`(). => primary ctor <init> (): m9().
-example/Methods#`m20_=`(). => var method m20_= (param x$1: m17.type): Unit
-example/Methods#`m20_=`().(x$1) => param x$1: m17.type
+example/Methods#`m20_=`(). => var method m20_= (synthetic param x$1: m17.type): Unit
+example/Methods#`m20_=`().(x$1) => synthetic param x$1: m17.type
 example/Methods#m1(). => method m1 => Nothing
 example/Methods#m2(). => method m2 (): Nothing
 example/Methods#m3(). => method m3 (param x: Int): Nothing
@@ -2931,9 +2931,9 @@ example/Methods#m6(+1). => method m6 (param x: List[T]): Nothing
 example/Methods#m6(+1).(x) => param x: List[T]
 example/Methods#m6(+2). => method m6 (param x: List[T]): Nothing
 example/Methods#m6(+2).(x) => param x: List[T]
-example/Methods#m7(). => method m7 [typeparam U ](param c: Methods[T], param l: List[U])(implicit given param evidence$1: Ordering[U]): Nothing
+example/Methods#m7(). => method m7 [typeparam U ](param c: Methods[T], param l: List[U])(implicit given synthetic param evidence$1: Ordering[U]): Nothing
 example/Methods#m7().(c) => param c: Methods[T]
-example/Methods#m7().(evidence$1) => implicit given param evidence$1: Ordering[U]
+example/Methods#m7().(evidence$1) => implicit given synthetic param evidence$1: Ordering[U]
 example/Methods#m7().(l) => param l: List[U]
 example/Methods#m7().[U] => typeparam U 
 example/Methods#m9(). => method m9 (param x: m9().): Nothing
@@ -2967,10 +2967,10 @@ example/Methods#m18().(a) => param a: Int
 example/Methods#m18(+1). => method m18 (param b: String): Nothing
 example/Methods#m18(+1).(b) => param b: String
 example/Methods#m18. => val method m18 m17.type
-example/Methods#m19$default$2(). => method m19$default$2 => Int @uncheckedVariance
-example/Methods#m19$default$3(). => method m19$default$3 (param x: Int, param y: Int): Int @uncheckedVariance
-example/Methods#m19$default$3().(x) => param x: Int
-example/Methods#m19$default$3().(y) => param y: Int
+example/Methods#m19$default$2(). => synthetic method m19$default$2 => Int @uncheckedVariance
+example/Methods#m19$default$3(). => synthetic method m19$default$3 (synthetic param x: Int, synthetic param y: Int): Int @uncheckedVariance
+example/Methods#m19$default$3().(x) => synthetic param x: Int
+example/Methods#m19$default$3().(y) => synthetic param y: Int
 example/Methods#m19(). => method m19 (param x: Int, param y: Int)(param z: Int): Nothing
 example/Methods#m19().(x) => param x: Int
 example/Methods#m19().(y) => param y: Int
@@ -3289,39 +3289,39 @@ Synthetics => 1 entries
 Symbols:
 example/NamedApplyBlockCaseClassConstruction. => final object NamedApplyBlockCaseClassConstruction extends Object { self: NamedApplyBlockCaseClassConstruction.type => +6 decls }
 example/NamedApplyBlockCaseClassConstruction.Msg# => case class Msg extends Object with Product with Serializable { self: Msg => +11 decls }
-example/NamedApplyBlockCaseClassConstruction.Msg#_1(). => method _1 => String
-example/NamedApplyBlockCaseClassConstruction.Msg#_2(). => method _2 => String
-example/NamedApplyBlockCaseClassConstruction.Msg#_3(). => method _3 => String
+example/NamedApplyBlockCaseClassConstruction.Msg#_1(). => synthetic method _1 => String
+example/NamedApplyBlockCaseClassConstruction.Msg#_2(). => synthetic method _2 => String
+example/NamedApplyBlockCaseClassConstruction.Msg#_3(). => synthetic method _3 => String
 example/NamedApplyBlockCaseClassConstruction.Msg#`<init>`(). => primary ctor <init> (val param body: String, val param head: String, val param tail: String): Msg
 example/NamedApplyBlockCaseClassConstruction.Msg#`<init>`().(body) => val param body: String
 example/NamedApplyBlockCaseClassConstruction.Msg#`<init>`().(head) => val param head: String
 example/NamedApplyBlockCaseClassConstruction.Msg#`<init>`().(tail) => val param tail: String
 example/NamedApplyBlockCaseClassConstruction.Msg#body. => val method body String
-example/NamedApplyBlockCaseClassConstruction.Msg#copy$default$1(). => method copy$default$1 => String @uncheckedVariance
-example/NamedApplyBlockCaseClassConstruction.Msg#copy$default$2(). => method copy$default$2 => String @uncheckedVariance
-example/NamedApplyBlockCaseClassConstruction.Msg#copy$default$3(). => method copy$default$3 => String @uncheckedVariance
-example/NamedApplyBlockCaseClassConstruction.Msg#copy(). => method copy (param body: String, param head: String, param tail: String): Msg
-example/NamedApplyBlockCaseClassConstruction.Msg#copy().(body) => param body: String
-example/NamedApplyBlockCaseClassConstruction.Msg#copy().(head) => param head: String
-example/NamedApplyBlockCaseClassConstruction.Msg#copy().(tail) => param tail: String
+example/NamedApplyBlockCaseClassConstruction.Msg#copy$default$1(). => synthetic method copy$default$1 => String @uncheckedVariance
+example/NamedApplyBlockCaseClassConstruction.Msg#copy$default$2(). => synthetic method copy$default$2 => String @uncheckedVariance
+example/NamedApplyBlockCaseClassConstruction.Msg#copy$default$3(). => synthetic method copy$default$3 => String @uncheckedVariance
+example/NamedApplyBlockCaseClassConstruction.Msg#copy(). => synthetic method copy (synthetic param body: String, synthetic param head: String, synthetic param tail: String): Msg
+example/NamedApplyBlockCaseClassConstruction.Msg#copy().(body) => synthetic param body: String
+example/NamedApplyBlockCaseClassConstruction.Msg#copy().(head) => synthetic param head: String
+example/NamedApplyBlockCaseClassConstruction.Msg#copy().(tail) => synthetic param tail: String
 example/NamedApplyBlockCaseClassConstruction.Msg#head. => val method head String
 example/NamedApplyBlockCaseClassConstruction.Msg#tail. => val method tail String
-example/NamedApplyBlockCaseClassConstruction.Msg. => final object Msg extends Object { self: Msg.type => +5 decls }
-example/NamedApplyBlockCaseClassConstruction.Msg.$lessinit$greater$default$2(). => method $lessinit$greater$default$2 => String @uncheckedVariance
-example/NamedApplyBlockCaseClassConstruction.Msg.apply(). => method apply (param body: String, param head: String, param tail: String): Msg
-example/NamedApplyBlockCaseClassConstruction.Msg.apply().(body) => param body: String
-example/NamedApplyBlockCaseClassConstruction.Msg.apply().(head) => param head: String
-example/NamedApplyBlockCaseClassConstruction.Msg.apply().(tail) => param tail: String
-example/NamedApplyBlockCaseClassConstruction.Msg.toString(). => override method toString => String <: scala/Any#toString().
-example/NamedApplyBlockCaseClassConstruction.Msg.unapply(). => method unapply (param x$1: Msg): Msg
-example/NamedApplyBlockCaseClassConstruction.Msg.unapply().(x$1) => param x$1: Msg
+example/NamedApplyBlockCaseClassConstruction.Msg. => final synthetic object Msg extends Object { self: Msg.type => +5 decls }
+example/NamedApplyBlockCaseClassConstruction.Msg.$lessinit$greater$default$2(). => synthetic method $lessinit$greater$default$2 => String @uncheckedVariance
+example/NamedApplyBlockCaseClassConstruction.Msg.apply(). => synthetic method apply (synthetic param body: String, synthetic param head: String, synthetic param tail: String): Msg
+example/NamedApplyBlockCaseClassConstruction.Msg.apply().(body) => synthetic param body: String
+example/NamedApplyBlockCaseClassConstruction.Msg.apply().(head) => synthetic param head: String
+example/NamedApplyBlockCaseClassConstruction.Msg.apply().(tail) => synthetic param tail: String
+example/NamedApplyBlockCaseClassConstruction.Msg.toString(). => override synthetic method toString => String <: scala/Any#toString().
+example/NamedApplyBlockCaseClassConstruction.Msg.unapply(). => synthetic method unapply (synthetic param x$1: Msg): Msg
+example/NamedApplyBlockCaseClassConstruction.Msg.unapply().(x$1) => synthetic param x$1: Msg
 example/NamedApplyBlockCaseClassConstruction.bodyText. => val method bodyText String
 example/NamedApplyBlockCaseClassConstruction.msg. => val method msg Msg
 example/NamedApplyBlockMethods. => final object NamedApplyBlockMethods extends Object { self: NamedApplyBlockMethods.type => +8 decls }
 example/NamedApplyBlockMethods.baseCase(). => method baseCase => Int
-example/NamedApplyBlockMethods.foo$default$1(). => method foo$default$1 => Int @uncheckedVariance
-example/NamedApplyBlockMethods.foo$default$2(). => method foo$default$2 => Int @uncheckedVariance
-example/NamedApplyBlockMethods.foo$default$3(). => method foo$default$3 => Int @uncheckedVariance
+example/NamedApplyBlockMethods.foo$default$1(). => synthetic method foo$default$1 => Int @uncheckedVariance
+example/NamedApplyBlockMethods.foo$default$2(). => synthetic method foo$default$2 => Int @uncheckedVariance
+example/NamedApplyBlockMethods.foo$default$3(). => synthetic method foo$default$3 => Int @uncheckedVariance
 example/NamedApplyBlockMethods.foo(). => method foo (param a: Int, param b: Int, param c: Int): Int
 example/NamedApplyBlockMethods.foo().(a) => param a: Int
 example/NamedApplyBlockMethods.foo().(b) => param b: Int
@@ -3394,19 +3394,19 @@ Synthetics => 1 entries
 Symbols:
 example/NamedArguments# => class NamedArguments extends Object { self: NamedArguments => +4 decls }
 example/NamedArguments#User# => case class User extends Object with Product with Serializable { self: User => +5 decls }
-example/NamedArguments#User#_1(). => method _1 => String
+example/NamedArguments#User#_1(). => synthetic method _1 => String
 example/NamedArguments#User#`<init>`(). => primary ctor <init> (val param name: String): User
 example/NamedArguments#User#`<init>`().(name) => val param name: String
-example/NamedArguments#User#copy$default$1(). => method copy$default$1 => String @uncheckedVariance
-example/NamedArguments#User#copy(). => method copy (param name: String): User
-example/NamedArguments#User#copy().(name) => param name: String
+example/NamedArguments#User#copy$default$1(). => synthetic method copy$default$1 => String @uncheckedVariance
+example/NamedArguments#User#copy(). => synthetic method copy (synthetic param name: String): User
+example/NamedArguments#User#copy().(name) => synthetic param name: String
 example/NamedArguments#User#name. => val method name String
-example/NamedArguments#User. => final object User extends Object { self: User.type => +4 decls }
-example/NamedArguments#User.apply(). => method apply (param name: String): User
-example/NamedArguments#User.apply().(name) => param name: String
-example/NamedArguments#User.toString(). => override method toString => String <: scala/Any#toString().
-example/NamedArguments#User.unapply(). => method unapply (param x$1: User): User
-example/NamedArguments#User.unapply().(x$1) => param x$1: User
+example/NamedArguments#User. => final synthetic object User extends Object { self: User.type => +4 decls }
+example/NamedArguments#User.apply(). => synthetic method apply (synthetic param name: String): User
+example/NamedArguments#User.apply().(name) => synthetic param name: String
+example/NamedArguments#User.toString(). => override synthetic method toString => String <: scala/Any#toString().
+example/NamedArguments#User.unapply(). => synthetic method unapply (synthetic param x$1: User): User
+example/NamedArguments#User.unapply().(x$1) => synthetic param x$1: User
 example/NamedArguments#`<init>`(). => primary ctor <init> (): NamedArguments
 
 Occurrences:
@@ -4004,13 +4004,13 @@ Synthetics => 1 entries
 
 Symbols:
 ext/RightAssociativeExtension$package. => final package object ext extends Object { self: ext.type => +6 decls }
-ext/RightAssociativeExtension$package.`%:`(). => extension method %: [typeparam A ](implicit given param x$1: Ordering[A])[typeparam E ](param e: E)(param a: A)(implicit given param x$3: Numeric[A])(param g: Int)(implicit given param x$6: DummyImplicit): Int
+ext/RightAssociativeExtension$package.`%:`(). => extension method %: [typeparam A ](implicit given synthetic param x$1: Ordering[A])[typeparam E ](param e: E)(param a: A)(implicit given synthetic param x$3: Numeric[A])(param g: Int)(implicit given synthetic param x$6: DummyImplicit): Int
 ext/RightAssociativeExtension$package.`%:`().(a) => param a: A
 ext/RightAssociativeExtension$package.`%:`().(e) => param e: E
 ext/RightAssociativeExtension$package.`%:`().(g) => param g: Int
-ext/RightAssociativeExtension$package.`%:`().(x$1) => implicit given param x$1: Ordering[A]
-ext/RightAssociativeExtension$package.`%:`().(x$3) => implicit given param x$3: Numeric[A]
-ext/RightAssociativeExtension$package.`%:`().(x$6) => implicit given param x$6: DummyImplicit
+ext/RightAssociativeExtension$package.`%:`().(x$1) => implicit given synthetic param x$1: Ordering[A]
+ext/RightAssociativeExtension$package.`%:`().(x$3) => implicit given synthetic param x$3: Numeric[A]
+ext/RightAssociativeExtension$package.`%:`().(x$6) => implicit given synthetic param x$6: DummyImplicit
 ext/RightAssociativeExtension$package.`%:`().[A] => typeparam A 
 ext/RightAssociativeExtension$package.`%:`().[E] => typeparam E 
 ext/RightAssociativeExtension$package.`+:`(). => extension method +: [typeparam A ][typeparam B ](param l: List[B])(param a: A): List[B]
@@ -4374,11 +4374,11 @@ Synthetics => 41 entries
 Symbols:
 example/Synthetic# => class Synthetic extends Object { self: Synthetic => +23 decls }
 example/Synthetic#Contexts. => final object Contexts extends Object { self: Contexts.type => +6 decls }
-example/Synthetic#Contexts.foo(). => method foo (param x: Int)(implicit given param x$2: Int): Nothing
-example/Synthetic#Contexts.foo().(x$2) => implicit given param x$2: Int
+example/Synthetic#Contexts.foo(). => method foo (param x: Int)(implicit given synthetic param x$2: Int): Nothing
+example/Synthetic#Contexts.foo().(x$2) => implicit given synthetic param x$2: Int
 example/Synthetic#Contexts.foo().(x) => param x: Int
-example/Synthetic#Contexts.m1(). => method m1 (implicit given param x$1: Int): Nothing
-example/Synthetic#Contexts.m1().(x$1) => implicit given param x$1: Int
+example/Synthetic#Contexts.m1(). => method m1 (implicit given synthetic param x$1: Int): Nothing
+example/Synthetic#Contexts.m1().(x$1) => implicit given synthetic param x$1: Int
 example/Synthetic#Contexts.m2(). => method m2 (implicit given param x: Int): Nothing
 example/Synthetic#Contexts.m2().(x) => implicit given param x: Int
 example/Synthetic#Contexts.m3(). => method m3 => Nothing
@@ -4387,10 +4387,10 @@ example/Synthetic#F# => class F extends Object { self: F => +1 decls }
 example/Synthetic#F#`<init>`(). => primary ctor <init> (): F
 example/Synthetic#J# => class J [typeparam T ] extends Object { self: J[T] => +4 decls }
 example/Synthetic#J#[T] => typeparam T 
-example/Synthetic#J#`<init>`(). => primary ctor <init> [typeparam T ](implicit given param evidence$1: Manifest[T])(): J[T]
-example/Synthetic#J#`<init>`().(evidence$1) => implicit given param evidence$1: Manifest[T]
+example/Synthetic#J#`<init>`(). => primary ctor <init> [typeparam T ](implicit given synthetic param evidence$1: Manifest[T])(): J[T]
+example/Synthetic#J#`<init>`().(evidence$1) => implicit given synthetic param evidence$1: Manifest[T]
 example/Synthetic#J#arr. => val method arr Array[T]
-example/Synthetic#J#evidence$1. => private[this] implicit val given method evidence$1 Manifest[T]
+example/Synthetic#J#evidence$1. => private[this] implicit val given synthetic method evidence$1 Manifest[T]
 example/Synthetic#Name. => val method Name Regex
 example/Synthetic#`<init>`(). => primary ctor <init> (): Synthetic
 example/Synthetic#a1. => val method a1 Int
@@ -4403,12 +4403,12 @@ example/Synthetic#ordering. => implicit val method ordering Ordering[F]
 example/Synthetic#s. => final object s extends Object { self: s.type => +5 decls }
 example/Synthetic#s.Bar# => case class Bar extends Object with Product with Serializable { self: Bar => +2 decls }
 example/Synthetic#s.Bar#`<init>`(). => primary ctor <init> (): Bar
-example/Synthetic#s.Bar#copy(). => method copy (): Bar
-example/Synthetic#s.Bar. => final object Bar extends Object { self: Bar.type => +4 decls }
-example/Synthetic#s.Bar.apply(). => method apply (): Bar
-example/Synthetic#s.Bar.toString(). => override method toString => String <: scala/Any#toString().
-example/Synthetic#s.Bar.unapply(). => method unapply (param x$1: Bar): true
-example/Synthetic#s.Bar.unapply().(x$1) => param x$1: Bar
+example/Synthetic#s.Bar#copy(). => synthetic method copy (): Bar
+example/Synthetic#s.Bar. => final synthetic object Bar extends Object { self: Bar.type => +4 decls }
+example/Synthetic#s.Bar.apply(). => synthetic method apply (): Bar
+example/Synthetic#s.Bar.toString(). => override synthetic method toString => String <: scala/Any#toString().
+example/Synthetic#s.Bar.unapply(). => synthetic method unapply (synthetic param x$1: Bar): true
+example/Synthetic#s.Bar.unapply().(x$1) => synthetic param x$1: Bar
 example/Synthetic#s.apply(). => method apply (): Int
 example/Synthetic#x. => val method x Int
 example/Synthetic#xs. => val method xs LazyList[Int]
@@ -4427,8 +4427,8 @@ local11 => final implicit lazy val given local given_Int: Int
 local12 => param s: String
 local13 => param i: Int
 local14 => local f: (param s: String)(param i: Int): Int
-local15 => local f$default$2: (param s: String): Int @uncheckedVariance
-local15(s) => param s: String
+local15 => synthetic local f$default$2: (synthetic param s: String): Int @uncheckedVariance
+local15(s) => synthetic param s: String
 local16 => param s: String
 local17 => param t: String
 local18 => local g: (param s: String, param t: String): String
@@ -4779,12 +4779,12 @@ Synthetics => 17 entries
 Symbols:
 example/ValPattern# => class ValPattern extends Object { self: ValPattern => +12 decls }
 example/ValPattern#`<init>`(). => primary ctor <init> (): ValPattern
-example/ValPattern#`leftVar_=`(). => var method leftVar_= (param x$1: Int): Unit
-example/ValPattern#`leftVar_=`().(x$1) => param x$1: Int
-example/ValPattern#`number1Var_=`(). => var method number1Var_= (param x$1: Int): Unit
-example/ValPattern#`number1Var_=`().(x$1) => param x$1: Int
-example/ValPattern#`rightVar_=`(). => var method rightVar_= (param x$1: Int): Unit
-example/ValPattern#`rightVar_=`().(x$1) => param x$1: Int
+example/ValPattern#`leftVar_=`(). => var method leftVar_= (synthetic param x$1: Int): Unit
+example/ValPattern#`leftVar_=`().(x$1) => synthetic param x$1: Int
+example/ValPattern#`number1Var_=`(). => var method number1Var_= (synthetic param x$1: Int): Unit
+example/ValPattern#`number1Var_=`().(x$1) => synthetic param x$1: Int
+example/ValPattern#`rightVar_=`(). => var method rightVar_= (synthetic param x$1: Int): Unit
+example/ValPattern#`rightVar_=`().(x$1) => synthetic param x$1: Int
 example/ValPattern#app(). => method app (): Unit
 example/ValPattern#left. => val method left Int
 example/ValPattern#leftVar(). => var method leftVar Int
@@ -4908,16 +4908,16 @@ example/Vals#`<init>`().(xp) => val param xp: Int
 example/Vals#`<init>`().(yp) => var param yp: Int
 example/Vals#`explicitSetter_=`(). => method explicitSetter_= (param x: Int): Unit
 example/Vals#`explicitSetter_=`().(x) => param x: Int
-example/Vals#`yam_=`(). => var method yam_= (param x$1: Int): Unit
-example/Vals#`yam_=`().(x$1) => param x$1: Int
-example/Vals#`yfm_=`(). => final var method yfm_= (param x$1: Int): Unit
-example/Vals#`yfm_=`().(x$1) => param x$1: Int
-example/Vals#`yim_=`(). => var method yim_= (param x$1: Int): Unit
-example/Vals#`yim_=`().(x$1) => param x$1: Int
-example/Vals#`ym_=`(). => var method ym_= (param x$1: Int): Unit
-example/Vals#`ym_=`().(x$1) => param x$1: Int
-example/Vals#`yp_=`(). => var method yp_= (param x$1: Int): Unit
-example/Vals#`yp_=`().(x$1) => param x$1: Int
+example/Vals#`yam_=`(). => var method yam_= (synthetic param x$1: Int): Unit
+example/Vals#`yam_=`().(x$1) => synthetic param x$1: Int
+example/Vals#`yfm_=`(). => final var method yfm_= (synthetic param x$1: Int): Unit
+example/Vals#`yfm_=`().(x$1) => synthetic param x$1: Int
+example/Vals#`yim_=`(). => var method yim_= (synthetic param x$1: Int): Unit
+example/Vals#`yim_=`().(x$1) => synthetic param x$1: Int
+example/Vals#`ym_=`(). => var method ym_= (synthetic param x$1: Int): Unit
+example/Vals#`ym_=`().(x$1) => synthetic param x$1: Int
+example/Vals#`yp_=`(). => var method yp_= (synthetic param x$1: Int): Unit
+example/Vals#`yp_=`().(x$1) => synthetic param x$1: Int
 example/Vals#explicitSetter(). => method explicitSetter => Int
 example/Vals#m(). => method m => Unit
 example/Vals#p. => private[this] val method p Int
@@ -5425,21 +5425,21 @@ example/Foo. => final object Foo extends Object { self: Foo.type => +2 decls }
 example/Foo.build(). => method build (): Int
 local0 => val method a Int
 local1 => val method b Int
-local2 => method copy (param a: Int, param b: Int): Local
-local2(a) => param a: Int
-local2(b) => param b: Int
+local2 => synthetic method copy (synthetic param a: Int, synthetic param b: Int): Local
+local2(a) => synthetic param a: Int
+local2(b) => synthetic param b: Int
 local3 => final case class Local extends Object with Product with Serializable { self: Local => +8 decls }
-local4 => method copy$default$1 => Int @uncheckedVariance
-local5 => method copy$default$2 => Int @uncheckedVariance
-local6 => method _1 => Int
-local7 => method _2 => Int
-local9 => method apply (param a: Int, param b: Int): Local
-local9(a) => param a: Int
-local9(b) => param b: Int
-local10 => param x$1: Local
-local11 => method unapply (param x$1: Local): Local
-local12 => override method toString => String <: scala/Any#toString().
-local13 => final object Local extends Object { self: local14.type => +4 decls }
+local4 => synthetic method copy$default$1 => Int @uncheckedVariance
+local5 => synthetic method copy$default$2 => Int @uncheckedVariance
+local6 => synthetic method _1 => Int
+local7 => synthetic method _2 => Int
+local9 => synthetic method apply (synthetic param a: Int, synthetic param b: Int): Local
+local9(a) => synthetic param a: Int
+local9(b) => synthetic param b: Int
+local10 => synthetic param x$1: Local
+local11 => synthetic method unapply (synthetic param x$1: Local): Local
+local12 => override synthetic method toString => String <: scala/Any#toString().
+local13 => final synthetic object Local extends Object { self: local14.type => +4 decls }
 local16 => val local x: Local
 
 Occurrences:
@@ -5830,22 +5830,22 @@ recursion/Nats.Nat#`+`().(that) => inline param that: Nat
 recursion/Nats.Nat#`<init>`(). => primary ctor <init> (): Nat
 recursion/Nats.Succ# => case class Succ [typeparam N  <: Nat] extends Object with Nat with Product with Serializable { self: Succ[N] => +6 decls }
 recursion/Nats.Succ#[N] => typeparam N  <: Nat
-recursion/Nats.Succ#_1(). => method _1 => N
+recursion/Nats.Succ#_1(). => synthetic method _1 => N
 recursion/Nats.Succ#`<init>`(). => primary ctor <init> [typeparam N  <: Nat](val param p: N): Succ[N]
 recursion/Nats.Succ#`<init>`().(p) => val param p: N
-recursion/Nats.Succ#copy$default$1(). => method copy$default$1 [typeparam N  <: Nat]: N
+recursion/Nats.Succ#copy$default$1(). => synthetic method copy$default$1 [typeparam N  <: Nat]: N
 recursion/Nats.Succ#copy$default$1().[N] => typeparam N  <: Nat
-recursion/Nats.Succ#copy(). => method copy [typeparam N  <: Nat](param p: N): Succ[N]
-recursion/Nats.Succ#copy().(p) => param p: N
+recursion/Nats.Succ#copy(). => synthetic method copy [typeparam N  <: Nat](synthetic param p: N): Succ[N]
+recursion/Nats.Succ#copy().(p) => synthetic param p: N
 recursion/Nats.Succ#copy().[N] => typeparam N  <: Nat
 recursion/Nats.Succ#p. => val method p N
-recursion/Nats.Succ. => final object Succ extends Object { self: Succ.type => +4 decls }
-recursion/Nats.Succ.apply(). => method apply [typeparam N  <: Nat](param p: N): Succ[N]
-recursion/Nats.Succ.apply().(p) => param p: N
+recursion/Nats.Succ. => final synthetic object Succ extends Object { self: Succ.type => +4 decls }
+recursion/Nats.Succ.apply(). => synthetic method apply [typeparam N  <: Nat](synthetic param p: N): Succ[N]
+recursion/Nats.Succ.apply().(p) => synthetic param p: N
 recursion/Nats.Succ.apply().[N] => typeparam N  <: Nat
-recursion/Nats.Succ.toString(). => override method toString => String <: scala/Any#toString().
-recursion/Nats.Succ.unapply(). => method unapply [typeparam N  <: Nat](param x$1: Succ[N]): Succ[N]
-recursion/Nats.Succ.unapply().(x$1) => param x$1: Succ[N]
+recursion/Nats.Succ.toString(). => override synthetic method toString => String <: scala/Any#toString().
+recursion/Nats.Succ.unapply(). => synthetic method unapply [typeparam N  <: Nat](synthetic param x$1: Succ[N]): Succ[N]
+recursion/Nats.Succ.unapply().(x$1) => synthetic param x$1: Succ[N]
 recursion/Nats.Succ.unapply().[N] => typeparam N  <: Nat
 recursion/Nats.Zero. => final case object Zero extends Object with Nat with Product with Serializable { self: Zero.type => +1 decls }
 recursion/Nats.j31. => val method j31 Int
@@ -5924,8 +5924,8 @@ a/Definitions.D# => class D extends Object { self: D => +1 decls }
 a/Definitions.D#`<init>`(). => primary ctor <init> (): D
 a/Definitions.E# => trait E extends Object { self: E => +1 decls }
 a/Definitions.E#`<init>`(). => primary ctor <init> (): E
-a/Definitions.`b_=`(). => var method b_= (param x$1: Int): Unit
-a/Definitions.`b_=`().(x$1) => param x$1: Int
+a/Definitions.`b_=`(). => var method b_= (synthetic param x$1: Int): Unit
+a/Definitions.`b_=`().(x$1) => synthetic param x$1: Int
 a/Definitions.a. => val method a Int
 a/Definitions.b(). => var method b Int
 a/Definitions.c(). => method c => Int
@@ -5961,8 +5961,8 @@ flags/p/package.AA#`<init>`(). => primary ctor <init> (param x: Int, val param y
 flags/p/package.AA#`<init>`().(x) => param x: Int
 flags/p/package.AA#`<init>`().(y) => val param y: Int
 flags/p/package.AA#`<init>`().(z) => var param z: Int
-flags/p/package.AA#`z_=`(). => var method z_= (param x$1: Int): Unit
-flags/p/package.AA#`z_=`().(x$1) => param x$1: Int
+flags/p/package.AA#`z_=`(). => var method z_= (synthetic param x$1: Int): Unit
+flags/p/package.AA#`z_=`().(x$1) => synthetic param x$1: Int
 flags/p/package.AA#x. => private[this] val method x Int
 flags/p/package.AA#y. => val method y Int
 flags/p/package.AA#z(). => var method z Int
@@ -5982,9 +5982,9 @@ flags/p/package.C#x. => private[this] val method x T
 flags/p/package.C#y. => private[this] val method y U
 flags/p/package.C#z. => private[this] val method z V
 flags/p/package.C7# => class C7 extends Object { self: C7 => +2 decls }
-flags/p/package.C7#`<init>`(). => primary ctor <init> (implicit given param x$1: Int)(): C7
-flags/p/package.C7#`<init>`().(x$1) => implicit given param x$1: Int
-flags/p/package.C7#x$1. => private[this] implicit val given method x$1 Int
+flags/p/package.C7#`<init>`(). => primary ctor <init> (implicit given synthetic param x$1: Int)(): C7
+flags/p/package.C7#`<init>`().(x$1) => implicit given synthetic param x$1: Int
+flags/p/package.C7#x$1. => private[this] implicit val given synthetic method x$1 Int
 flags/p/package.Foo8# => trait Foo8 extends Object { self: Foo8 => +3 decls }
 flags/p/package.Foo8#T# => type T 
 flags/p/package.Foo8#`<init>`(). => primary ctor <init> (): Foo8
@@ -6037,19 +6037,19 @@ flags/p/package.Y6#`<init>`(). => primary ctor <init> (): Y6
 flags/p/package.Y6#y(). => abstract method y => Int
 flags/p/package.Z# => sealed trait Z extends Object { self: Z => +1 decls }
 flags/p/package.Z#`<init>`(). => primary ctor <init> (): Z
-flags/p/package.`y_=`(). => protected var method y_= (param x$1: Int): Unit
-flags/p/package.`y_=`().(x$1) => param x$1: Int
+flags/p/package.`y_=`(). => protected var method y_= (synthetic param x$1: Int): Unit
+flags/p/package.`y_=`().(x$1) => synthetic param x$1: Int
 flags/p/package.ext1(). => extension method ext1 (param s: String): Int
 flags/p/package.ext1().(s) => param s: String
 flags/p/package.f8(). => method f8 (): Unit
 flags/p/package.f9(). => method f9 (): Unit
 flags/p/package.given_Y6# => implicit given class given_Y6 extends Object with Y6 { self: given_Y6 => +3 decls }
-flags/p/package.given_Y6#`<init>`(). => primary ctor <init> (implicit val given param x$1: Int)(): given_Y6
-flags/p/package.given_Y6#`<init>`().(x$1) => implicit val given param x$1: Int
-flags/p/package.given_Y6#x$1. => protected implicit val given method x$1 Int
+flags/p/package.given_Y6#`<init>`(). => primary ctor <init> (implicit val given synthetic param x$1: Int)(): given_Y6
+flags/p/package.given_Y6#`<init>`().(x$1) => implicit val given synthetic param x$1: Int
+flags/p/package.given_Y6#x$1. => protected implicit val given synthetic method x$1 Int
 flags/p/package.given_Y6#y(). => method y => Int <: flags/p/package.Y6#y().
-flags/p/package.given_Y6(). => final implicit given method given_Y6 (implicit given param x$1: Int): given_Y6
-flags/p/package.given_Y6().(x$1) => implicit given param x$1: Int
+flags/p/package.given_Y6(). => final implicit given method given_Y6 (implicit given synthetic param x$1: Int): given_Y6
+flags/p/package.given_Y6().(x$1) => implicit given synthetic param x$1: Int
 flags/p/package.m(). => macro m [typeparam TT ]: Int
 flags/p/package.m().[TT] => typeparam TT 
 flags/p/package.pf. => val method pf PartialFunction[Int, Int]
@@ -6060,28 +6060,28 @@ flags/p/package.z(). => method z (param pp: Int): Int
 flags/p/package.z().(pp) => param pp: Int
 local0 => val local xs2: Nothing
 local1 => type t 
-local2 => param x$1: Int
+local2 => synthetic param x$1: Int
 local3 => val local x: Int
 local4 => param x: Foo8
 local5 => param y: x.T
 local6 => local g: (param x: Foo8)(param y: x.T): Int
-local7 => local g$default$2: (param x: Foo8): x.T
-local7(x) => param x: Foo8
+local7 => synthetic local g$default$2: (synthetic param x: Foo8): x.T
+local7(x) => synthetic param x: Foo8
 local8 => val method f Foo8
 local9 => val method t f.T
-local10 => method copy (param f: Foo8)(param t: f.T): L
-local10(f) => param f: Foo8
-local10(t) => param t: f.T
+local10 => synthetic method copy (synthetic param f: Foo8)(synthetic param t: f.T): L
+local10(f) => synthetic param f: Foo8
+local10(t) => synthetic param t: f.T
 local11 => case class L extends Object with Product with Serializable { self: L => +6 decls }
-local12 => method copy$default$1 => Foo8 @uncheckedVariance
-local13 => method _1 => Foo8
-local15 => method apply (param f: Foo8)(param t: f.T): L
-local15(f) => param f: Foo8
-local15(t) => param t: f.T
-local16 => param x$1: L
-local17 => method unapply (param x$1: L): L
-local18 => override method toString => String <: scala/Any#toString().
-local19 => final object L extends Object { self: local20.type => +4 decls }
+local12 => synthetic method copy$default$1 => Foo8 @uncheckedVariance
+local13 => synthetic method _1 => Foo8
+local15 => synthetic method apply (synthetic param f: Foo8)(synthetic param t: f.T): L
+local15(f) => synthetic param f: Foo8
+local15(t) => synthetic param t: f.T
+local16 => synthetic param x$1: L
+local17 => synthetic method unapply (synthetic param x$1: L): L
+local18 => override synthetic method toString => String <: scala/Any#toString().
+local19 => final synthetic object L extends Object { self: local20.type => +4 decls }
 
 Occurrences:
 [0:8..0:13): flags <- flags/
@@ -6300,18 +6300,18 @@ types/B#`<init>`(). => primary ctor <init> (): B
 types/C# => class C extends Object { self: C => +1 decls }
 types/C#`<init>`(). => primary ctor <init> (): C
 types/Foo# => case class Foo extends Object with Product with Serializable { self: Foo => +5 decls }
-types/Foo#_1(). => method _1 => "abc"
+types/Foo#_1(). => synthetic method _1 => "abc"
 types/Foo#`<init>`(). => primary ctor <init> (val param s: "abc"): Foo
 types/Foo#`<init>`().(s) => val param s: "abc"
-types/Foo#copy$default$1(). => method copy$default$1 => "abc" @uncheckedVariance
-types/Foo#copy(). => method copy (param s: "abc"): Foo
-types/Foo#copy().(s) => param s: "abc"
+types/Foo#copy$default$1(). => synthetic method copy$default$1 => "abc" @uncheckedVariance
+types/Foo#copy(). => synthetic method copy (synthetic param s: "abc"): Foo
+types/Foo#copy().(s) => synthetic param s: "abc"
 types/Foo#s. => val method s "abc"
 types/Foo. => final object Foo extends Object { self: Foo.type => +5 decls }
-types/Foo.apply(). => method apply (param s: "abc"): Foo
-types/Foo.apply().(s) => param s: "abc"
-types/Foo.unapply(). => method unapply (param x$1: Foo): Foo
-types/Foo.unapply().(x$1) => param x$1: Foo
+types/Foo.apply(). => synthetic method apply (synthetic param s: "abc"): Foo
+types/Foo.apply().(s) => synthetic param s: "abc"
+types/Foo.unapply(). => synthetic method unapply (synthetic param x$1: Foo): Foo
+types/Foo.unapply().(x$1) => synthetic param x$1: Foo
 types/Foo.x. => val method x "abc" @deprecated
 types/Foo.y. => val method y "abc"
 types/P# => class P extends Object { self: P => +8 decls }
@@ -6352,18 +6352,18 @@ types/Test.C#MethodType.m6().[T] => typeparam T
 types/Test.C#MethodType.x1(). => method x1 => Int
 types/Test.C#MethodType.x2(). => method x2 => Int
 types/Test.C#RepeatedType# => case class RepeatedType extends Object with Product with Serializable { self: RepeatedType => +4 decls }
-types/Test.C#RepeatedType#_1(). => method _1 => String*
+types/Test.C#RepeatedType#_1(). => synthetic method _1 => String*
 types/Test.C#RepeatedType#`<init>`(). => primary ctor <init> (val param s: String*): RepeatedType
 types/Test.C#RepeatedType#`<init>`().(s) => val param s: String*
 types/Test.C#RepeatedType#m1(). => method m1 (param x: Int*): Int
 types/Test.C#RepeatedType#m1().(x) => param x: Int*
 types/Test.C#RepeatedType#s. => val method s String*
-types/Test.C#RepeatedType. => final object RepeatedType extends Object { self: RepeatedType.type => +4 decls }
-types/Test.C#RepeatedType.apply(). => method apply (param s: String*): RepeatedType
-types/Test.C#RepeatedType.apply().(s) => param s: String*
-types/Test.C#RepeatedType.toString(). => override method toString => String <: scala/Any#toString().
-types/Test.C#RepeatedType.unapplySeq(). => method unapplySeq (param x$1: RepeatedType): RepeatedType
-types/Test.C#RepeatedType.unapplySeq().(x$1) => param x$1: RepeatedType
+types/Test.C#RepeatedType. => final synthetic object RepeatedType extends Object { self: RepeatedType.type => +4 decls }
+types/Test.C#RepeatedType.apply(). => synthetic method apply (synthetic param s: String*): RepeatedType
+types/Test.C#RepeatedType.apply().(s) => synthetic param s: String*
+types/Test.C#RepeatedType.toString(). => override synthetic method toString => String <: scala/Any#toString().
+types/Test.C#RepeatedType.unapplySeq(). => synthetic method unapplySeq (synthetic param x$1: RepeatedType): RepeatedType
+types/Test.C#RepeatedType.unapplySeq().(x$1) => synthetic param x$1: RepeatedType
 types/Test.C#TypeType. => final object TypeType extends Object { self: TypeType.type => +6 decls }
 types/Test.C#TypeType.T1# => type T1 
 types/Test.C#TypeType.T4# => type T4  = C
@@ -6708,19 +6708,19 @@ Synthetics => 6 entries
 Symbols:
 _empty_/AnObject. => final object AnObject extends Object { self: AnObject.type => +6 decls }
 _empty_/AnObject.Foo# => case class Foo extends Object with Product with Serializable { self: Foo => +5 decls }
-_empty_/AnObject.Foo#_1(). => method _1 => Int
+_empty_/AnObject.Foo#_1(). => synthetic method _1 => Int
 _empty_/AnObject.Foo#`<init>`(). => primary ctor <init> (val param x: Int): Foo
 _empty_/AnObject.Foo#`<init>`().(x) => val param x: Int
-_empty_/AnObject.Foo#copy$default$1(). => method copy$default$1 => Int @uncheckedVariance
-_empty_/AnObject.Foo#copy(). => method copy (param x: Int): Foo
-_empty_/AnObject.Foo#copy().(x) => param x: Int
+_empty_/AnObject.Foo#copy$default$1(). => synthetic method copy$default$1 => Int @uncheckedVariance
+_empty_/AnObject.Foo#copy(). => synthetic method copy (synthetic param x: Int): Foo
+_empty_/AnObject.Foo#copy().(x) => synthetic param x: Int
 _empty_/AnObject.Foo#x. => val method x Int
-_empty_/AnObject.Foo. => final object Foo extends Object { self: Foo.type => +4 decls }
-_empty_/AnObject.Foo.apply(). => method apply (param x: Int): Foo
-_empty_/AnObject.Foo.apply().(x) => param x: Int
-_empty_/AnObject.Foo.toString(). => override method toString => String <: scala/Any#toString().
-_empty_/AnObject.Foo.unapply(). => method unapply (param x$1: Foo): Foo
-_empty_/AnObject.Foo.unapply().(x$1) => param x$1: Foo
+_empty_/AnObject.Foo. => final synthetic object Foo extends Object { self: Foo.type => +4 decls }
+_empty_/AnObject.Foo.apply(). => synthetic method apply (synthetic param x: Int): Foo
+_empty_/AnObject.Foo.apply().(x) => synthetic param x: Int
+_empty_/AnObject.Foo.toString(). => override synthetic method toString => String <: scala/Any#toString().
+_empty_/AnObject.Foo.unapply(). => synthetic method unapply (synthetic param x$1: Foo): Foo
+_empty_/AnObject.Foo.unapply().(x$1) => synthetic param x$1: Foo
 _empty_/AnObject.foo(). => method foo (param x: Int): Unit
 _empty_/AnObject.foo().(x) => param x: Int
 _empty_/AnObject.foo(+1). => method foo (): Unit
@@ -6770,8 +6770,8 @@ Occurrences => 43 entries
 Synthetics => 1 entries
 
 Symbols:
-_empty_/MyProgram# => final class MyProgram extends Object { self: MyProgram => +2 decls }
-_empty_/readInts# => final class readInts extends Object { self: readInts => +2 decls }
+_empty_/MyProgram# => final synthetic class MyProgram extends Object { self: MyProgram => +2 decls }
+_empty_/readInts# => final synthetic class readInts extends Object { self: readInts => +2 decls }
 _empty_/toplevel$package. => final package object _empty_ extends Object { self: _empty_.type => +9 decls }
 _empty_/toplevel$package.MyProgram(). => @main method MyProgram (param times: Int): Unit
 _empty_/toplevel$package.MyProgram().(times) => param times: Int

@@ -59,6 +59,7 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
       if info.isInfix then sb.append("infix ")
       if info.isOpaque then sb.append("opaque ")
       if info.isOverride then sb.append("override ")
+      if info.isSynthetic then sb.append("synthetic ")
       if info.isExtension then sb.append("extension ")
       info.kind match
         case LOCAL => sb.append("local ")
