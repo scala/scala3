@@ -6,4 +6,6 @@ def test =
   Foo()  // error
   Bar()  // error
   bar()  // error
-  Baz()
+  val x = Baz()
+  println(Foo)  // error
+  println(Bar)  // error
