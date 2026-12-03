@@ -50,7 +50,6 @@ class Compiler {
     List(new CheckInlineTraits) ::          // Check for inline traits
     List(new SpecializeInlineTraits) ::     // Inline inline traits and generate specializations
     List(new PostSpecializeInlineTraits) :: // Rewrite references to specialized trees
-    List(new Scala2SpecializationForStdLib.PrePickler()) :: // Scala2 specialization for the stdlib, part 1
     Nil
 
   /** Phases dealing with TASTY tree pickling and unpickling */
@@ -66,6 +65,7 @@ class Compiler {
 
   /** Phases dealing with the transformation from pickled trees to backend trees */
   protected def transformPhases: List[List[Phase]] =
+    List(new Scala2SpecializationForStdLib.PostPickler()) :: // Scala2 specialization for the stdlib, part 1
     List(new InstrumentCoverage) ::  // Perform instrumentation for code coverage (if -coverage-out is set)
     List(new CrossVersionChecks,     // Check issues related to deprecated and experimental
          new FirstTransform,         // Some transformations to put trees into a canonical form
