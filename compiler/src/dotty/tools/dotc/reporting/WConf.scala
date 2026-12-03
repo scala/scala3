@@ -9,6 +9,7 @@ import java.util.regex.PatternSyntaxException
 import scala.PartialFunction.cond
 import scala.annotation.internal.sharable
 import scala.util.matching.Regex
+import java.nio.charset.StandardCharsets
 
 final case class WConf(confs: List[(List[WConf.MessageFilter], WConf.Action)]):
   def action(message: Diagnostic): WConf.Action =
@@ -34,11 +35,8 @@ object WConf:
         val noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
         pattern.findFirstIn(noHighlight).nonEmpty
       case SourcePattern(pattern) =>
-        val source = message.pos.source
-        val path = source.jfile
-          .map(_.toPath.toAbsolutePath.toUri.normalize().getRawPath)
-          .getOrElse(source.path)
-        matchesPathSuffix(pattern, path)
+        val encodedPath = uriEncode(message.pos.source.path)
+        matchesPathSuffix(pattern, encodedPath)
       case Origin(pattern) =>
         message match
         case message: OriginWarning if message.origin != OriginWarning.NoOrigin =>
@@ -50,6 +48,19 @@ object WConf:
       val matcher = pattern.pattern.matcher(path).useAnchoringBounds(false).useTransparentBounds(true)
       val starts = Iterator.single(0) ++ path.indices.iterator.filter(path(_) == '/').flatMap(i => Iterator(i, i + 1))
       starts.exists(start => matcher.region(start, path.length).matches())
+
+    // URI encoding for paths that are not necessarily full or valid URIs,
+    // since we document WConf to work on URI-encoded paths with '/' as the separator
+    private def uriEncode(input: String): String =
+      val result = new StringBuilder()
+      for c <- input.getBytes(StandardCharsets.UTF_8) do
+        if c == java.io.File.separatorChar then
+          result.append('/')
+        else if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~' || c == ':' then
+          result.append(c.toChar)
+        else
+          result.append(String.format("%%%02X", c))
+      result.toString
 
     case Any, Configuration, Deprecated, Feature, Unchecked, None
     case MessagePattern(pattern: Regex)

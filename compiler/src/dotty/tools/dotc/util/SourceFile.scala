@@ -104,6 +104,7 @@ class SourceFile (val file: AbstractFile | Null, sourceRoot: AbstractFile, codec
       else
         file.path
 
+  // TODO remove this, it's a leftover from the old scala3-interfaces but is in use by some parts of the compiler
   def jfile: Option[JFile] =
     if file eq null then None else Option(file.file)
 
