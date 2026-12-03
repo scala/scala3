@@ -2236,7 +2236,9 @@ extends NamingMsg(AlreadyDefinedID):
 
 class PackageNameAlreadyDefined(pkg: Symbol)(using Context) extends NamingMsg(PackageNameAlreadyDefinedID) {
   def msg(using Context) =
-    def where = if pkg.associatedFile == null then "" else s" in ${pkg.associatedFile}"
+    def where =
+      val file = pkg.associatedFile
+      if file == null then "" else s" in ${file.path}"
     i"""${pkg.name} is the name of $pkg$where.
         |It cannot be used at the same time as the name of a package."""
   def explain(using Context) =
@@ -2365,7 +2367,7 @@ extends ReferenceMsg(BadSymbolicReferenceID) {
     val denotationName = ctx.fresh.setSetting(ctx.settings.YdebugNames, true).printer.nameString(denot.name)
     val file = denot.symbol.associatedFile
     val (location, src) =
-      if (file != null) (s" in $file", file.toString)
+      if (file != null) (s" in ${file.path}", file.path)
       else ("", "the signature")
 
     i"""Bad symbolic reference. A signature$location

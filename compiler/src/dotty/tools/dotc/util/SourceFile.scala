@@ -215,7 +215,7 @@ class SourceFile (val file: File | Null, sourceRoot: FileContainer, codec: Codec
   }
 
   override def toString: String = 
-    if file eq null then "<no file>" else file.toString
+    if file eq null then "<no file>" else file.path
 }
 object SourceFile {
   private[util] val VirtualSourceRoot = FileContainer.createInMemory("_root_")
