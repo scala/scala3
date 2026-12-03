@@ -475,7 +475,7 @@ class Definitions {
     @tu lazy val Object_ne: TermSymbol = enterMethod(ObjectClass, nme.ne, methOfImpureAnyRef(BooleanType), Final | Infix)
     @tu lazy val Object_synchronized: TermSymbol = enterPolyMethod(ObjectClass, nme.synchronized_, 1,
         pt => MethodType(List(pt.paramRefs(0)), pt.paramRefs(0)), Final)
-    @tu lazy val Object_clone: TermSymbol = enterMethod(ObjectClass, nme.clone_, MethodType(Nil, ObjectType), Protected)
+    @tu lazy val Object_clone: TermSymbol = enterMethod(ObjectClass, nme.clone_, lazyMtdOf(Nil)(AnnotatedType(ObjectType, RetainingAnnotation(RetainsAnnot, Caps_any.termRef | ObjectClass.thisType))), Protected)
     @tu lazy val Object_finalize: TermSymbol = enterMethod(ObjectClass, nme.finalize_, MethodType(Nil, UnitType), Protected)
     @tu lazy val Object_notify: TermSymbol = enterMethod(ObjectClass, nme.notify_, MethodType(Nil, UnitType), Final)
     @tu lazy val Object_notifyAll: TermSymbol = enterMethod(ObjectClass, nme.notifyAll_, MethodType(Nil, UnitType), Final)
@@ -1305,13 +1305,14 @@ class Definitions {
   def methOfAny(tp: Type): MethodType = MethodType(List(AnyType), tp)
   def methOfAnyVal(tp: Type): MethodType = MethodType(List(AnyValType), tp)
   def methOfAnyRef(tp: Type): MethodType = MethodType(List(ObjectType), tp)
-  def methOfImpureAnyRef(tp: Type): LazyType =
+  def methOfImpureAnyRef(tp: => Type): Type =
     // We return a LazyType as Caps_any might have not been indexed by the Namer yet, hence not available yet
+    lazyMtdOf(AnnotatedType(ObjectType, RetainingAnnotation(RetainsAnnot, Caps_any.termRef)) :: Nil)(tp)
+
+  def lazyMtdOf(tps: => List[Type])(rtpe: => Type): Type = 
     new LazyType:
       def complete(denot: SymDenotation)(using Context): Unit =
-        denot.info = MethodType(
-          AnnotatedType(ObjectType, RetainingAnnotation(RetainsAnnot, Caps_any.termRef)) :: Nil,
-          tp)
+        denot.info = MethodType(tps, rtpe)
 
   // Derived types
 
