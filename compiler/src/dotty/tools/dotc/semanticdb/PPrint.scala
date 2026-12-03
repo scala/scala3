@@ -74,7 +74,7 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
         case CLASS => sb.append("class ")
         case TRAIT => sb.append("trait ")
         case INTERFACE => sb.append("interface ")
-        case UNKNOWN_KIND | Unrecognized(_) => sb.append("unknown ")
+        case _ => sb.append("unknown ")
       sb.append(s"${info.displayName}${info.prefixBeforeTpe}${pprint(info.signature)}")
       sb.append(info.overriddenSymbols.mkStringOrEmpty(" <: ", ", ", "")(identity))
       sb.toString
@@ -276,11 +276,11 @@ end SymbolInformationPrinter
 extension (info: SymbolInformation)
   private[semanticdb] def prefixBeforeTpe: String = {
     info.kind match {
-      case LOCAL | FIELD | PARAMETER | SELF_PARAMETER | UNKNOWN_KIND | Unrecognized(_) =>
-        ": "
       case METHOD | CONSTRUCTOR | MACRO | TYPE | TYPE_PARAMETER | OBJECT | PACKAGE |
           PACKAGE_OBJECT | CLASS | TRAIT | INTERFACE =>
         " "
+      case _ =>
+        ": "
     }
   }
 
