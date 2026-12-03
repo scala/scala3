@@ -607,7 +607,7 @@ classes/C3#x. => val method x Int
 classes/C3. => final object C3 extends Object { self: C3.type => +4 decls }
 classes/C3.apply(). => method apply (param x: Int): C3
 classes/C3.apply().(x) => param x: Int
-classes/C3.toString(). => method toString => String <: scala/Any#toString().
+classes/C3.toString(). => override method toString => String <: scala/Any#toString().
 classes/C3.unapply(). => method unapply (param x$1: C3): C3
 classes/C3.unapply().(x$1) => param x$1: C3
 classes/C4# => case class C4 extends Object with Product with Serializable { self: C4 => +5 decls }
@@ -634,7 +634,7 @@ classes/C6#x. => private val method x Int
 classes/C6. => final object C6 extends Object { self: C6.type => +4 decls }
 classes/C6.apply(). => method apply (param x: Int): C6
 classes/C6.apply().(x) => param x: Int
-classes/C6.toString(). => method toString => String <: scala/Any#toString().
+classes/C6.toString(). => override method toString => String <: scala/Any#toString().
 classes/C6.unapply(). => method unapply (param x$1: C6): C6
 classes/C6.unapply().(x$1) => param x$1: C6
 classes/C7# => class C7 extends Object { self: C7 => +2 decls }
@@ -1284,7 +1284,7 @@ _empty_/Enums.Maybe.Just. => final object Just extends Object { self: Just.type 
 _empty_/Enums.Maybe.Just.apply(). => method apply [typeparam A ](param value: A): Just[A]
 _empty_/Enums.Maybe.Just.apply().(value) => param value: A
 _empty_/Enums.Maybe.Just.apply().[A] => typeparam A 
-_empty_/Enums.Maybe.Just.toString(). => method toString => String <: scala/Any#toString().
+_empty_/Enums.Maybe.Just.toString(). => override method toString => String <: scala/Any#toString().
 _empty_/Enums.Maybe.Just.unapply(). => method unapply [typeparam A ](param x$1: Just[A]): Just[A]
 _empty_/Enums.Maybe.Just.unapply().(x$1) => param x$1: Just[A]
 _empty_/Enums.Maybe.Just.unapply().[A] => typeparam A 
@@ -1330,9 +1330,9 @@ _empty_/Enums.Suits.Spades. => case val static enum method Spades Suits
 _empty_/Enums.Suits.derived$CanEqual. => implicit lazy val given method derived$CanEqual CanEqual[Suits, Suits]
 _empty_/Enums.Suits.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Suits
 _empty_/Enums.Suits.fromOrdinal().(ordinal) => param ordinal: Int
-_empty_/Enums.Suits.isBlack(). => method isBlack (param suit: Suits): Boolean
+_empty_/Enums.Suits.isBlack(). => extension method isBlack (param suit: Suits): Boolean
 _empty_/Enums.Suits.isBlack().(suit) => param suit: Suits
-_empty_/Enums.Suits.isRed(). => method isRed (param suit: Suits): Boolean
+_empty_/Enums.Suits.isRed(). => extension method isRed (param suit: Suits): Boolean
 _empty_/Enums.Suits.isRed().(suit) => param suit: Suits
 _empty_/Enums.Suits.valueOf(). => method valueOf (param $name: String): Suits
 _empty_/Enums.Suits.valueOf().($name) => param $name: String
@@ -1382,7 +1382,7 @@ _empty_/Enums.`<:<`.Refl#ordinal(). => method ordinal => Int <: scala/reflect/En
 _empty_/Enums.`<:<`.Refl. => final object Refl extends Object { self: Refl.type => +4 decls }
 _empty_/Enums.`<:<`.Refl.apply(). => method apply [typeparam C ](): Refl[C]
 _empty_/Enums.`<:<`.Refl.apply().[C] => typeparam C 
-_empty_/Enums.`<:<`.Refl.toString(). => method toString => String <: scala/Any#toString().
+_empty_/Enums.`<:<`.Refl.toString(). => override method toString => String <: scala/Any#toString().
 _empty_/Enums.`<:<`.Refl.unapply(). => method unapply [typeparam C ](param x$1: Refl[C]): true
 _empty_/Enums.`<:<`.Refl.unapply().(x$1) => param x$1: Refl[C]
 _empty_/Enums.`<:<`.Refl.unapply().[C] => typeparam C 
@@ -1391,7 +1391,7 @@ _empty_/Enums.`<:<`.`given_<:<_T_T`().[T] => typeparam T
 _empty_/Enums.`<:<`.fromOrdinal(). => method fromOrdinal (param ordinal: Int): <:<[_, _] forSome { type _ ; type _  }
 _empty_/Enums.`<:<`.fromOrdinal().(ordinal) => param ordinal: Int
 _empty_/Enums.some1. => val method some1 Option[Int]
-_empty_/Enums.unwrap(). => method unwrap [typeparam A , typeparam B ](param opt: Option[A])(implicit given param ev: <:<[A, Option[B]]): Option[B]
+_empty_/Enums.unwrap(). => extension method unwrap [typeparam A , typeparam B ](param opt: Option[A])(implicit given param ev: <:<[A, Option[B]]): Option[B]
 _empty_/Enums.unwrap().(ev) => implicit given param ev: <:<[A, Option[B]]
 _empty_/Enums.unwrap().(opt) => param opt: Option[A]
 _empty_/Enums.unwrap().[A] => typeparam A 
@@ -1683,16 +1683,16 @@ ext/DeckUsage.deck. => val method deck Deck
 ext/Extension$package. => final package object ext extends Object { self: ext.type { opaque type Deck  } => +9 decls }
 ext/Extension$package.Deck# => opaque type Deck 
 ext/Extension$package.Deck. => final object Deck extends Object { self: Deck.type => +2 decls }
-ext/Extension$package.Deck.fooSize(). => method fooSize (param data: Deck): Int
+ext/Extension$package.Deck.fooSize(). => extension method fooSize (param data: Deck): Int
 ext/Extension$package.Deck.fooSize().(data) => param data: Deck
-ext/Extension$package.`#*#`(). => method #*# (param s: String)(param i: Int): Tuple2[String, Int]
+ext/Extension$package.`#*#`(). => extension method #*# (param s: String)(param i: Int): Tuple2[String, Int]
 ext/Extension$package.`#*#`().(i) => param i: Int
 ext/Extension$package.`#*#`().(s) => param s: String
 ext/Extension$package.a. => val method a Int
 ext/Extension$package.c. => val method c Tuple2[String, Int]
-ext/Extension$package.foo(). => method foo (param s: String): Int
+ext/Extension$package.foo(). => extension method foo (param s: String): Int
 ext/Extension$package.foo().(s) => param s: String
-ext/Extension$package.readInto(). => method readInto (param s: String)[typeparam T ](implicit given param x$2: Read[T]): Option[T]
+ext/Extension$package.readInto(). => extension method readInto (param s: String)[typeparam T ](implicit given param x$2: Read[T]): Option[T]
 ext/Extension$package.readInto().(s) => param s: String
 ext/Extension$package.readInto().(x$2) => implicit given param x$2: Read[T]
 ext/Extension$package.readInto().[T] => typeparam T 
@@ -1700,7 +1700,7 @@ ext/Functor# => trait Functor [typeparam F [type _ ]] extends Object { self: Fun
 ext/Functor#[F] => typeparam F [type _ ]
 ext/Functor#[F][_] => type _ 
 ext/Functor#`<init>`(). => primary ctor <init> [typeparam F [type _ ]](): Functor[F]
-ext/Functor#map(). => abstract method map [typeparam T ](param t: F[T])[typeparam U ](param f: Function1[T, U]): F[U]
+ext/Functor#map(). => abstract extension method map [typeparam T ](param t: F[T])[typeparam U ](param f: Function1[T, U]): F[U]
 ext/Functor#map().(f) => param f: Function1[T, U]
 ext/Functor#map().(t) => param t: F[T]
 ext/Functor#map().[T] => typeparam T 
@@ -1923,7 +1923,7 @@ a/b/Givens. => final object Givens extends Object { self: Givens.type => +13 dec
 a/b/Givens.Monoid# => trait Monoid [typeparam A ] extends Object { self: Monoid[A] => +4 decls }
 a/b/Givens.Monoid#[A] => typeparam A 
 a/b/Givens.Monoid#`<init>`(). => primary ctor <init> [typeparam A ](): Monoid[A]
-a/b/Givens.Monoid#combine(). => abstract method combine (param x: A)(param y: A): A
+a/b/Givens.Monoid#combine(). => abstract extension method combine (param x: A)(param y: A): A
 a/b/Givens.Monoid#combine().(x) => param x: A
 a/b/Givens.Monoid#combine().(y) => param y: A
 a/b/Givens.Monoid#empty(). => abstract method empty => A
@@ -1931,7 +1931,7 @@ a/b/Givens.foo(). => method foo [typeparam A ](implicit given param A: Monoid[A]
 a/b/Givens.foo().(A) => implicit given param A: Monoid[A]
 a/b/Givens.foo().[A] => typeparam A 
 a/b/Givens.given_Monoid_String. => final implicit given object given_Monoid_String extends Object with Monoid[String] { self: given_Monoid_String.type => +3 decls }
-a/b/Givens.given_Monoid_String.combine(). => method combine (param x: String)(param y: String): String <: a/b/Givens.Monoid#combine().
+a/b/Givens.given_Monoid_String.combine(). => extension method combine (param x: String)(param y: String): String <: a/b/Givens.Monoid#combine().
 a/b/Givens.given_Monoid_String.combine().(x) => param x: String
 a/b/Givens.given_Monoid_String.combine().(y) => param y: String
 a/b/Givens.given_Monoid_String.empty(). => method empty => String <: a/b/Givens.Monoid#empty().
@@ -1942,13 +1942,13 @@ a/b/Givens.int2String#`<init>`(). => primary ctor <init> (): int2String
 a/b/Givens.int2String#apply(). => method apply (param x: Int): String <: scala/Conversion#apply()., scala/Function1#apply().
 a/b/Givens.int2String#apply().(x) => param x: Int
 a/b/Givens.int2String(). => final implicit given inline macro int2String => int2String
-a/b/Givens.sayGoodbye(). => method sayGoodbye [typeparam B ](param any: B): String
+a/b/Givens.sayGoodbye(). => extension method sayGoodbye [typeparam B ](param any: B): String
 a/b/Givens.sayGoodbye().(any) => param any: B
 a/b/Givens.sayGoodbye().[B] => typeparam B 
-a/b/Givens.sayHello(). => method sayHello [typeparam A ](param any: A): String
+a/b/Givens.sayHello(). => extension method sayHello [typeparam A ](param any: A): String
 a/b/Givens.sayHello().(any) => param any: A
 a/b/Givens.sayHello().[A] => typeparam A 
-a/b/Givens.saySoLong(). => method saySoLong [typeparam B ](param any: B): String
+a/b/Givens.saySoLong(). => extension method saySoLong [typeparam B ](param any: B): String
 a/b/Givens.saySoLong().(any) => param any: B
 a/b/Givens.saySoLong().[B] => typeparam B 
 a/b/Givens.soLong1. => val method soLong1 String
@@ -2992,9 +2992,9 @@ example/Methods#m22().[A] => typeparam A
 example/Methods#m22().[B] => typeparam B 
 example/Methods#m23(). => method m23 (param x: Object { abstract method y (param a: Int)[typeparam U ](param b: U): U }): Nothing
 example/Methods#m23().(x) => param x: Object { abstract method y (param a: Int)[typeparam U ](param b: U): U }
-example/Methods#m24(). => @throws[Exception] method m24 (): Unit
-example/Methods#m25(). => @throws[IllegalStateException] @throws[IOException] method m25 (): Unit
-example/Methods#m26(). => @throws[Exception] method m26 (param a: Int)[typeparam U ](param b: U): U
+example/Methods#m24(). => @throws[Exception] method m24 (): Unit throws Exception
+example/Methods#m25(). => @throws[IllegalStateException] @throws[IOException] method m25 (): Unit throws IOException, IllegalStateException
+example/Methods#m26(). => @throws[Exception] method m26 (param a: Int)[typeparam U ](param b: U): U throws Exception
 example/Methods#m26().(a) => param a: Int
 example/Methods#m26().(b) => param b: U
 example/Methods#m26().[U] => typeparam U 
@@ -3002,19 +3002,19 @@ example/MethodsExport# => class MethodsExport extends Object { self: MethodsExpo
 example/MethodsExport#`<init>`(). => primary ctor <init> (param f: Future[Int]): MethodsExport
 example/MethodsExport#`<init>`().(f) => param f: Future[Int]
 example/MethodsExport#f. => private[this] val method f Future[Int]
-example/MethodsExport#get(). => @throws[TimeoutException] @throws[ExecutionException] @throws[InterruptedException] final method get (param x$0: Long, param x$1: TimeUnit): Int
+example/MethodsExport#get(). => @throws[TimeoutException] @throws[ExecutionException] @throws[InterruptedException] final method get (param x$0: Long, param x$1: TimeUnit): Int throws InterruptedException, ExecutionException, TimeoutException
 example/MethodsExport#get().(x$0) => param x$0: Long
 example/MethodsExport#get().(x$1) => param x$1: TimeUnit
-example/MethodsExport#get(+1). => @throws[ExecutionException] @throws[InterruptedException] final method get (): Int
+example/MethodsExport#get(+1). => @throws[ExecutionException] @throws[InterruptedException] final method get (): Int throws InterruptedException, ExecutionException
 example/MethodsExportScala# => class MethodsExportScala extends Object { self: MethodsExportScala => +2 decls }
 example/MethodsExportScala#`<init>`(). => primary ctor <init> (): MethodsExportScala
-example/MethodsExportScala#t(). => @throws[IOException] @throws[IllegalStateException] final method t (): Unit
+example/MethodsExportScala#t(). => @throws[IOException] @throws[IllegalStateException] final method t (): Unit throws IOException, IllegalStateException
 example/MethodsThrower. => final object MethodsThrower extends Object { self: MethodsThrower.type => +2 decls }
-example/MethodsThrower.t(). => @throws[IllegalStateException] @throws[IOException] method t (): Unit
+example/MethodsThrower.t(). => @throws[IllegalStateException] @throws[IOException] method t (): Unit throws IOException, IllegalStateException
 example/MethodsThrows# => class MethodsThrows extends Object { self: MethodsThrows => +3 decls }
 example/MethodsThrows#`<init>`(). => primary ctor <init> (param x: Int): MethodsThrows
 example/MethodsThrows#`<init>`().(x) => param x: Int
-example/MethodsThrows#`<init>`(+1). => @throws[Exception] ctor <init> (param s: String): MethodsThrows
+example/MethodsThrows#`<init>`(+1). => @throws[Exception] ctor <init> (param s: String): MethodsThrows throws Exception
 example/MethodsThrows#`<init>`(+1).(s) => param s: String
 example/MethodsThrows#x. => private[this] val method x Int
 local0 => abstract val method x Int
@@ -3312,7 +3312,7 @@ example/NamedApplyBlockCaseClassConstruction.Msg.apply(). => method apply (param
 example/NamedApplyBlockCaseClassConstruction.Msg.apply().(body) => param body: String
 example/NamedApplyBlockCaseClassConstruction.Msg.apply().(head) => param head: String
 example/NamedApplyBlockCaseClassConstruction.Msg.apply().(tail) => param tail: String
-example/NamedApplyBlockCaseClassConstruction.Msg.toString(). => method toString => String <: scala/Any#toString().
+example/NamedApplyBlockCaseClassConstruction.Msg.toString(). => override method toString => String <: scala/Any#toString().
 example/NamedApplyBlockCaseClassConstruction.Msg.unapply(). => method unapply (param x$1: Msg): Msg
 example/NamedApplyBlockCaseClassConstruction.Msg.unapply().(x$1) => param x$1: Msg
 example/NamedApplyBlockCaseClassConstruction.bodyText. => val method bodyText String
@@ -3404,7 +3404,7 @@ example/NamedArguments#User#name. => val method name String
 example/NamedArguments#User. => final object User extends Object { self: User.type => +4 decls }
 example/NamedArguments#User.apply(). => method apply (param name: String): User
 example/NamedArguments#User.apply().(name) => param name: String
-example/NamedArguments#User.toString(). => method toString => String <: scala/Any#toString().
+example/NamedArguments#User.toString(). => override method toString => String <: scala/Any#toString().
 example/NamedArguments#User.unapply(). => method unapply (param x$1: User): User
 example/NamedArguments#User.unapply().(x$1) => param x$1: User
 example/NamedArguments#`<init>`(). => primary ctor <init> (): NamedArguments
@@ -4004,7 +4004,7 @@ Synthetics => 1 entries
 
 Symbols:
 ext/RightAssociativeExtension$package. => final package object ext extends Object { self: ext.type => +6 decls }
-ext/RightAssociativeExtension$package.`%:`(). => method %: [typeparam A ](implicit given param x$1: Ordering[A])[typeparam E ](param e: E)(param a: A)(implicit given param x$3: Numeric[A])(param g: Int)(implicit given param x$6: DummyImplicit): Int
+ext/RightAssociativeExtension$package.`%:`(). => extension method %: [typeparam A ](implicit given param x$1: Ordering[A])[typeparam E ](param e: E)(param a: A)(implicit given param x$3: Numeric[A])(param g: Int)(implicit given param x$6: DummyImplicit): Int
 ext/RightAssociativeExtension$package.`%:`().(a) => param a: A
 ext/RightAssociativeExtension$package.`%:`().(e) => param e: E
 ext/RightAssociativeExtension$package.`%:`().(g) => param g: Int
@@ -4013,15 +4013,15 @@ ext/RightAssociativeExtension$package.`%:`().(x$3) => implicit given param x$3: 
 ext/RightAssociativeExtension$package.`%:`().(x$6) => implicit given param x$6: DummyImplicit
 ext/RightAssociativeExtension$package.`%:`().[A] => typeparam A 
 ext/RightAssociativeExtension$package.`%:`().[E] => typeparam E 
-ext/RightAssociativeExtension$package.`+:`(). => method +: [typeparam A ][typeparam B ](param l: List[B])(param a: A): List[B]
+ext/RightAssociativeExtension$package.`+:`(). => extension method +: [typeparam A ][typeparam B ](param l: List[B])(param a: A): List[B]
 ext/RightAssociativeExtension$package.`+:`().(a) => param a: A
 ext/RightAssociativeExtension$package.`+:`().(l) => param l: List[B]
 ext/RightAssociativeExtension$package.`+:`().[A] => typeparam A 
 ext/RightAssociativeExtension$package.`+:`().[B] => typeparam B 
-ext/RightAssociativeExtension$package.`:*:`(). => method :*: (param i: Int)(param s: String): Tuple2[String, Int]
+ext/RightAssociativeExtension$package.`:*:`(). => extension method :*: (param i: Int)(param s: String): Tuple2[String, Int]
 ext/RightAssociativeExtension$package.`:*:`().(i) => param i: Int
 ext/RightAssociativeExtension$package.`:*:`().(s) => param s: String
-ext/RightAssociativeExtension$package.`~:`(). => method ~: (param s: String)[typeparam T ]: Option[T]
+ext/RightAssociativeExtension$package.`~:`(). => extension method ~: (param s: String)[typeparam T ]: Option[T]
 ext/RightAssociativeExtension$package.`~:`().(s) => param s: String
 ext/RightAssociativeExtension$package.`~:`().[T] => typeparam T 
 ext/RightAssociativeExtension$package.b. => val method b Tuple2[String, Int]
@@ -4406,7 +4406,7 @@ example/Synthetic#s.Bar#`<init>`(). => primary ctor <init> (): Bar
 example/Synthetic#s.Bar#copy(). => method copy (): Bar
 example/Synthetic#s.Bar. => final object Bar extends Object { self: Bar.type => +4 decls }
 example/Synthetic#s.Bar.apply(). => method apply (): Bar
-example/Synthetic#s.Bar.toString(). => method toString => String <: scala/Any#toString().
+example/Synthetic#s.Bar.toString(). => override method toString => String <: scala/Any#toString().
 example/Synthetic#s.Bar.unapply(). => method unapply (param x$1: Bar): true
 example/Synthetic#s.Bar.unapply().(x$1) => param x$1: Bar
 example/Synthetic#s.apply(). => method apply (): Int
@@ -5438,7 +5438,7 @@ local9(a) => param a: Int
 local9(b) => param b: Int
 local10 => param x$1: Local
 local11 => method unapply (param x$1: Local): Local
-local12 => method toString => String <: scala/Any#toString().
+local12 => override method toString => String <: scala/Any#toString().
 local13 => final object Local extends Object { self: local14.type => +4 decls }
 local16 => val local x: Local
 
@@ -5843,7 +5843,7 @@ recursion/Nats.Succ. => final object Succ extends Object { self: Succ.type => +4
 recursion/Nats.Succ.apply(). => method apply [typeparam N  <: Nat](param p: N): Succ[N]
 recursion/Nats.Succ.apply().(p) => param p: N
 recursion/Nats.Succ.apply().[N] => typeparam N  <: Nat
-recursion/Nats.Succ.toString(). => method toString => String <: scala/Any#toString().
+recursion/Nats.Succ.toString(). => override method toString => String <: scala/Any#toString().
 recursion/Nats.Succ.unapply(). => method unapply [typeparam N  <: Nat](param x$1: Succ[N]): Succ[N]
 recursion/Nats.Succ.unapply().(x$1) => param x$1: Succ[N]
 recursion/Nats.Succ.unapply().[N] => typeparam N  <: Nat
@@ -5991,28 +5991,28 @@ flags/p/package.O2# => class O2 extends O1 { self: O2 => +5 decls }
 flags/p/package.O2#OT# => type OT  = Int <: flags/p/package.O1#OT#
 flags/p/package.O2#`<init>`(). => primary ctor <init> (): O2
 flags/p/package.O2#o1(). => method o1 => Int <: flags/p/package.O1#o1().
-flags/p/package.O2#o2(). => method o2 => Int <: flags/p/package.O1#o2().
-flags/p/package.O2#o3. => val method o3 Int <: flags/p/package.O1#o3.
+flags/p/package.O2#o2(). => override method o2 => Int <: flags/p/package.O1#o2().
+flags/p/package.O2#o3. => val override method o3 Int <: flags/p/package.O1#o3.
 flags/p/package.O4. => final object O4 extends Object { self: O4.type => +2 decls }
-flags/p/package.O4.ext2(). => method ext2 (param s: String): Int
+flags/p/package.O4.ext2(). => extension method ext2 (param s: String): Int
 flags/p/package.O4.ext2().(s) => param s: String
 flags/p/package.O5. => final object O5 extends Object { self: O5.type => +2 decls }
-flags/p/package.O5.ext2(). => final method ext2 (param s: String): Int
+flags/p/package.O5.ext2(). => final extension method ext2 (param s: String): Int
 flags/p/package.O5.ext2().(s) => param s: String
 flags/p/package.O6# => class O6 extends O1 { self: O6 => +3 decls }
-flags/p/package.O6#OT# => type OT  = String <: flags/p/package.O1#OT#
+flags/p/package.O6#OT# => override type OT  = String <: flags/p/package.O1#OT#
 flags/p/package.O6#`<init>`(). => primary ctor <init> (): O6
 flags/p/package.O6#o1(). => method o1 => Int <: flags/p/package.O1#o1().
 flags/p/package.O7# => trait O7 extends O1 { self: O7 => +2 decls }
 flags/p/package.O7#`<init>`(). => primary ctor <init> (): O7
-flags/p/package.O7#o1(). => method o1 => Int <: flags/p/package.O1#o1().
+flags/p/package.O7#o1(). => override method o1 => Int <: flags/p/package.O1#o1().
 flags/p/package.O8# => trait O8 [typeparam T ] extends Object { self: O8[T] => +3 decls }
 flags/p/package.O8#[T] => typeparam T 
 flags/p/package.O8#`<init>`(). => primary ctor <init> [typeparam T ](): O8[T]
 flags/p/package.O8#ord. => abstract implicit lazy val given method ord Ordering[T]
 flags/p/package.O9# => class O9 extends Object with O8[Int] { self: O9 => +2 decls }
 flags/p/package.O9#`<init>`(). => primary ctor <init> (): O9
-flags/p/package.O9#ord. => final implicit lazy val given method ord Ordering[Int] <: flags/p/package.O8#ord.
+flags/p/package.O9#ord. => final implicit lazy val given override method ord Ordering[Int] <: flags/p/package.O8#ord.
 flags/p/package.S# => class S [@specialized typeparam T ] extends Object { self: S[T] => +2 decls }
 flags/p/package.S#[T] => @specialized typeparam T 
 flags/p/package.S#`<init>`(). => primary ctor <init> [@specialized typeparam T ](): S[T]
@@ -6028,7 +6028,7 @@ flags/p/package.Z# => sealed trait Z extends Object { self: Z => +1 decls }
 flags/p/package.Z#`<init>`(). => primary ctor <init> (): Z
 flags/p/package.`y_=`(). => protected var method y_= (param x$1: Int): Unit
 flags/p/package.`y_=`().(x$1) => param x$1: Int
-flags/p/package.ext1(). => method ext1 (param s: String): Int
+flags/p/package.ext1(). => extension method ext1 (param s: String): Int
 flags/p/package.ext1().(s) => param s: String
 flags/p/package.m(). => macro m [typeparam TT ]: Int
 flags/p/package.m().[TT] => typeparam TT 
@@ -6275,7 +6275,7 @@ types/Test.C#RepeatedType#s. => val method s String*
 types/Test.C#RepeatedType. => final object RepeatedType extends Object { self: RepeatedType.type => +4 decls }
 types/Test.C#RepeatedType.apply(). => method apply (param s: String*): RepeatedType
 types/Test.C#RepeatedType.apply().(s) => param s: String*
-types/Test.C#RepeatedType.toString(). => method toString => String <: scala/Any#toString().
+types/Test.C#RepeatedType.toString(). => override method toString => String <: scala/Any#toString().
 types/Test.C#RepeatedType.unapplySeq(). => method unapplySeq (param x$1: RepeatedType): RepeatedType
 types/Test.C#RepeatedType.unapplySeq().(x$1) => param x$1: RepeatedType
 types/Test.C#TypeType. => final object TypeType extends Object { self: TypeType.type => +6 decls }
@@ -6632,7 +6632,7 @@ _empty_/AnObject.Foo#x. => val method x Int
 _empty_/AnObject.Foo. => final object Foo extends Object { self: Foo.type => +4 decls }
 _empty_/AnObject.Foo.apply(). => method apply (param x: Int): Foo
 _empty_/AnObject.Foo.apply().(x) => param x: Int
-_empty_/AnObject.Foo.toString(). => method toString => String <: scala/Any#toString().
+_empty_/AnObject.Foo.toString(). => override method toString => String <: scala/Any#toString().
 _empty_/AnObject.Foo.unapply(). => method unapply (param x$1: Foo): Foo
 _empty_/AnObject.Foo.unapply().(x$1) => param x$1: Foo
 _empty_/AnObject.foo(). => method foo (param x: Int): Unit
@@ -6690,7 +6690,7 @@ _empty_/toplevel$package. => final package object _empty_ extends Object { self:
 _empty_/toplevel$package.MyProgram(). => @main method MyProgram (param times: Int): Unit
 _empty_/toplevel$package.MyProgram().(times) => param times: Int
 _empty_/toplevel$package.a. => val inline method a ""
-_empty_/toplevel$package.combine(). => method combine (param x: Int)(param y: Int): Int
+_empty_/toplevel$package.combine(). => extension method combine (param x: Int)(param y: Int): Int
 _empty_/toplevel$package.combine().(x) => param x: Int
 _empty_/toplevel$package.combine().(y) => param y: Int
 _empty_/toplevel$package.combine(+1). => method combine (param x: Int, param y: Int, param z: Int): Int

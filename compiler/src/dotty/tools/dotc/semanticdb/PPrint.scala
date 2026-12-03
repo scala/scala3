@@ -58,6 +58,8 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
       if info.isTransparent then sb.append("transparent ")
       if info.isInfix then sb.append("infix ")
       if info.isOpaque then sb.append("opaque ")
+      if info.isOverride then sb.append("override ")
+      if info.isExtension then sb.append("extension ")
       info.kind match
         case LOCAL => sb.append("local ")
         case FIELD => sb.append("field ")
@@ -111,6 +113,7 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
           val sb = new StringBuilder()
           appendClauses(sb, sig.typeParameters, sig.parameterLists)
           sb.append(s": ${pprint(sig.returnType)}")
+          sb.append(sig.throws.mkStringOrEmpty(" throws ", ", ", "")(pprint))
           sb.toString
         case sig: ExtendedMethodSignature =>
           val sb = new StringBuilder()
@@ -118,6 +121,7 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
             appendClauses(sb, group.typeParamClause, group.paramClauses)
           }
           sb.append(s": ${pprint(sig.returnType)}")
+          sb.append(sig.throws.mkStringOrEmpty(" throws ", ", ", "")(pprint))
           sb.toString
         case sig: TypeSignature =>
           val sb = new StringBuilder()

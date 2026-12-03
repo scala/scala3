@@ -2,6 +2,7 @@ package dotty.tools.dotc.semanticdb
 
 import dotty.tools.dotc.core
 import core.Symbols.{ Symbol , defn, NoSymbol }
+import core.Annotations.ThrownException
 import core.Contexts.*
 import core.Names
 import core.Names.Name
@@ -96,12 +97,25 @@ private[semanticdb] object Scala3:
               sname
             }
 
-      def symbolInfo(symkinds: Set[SymbolKind])(using LinkMode, TypeOps, SemanticSymbolBuilder, Context): SymbolInformation =
+      /** @param original the member that an export forwarder calls, or `NoSymbol` */
+      def symbolInfo(symkinds: Set[SymbolKind], original: Symbol = NoSymbol)
+          (using LinkMode, TypeOps, SemanticSymbolBuilder, Context): SymbolInformation =
         sym match
           case s: Symbol =>
             val kind = s.symbolKind(symkinds)
             val sname = sym.symbolName
-            val signature = s.info.toSemanticSig(s)
+            def thrownTypes =
+              val thrown = s.annotations.collect:
+                case ThrownException(exc) => exc.toSemanticType(s)
+              /* Scala lists `@throws` in reverse source order, a Java method in clause order,
+               * and a forwarder in the reverse order of its original */
+              if s.is(Exported) && !original.is(JavaDefined) then thrown else thrown.reverse
+            val signature = s.info.toSemanticSig(s) match
+              case sig: MethodSignature if s.hasAnnotation(defn.ThrowsAnnot) =>
+                sig.copy(throws = thrownTypes)
+              case sig: ExtendedMethodSignature if s.hasAnnotation(defn.ThrowsAnnot) =>
+                sig.copy(throws = thrownTypes)
+              case sig => sig
             val symbolAnnotations = s.annotations.collect{
               case annot if annot.symbol != defn.BodyAnnot && annot.symbol != defn.ChildAnnot =>
                 AnnotationTree(annot.tree.tpe.toSemanticType(annot.symbol))
@@ -364,6 +378,10 @@ private[semanticdb] object Scala3:
           props |= SymbolInformation.Property.INFIX.value
         if sym.is(Opaque) then
           props |= SymbolInformation.Property.OPAQUE.value
+        if sym.isAnyOverride then
+          props |= SymbolInformation.Property.OVERRIDE.value
+        if sym.is(ExtensionMethod) then
+          props |= SymbolInformation.Property.EXTENSION.value
         props
 
       def symbolAccess(kind: SymbolInformation.Kind)(using Context, SemanticSymbolBuilder): Access =
@@ -455,6 +473,8 @@ private[semanticdb] object Scala3:
       def isTransparent: Boolean = (info.properties & SymbolInformation.Property.TRANSPARENT.value) != 0
       def isInfix: Boolean = (info.properties & SymbolInformation.Property.INFIX.value) != 0
       def isOpaque: Boolean = (info.properties & SymbolInformation.Property.OPAQUE.value) != 0
+      def isOverride: Boolean = (info.properties & SymbolInformation.Property.OVERRIDE.value) != 0
+      def isExtension: Boolean = (info.properties & SymbolInformation.Property.EXTENSION.value) != 0
 
       def isUnknownKind: Boolean = info.kind.isUnknownKind
       def isLocal: Boolean = info.kind.isLocal
