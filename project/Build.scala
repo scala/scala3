@@ -67,6 +67,48 @@ object Build {
 
   lazy val SourceDeps = config("sourcedeps")
 
+  /** Settings that a project needs once to compile the sources of other modules, see `sourceDep`. */
+  lazy val sourceDepsSettings = Def.settings(
+    ivyConfigurations += SourceDeps.hide,
+    transitiveClassifiers := Seq("sources"),
+  )
+
+  /** The sources jar of `module`, which `sourceDep` added to the project. */
+  def sourcesJar(module: ModuleID): Def.Initialize[Task[File]] = Def.task {
+    updateClassifiers.value.select(
+        configuration = configurationFilter(SourceDeps.name),
+        module = (m: ModuleID) => m.name == module.name || m.name.startsWith(module.name + "_"),
+        artifact = artifactFilter(`type` = "src")).headOption.getOrElse {
+      sys.error(s"Could not fetch ${module.name} sources")
+    }
+  }
+
+  /** Compiles the Scala sources of `module`, from its sources jar, with the project's sources.
+   *  The project must also add `sourceDepsSettings`.
+   *  @param dirName the directory under `sourceManaged` that receives the sources
+   *  @param rewrites the changes to make, in order, to the lines of each source file
+   */
+  def sourceDep(module: ModuleID, dirName: String, rewrites: (List[String] => List[String])*): Seq[Setting[_]] =
+    Def.settings(
+      libraryDependencies += module % SourceDeps,
+      Compile / sourceGenerators += Def.task {
+        val s = streams.value
+        val trgDir = (Compile / sourceManaged).value / dirName
+        val jar = sourcesJar(module).value
+        FileFunction.cached(s.cacheDirectory / s"fetch-$dirName",
+            FilesInfo.lastModified, FilesInfo.exists) { dependencies =>
+          s.log.info(s"Unpacking ${module.name} sources to $trgDir...")
+          IO.delete(trgDir)
+          val sources = IO.unzip(jar, trgDir, "*.scala")
+          if (rewrites.nonEmpty) {
+            val rewrite = Function.chain(rewrites)
+            sources.foreach(file => IO.writeLines(file, rewrite(IO.readLines(file))))
+          }
+          sources
+        } (Set(jar)).toSeq
+      }.taskValue,
+    )
+
   // Settings shared by the build (scoped in ThisBuild). Used in build.sbt
   lazy val thisBuildSettings = Def.settings(
     organization := dottyOrganization,
@@ -1527,9 +1569,9 @@ object Build {
        * of scalajs-ir built with a different Scala compiler, we add its
        * sources instead of depending on the binaries.
        */
-      ivyConfigurations += SourceDeps.hide,
-      transitiveClassifiers := Seq("sources"),
-      libraryDependencies += Dependencies.scalaJsIr % "sourcedeps",
+      sourceDepsSettings,
+      sourceDep(Dependencies.scalaJsIr, "scalajs-ir-src",
+        Shading.replacePackage(_, "org.scalajs.ir", "dotty.tools.sjs.ir")),
       // Silence `using` clause warnings in the scalajs-ir sources
       Compile / compile / scalacOptions +=
         "-Wconf:src=scalajs-ir-src/.*&msg=Implicit parameters should be provided with a `using` clause:s",
@@ -1539,36 +1581,6 @@ object Build {
       // Silence AnyRefMap deprecation warnings in the scalajs-ir sources
       Compile / compile / scalacOptions +=
         "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
-      Compile / sourceGenerators += Def.task {
-        val s = streams.value
-        val cacheDir = s.cacheDirectory
-        val trgDir = (Compile / sourceManaged).value / "scalajs-ir-src"
-
-        val report = updateClassifiers.value
-        val scalaJSIRSourcesJar = report.select(
-            configuration = configurationFilter("sourcedeps"),
-            module = (_: ModuleID).name.startsWith("scalajs-ir_"),
-            artifact = artifactFilter(`type` = "src")).headOption.getOrElse {
-          sys.error(s"Could not fetch scalajs-ir sources")
-        }
-
-        FileFunction.cached(cacheDir / s"fetchScalaJSIRSource",
-            FilesInfo.lastModified, FilesInfo.exists) { dependencies =>
-          s.log.info(s"Unpacking scalajs-ir sources to $trgDir...")
-          if (trgDir.exists)
-            IO.delete(trgDir)
-          IO.createDirectory(trgDir)
-          IO.unzip(scalaJSIRSourcesJar, trgDir)
-
-          val sjsSources = (trgDir ** "*.scala").get().toSet
-          sjsSources.foreach(f => {
-            val lines = IO.readLines(f)
-            val linesWithPackage = Shading.replacePackage(lines, "org.scalajs.ir", "dotty.tools.sjs.ir")
-            IO.writeLines(f, linesWithPackage)
-          })
-          sjsSources
-        } (Set(scalaJSIRSourcesJar)).toSeq
-      }.taskValue,
       // Configuration of the test suite
       Compile / run / forkOptions := (Compile / run / forkOptions).value
         .withWorkingDirectory((ThisBuild / baseDirectory).value),
@@ -1654,9 +1666,9 @@ object Build {
        * of scalajs-ir built with a different Scala compiler, we add its
        * sources instead of depending on the binaries.
        */
-      ivyConfigurations += SourceDeps.hide,
-      transitiveClassifiers := Seq("sources"),
-      libraryDependencies += Dependencies.scalaJsIr % "sourcedeps",
+      sourceDepsSettings,
+      sourceDep(Dependencies.scalaJsIr, "scalajs-ir-src",
+        Shading.replacePackage(_, "org.scalajs.ir", "dotty.tools.sjs.ir")),
       // Silence `using` clause warnings in the scalajs-ir sources
       Compile / compile / scalacOptions +=
         "-Wconf:src=scalajs-ir-src/.*&msg=Implicit parameters should be provided with a `using` clause:s",
@@ -1666,36 +1678,6 @@ object Build {
       // Silence AnyRefMap deprecation warnings in the scalajs-ir sources
       Compile / compile / scalacOptions +=
         "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
-      Compile / sourceGenerators += Def.task {
-        val s = streams.value
-        val cacheDir = s.cacheDirectory
-        val trgDir = (Compile / sourceManaged).value / "scalajs-ir-src"
-
-        val report = updateClassifiers.value
-        val scalaJSIRSourcesJar = report.select(
-            configuration = configurationFilter("sourcedeps"),
-            module = (_: ModuleID).name.startsWith("scalajs-ir_"),
-            artifact = artifactFilter(`type` = "src")).headOption.getOrElse {
-          sys.error(s"Could not fetch scalajs-ir sources")
-        }
-
-        FileFunction.cached(cacheDir / s"fetchScalaJSIRSource",
-            FilesInfo.lastModified, FilesInfo.exists) { dependencies =>
-          s.log.info(s"Unpacking scalajs-ir sources to $trgDir...")
-          if (trgDir.exists)
-            IO.delete(trgDir)
-          IO.createDirectory(trgDir)
-          IO.unzip(scalaJSIRSourcesJar, trgDir)
-
-          val sjsSources = (trgDir ** "*.scala").get().toSet
-          sjsSources.foreach(f => {
-            val lines = IO.readLines(f)
-            val linesWithPackage = Shading.replacePackage(lines, "org.scalajs.ir", "dotty.tools.sjs.ir")
-            IO.writeLines(f, linesWithPackage)
-          })
-          sjsSources
-        } (Set(scalaJSIRSourcesJar)).toSeq
-      }.taskValue,
       Compile / run / forkOptions := (Compile / run / forkOptions).value
         .withWorkingDirectory((ThisBuild / baseDirectory).value),
       // Configuration of the test suite
@@ -1995,16 +1977,16 @@ object Build {
       BuildInfoPlugin.buildInfoDefaultSettings
 
   lazy val presentationCompilerSettings = {
-    Seq(
+    Def.settings(
       libraryDependencies ++= Seq(
         Dependencies.lz4,
         Dependencies.coursierInterface,
         Dependencies.mtagsInterfaces,
         Dependencies.guava,
       ),
-      libraryDependencies += (Dependencies.mtagsShared % SourceDeps),
-      ivyConfigurations += SourceDeps.hide,
-      transitiveClassifiers := Seq("sources"),
+      sourceDepsSettings,
+      sourceDep(Dependencies.mtagsShared, "mtags-shared",
+        Shading.replaceProtobuf, Shading.insertUnsafeNullsImport),
       publishLocal := publishLocal.dependsOn( // It is best to publish all together. It is not rare to make changes in both compiler / presentation compiler and it can get misaligned
         `scala3-compiler-bootstrapped` / publishLocal,
         `scala3-library-bootstrapped` / publishLocal,
@@ -2013,36 +1995,6 @@ object Build {
       // Silence warnings in metals shared code, which must be compatible with Scala 2
       Compile / compile / scalacOptions += "-Wconf:src=.*/scala/meta/internal/.*:s",
       Compile / compile / scalacOptions += "-Wunused:all",
-      Compile / sourceGenerators += Def.task {
-        val s = streams.value
-        val cacheDir = s.cacheDirectory
-        val targetDir = (Compile/sourceManaged).value / "mtags-shared"
-
-        val report = updateClassifiers.value
-        val mtagsSharedSourceJar = report.select(
-          configuration = configurationFilter("sourcedeps"),
-          module = (_: ModuleID).name.startsWith("mtags-shared_"),
-          artifact = artifactFilter(`type` = "src")).headOption.getOrElse {
-            sys.error(s"Could not fetch mtags-shared sources")
-
-          }
-        FileFunction.cached(cacheDir / s"fetchMtagsSharedSource",
-            FilesInfo.lastModified, FilesInfo.exists) { dependencies =>
-          s.log.info(s"Unpacking mtags-shared sources to $targetDir...")
-          if (targetDir.exists)
-            IO.delete(targetDir)
-          IO.createDirectory(targetDir)
-          IO.unzip(mtagsSharedSourceJar, targetDir)
-
-          val mtagsSharedSources = (targetDir ** "*.scala").get().toSet
-          mtagsSharedSources.foreach(f => {
-            val lines = IO.readLines(f)
-            val substitutions = (Shading.replaceProtobuf(_)) andThen (Shading.insertUnsafeNullsImport(_))
-            IO.writeLines(f, substitutions(lines))
-          })
-          mtagsSharedSources
-        } (Set(mtagsSharedSourceJar)).toSeq
-      }.taskValue,
       bspEnabled := enableBspAllProjects,
     )
   }
