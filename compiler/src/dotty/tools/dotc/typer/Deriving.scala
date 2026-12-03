@@ -57,7 +57,7 @@ trait Deriving {
      *  @param  reportErrors  Report an error if an instance with the same name exists already
      */
     private def addDerivedInstance(derived: tpd.Tree, clsName: Name, info: Type, pos: SrcPos): Unit = {
-      val instanceName = termName("derived$" + clsName.toString)
+      val instanceName = termName(Deriving.DerivedPrefix + clsName.toString)
       if (ctx.denotNamed(instanceName).exists)
         report.error(em"duplicate type class derivation for $clsName", pos)
       else
@@ -352,3 +352,7 @@ object Deriving:
 
   /** Attachment holding the name of a type class as written by the user. */
   val OriginalTypeClass = Property.StickyKey[tpd.Tree]
+
+  val DerivedPrefix = "derived$"
+
+  def isDerived(name: Name): Boolean = name.startsWith(DerivedPrefix)

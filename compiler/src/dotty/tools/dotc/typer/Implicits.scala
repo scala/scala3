@@ -1723,7 +1723,7 @@ trait Implicits:
             if owner == candSym.owner then
               sym.is(GivenVal)
               && sym.span.exists && sym.span.start <= candSym.span.start
-              && (sym.span.isSourceDerived || !sym.name.startsWith("derived$", 0))
+              && (sym.span.isSourceDerived || !Deriving.isDerived(sym.name))
                 // logically a synthetic injected at the end of the body
             else if owner.isClass then false
             else candSucceedsGiven(owner)
