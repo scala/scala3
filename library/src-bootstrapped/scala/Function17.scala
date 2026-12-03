@@ -63,7 +63,7 @@ trait Function17[-T1, -T2, -T3, -T4, -T5, -T6, -T7, -T8, -T9, -T10, -T11, -T12, 
    *
    *  @return   a function `f` such that `f(x1)(x2)(x3)(x4)(x5)(x6)(x7)(x8)(x9)(x10)(x11)(x12)(x13)(x14)(x15)(x16)(x17) == apply(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17)`
    */
-  @annotation.unspecialized def curried: T1 ->{this} T2 ->{this} T3 ->{this} T4 ->{this} T5 ->{this} T6 ->{this} T7 ->{this} T8 ->{this} T9 ->{this} T10 ->{this} T11 ->{this} T12 ->{this} T13 ->{this} T14 ->{this} T15 ->{this} T16 ->{this} T17 ->{this} R = {
+  def curried: T1 ->{this} T2 ->{this} T3 ->{this} T4 ->{this} T5 ->{this} T6 ->{this} T7 ->{this} T8 ->{this} T9 ->{this} T10 ->{this} T11 ->{this} T12 ->{this} T13 ->{this} T14 ->{this} T15 ->{this} T16 ->{this} T17 ->{this} R = {
     (x1: T1) => ((x2: T2, x3: T3, x4: T4, x5: T5, x6: T6, x7: T7, x8: T8, x9: T9, x10: T10, x11: T11, x12: T12, x13: T13, x14: T14, x15: T15, x16: T16, x17: T17) => this.apply(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17)).curried
   }
   /** Creates a tupled version of this function: instead of 17 arguments,
@@ -72,7 +72,7 @@ trait Function17[-T1, -T2, -T3, -T4, -T5, -T6, -T7, -T8, -T9, -T10, -T11, -T12, 
    *  @return   a function `f` such that `f((x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17)) == f(Tuple17(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17)) == apply(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17)`
    */
 
-  @annotation.unspecialized def tupled: ((T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17)) ->{this} R = {
+  def tupled: ((T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17)) ->{this} R = {
     case ((x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17)) => apply(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17)
   }
   override def toString(): String = "<function17>"
