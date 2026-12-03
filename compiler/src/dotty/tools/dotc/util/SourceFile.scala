@@ -19,7 +19,6 @@ import java.io.File.separator
 import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.nio.file.{FileSystemException, Paths}
-import java.util.Optional
 import scala.annotation.threadUnsafe
 
 object WrappedSourceFile:
@@ -65,11 +64,6 @@ class SourceFile (val file: AbstractFile | Null, sourceRoot: AbstractFile, codec
 
   def maybeIncomplete: Boolean = _maybeIncomplete
 
-  private var cachedCharArrayContent: Array[Char] | Null = null
-  @deprecated("Use `textContent` to not require a copy of the data.")
-  override def content(): Array[Char] =
-    initialize(cachedCharArrayContent, cachedCharArrayContent = _, textContent().toCharArray)
-
   /** The contents of the original source file. Note that this can be empty, for example when
    * the source is read from Tasty. */
   override def textContent(): String =
@@ -110,8 +104,8 @@ class SourceFile (val file: AbstractFile | Null, sourceRoot: AbstractFile, codec
       else
         file.path
 
-  override def jfile: Optional[JFile] =
-    if file eq null then Optional.empty() else file.jfile
+  def jfile: Option[JFile] =
+    if file eq null then None else Option(file.file)
 
   override def equals(that: Any): Boolean =
     (this `eq` that.asInstanceOf[AnyRef]) || {
@@ -210,10 +204,10 @@ class SourceFile (val file: AbstractFile | Null, sourceRoot: AbstractFile, codec
 
   /** The content of the line containing position `offset` */
   def lineContent(offset: Int): String =
-    if textContent.isEmpty then
+    if textContent().isEmpty then
       ""
     else
-      textContent.substring(startOfLine(offset), nextLine(offset))
+      textContent().substring(startOfLine(offset), nextLine(offset))
 
   /** The column corresponding to `offset`, starting at 0 */
   def column(offset: Int): Int = {

@@ -4,7 +4,6 @@ package reporting
 
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.util.{NoSourcePosition, SourcePosition}
-import dotty.tools.dotc.interfaces.SourceFile
 
 import java.util.regex.PatternSyntaxException
 import scala.PartialFunction.cond
@@ -35,10 +34,10 @@ object WConf:
         val noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
         pattern.findFirstIn(noHighlight).nonEmpty
       case SourcePattern(pattern) =>
-        val source = message.position.orElse(NoSourcePosition).source()
-        val path = source.jfile()
+        val source = message.pos.source
+        val path = source.jfile
           .map(_.toPath.toAbsolutePath.toUri.normalize().getRawPath)
-          .orElse(source.path())
+          .getOrElse(source.path)
         matchesPathSuffix(pattern, path)
       case Origin(pattern) =>
         message match

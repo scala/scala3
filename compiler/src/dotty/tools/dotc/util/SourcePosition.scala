@@ -34,7 +34,7 @@ extends SrcPos, interfaces.SourcePosition, Showable:
 
   /** Extracts the lines from the underlying source file as a `String`*/
   def linesSlice: String =
-    source.textContent.substring(source.startOfLine(start), source.nextLine(end))
+    source.textContent().substring(source.startOfLine(start), source.nextLine(end))
 
   /** The lines of the position */
   def lines: Range = {
@@ -45,7 +45,7 @@ extends SrcPos, interfaces.SourcePosition, Showable:
   }
 
   def lineOffsets: List[Int] =
-    lines.toList.map(source.lineToOffset(_))
+    lines.toList.map(source.lineToOffset)
 
   def beforeAndAfterPoint: (List[Int], List[Int]) =
     lineOffsets.partition(_ <= point)

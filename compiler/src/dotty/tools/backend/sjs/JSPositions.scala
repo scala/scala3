@@ -82,7 +82,7 @@ class JSPositions()(using Context) {
             val relURI = from.relativize(srcURI)
             to.fold(relURI)(_.resolve(relURI))
         }.getOrElse(srcURI)
-      }).orElseGet(() => {
+      }).getOrElse({
           dotcSource.path match {
             case "" =>
               // creating a virtualfile: URI with an empty scheme-specific part is not allowed

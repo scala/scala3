@@ -2,7 +2,6 @@ package dotty.tools
 package dotc
 package core
 
-import interfaces.CompilerCallback
 import Decorators.*
 import Periods.*
 import Names.*
@@ -44,8 +43,7 @@ import dotty.tools.dotc.inlines.Inlines.InlineTraitState
 
 object Contexts {
 
-  private val (compilerCallbackLoc,  store1) = Store.empty.newLocation[CompilerCallback | Null]()
-  private val (incCallbackLoc,       store2) = store1.newLocation[IncrementalCallback | Null]()
+  private val (incCallbackLoc,       store2) = Store.empty.newLocation[IncrementalCallback | Null]()
   private val (printerFnLoc,         store3) = store2.newLocation[Context => Printer](new RefinedPrinter(_))
   private val (settingsStateLoc,     store4) = store3.newLocation[SettingsState]()
   private val (compilationUnitLoc,   store5) = store4.newLocation[CompilationUnit]()
@@ -171,9 +169,6 @@ object Contexts {
      */
     private[tools] def retainedSymbolLoadingFailures: mutable.WeakHashMap[Symbol, LoadingFailure] | Null =
       store(retainedSymbolLoadingFailuresLoc)
-
-    /** The compiler callback implementation, or null if no callback will be called. */
-    def compilerCallback: CompilerCallback | Null = store(compilerCallbackLoc)
 
     /** The Zinc callback implementation if we are run from Zinc, null otherwise */
     def incCallback: IncrementalCallback | Null = store(incCallbackLoc)
@@ -760,7 +755,6 @@ object Contexts {
     }
 
 
-    def setCompilerCallback(callback: CompilerCallback): this.type = updateStore(compilerCallbackLoc, callback)
     def setIncCallback(callback: IncrementalCallback): this.type = updateStore(incCallbackLoc, callback)
     def setProgressCallback(callback: ProgressCallback): this.type = updateStore(progressCallbackLoc, callback)
     def setPrinterFn(printer: Context => Printer): this.type = updateStore(printerFnLoc, printer)
