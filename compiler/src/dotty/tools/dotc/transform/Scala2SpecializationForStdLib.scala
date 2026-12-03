@@ -241,13 +241,13 @@ object Scala2SpecializationForStdLib:
   }
 
   /** Generates specialized subclasses (everything except what the phase below does) */
-  final class PrePickler extends Phase with InfoTransformer:
+  final class PostPickler extends Phase with InfoTransformer:
     private val _specializationsByType: mutable.Map[Name, ParameterSpecializations] = mutable.Map.empty
     /** Type name -> [type parameter -> specializations]. Only contains type names that have specializations, i.e., value lengths != 0 */
     def specializationsByType: collection.Map[Name, ParameterSpecializations] = _specializationsByType
 
     override def phaseName: String =
-      "scala2SpecializationForStdLib.PrePickler"
+      "scala2SpecializationForStdLib.PostPickler"
 
     override def changesMembers: Boolean = true
 
@@ -379,11 +379,7 @@ object Scala2SpecializationForStdLib:
             val superTypeSpecInstanceSymbol = newSymbol(
               superTypeSymbol,
               ourNames.specInstance, Method | Synthetic,
-              MethodType(Nil, defn.BooleanType),
-// !!!
-              // REVIEW: why?
-              coord = spanCoord(t.span.endPos)
-// !!!
+              MethodType(Nil, defn.BooleanType)
             ).entered
             List(DefDef(superTypeSpecInstanceSymbol, _ => Literal(Constant(false))))
         val specializedSuperType = cpy.TypeDef(td)(rhs = cpy.Template(t)(
@@ -417,11 +413,7 @@ object Scala2SpecializationForStdLib:
             name = subTypeName.asInstanceOf[superTypeSymbol.ThisName],
             // specialized traits never have an $init$
             flags = if superTypeSymbol.is(Trait) then subTypeFlags | NoInitsTrait else subTypeFlags,
-            info = subTypeCompleter,
-// !!!
-            // REVIEW: whyyyy?
-            coord = if membersNeedingSpecialization.isEmpty then spanCoord(td.span.endPos) else membersNeedingSpecialization.last.symbol.coord
-// !!!
+            info = subTypeCompleter
           ).entered
           // Create members with the opposite forwarding direction as the supertype,
           val members =
@@ -449,10 +441,6 @@ object Scala2SpecializationForStdLib:
                 ourNames.specInstance,
                 Method | Override | Synthetic,
                 MethodType(Nil, defn.BooleanType),
-// !!!
-                // REVIEW: whyyyyyyyyy?
-                coord = if membersNeedingSpecialization.isEmpty then spanCoord(td.span.endPos) else spanCoord(t.span.endPos)
-// !!!
               ).entered
               val subTypeSpecInstance = DefDef(subTypeSpecInstanceSymbol, _ => Literal(Constant(true)))
               subTypeVals.map(_._2) ++ specializedMemberDefs ++ unspecializedMemberDefs :+ subTypeSpecInstance
@@ -461,8 +449,7 @@ object Scala2SpecializationForStdLib:
           val constrSymbol = superTypeConstrSymbol.copy(
             owner = subTypeSymbol,
             flags = superTypeConstrSymbol.flags | Synthetic,
-            info = constrInfo,
-            coord = superTypeConstrSymbol.coord
+            info = constrInfo
           ).entered
           val parentArgs = members.map(_.symbol).filter(_.is(ParamAccessor)).map(ref)
           val constrDef = DefDef(constrSymbol.asTerm)
@@ -580,7 +567,7 @@ object Scala2SpecializationForStdLib:
         // is only valid on an instance of the corresponding specialized type
         val removedFlags = Accessor | ParamAccessor | CaseAccessor
         val flags = (specializedFlags(originalSym, name) | addedFlags) &~ removedFlags
-        val sym = originalSym.copy(name = name.asInstanceOf[originalSym.ThisName], flags = flags, info = info, coord = originalSym.coord).entered
+        val sym = originalSym.copy(name = name.asInstanceOf[originalSym.ThisName], flags = flags, info = info).entered
         // Replace TypeParamRefs to a method's polytype with the actual method param
         def fixup(t: Type, paramss: List[List[Tree]]): Type = (originalSym.info, info) match
           case (ogPoly: PolyType, poly: PolyType) =>
@@ -648,8 +635,7 @@ object Scala2SpecializationForStdLib:
         owner = subTypeSymbol,
         name = specName.asInstanceOf[originalSym.ThisName],
         flags = flags,
-        info = specInfo,
-        coord = originalSym.coord
+        info = specInfo
       ).entered
       val fullSpecializer = partialSpecializer.withExtraMemberSubst(originalSym, specSym)
       val specDef = DefDef(specSym.asTerm, paramss =>
@@ -660,8 +646,7 @@ object Scala2SpecializationForStdLib:
       val newSym = originalSym.copy(
         owner = subTypeSymbol,
         flags = flags,
-        info = specInfo,
-        coord = originalSym.coord
+        info = specInfo
       ).entered
       val newDef = DefDef(newSym.asTerm, paramss => paramss.foldLeft(ref(specSym)) { case (fn, args) => fn.appliedToArgs(args) })
       List(specDef, newDef)
@@ -688,7 +673,7 @@ object Scala2SpecializationForStdLib:
 
     override def transformTypeDef(tree: TypeDef)(using Context): Tree =
       if Feature.shouldBehaveAsScala2 then
-        val ogPhase = ctx.base.phases.collectFirst{ case p: PrePickler => p }.get
+        val ogPhase = ctx.base.phases.collectFirst{ case p: PostPickler => p }.get
         if ogPhase.specializationsByType.contains(tree.name) then
           tree.symbol.resetFlag(Final)
       tree
