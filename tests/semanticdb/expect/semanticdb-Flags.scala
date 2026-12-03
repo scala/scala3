@@ -33,4 +33,11 @@ package object p {
   trait O7 extends O1 { abstract override def o1 = super.o1 }
   trait O8[T] { given ord: Ordering[T] = compiletime.deferred }
   class O9 extends O8[Int]
+  trait Y6 { def y: Int }
+  given (using Int): Y6 with { def y = 1 }
+  class C7(using Int)
+  val pf: PartialFunction[Int, Int] = { case x => x }
+  trait Foo8 { type T; def t: T }
+  def f8() = { def g(x: Foo8)(y: x.T = x.t): Int = 1; () }
+  def f9() = { case class L(f: Foo8)(val t: f.T); () }
 }

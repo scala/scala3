@@ -5949,13 +5949,13 @@ Schema => SemanticDB v4
 Uri => semanticdb-Flags.scala
 Text => empty
 Language => Scala
-Symbols => 84 entries
-Occurrences => 133 entries
-Diagnostics => 5 entries
-Synthetics => 2 entries
+Symbols => 127 entries
+Occurrences => 170 entries
+Diagnostics => 10 entries
+Synthetics => 3 entries
 
 Symbols:
-flags/p/package. => final package object p extends Object { self: p.type => +40 decls }
+flags/p/package. => final package object p extends Object { self: p.type => +50 decls }
 flags/p/package.AA# => class AA extends Object { self: AA => +5 decls }
 flags/p/package.AA#`<init>`(). => primary ctor <init> (param x: Int, val param y: Int, var param z: Int): AA
 flags/p/package.AA#`<init>`().(x) => param x: Int
@@ -5981,6 +5981,14 @@ flags/p/package.C#w(). => abstract method w => Int
 flags/p/package.C#x. => private[this] val method x T
 flags/p/package.C#y. => private[this] val method y U
 flags/p/package.C#z. => private[this] val method z V
+flags/p/package.C7# => class C7 extends Object { self: C7 => +2 decls }
+flags/p/package.C7#`<init>`(). => primary ctor <init> (implicit given param x$1: Int)(): C7
+flags/p/package.C7#`<init>`().(x$1) => implicit given param x$1: Int
+flags/p/package.C7#x$1. => private[this] implicit val given method x$1 Int
+flags/p/package.Foo8# => trait Foo8 extends Object { self: Foo8 => +3 decls }
+flags/p/package.Foo8#T# => type T 
+flags/p/package.Foo8#`<init>`(). => primary ctor <init> (): Foo8
+flags/p/package.Foo8#t(). => abstract method t => T
 flags/p/package.O1# => abstract class O1 extends Object { self: O1 => +5 decls }
 flags/p/package.O1#OT# => type OT 
 flags/p/package.O1#`<init>`(). => primary ctor <init> (): O1
@@ -6024,14 +6032,27 @@ flags/p/package.V# => type V  >: Int
 flags/p/package.X. => final case object X extends Object with Product with Serializable { self: X.type => +1 decls }
 flags/p/package.Y# => final class Y extends Object { self: Y => +1 decls }
 flags/p/package.Y#`<init>`(). => primary ctor <init> (): Y
+flags/p/package.Y6# => trait Y6 extends Object { self: Y6 => +2 decls }
+flags/p/package.Y6#`<init>`(). => primary ctor <init> (): Y6
+flags/p/package.Y6#y(). => abstract method y => Int
 flags/p/package.Z# => sealed trait Z extends Object { self: Z => +1 decls }
 flags/p/package.Z#`<init>`(). => primary ctor <init> (): Z
 flags/p/package.`y_=`(). => protected var method y_= (param x$1: Int): Unit
 flags/p/package.`y_=`().(x$1) => param x$1: Int
 flags/p/package.ext1(). => extension method ext1 (param s: String): Int
 flags/p/package.ext1().(s) => param s: String
+flags/p/package.f8(). => method f8 (): Unit
+flags/p/package.f9(). => method f9 (): Unit
+flags/p/package.given_Y6# => implicit given class given_Y6 extends Object with Y6 { self: given_Y6 => +3 decls }
+flags/p/package.given_Y6#`<init>`(). => primary ctor <init> (implicit val given param x$1: Int)(): given_Y6
+flags/p/package.given_Y6#`<init>`().(x$1) => implicit val given param x$1: Int
+flags/p/package.given_Y6#x$1. => protected implicit val given method x$1 Int
+flags/p/package.given_Y6#y(). => method y => Int <: flags/p/package.Y6#y().
+flags/p/package.given_Y6(). => final implicit given method given_Y6 (implicit given param x$1: Int): given_Y6
+flags/p/package.given_Y6().(x$1) => implicit given param x$1: Int
 flags/p/package.m(). => macro m [typeparam TT ]: Int
 flags/p/package.m().[TT] => typeparam TT 
+flags/p/package.pf. => val method pf PartialFunction[Int, Int]
 flags/p/package.x. => private[flags/p/] lazy val method x Int
 flags/p/package.xs1. => val method xs1 Nothing
 flags/p/package.y(). => protected implicit var method y Int
@@ -6039,6 +6060,28 @@ flags/p/package.z(). => method z (param pp: Int): Int
 flags/p/package.z().(pp) => param pp: Int
 local0 => val local xs2: Nothing
 local1 => type t 
+local2 => param x$1: Int
+local3 => val local x: Int
+local4 => param x: Foo8
+local5 => param y: x.T
+local6 => local g: (param x: Foo8)(param y: x.T): Int
+local7 => local g$default$2: (param x: Foo8): x.T
+local7(x) => param x: Foo8
+local8 => val method f Foo8
+local9 => val method t f.T
+local10 => method copy (param f: Foo8)(param t: f.T): L
+local10(f) => param f: Foo8
+local10(t) => param t: f.T
+local11 => case class L extends Object with Product with Serializable { self: L => +6 decls }
+local12 => method copy$default$1 => Foo8 @uncheckedVariance
+local13 => method _1 => Foo8
+local15 => method apply (param f: Foo8)(param t: f.T): L
+local15(f) => param f: Foo8
+local15(t) => param t: f.T
+local16 => param x$1: L
+local17 => method unapply (param x$1: L): L
+local18 => override method toString => String <: scala/Any#toString().
+local19 => final object L extends Object { self: local20.type => +4 decls }
 
 Occurrences:
 [0:8..0:13): flags <- flags/
@@ -6174,6 +6217,43 @@ Occurrences:
 [34:19..34:21): O8 -> flags/p/package.O8#
 [34:19..34:19): <- flags/p/package.O9#`<init>`().
 [34:22..34:25): Int -> scala/Int#
+[35:8..35:10): Y6 <- flags/p/package.Y6#
+[35:13..35:13): <- flags/p/package.Y6#`<init>`().
+[35:17..35:18): y <- flags/p/package.Y6#y().
+[35:20..35:23): Int -> scala/Int#
+[36:15..36:18): Int -> scala/Int#
+[36:15..36:15): <- flags/p/package.given_Y6#`<init>`().
+[36:21..36:23): Y6 -> flags/p/package.Y6#
+[36:35..36:36): y <- flags/p/package.given_Y6#y().
+[37:8..37:10): C7 <- flags/p/package.C7#
+[37:10..37:10): <- flags/p/package.C7#`<init>`().
+[37:17..37:20): Int -> scala/Int#
+[38:6..38:8): pf <- flags/p/package.pf.
+[38:10..38:25): PartialFunction -> scala/PartialFunction#
+[38:26..38:29): Int -> scala/Int#
+[38:31..38:34): Int -> scala/Int#
+[38:45..38:46): x <- local3
+[38:50..38:51): x -> local3
+[39:8..39:12): Foo8 <- flags/p/package.Foo8#
+[39:15..39:15): <- flags/p/package.Foo8#`<init>`().
+[39:20..39:21): T <- flags/p/package.Foo8#T#
+[39:27..39:28): t <- flags/p/package.Foo8#t().
+[39:30..39:31): T -> flags/p/package.Foo8#T#
+[40:6..40:8): f8 <- flags/p/package.f8().
+[40:19..40:20): g <- local6
+[40:21..40:22): x <- local4
+[40:24..40:28): Foo8 -> flags/p/package.Foo8#
+[40:30..40:31): y <- local5
+[40:33..40:34): x -> local4
+[40:35..40:36): T -> flags/p/package.Foo8#T#
+[40:39..40:40): x -> local4
+[40:41..40:42): t -> flags/p/package.Foo8#t().
+[40:45..40:48): Int -> scala/Int#
+[41:6..41:8): f9 <- flags/p/package.f9().
+[41:26..41:27): L <- local11
+[41:28..41:29): f <- local8
+[41:31..41:35): Foo8 -> flags/p/package.Foo8#
+[41:41..41:42): t <- local9
 
 Diagnostics:
 [9:30..9:31): [warning] unused explicit parameter
@@ -6181,10 +6261,16 @@ Diagnostics:
 [9:42..9:43): [warning] unused explicit parameter
 [21:11..21:12): [warning] unused explicit parameter
 [24:24..24:27): [warning] unused pattern variable
+[36:15..36:15): [warning] unused implicit parameter
+[37:17..37:17): [warning] unused implicit parameter
+[40:19..40:20): [warning] unused local definition
+[40:41..40:41): [warning] unused local definition
+[41:26..41:27): [warning] unused local definition
 
 Synthetics:
 [23:6..23:10):List => *.unapplySeq[Nothing]
 [24:19..24:23):List => *.unapplySeq[Nothing]
+[36:2..36:2): => *(x$1)
 
 expect/semanticdb-Types.scala
 -----------------------------

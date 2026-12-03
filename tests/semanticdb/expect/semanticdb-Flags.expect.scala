@@ -33,4 +33,11 @@ package object p/*<-flags::p::package.*/ {
   trait O7/*<-flags::p::package.O7#*/ extends O1/*->flags::p::package.O1#*/ { abstract override def o1/*<-flags::p::package.O7#o1().*/ = super.o1/*->flags::p::package.O1#o1().*/ }
   trait O8/*<-flags::p::package.O8#*/[T/*<-flags::p::package.O8#[T]*/] { given ord/*<-flags::p::package.O8#ord.*/: Ordering/*->scala::package.Ordering#*/[T/*->flags::p::package.O8#[T]*/] = compiletime.deferred }
   class O9/*<-flags::p::package.O9#*/ extends O8/*->flags::p::package.O8#*/[Int/*->scala::Int#*/]
+  trait Y6/*<-flags::p::package.Y6#*/ { def y/*<-flags::p::package.Y6#y().*/: Int/*->scala::Int#*/ }
+  given (using Int/*->scala::Int#*/): Y6/*->flags::p::package.Y6#*/ with { def y/*<-flags::p::package.given_Y6#y().*/ = 1 }
+  class C7/*<-flags::p::package.C7#*/(using Int/*->scala::Int#*/)
+  val pf/*<-flags::p::package.pf.*/: PartialFunction/*->scala::PartialFunction#*/[Int/*->scala::Int#*/, Int/*->scala::Int#*/] = { case x/*<-local3*/ => x/*->local3*/ }
+  trait Foo8/*<-flags::p::package.Foo8#*/ { type T/*<-flags::p::package.Foo8#T#*/; def t/*<-flags::p::package.Foo8#t().*/: T/*->flags::p::package.Foo8#T#*/ }
+  def f8/*<-flags::p::package.f8().*/() = { def g/*<-local6*/(x/*<-local4*/: Foo8/*->flags::p::package.Foo8#*/)(y/*<-local5*/: x/*->local4*/.T/*->flags::p::package.Foo8#T#*/ = x/*->local4*/.t/*->flags::p::package.Foo8#t().*/): Int/*->scala::Int#*/ = 1; () }
+  def f9/*<-flags::p::package.f9().*/() = { case class L/*<-local11*/(f/*<-local8*/: Foo8/*->flags::p::package.Foo8#*/)(val t/*<-local9*/: f.T); () }
 }
