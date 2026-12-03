@@ -109,6 +109,20 @@ object Build {
       }.taskValue,
     )
 
+  /** Adds the sources of the SemanticDB classes, which scalameta generates from its schema.
+   *  The project must also add `sourceDepsSettings`.
+   */
+  lazy val semanticdbDotcSourceSettings = Def.settings(
+    // TODO: remove once `Dependencies.semanticdbDotc` is a release
+    resolvers += "central-snapshots" at "https://central.sonatype.com/repository/maven-snapshots/",
+    sourceDep(Dependencies.semanticdbDotc, "semanticdb-dotc-src"),
+    // the licenses of protobuf and ScalaPB, which the runtime's headers refer to
+    Compile / resourceGenerators += Def.task {
+      IO.unzip(sourcesJar(Dependencies.semanticdbDotc).value, (Compile / resourceManaged).value,
+        "META-INF/LICENSE-*").toSeq
+    }.taskValue,
+  )
+
   // Settings shared by the build (scoped in ThisBuild). Used in build.sbt
   lazy val thisBuildSettings = Def.settings(
     organization := dottyOrganization,
@@ -1581,6 +1595,7 @@ object Build {
       // Silence AnyRefMap deprecation warnings in the scalajs-ir sources
       Compile / compile / scalacOptions +=
         "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
+      semanticdbDotcSourceSettings,
       // Configuration of the test suite
       Compile / run / forkOptions := (Compile / run / forkOptions).value
         .withWorkingDirectory((ThisBuild / baseDirectory).value),
@@ -1678,6 +1693,7 @@ object Build {
       // Silence AnyRefMap deprecation warnings in the scalajs-ir sources
       Compile / compile / scalacOptions +=
         "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
+      semanticdbDotcSourceSettings,
       Compile / run / forkOptions := (Compile / run / forkOptions).value
         .withWorkingDirectory((ThisBuild / baseDirectory).value),
       // Configuration of the test suite

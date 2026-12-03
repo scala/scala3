@@ -55,6 +55,9 @@ object Dependencies {
 
   val lz4 = "at.yawk.lz4" % "lz4-java" % "1.12.1"
 
+  /** The SemanticDB classes, compiled into the compiler from their sources */
+  val semanticdbDotc = "org.scalameta" %% "semanticdb-dotc" % "4.17.4+763-8de4b743-SNAPSHOT"
+
   private val mtagsVersion = "1.6.9"
   val mtagsInterfaces = "org.scalameta" % "mtags-interfaces" % mtagsVersion
   val mtagsShared = "org.scalameta" % s"mtags-shared_${Versions.scala2Version}" % mtagsVersion

@@ -204,7 +204,7 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
       normal(tpe)
     }
 
-    private def pprint(ann: Annotation): String =
+    private def pprint(ann: AnnotationTree): String =
       ann.tpe match {
         case Type.Empty => s"@<?>"
         case tpe => s"@${pprint(tpe)}"

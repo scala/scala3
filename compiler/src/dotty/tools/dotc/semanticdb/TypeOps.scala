@@ -435,7 +435,7 @@ private[semanticdb] class TypeOps:
           val (parent, annots) = flatten(ann, List.empty)
           val sparent = loop(parent)
           val sannots = annots.map(a =>
-            s.Annotation(loop(a.symbol.info.asInstanceOf[ClassInfo].selfType))
+            s.AnnotationTree(loop(a.symbol.info.asInstanceOf[ClassInfo].selfType))
           )
           s.AnnotatedType(sannots, sparent)
 
