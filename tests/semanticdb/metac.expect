@@ -3373,8 +3373,8 @@ Schema => SemanticDB v4
 Uri => Overrides.scala
 Text => empty
 Language => Scala
-Symbols => 6 entries
-Occurrences => 10 entries
+Symbols => 19 entries
+Occurrences => 36 entries
 
 Symbols:
 example/A# => trait A extends Object { self: A => +2 decls }
@@ -3383,6 +3383,19 @@ example/A#foo(). => abstract method foo => Int
 example/B# => class B extends Object with A { self: B => +2 decls }
 example/B#`<init>`(). => primary ctor <init> (): B
 example/B#foo(). => method foo => Int <: example/A#foo().
+example/Overloads# => trait Overloads [typeparam T ] extends Object { self: Overloads[T] => +4 decls }
+example/Overloads#[T] => typeparam T 
+example/Overloads#`<init>`(). => primary ctor <init> [typeparam T ](): Overloads[T]
+example/Overloads#f(). => abstract method f (param t: T): Int
+example/Overloads#f().(t) => param t: T
+example/Overloads#f(+1). => abstract method f (param s: String): Int
+example/Overloads#f(+1).(s) => param s: String
+example/OverridesEach# => class OverridesEach extends Object with Overloads[Int] { self: OverridesEach => +3 decls }
+example/OverridesEach#`<init>`(). => primary ctor <init> (): OverridesEach
+example/OverridesEach#f(). => method f (param t: Int): Int <: example/Overloads#f().
+example/OverridesEach#f().(t) => param t: Int
+example/OverridesEach#f(+1). => method f (param s: String): Int <: example/Overloads#f(+1).
+example/OverridesEach#f(+1).(s) => param s: String
 
 Occurrences:
 [0:8..0:15): example <- example/
@@ -3395,6 +3408,32 @@ Occurrences:
 [3:18..3:19): A -> example/A#
 [3:26..3:29): foo <- example/B#foo().
 [3:31..3:34): Int -> scala/Int#
+[5:6..5:15): Overloads <- example/Overloads#
+[5:15..5:15): <- example/Overloads#`<init>`().
+[5:16..5:17): T <- example/Overloads#[T]
+[6:6..6:7): f <- example/Overloads#f().
+[6:8..6:9): t <- example/Overloads#f().(t)
+[6:11..6:12): T -> example/Overloads#[T]
+[6:15..6:18): Int -> scala/Int#
+[7:6..7:7): f <- example/Overloads#f(+1).
+[7:8..7:9): s <- example/Overloads#f(+1).(s)
+[7:11..7:17): String -> scala/Predef.String#
+[7:20..7:23): Int -> scala/Int#
+[9:6..9:19): OverridesEach <- example/OverridesEach#
+[9:28..9:37): Overloads -> example/Overloads#
+[9:28..9:28): <- example/OverridesEach#`<init>`().
+[9:38..9:41): Int -> scala/Int#
+[9:49..9:50): f <- example/OverridesEach#f().
+[9:51..9:52): t <- example/OverridesEach#f().(t)
+[9:54..9:57): Int -> scala/Int#
+[9:60..9:63): Int -> scala/Int#
+[9:66..9:67): t -> example/OverridesEach#f().(t)
+[9:73..9:74): f <- example/OverridesEach#f(+1).
+[9:75..9:76): s <- example/OverridesEach#f(+1).(s)
+[9:78..9:84): String -> scala/Predef.String#
+[9:87..9:90): Int -> scala/Int#
+[9:93..9:94): s -> example/OverridesEach#f(+1).(s)
+[9:95..9:101): length -> java/lang/String#length().
 
 expect/Prefixes.scala
 ---------------------
