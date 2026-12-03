@@ -41,4 +41,23 @@ class Methods/*<-example::Methods#*/[T/*<-example::Methods#[T]*/] {
   def m21/*<-example::Methods#m21().*/(a/*<-example::Methods#m21().(a)*/: Int/*->scala::Int#*/)[U/*<-example::Methods#m21().[U]*/](b/*<-example::Methods#m21().(b)*/: U/*->example::Methods#m21().[U]*/) = ???/*->scala::Predef.`???`().*/
   def m22/*<-example::Methods#m22().*/[A/*<-example::Methods#m22().[A]*/](a/*<-example::Methods#m22().(a)*/: A/*->example::Methods#m22().[A]*/)[B/*<-example::Methods#m22().[B]*/](b/*<-example::Methods#m22().(b)*/: B/*->example::Methods#m22().[B]*/)(c/*<-example::Methods#m22().(c)*/: Int/*->scala::Int#*/) = ???/*->scala::Predef.`???`().*/
   def m23/*<-example::Methods#m23().*/(x/*<-example::Methods#m23().(x)*/: { def y/*<-local6*/(a/*<-local3*/: Int/*->scala::Int#*/)[U/*<-local4*/](b/*<-local5*/: U/*->local4*/): U/*->local4*/ }) = ???/*->scala::Predef.`???`().*/
+  @throws/*->scala::throws#*/[Exception/*->scala::package.Exception#*/] def m24/*<-example::Methods#m24().*/(): Unit/*->scala::Unit#*/ = ()
+  @throws/*->scala::throws#*/[java.io.IOException/*->java::io::IOException#*/]("reason") @throws(classOf/*->scala::Predef.classOf().*/[IllegalStateException/*->java::lang::IllegalStateException#*/]) def m25/*<-example::Methods#m25().*/(): Unit/*->scala::Unit#*/ = ()
+  @throws/*->scala::throws#*/[Exception/*->scala::package.Exception#*/] def m26/*<-example::Methods#m26().*/(a/*<-example::Methods#m26().(a)*/: Int/*->scala::Int#*/)[U/*<-example::Methods#m26().[U]*/](b/*<-example::Methods#m26().(b)*/: U/*->example::Methods#m26().[U]*/): U/*->example::Methods#m26().[U]*/ = b/*->example::Methods#m26().(b)*/
+}
+
+class MethodsThrows/*<-example::MethodsThrows#*/(x/*<-example::MethodsThrows#x.*//*<-example::MethodsThrows#`<init>`().(x)*/: Int/*->scala::Int#*/) {
+  @throws/*->scala::throws#*/[Exception/*->scala::package.Exception#*/] def this/*<-example::MethodsThrows#`<init>`(+1).*/(s/*<-example::MethodsThrows#`<init>`(+1).(s)*/: String/*->scala::Predef.String#*/) = this(s/*->example::MethodsThrows#`<init>`(+1).(s)*/.length/*->java::lang::String#length().*/)
+}
+
+class MethodsExport/*<-example::MethodsExport#*/(f/*<-example::MethodsExport#f.*//*<-example::MethodsExport#`<init>`().(f)*/: java.util.concurrent.Future/*->java::util::concurrent::Future#*/[Int/*->scala::Int#*/]) {
+  export f/*->example::MethodsExport#f.*/.get
+}
+
+object MethodsThrower/*<-example::MethodsThrower.*/ {
+  @throws/*->scala::throws#*/[java.io.IOException/*->java::io::IOException#*/] @throws/*->scala::throws#*/[IllegalStateException/*->java::lang::IllegalStateException#*/] def t/*<-example::MethodsThrower.t().*/(): Unit/*->scala::Unit#*/ = ()
+}
+
+class MethodsExportScala/*<-example::MethodsExportScala#*/ {
+  export MethodsThrower/*->example::MethodsThrower.*/.t
 }

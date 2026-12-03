@@ -41,4 +41,23 @@ class Methods[T] {
   def m21(a: Int)[U](b: U) = ???
   def m22[A](a: A)[B](b: B)(c: Int) = ???
   def m23(x: { def y(a: Int)[U](b: U): U }) = ???
+  @throws[Exception] def m24(): Unit = ()
+  @throws[java.io.IOException]("reason") @throws(classOf[IllegalStateException]) def m25(): Unit = ()
+  @throws[Exception] def m26(a: Int)[U](b: U): U = b
+}
+
+class MethodsThrows(x: Int) {
+  @throws[Exception] def this(s: String) = this(s.length)
+}
+
+class MethodsExport(f: java.util.concurrent.Future[Int]) {
+  export f.get
+}
+
+object MethodsThrower {
+  @throws[java.io.IOException] @throws[IllegalStateException] def t(): Unit = ()
+}
+
+class MethodsExportScala {
+  export MethodsThrower.t
 }

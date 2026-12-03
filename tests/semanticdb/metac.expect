@@ -2895,11 +2895,13 @@ Schema => SemanticDB v4
 Uri => Methods.scala
 Text => empty
 Language => Scala
-Symbols => 98 entries
-Occurrences => 184 entries
+Symbols => 123 entries
+Occurrences => 240 entries
+Diagnostics => 2 entries
+Synthetics => 1 entries
 
 Symbols:
-example/Methods# => class Methods [typeparam T ] extends Object { self: Methods[T] => +47 decls }
+example/Methods# => class Methods [typeparam T ] extends Object { self: Methods[T] => +50 decls }
 example/Methods#AList# => type AList [typeparam T ] = List[T]
 example/Methods#AList#[T] => typeparam T 
 example/Methods#List# => class List [typeparam T ] extends Object { self: List[T] => +2 decls }
@@ -2990,6 +2992,31 @@ example/Methods#m22().[A] => typeparam A
 example/Methods#m22().[B] => typeparam B 
 example/Methods#m23(). => method m23 (param x: Object { abstract method y (param a: Int)[typeparam U ](param b: U): U }): Nothing
 example/Methods#m23().(x) => param x: Object { abstract method y (param a: Int)[typeparam U ](param b: U): U }
+example/Methods#m24(). => @throws[Exception] method m24 (): Unit
+example/Methods#m25(). => @throws[IllegalStateException] @throws[IOException] method m25 (): Unit
+example/Methods#m26(). => @throws[Exception] method m26 (param a: Int)[typeparam U ](param b: U): U
+example/Methods#m26().(a) => param a: Int
+example/Methods#m26().(b) => param b: U
+example/Methods#m26().[U] => typeparam U 
+example/MethodsExport# => class MethodsExport extends Object { self: MethodsExport => +4 decls }
+example/MethodsExport#`<init>`(). => primary ctor <init> (param f: Future[Int]): MethodsExport
+example/MethodsExport#`<init>`().(f) => param f: Future[Int]
+example/MethodsExport#f. => private[this] val method f Future[Int]
+example/MethodsExport#get(). => @throws[TimeoutException] @throws[ExecutionException] @throws[InterruptedException] final method get (param x$0: Long, param x$1: TimeUnit): Int
+example/MethodsExport#get().(x$0) => param x$0: Long
+example/MethodsExport#get().(x$1) => param x$1: TimeUnit
+example/MethodsExport#get(+1). => @throws[ExecutionException] @throws[InterruptedException] final method get (): Int
+example/MethodsExportScala# => class MethodsExportScala extends Object { self: MethodsExportScala => +2 decls }
+example/MethodsExportScala#`<init>`(). => primary ctor <init> (): MethodsExportScala
+example/MethodsExportScala#t(). => @throws[IOException] @throws[IllegalStateException] final method t (): Unit
+example/MethodsThrower. => final object MethodsThrower extends Object { self: MethodsThrower.type => +2 decls }
+example/MethodsThrower.t(). => @throws[IllegalStateException] @throws[IOException] method t (): Unit
+example/MethodsThrows# => class MethodsThrows extends Object { self: MethodsThrows => +3 decls }
+example/MethodsThrows#`<init>`(). => primary ctor <init> (param x: Int): MethodsThrows
+example/MethodsThrows#`<init>`().(x) => param x: Int
+example/MethodsThrows#`<init>`(+1). => @throws[Exception] ctor <init> (param s: String): MethodsThrows
+example/MethodsThrows#`<init>`(+1).(s) => param s: String
+example/MethodsThrows#x. => private[this] val method x Int
 local0 => abstract val method x Int
 local1 => abstract val method x Int
 local2 => abstract method y => Int
@@ -3183,6 +3210,69 @@ Occurrences:
 [42:35..42:36): U -> local4
 [42:39..42:40): U -> local4
 [42:46..42:49): ??? -> scala/Predef.`???`().
+[43:3..43:9): throws -> scala/throws#
+[43:10..43:19): Exception -> scala/package.Exception#
+[43:25..43:28): m24 <- example/Methods#m24().
+[43:32..43:36): Unit -> scala/Unit#
+[44:3..44:9): throws -> scala/throws#
+[44:10..44:14): java -> java/
+[44:15..44:17): io -> java/io/
+[44:18..44:29): IOException -> java/io/IOException#
+[44:49..44:56): classOf -> scala/Predef.classOf().
+[44:57..44:78): IllegalStateException -> java/lang/IllegalStateException#
+[44:85..44:88): m25 <- example/Methods#m25().
+[44:92..44:96): Unit -> scala/Unit#
+[45:3..45:9): throws -> scala/throws#
+[45:10..45:19): Exception -> scala/package.Exception#
+[45:25..45:28): m26 <- example/Methods#m26().
+[45:29..45:30): a <- example/Methods#m26().(a)
+[45:32..45:35): Int -> scala/Int#
+[45:37..45:38): U <- example/Methods#m26().[U]
+[45:40..45:41): b <- example/Methods#m26().(b)
+[45:43..45:44): U -> example/Methods#m26().[U]
+[45:47..45:48): U -> example/Methods#m26().[U]
+[45:51..45:52): b -> example/Methods#m26().(b)
+[48:6..48:19): MethodsThrows <- example/MethodsThrows#
+[48:19..48:19): <- example/MethodsThrows#`<init>`().
+[48:20..48:21): x <- example/MethodsThrows#x.
+[48:20..48:21): x <- example/MethodsThrows#`<init>`().(x)
+[48:23..48:26): Int -> scala/Int#
+[49:3..49:9): throws -> scala/throws#
+[49:10..49:19): Exception -> scala/package.Exception#
+[49:25..49:29): <- example/MethodsThrows#`<init>`(+1).
+[49:30..49:31): s <- example/MethodsThrows#`<init>`(+1).(s)
+[49:33..49:39): String -> scala/Predef.String#
+[49:48..49:49): s -> example/MethodsThrows#`<init>`(+1).(s)
+[49:50..49:56): length -> java/lang/String#length().
+[52:6..52:19): MethodsExport <- example/MethodsExport#
+[52:19..52:19): <- example/MethodsExport#`<init>`().
+[52:20..52:21): f <- example/MethodsExport#f.
+[52:20..52:21): f <- example/MethodsExport#`<init>`().(f)
+[52:23..52:27): java -> java/
+[52:28..52:32): util -> java/util/
+[52:33..52:43): concurrent -> java/util/concurrent/
+[52:44..52:50): Future -> java/util/concurrent/Future#
+[52:51..52:54): Int -> scala/Int#
+[53:9..53:10): f -> example/MethodsExport#f.
+[56:7..56:21): MethodsThrower <- example/MethodsThrower.
+[57:3..57:9): throws -> scala/throws#
+[57:10..57:14): java -> java/
+[57:15..57:17): io -> java/io/
+[57:18..57:29): IOException -> java/io/IOException#
+[57:32..57:38): throws -> scala/throws#
+[57:39..57:60): IllegalStateException -> java/lang/IllegalStateException#
+[57:66..57:67): t <- example/MethodsThrower.t().
+[57:71..57:75): Unit -> scala/Unit#
+[60:6..60:24): MethodsExportScala <- example/MethodsExportScala#
+[61:2..61:2): <- example/MethodsExportScala#`<init>`().
+[61:9..61:23): MethodsThrower -> example/MethodsThrower.
+
+Diagnostics:
+[45:29..45:30): [warning] unused explicit parameter
+[48:20..48:21): [warning] unused explicit parameter
+
+Synthetics:
+[44:41..44:48):@throws => *[IllegalStateException]
 
 expect/NamedApplyBlock.scala
 ----------------------------
@@ -5859,13 +5949,13 @@ Schema => SemanticDB v4
 Uri => semanticdb-Flags.scala
 Text => empty
 Language => Scala
-Symbols => 50 entries
-Occurrences => 84 entries
+Symbols => 84 entries
+Occurrences => 133 entries
 Diagnostics => 5 entries
 Synthetics => 2 entries
 
 Symbols:
-flags/p/package. => final package object p extends Object { self: p.type => +23 decls }
+flags/p/package. => final package object p extends Object { self: p.type => +40 decls }
 flags/p/package.AA# => class AA extends Object { self: AA => +5 decls }
 flags/p/package.AA#`<init>`(). => primary ctor <init> (param x: Int, val param y: Int, var param z: Int): AA
 flags/p/package.AA#`<init>`().(x) => param x: Int
@@ -5891,6 +5981,38 @@ flags/p/package.C#w(). => abstract method w => Int
 flags/p/package.C#x. => private[this] val method x T
 flags/p/package.C#y. => private[this] val method y U
 flags/p/package.C#z. => private[this] val method z V
+flags/p/package.O1# => abstract class O1 extends Object { self: O1 => +5 decls }
+flags/p/package.O1#OT# => type OT 
+flags/p/package.O1#`<init>`(). => primary ctor <init> (): O1
+flags/p/package.O1#o1(). => abstract method o1 => Int
+flags/p/package.O1#o2(). => method o2 => Int
+flags/p/package.O1#o3. => val method o3 Int
+flags/p/package.O2# => class O2 extends O1 { self: O2 => +5 decls }
+flags/p/package.O2#OT# => type OT  = Int <: flags/p/package.O1#OT#
+flags/p/package.O2#`<init>`(). => primary ctor <init> (): O2
+flags/p/package.O2#o1(). => method o1 => Int <: flags/p/package.O1#o1().
+flags/p/package.O2#o2(). => method o2 => Int <: flags/p/package.O1#o2().
+flags/p/package.O2#o3. => val method o3 Int <: flags/p/package.O1#o3.
+flags/p/package.O4. => final object O4 extends Object { self: O4.type => +2 decls }
+flags/p/package.O4.ext2(). => method ext2 (param s: String): Int
+flags/p/package.O4.ext2().(s) => param s: String
+flags/p/package.O5. => final object O5 extends Object { self: O5.type => +2 decls }
+flags/p/package.O5.ext2(). => final method ext2 (param s: String): Int
+flags/p/package.O5.ext2().(s) => param s: String
+flags/p/package.O6# => class O6 extends O1 { self: O6 => +3 decls }
+flags/p/package.O6#OT# => type OT  = String <: flags/p/package.O1#OT#
+flags/p/package.O6#`<init>`(). => primary ctor <init> (): O6
+flags/p/package.O6#o1(). => method o1 => Int <: flags/p/package.O1#o1().
+flags/p/package.O7# => trait O7 extends O1 { self: O7 => +2 decls }
+flags/p/package.O7#`<init>`(). => primary ctor <init> (): O7
+flags/p/package.O7#o1(). => method o1 => Int <: flags/p/package.O1#o1().
+flags/p/package.O8# => trait O8 [typeparam T ] extends Object { self: O8[T] => +3 decls }
+flags/p/package.O8#[T] => typeparam T 
+flags/p/package.O8#`<init>`(). => primary ctor <init> [typeparam T ](): O8[T]
+flags/p/package.O8#ord. => abstract implicit lazy val given method ord Ordering[T]
+flags/p/package.O9# => class O9 extends Object with O8[Int] { self: O9 => +2 decls }
+flags/p/package.O9#`<init>`(). => primary ctor <init> (): O9
+flags/p/package.O9#ord. => final implicit lazy val given method ord Ordering[Int] <: flags/p/package.O8#ord.
 flags/p/package.S# => class S [@specialized typeparam T ] extends Object { self: S[T] => +2 decls }
 flags/p/package.S#[T] => @specialized typeparam T 
 flags/p/package.S#`<init>`(). => primary ctor <init> [@specialized typeparam T ](): S[T]
@@ -5906,6 +6028,8 @@ flags/p/package.Z# => sealed trait Z extends Object { self: Z => +1 decls }
 flags/p/package.Z#`<init>`(). => primary ctor <init> (): Z
 flags/p/package.`y_=`(). => protected var method y_= (param x$1: Int): Unit
 flags/p/package.`y_=`().(x$1) => param x$1: Int
+flags/p/package.ext1(). => method ext1 (param s: String): Int
+flags/p/package.ext1().(s) => param s: String
 flags/p/package.m(). => macro m [typeparam TT ]: Int
 flags/p/package.m().[TT] => typeparam TT 
 flags/p/package.x. => private[flags/p/] lazy val method x Int
@@ -6001,6 +6125,55 @@ Occurrences:
 [25:22..25:26): List -> scala/package.List#
 [25:27..25:28): t <- local1
 [25:33..25:36): ??? -> scala/Predef.`???`().
+[26:17..26:19): O1 <- flags/p/package.O1#
+[26:22..26:22): <- flags/p/package.O1#`<init>`().
+[26:27..26:29): OT <- flags/p/package.O1#OT#
+[26:35..26:37): o1 <- flags/p/package.O1#o1().
+[26:39..26:42): Int -> scala/Int#
+[26:48..26:50): o2 <- flags/p/package.O1#o2().
+[26:52..26:55): Int -> scala/Int#
+[26:65..26:67): o3 <- flags/p/package.O1#o3.
+[26:69..26:72): Int -> scala/Int#
+[27:8..27:10): O2 <- flags/p/package.O2#
+[27:19..27:21): O1 -> flags/p/package.O1#
+[27:19..27:19): <- flags/p/package.O2#`<init>`().
+[27:29..27:31): OT <- flags/p/package.O2#OT#
+[27:34..27:37): Int -> scala/Int#
+[27:43..27:45): o1 <- flags/p/package.O2#o1().
+[27:64..27:66): o2 <- flags/p/package.O2#o2().
+[27:85..27:87): o3 <- flags/p/package.O2#o3.
+[28:13..28:14): s <- flags/p/package.ext1().(s)
+[28:16..28:22): String -> scala/Predef.String#
+[28:28..28:32): ext1 <- flags/p/package.ext1().
+[28:34..28:37): Int -> scala/Int#
+[29:9..29:11): O4 <- flags/p/package.O4.
+[29:25..29:26): s <- flags/p/package.O4.ext2().(s)
+[29:28..29:34): String -> scala/Predef.String#
+[29:40..29:44): ext2 <- flags/p/package.O4.ext2().
+[29:46..29:49): Int -> scala/Int#
+[30:9..30:11): O5 <- flags/p/package.O5.
+[30:21..30:23): O4 -> flags/p/package.O4.
+[31:8..31:10): O6 <- flags/p/package.O6#
+[31:19..31:21): O1 -> flags/p/package.O1#
+[31:19..31:19): <- flags/p/package.O6#`<init>`().
+[31:38..31:40): OT <- flags/p/package.O6#OT#
+[31:43..31:49): String -> scala/Predef.String#
+[31:55..31:57): o1 <- flags/p/package.O6#o1().
+[32:8..32:10): O7 <- flags/p/package.O7#
+[32:19..32:21): O1 -> flags/p/package.O1#
+[32:19..32:19): <- flags/p/package.O7#`<init>`().
+[32:46..32:48): o1 <- flags/p/package.O7#o1().
+[32:57..32:59): o1 -> flags/p/package.O1#o1().
+[33:8..33:10): O8 <- flags/p/package.O8#
+[33:10..33:10): <- flags/p/package.O8#`<init>`().
+[33:11..33:12): T <- flags/p/package.O8#[T]
+[33:22..33:25): ord <- flags/p/package.O8#ord.
+[33:27..33:35): Ordering -> scala/package.Ordering#
+[33:36..33:37): T -> flags/p/package.O8#[T]
+[34:8..34:10): O9 <- flags/p/package.O9#
+[34:19..34:21): O8 -> flags/p/package.O8#
+[34:19..34:19): <- flags/p/package.O9#`<init>`().
+[34:22..34:25): Int -> scala/Int#
 
 Diagnostics:
 [9:30..9:31): [warning] unused explicit parameter
