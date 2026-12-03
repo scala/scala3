@@ -112,6 +112,13 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
           appendClauses(sb, sig.typeParameters, sig.parameterLists)
           sb.append(s": ${pprint(sig.returnType)}")
           sb.toString
+        case sig: ExtendedMethodSignature =>
+          val sb = new StringBuilder()
+          sig.paramClauseGroups.foreach { group =>
+            appendClauses(sb, group.typeParamClause, group.paramClauses)
+          }
+          sb.append(s": ${pprint(sig.returnType)}")
+          sb.toString
         case sig: TypeSignature =>
           val sb = new StringBuilder()
           val tinfos = sig.typeParameters.infos.mkTypeClause(pprintDef) 

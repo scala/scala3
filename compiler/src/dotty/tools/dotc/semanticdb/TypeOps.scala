@@ -180,8 +180,14 @@ private[semanticdb] class TypeOps:
 
       def loop(tpe: Type): s.Signature = tpe match {
         case _: MethodOrPoly =>
+          // a group is a type parameter clause and the term parameter clauses after it
+          val groups = List.newBuilder[s.ParamClauseGroup]
           var typeParamClause: Option[s.Scope] = None
           val paramClauses = new mutable.ListBuffer[s.Scope]
+          inline def flushGroup(): Unit =
+            if typeParamClause.isDefined || paramClauses.nonEmpty then
+              groups += s.ParamClauseGroup(typeParamClause, paramClauses.toList)
+              paramClauses.clear()
           var resType = tpe
           while ({
             resType match {
@@ -200,20 +206,20 @@ private[semanticdb] class TypeOps:
                     TypeParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
                   }
                 }.sscopeOpt
-                typeParamClause = typeParamClause match
-                  case Some(o) =>
-                    syms match
-                      case Some(n) => Some(s.Scope(o.symlinks ++ n.symlinks, o.hardlinks ++ n.hardlinks))
-                      case _ => typeParamClause
-                  case _ => syms
+                flushGroup()
+                typeParamClause = syms
                 resType = pt.resType
                 true
               case _ =>
+                flushGroup()
                 false
             }
           }) {}
 
-          s.MethodSignature(typeParamClause, paramClauses.toList, resType.toSemanticType(sym))
+          val returnType = resType.toSemanticType(sym)
+          groups.result() match
+            case g :: Nil => s.MethodSignature(g.typeParamClause, g.paramClauses, returnType)
+            case gs => s.ExtendedMethodSignature(gs, returnType)
 
         case cls: ClassInfo =>
           val stparams = cls.cls.typeParams.sscopeOpt

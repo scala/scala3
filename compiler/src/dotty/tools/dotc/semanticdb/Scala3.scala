@@ -145,7 +145,7 @@ private[semanticdb] object Scala3:
             val signature = s.tp.toSemanticSig(s.owner)
             val kind = signature match
               case _: TypeSignature => SymbolInformation.Kind.TYPE
-              case _: MethodSignature => SymbolInformation.Kind.METHOD
+              case _: MethodSignature | _: ExtendedMethodSignature => SymbolInformation.Kind.METHOD
               case _: ValueSignature => SymbolInformation.Kind.FIELD
               case _ => SymbolInformation.Kind.UNKNOWN_KIND
             SymbolInformation(
