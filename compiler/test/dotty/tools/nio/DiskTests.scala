@@ -276,3 +276,8 @@ class DiskTests:
     assertEquals(a2, a1)
     assertEquals(a1.hashCode(), a2.hashCode())
     assertNotEquals(b, a1)
+
+  @Test
+  def `JRT has paths in a distinct namespace`(): Unit =
+    val jrt = FileContainer.getJavaJrt("/").get
+    assertEquals("jrt:/", jrt.path)

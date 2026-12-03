@@ -10,7 +10,7 @@ import scala.io.Codec
 private object DiskFile:
   def get(path: String): Option[File] =
     val jpath = JPath.of(path).normalize()
-    Option.when(JFiles.isRegularFile(jpath))(new DiskFile(jpath))
+    Option.when(JFiles.isRegularFile(jpath))(new DiskFile(jpath, null))
 
   def getOrCreate(path: String): File =
     val jpath = JPath.of(path).normalize()
@@ -19,10 +19,10 @@ private object DiskFile:
       if parent != null then JFiles.createDirectories(parent)
       try JFiles.createFile(jpath)
       catch case e: FileAlreadyExistsException => throw new IllegalArgumentException(s"$path exists but is not a file")
-    new DiskFile(jpath)
+    new DiskFile(jpath, null)
 
   def createTemporary(nameHint: String): File =
-    new DiskFile(JFiles.createTempFile("", nameHint))
+    new DiskFile(JFiles.createTempFile("", nameHint), null)
 
   def moveTo(file: File, path: String): Unit = file match
     case df: DiskFile => JFiles.move(JPath.of(df.path), JPath.of(path), StandardCopyOption.REPLACE_EXISTING)
@@ -34,24 +34,7 @@ private object DiskFile:
   private val options: Array[OpenOption] = Array(StandardOpenOption.APPEND, StandardOpenOption.CREATE)
 
 // Invariant: `underlying` is normalized
-private final class DiskFile(private val underlying: JPath) extends File:
-  @stableNull private var cachedName: String | Null = null
-  override def name: String =
-    if cachedName == null then
-      cachedName = underlying.getFileName.toString
-    cachedName
-
-  override def path: String =
-    val uri = underlying.toUri
-    if uri.getScheme == "file" then underlying.toString
-    else uri.toString
-
-  override def parent: FileContainer =
-    new DiskDirectory(underlying.getParent)
-
-  override def enclosing: Option[File] =
-    None
-
+private final class DiskFile(private val underlying: JPath, namespace: String | Null) extends File, DiskEntry(underlying, namespace):
   override def lastModifiedTime(): Long =
     JFiles.getLastModifiedTime(underlying).toMillis
 

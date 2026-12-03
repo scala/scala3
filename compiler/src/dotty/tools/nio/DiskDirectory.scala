@@ -10,83 +10,64 @@ import scala.collection.mutable
 private object DiskDirectory:
   def get(path: String): Option[FileContainer] =
     val jpath = JPath.of(path).normalize()
-    Option.when(JFiles.isDirectory(jpath))(new DiskDirectory(jpath))
+    Option.when(JFiles.isDirectory(jpath))(new DiskDirectory(jpath, null))
 
   def getOrCreate(path: String): FileContainer =
     val jpath = JPath.of(path).normalize()
     if !JFiles.isDirectory(jpath) then
       try JFiles.createDirectories(jpath)
       catch case e: FileAlreadyExistsException => throw new IllegalArgumentException(s"$path exists but is not a directory")
-    new DiskDirectory(jpath)
+    new DiskDirectory(jpath, null)
 
   def workingDirectory(): FileContainer =
-    new DiskDirectory(JPath.of(".").normalize())
+    new DiskDirectory(JPath.of(".").normalize(), null)
 
   def createTemporary(nameHint: String): FileContainer =
-    new DiskDirectory(JFiles.createTempDirectory(nameHint).normalize())
+    new DiskDirectory(JFiles.createTempDirectory(nameHint).normalize(), null)
 
   private val VisitOptions: java.util.Set[java.nio.file.FileVisitOption] =
     java.util.Set.of(java.nio.file.FileVisitOption.FOLLOW_LINKS)
 
 // Invariant: `underlying` is normalized
-private final class DiskDirectory(private val underlying: JPath) extends FileContainer:
-  @stableNull private var cachedName: String | Null = null
-  override def name: String =
-    if cachedName == null then
-      cachedName = underlying.getFileName.toString
-    cachedName
-
-  override def path: String =
-    val uri = underlying.toUri
-    if uri.getScheme == "file" then underlying.toString
-    else uri.toString
-
-  override def parent: FileContainer =
-    val underlyingParent = underlying.getParent
-    if underlyingParent == null then this
-    else new DiskDirectory(underlyingParent)
-
-  override def enclosing: Option[File] =
-    None
-
+private final class DiskDirectory(private val underlying: JPath, namespace: String | Null) extends FileContainer, DiskEntry(underlying, namespace):
   override def entries: Iterable[FileSystemEntry] =
     val result = mutable.ArrayBuffer.empty[FileSystemEntry]
     JFiles.walkFileTree(underlying, DiskDirectory.VisitOptions, 1, new SimpleFileVisitor[JPath] {
       override def preVisitDirectory(dir: JPath, attrs: BasicFileAttributes): FileVisitResult =
         if dir `ne` underlying then
-          result.addOne(new DiskDirectory(dir))
+          result.addOne(new DiskDirectory(dir, namespace))
         FileVisitResult.CONTINUE
       override def visitFile(file: JPath, attrs: BasicFileAttributes): FileVisitResult =
         if attrs.isDirectory then
-          result.addOne(new DiskDirectory(file)) // weird but needed with JRT
+          result.addOne(new DiskDirectory(file, namespace)) // weird but needed with JRT
         else
-          result.addOne(new DiskFile(file))
+          result.addOne(new DiskFile(file, namespace))
         FileVisitResult.CONTINUE
     })
     result
 
   override def getFile(path: String, extension: String | Null = null, separator: Char = FileSystemEntry.separator): Option[File] =
     val jpath = underlying.resolve(FileContainer.getPath(path, extension, separator)).normalize()
-    Option.when(JFiles.isRegularFile(jpath))(new DiskFile(jpath))
+    Option.when(JFiles.isRegularFile(jpath))(new DiskFile(jpath, namespace))
 
   override def getContainer(path: String, separator: Char = FileSystemEntry.separator): Option[FileContainer] =
     val jpath = underlying.resolve(FileContainer.getPath(path, null, separator)).normalize()
-    Option.when(JFiles.isDirectory(jpath))(new DiskDirectory(jpath))
+    Option.when(JFiles.isDirectory(jpath))(new DiskDirectory(jpath, namespace))
 
   override def getOrCreateFile(path: String, extension: String | Null = null, separator: Char = FileSystemEntry.separator): File =
     val jpath = underlying.resolve(FileContainer.getPath(path, extension, separator)).normalize()
     if JFiles.isRegularFile(jpath) then
-      new DiskFile(jpath)
+      new DiskFile(jpath, namespace)
     else
       try
         val parent = jpath.getParent
         if parent != null then JFiles.createDirectories(parent)
-        new DiskFile(JFiles.createFile(jpath))
+        new DiskFile(JFiles.createFile(jpath), namespace)
       catch case _: FileAlreadyExistsException => throw new IllegalArgumentException(s"$jpath already exists but is not a file")
 
   override def getOrCreateContainer(path: String, separator: Char = FileSystemEntry.separator): FileContainer =
     val jpath = underlying.resolve(FileContainer.getPath(path, null, separator)).normalize()
-    try new DiskDirectory(JFiles.createDirectories(jpath))
+    try new DiskDirectory(JFiles.createDirectories(jpath), namespace)
     catch case _: FileAlreadyExistsException => throw new IllegalArgumentException(s"$jpath already exists but is not a directory")
 
   override def deleteRecursively(): Unit =
