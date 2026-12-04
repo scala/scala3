@@ -1185,7 +1185,7 @@ Occurrences:
 [0:8..0:15): enumVal <- enumVal/
 [2:7..2:12): scala -> scala/
 [2:13..2:20): runtime -> scala/runtime/
-[2:21..2:30): EnumValue -> scala/runtime/EnumValue.
+[2:21..2:30): EnumValue -> scala/runtime/EnumValue#
 [5:0..5:0): <- enumVal/A#`<init>`().
 [5:6..5:7): A <- enumVal/A#
 [7:5..7:10): Color <- enumVal/Color#
@@ -2150,8 +2150,8 @@ Schema => SemanticDB v4
 Uri => Imports.scala
 Text => empty
 Language => Scala
-Symbols => 125 entries
-Occurrences => 236 entries
+Symbols => 139 entries
+Occurrences => 310 entries
 Diagnostics => 19 entries
 
 Symbols:
@@ -2163,6 +2163,9 @@ _empty_/Aliases.IntOrd# => type IntOrd  = Ordering[Int]
 _empty_/AllGivenExports. => final object AllGivenExports extends Object { self: AllGivenExports.type => +3 decls }
 _empty_/AllGivenExports.a(). => final implicit given method a => a.type
 _empty_/AllGivenExports.b(). => final implicit given method b => b.type
+_empty_/AnnotExports. => final object AnnotExports extends Object { self: AnnotExports.type => +3 decls }
+_empty_/AnnotExports.Annotations# => @ClassAnnotation final type Annotations [typeparam T ] = Annotations[T]
+_empty_/AnnotExports.Annotations#[T] => typeparam T 
 _empty_/Annotated. => final object Annotated extends Object { self: Annotated.type => +2 decls }
 _empty_/Annotated.fast(). => @inline method fast => Int
 _empty_/AnnotatedExports. => final object AnnotatedExports extends Object { self: AnnotatedExports.type => +2 decls }
@@ -2206,6 +2209,11 @@ _empty_/Givens.B# => trait B extends Object { self: B => +1 decls }
 _empty_/Givens.B#`<init>`(). => primary ctor <init> (): B
 _empty_/Givens.aa_a. => final implicit lazy val given method aa_a AA[A]
 _empty_/Givens.ee_b. => final implicit lazy val given method ee_b EE[B]
+_empty_/HashMapExports. => final object HashMapExports extends Object { self: HashMapExports.type => +3 decls }
+_empty_/HashMapExports.HashMap# => final type HashMap [typeparam K , typeparam V ] = HashMap[K, V]
+_empty_/HashMapExports.HashMap#[K] => typeparam K 
+_empty_/HashMapExports.HashMap#[V] => typeparam V 
+_empty_/HashMapExports.HashMap(). => @SerialVersionUID final method HashMap => HashMap.type
 _empty_/Imports$package. => final package object _empty_ extends Object { self: _empty_.type => +9 decls }
 _empty_/Imports$package.firstOr(). => final method firstOr [typeparam T ](param xs: Seq[T])(param default: T): T
 _empty_/Imports$package.firstOr().(default) => param default: T
@@ -2252,6 +2260,12 @@ _empty_/Opaques.Meter. => final object Meter extends Object { self: Meter.type =
 _empty_/Plain. => final object Plain extends Object { self: Plain.type => +4 decls }
 _empty_/Plain.C# => class C extends Object { self: C => +1 decls }
 _empty_/Plain.C#`<init>`(). => primary ctor <init> (): C
+_empty_/Reporter# => class Reporter extends Object { self: Reporter => +3 decls }
+_empty_/Reporter#`<init>`(). => primary ctor <init> (param ec: ExecutionContext): Reporter
+_empty_/Reporter#`<init>`().(ec) => param ec: ExecutionContext
+_empty_/Reporter#ec. => private[this] val method ec ExecutionContext
+_empty_/Reporter#reportFailure(). => final method reportFailure (@deprecatedName param cause: Throwable): Unit
+_empty_/Reporter#reportFailure().(cause) => @deprecatedName param cause: Throwable
 _empty_/SeqOps# => class SeqOps [typeparam T ] extends Object { self: SeqOps[T] => +4 decls }
 _empty_/SeqOps#[T] => typeparam T 
 _empty_/SeqOps#`<init>`(). => primary ctor <init> [typeparam T ](param xs: Seq[T]): SeqOps[T]
@@ -2330,9 +2344,19 @@ Occurrences:
 [20:18..20:19): B -> _empty_/Givens.B#
 [20:22..20:25): ??? -> scala/Predef.`???`().
 [23:7..23:13): Givens -> _empty_/Givens.
+[23:15..23:16): A -> _empty_/Givens.A#
+[23:18..23:19): B -> _empty_/Givens.B#
 [24:7..24:14): ZGivens -> _empty_/ZGivens.
+[24:16..24:18): AA -> _empty_/ZGivens.AA#
+[24:20..24:22): EE -> _empty_/ZGivens.EE#
 [25:7..25:14): AGivens -> _empty_/AGivens.
+[25:22..25:23): A -> _empty_/Givens.A#
+[25:31..25:32): B -> _empty_/Givens.B#
 [26:7..26:13): Givens -> _empty_/Givens.
+[26:21..26:23): AA -> _empty_/ZGivens.AA#
+[26:24..26:25): A -> _empty_/Givens.A#
+[26:34..26:36): EE -> _empty_/ZGivens.EE#
+[26:37..26:38): B -> _empty_/Givens.B#
 [28:7..28:12): scala -> scala/
 [28:13..28:23): concurrent -> scala/concurrent/
 [28:24..28:40): ExecutionContext -> scala/concurrent/ExecutionContext.
@@ -2355,18 +2379,26 @@ Occurrences:
 [33:12..33:28): ExecutionContext -> scala/concurrent/ExecutionContext#
 [33:31..33:34): ??? -> scala/Predef.`???`().
 [36:7..36:16): Instances -> _empty_/Instances.
+[36:24..36:32): Ordering -> scala/package.Ordering#
+[36:43..36:59): ExecutionContext -> scala/concurrent/ExecutionContext#
 [37:7..37:16): Instances -> _empty_/Instances.
 [37:18..37:24): intOrd -> _empty_/Instances.intOrd.
+[37:32..37:40): Ordering -> scala/package.Ordering#
 [38:7..38:14): AGivens -> _empty_/AGivens.
+[38:21..38:27): Givens -> _empty_/Givens.
+[38:28..38:29): A -> _empty_/Givens.A#
 [39:7..39:14): AGivens -> _empty_/AGivens.
 [41:7..41:19): GivenExports <- _empty_/GivenExports.
 [42:9..42:16): AGivens -> _empty_/AGivens.
+[42:18..42:19): a -> _empty_/AGivens.a.
 [42:18..42:19): a <- _empty_/GivenExports.a().
+[42:27..42:28): B -> _empty_/Givens.B#
 [45:7..45:14): Aliases <- _empty_/Aliases.
 [46:7..46:13): IntOrd <- _empty_/Aliases.IntOrd#
 [46:16..46:24): Ordering -> scala/package.Ordering#
 [46:25..46:28): Int -> scala/Int#
 [49:7..49:14): Aliases -> _empty_/Aliases.
+[49:15..49:21): IntOrd -> _empty_/Aliases.IntOrd#
 [51:7..51:14): Opaques <- _empty_/Opaques.
 [52:14..52:19): Meter <- _empty_/Opaques.Meter#
 [52:22..52:28): Double -> scala/Double#
@@ -2376,13 +2408,17 @@ Occurrences:
 [57:8..57:9): C <- _empty_/Plain.C#
 [60:7..60:14): Opaques -> _empty_/Opaques.
 [60:15..60:20): Meter -> _empty_/Opaques.Meter.
+[60:15..60:20): Meter -> _empty_/Opaques.Meter#
 [61:7..61:12): Plain -> _empty_/Plain.
 [61:13..61:14): C -> _empty_/Plain.C#
 [63:7..63:13): Givens -> _empty_/Givens.
+[63:15..63:16): A -> _empty_/Givens.A#
 [64:7..64:14): ZGivens -> _empty_/ZGivens.
+[64:16..64:18): AA -> _empty_/ZGivens.AA#
 [65:7..65:12): scala -> scala/
 [65:13..65:19): Predef -> scala/Predef.
 [65:20..65:23): Map -> scala/Predef.Map.
+[65:20..65:23): Map -> scala/Predef.Map#
 [67:7..67:22): AllGivenExports <- _empty_/AllGivenExports.
 [68:9..68:16): AGivens -> _empty_/AGivens.
 [71:4..71:18): reflectImports <- _empty_/Imports$package.reflectImports().
@@ -2394,12 +2430,21 @@ Occurrences:
 [72:9..72:10): q -> _empty_/Imports$package.reflectImports().(q)
 [72:11..72:18): reflect -> scala/quoted/Quotes#reflect.
 [72:20..72:24): Term -> scala/quoted/Quotes#reflectModule#Term.
+[72:20..72:24): Term -> scala/quoted/Quotes#reflectModule#Term#
 [72:26..72:34): TypeRepr -> scala/quoted/Quotes#reflectModule#TypeRepr.
+[72:26..72:34): TypeRepr -> scala/quoted/Quotes#reflectModule#TypeRepr#
 [74:7..74:18): MoreExports <- _empty_/MoreExports.
 [75:9..75:16): AGivens -> _empty_/AGivens.
+[75:18..75:19): a -> _empty_/AGivens.a.
+[75:23..75:25): aa <- _empty_/MoreExports.aa().
 [76:9..76:15): Givens -> _empty_/Givens.
+[76:16..76:17): B -> _empty_/Givens.B#
+[76:16..76:17): B <- _empty_/MoreExports.B#
 [77:9..77:14): Plain -> _empty_/Plain.
+[77:15..77:16): C -> _empty_/Plain.C#
+[77:15..77:16): C <- _empty_/MoreExports.C#
 [78:9..78:16): ZGivens -> _empty_/ZGivens.
+[78:18..78:20): AA -> _empty_/ZGivens.AA#
 [81:6..81:13): Counter <- _empty_/Counter#
 [82:2..82:2): <- _empty_/Counter#`<init>`().
 [82:6..82:9): inc <- _empty_/Counter#inc().
@@ -2414,12 +2459,20 @@ Occurrences:
 [86:13..86:14): c <- _empty_/Facade#`<init>`().(c)
 [86:16..86:23): Counter -> _empty_/Counter#
 [87:9..87:10): c -> _empty_/Facade#c.
+[87:11..87:14): inc -> _empty_/Counter#inc(+1).
+[87:11..87:14): inc -> _empty_/Counter#inc().
+[87:11..87:14): inc <- _empty_/Facade#inc().
+[87:11..87:14): inc <- _empty_/Facade#inc(+1).
 [90:7..90:23): ClasspathExports <- _empty_/ClasspathExports.
 [91:9..91:14): scala -> scala/
 [91:15..91:19): util -> scala/util/
 [91:20..91:27): control -> scala/util/control/
+[91:28..91:36): NonFatal -> scala/util/control/NonFatal.
+[91:28..91:36): NonFatal <- _empty_/ClasspathExports.NonFatal().
 [92:9..92:14): scala -> scala/
 [92:15..92:22): runtime -> scala/runtime/
+[92:23..92:32): EnumValue -> scala/runtime/EnumValue#
+[92:23..92:32): EnumValue <- _empty_/ClasspathExports.EnumValue#
 [95:6..95:12): StrOps <- _empty_/StrOps#
 [95:12..95:12): <- _empty_/StrOps#`<init>`().
 [95:13..95:14): x <- _empty_/StrOps#x.
@@ -2437,6 +2490,8 @@ Occurrences:
 [100:27..100:33): StrOps -> _empty_/StrOps#
 [100:34..100:35): x -> _empty_/Imports$package.strOps().(x)
 [101:9..101:15): strOps -> _empty_/Imports$package.strOps().
+[101:16..101:21): twice -> _empty_/StrOps#twice().
+[101:16..101:21): twice <- _empty_/Imports$package.twice().
 [103:6..103:12): SeqOps <- _empty_/SeqOps#
 [103:12..103:12): <- _empty_/SeqOps#`<init>`().
 [103:13..103:14): T <- _empty_/SeqOps#[T]
@@ -2460,6 +2515,8 @@ Occurrences:
 [108:14..108:20): seqOps <- _empty_/Imports$package.seqOps().
 [108:30..108:32): xs -> _empty_/Imports$package.seqOps().(xs)
 [109:9..109:15): seqOps -> _empty_/Imports$package.seqOps().
+[109:16..109:23): firstOr -> _empty_/SeqOps#firstOr().
+[109:16..109:23): firstOr <- _empty_/Imports$package.firstOr().
 [111:6..111:9): Vec <- _empty_/Vec#
 [111:9..111:9): <- _empty_/Vec#`<init>`().
 [111:10..111:11): x <- _empty_/Vec#x.
@@ -2482,15 +2539,20 @@ Occurrences:
 [116:12..116:13): v <- _empty_/Arrow#`<init>`().(v)
 [116:15..116:18): Vec -> _empty_/Vec#
 [117:9..117:10): v -> _empty_/Arrow#v.
-[117:28..117:29): * <- _empty_/Arrow#`*`().
+[117:12..117:16): norm -> _empty_/Vec#norm().
+[117:20..117:26): length <- _empty_/Arrow#length().
 [120:7..120:22): UnbracedExports <- _empty_/UnbracedExports.
 [121:9..121:15): Givens -> _empty_/Givens.
+[121:16..121:17): B -> _empty_/Givens.B#
+[121:21..121:23): BB <- _empty_/UnbracedExports.BB#
 [124:7..124:16): Annotated <- _empty_/Annotated.
 [125:3..125:9): inline -> scala/inline#
 [125:14..125:18): fast <- _empty_/Annotated.fast().
 [125:20..125:23): Int -> scala/Int#
 [128:7..128:23): AnnotatedExports <- _empty_/AnnotatedExports.
 [129:9..129:18): Annotated -> _empty_/Annotated.
+[129:19..129:23): fast -> _empty_/Annotated.fast().
+[129:19..129:23): fast <- _empty_/AnnotatedExports.fast().
 [132:6..132:12): IntOps <- _empty_/IntOps#
 [132:12..132:12): <- _empty_/IntOps#`<init>`().
 [132:13..132:14): x <- _empty_/IntOps#x.
@@ -2507,17 +2569,43 @@ Occurrences:
 [137:27..137:33): IntOps -> _empty_/IntOps#
 [137:34..137:35): x -> _empty_/Imports$package.intOps().(x)
 [138:9..138:15): intOps -> _empty_/Imports$package.intOps().
+[138:16..138:21): twice -> _empty_/IntOps#twice().
+[138:16..138:21): twice <- _empty_/Imports$package.twice(+1).
 [140:6..140:12): Arrow2 <- _empty_/Arrow2#
 [140:12..140:12): <- _empty_/Arrow2#`<init>`().
 [140:13..140:14): v <- _empty_/Arrow2#v.
 [140:13..140:14): v <- _empty_/Arrow2#`<init>`().(v)
 [140:16..140:19): Vec -> _empty_/Vec#
 [141:9..141:10): v -> _empty_/Arrow2#v.
-[144:7..144:15): Keywords <- _empty_/Keywords.
-[145:7..145:11): type <- _empty_/Keywords.type.
-[145:14..145:17): Int -> scala/Int#
-[148:7..148:21): KeywordExports <- _empty_/KeywordExports.
-[149:9..149:17): Keywords -> _empty_/Keywords.
+[144:7..144:21): HashMapExports <- _empty_/HashMapExports.
+[145:9..145:14): scala -> scala/
+[145:15..145:25): collection -> scala/collection/
+[145:26..145:35): immutable -> scala/collection/immutable/
+[145:36..145:43): HashMap -> scala/collection/immutable/HashMap.
+[145:36..145:43): HashMap -> scala/collection/immutable/HashMap#
+[145:36..145:43): HashMap <- _empty_/HashMapExports.HashMap().
+[145:36..145:43): HashMap <- _empty_/HashMapExports.HashMap#
+[148:7..148:19): AnnotExports <- _empty_/AnnotExports.
+[149:9..149:14): annot -> annot/
+[149:15..149:26): Annotations -> annot/Annotations#
+[149:15..149:26): Annotations <- _empty_/AnnotExports.Annotations#
+[152:6..152:14): Reporter <- _empty_/Reporter#
+[152:14..152:14): <- _empty_/Reporter#`<init>`().
+[152:15..152:17): ec <- _empty_/Reporter#ec.
+[152:15..152:17): ec <- _empty_/Reporter#`<init>`().(ec)
+[152:19..152:24): scala -> scala/
+[152:25..152:35): concurrent -> scala/concurrent/
+[152:36..152:52): ExecutionContext -> scala/concurrent/ExecutionContext#
+[153:9..153:11): ec -> _empty_/Reporter#ec.
+[153:12..153:25): reportFailure -> scala/concurrent/ExecutionContext#reportFailure().
+[153:12..153:25): reportFailure <- _empty_/Reporter#reportFailure().
+[156:7..156:15): Keywords <- _empty_/Keywords.
+[157:7..157:11): type <- _empty_/Keywords.type.
+[157:14..157:17): Int -> scala/Int#
+[160:7..160:21): KeywordExports <- _empty_/KeywordExports.
+[161:9..161:17): Keywords -> _empty_/Keywords.
+[161:19..161:25): `type` -> _empty_/Keywords.type.
+[161:19..161:25): `type` <- _empty_/KeywordExports.type().
 
 Diagnostics:
 [0:26..0:34): [warning] unused import
@@ -5444,7 +5532,7 @@ Uri => exports-package.scala
 Text => empty
 Language => Scala
 Symbols => 7 entries
-Occurrences => 5 entries
+Occurrences => 8 entries
 Diagnostics => 1 entries
 
 Symbols:
@@ -5459,8 +5547,11 @@ exports/`exports-package$package`.Encoder#[T] => typeparam T
 Occurrences:
 [0:8..0:15): exports <- exports/
 [2:7..2:14): example -> exports/example/
+[2:16..2:23): Decoder -> exports/example/Decoder#
 [2:16..2:23): Decoder <- exports/`exports-package$package`.Decoder#
+[2:25..2:32): Encoder -> exports/example/Encoder#
 [2:25..2:32): Encoder <- exports/`exports-package$package`.Encoder#
+[2:34..2:39): Codec -> exports/example/Codec#
 [2:34..2:39): Codec <- exports/`exports-package$package`.Codec#
 
 Diagnostics:

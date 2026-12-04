@@ -142,6 +142,18 @@ class Arrow2(v: Vec) {
   export v.*
 }
 
+object HashMapExports {
+  export scala.collection.immutable.HashMap
+}
+
+object AnnotExports {
+  export annot.Annotations
+}
+
+class Reporter(ec: scala.concurrent.ExecutionContext) {
+  export ec.reportFailure
+}
+
 object Keywords {
   val `type`: Int = 1
 }

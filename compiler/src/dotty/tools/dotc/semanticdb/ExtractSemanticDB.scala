@@ -5,6 +5,7 @@ package semanticdb
 import core.*
 import Phases.*
 import ast.tpd.*
+import ast.untpd
 import ast.Trees.{WithEndMarker, mods}
 import Contexts.*
 import Symbols.*
@@ -13,8 +14,7 @@ import Names.Name
 import Types.*
 import StdNames.{nme, tpnme}
 import NameOps.*
-import Denotations.StaleSymbol
-import util.Spans.Span
+import util.Spans.{Span, NoSpan}
 import util.SourceFile
 
 import scala.collection.mutable
@@ -214,6 +214,10 @@ private[semanticdb] object ExtractSemanticDB:
     /** The bodies of synthetic locals */
     private val localBodies = mutable.Map.empty[Symbol, Tree]
 
+    /** The span of the name that each named export selector exports under, by the selector's span.
+     *  A forwarder has only its selector's span, and follows its `Export` as a sibling. */
+    private val exportedNameSpans = mutable.LongMap.empty[Span]
+
     /** The extracted symbol occurrences */
     val occurrences = mutable.ListBuffer.empty[SymbolOccurrence]
 
@@ -288,6 +292,8 @@ private[semanticdb] object ExtractSemanticDB:
     private def traverseAnnotsOfDefinition(definition: Tree)(using Context): Unit =
       for annot <- definition.symbol.annotations do
         if annot.tree.span.exists
+        // an export alias has its member's annotations, which may come from another source
+        && annot.tree.source == definition.source
         && annot.tree.span.hasLength then
           annot.tree match
             case tree: Typed => () // hack for inline code
@@ -345,7 +351,11 @@ private[semanticdb] object ExtractSemanticDB:
                   traverseChildren(tree)
             }
             if !excludeDef(tree.symbol) && (tree.span.hasLength || tree.symbol.isAnonymousClass) then
-              registerDefinition(tree.symbol, tree.nameSpan, symbolKinds(tree), tree.source)
+              val nameSpan =
+                if tree.symbol.is(Exported) then
+                  exportedNameSpans.getOrElse(tree.span.coords, NoSpan)
+                else tree.nameSpan
+              registerDefinition(tree.symbol, nameSpan, symbolKinds(tree), tree.source)
               val privateWithin = tree.symbol.privateWithin
               if privateWithin.exists then
                 registerUseGuarded(None, privateWithin, spanOfSymbol(privateWithin, tree.span, tree.source), tree.source)
@@ -413,20 +423,22 @@ private[semanticdb] object ExtractSemanticDB:
             qual.symbol.info.lookupSym(tree.name).foreach(sym =>
               registerUseGuarded(qual.symbol.ifExists, sym, selectSpan(tree), tree.source)
             )
-        case tree: Import =>
+        case tree: ImportOrExport =>
           if tree.span.exists && tree.span.hasLength then
             traverseChildren(tree)
+            // qualifier can be a method (e.g., in an extension), so must use its result type
+            val qualType = tree.expr.tpe.widen.finalResultType // for a value, widen keeps the same members
             for sel <- tree.selectors do
-              val imported = sel.imported.name
-              if imported != nme.WILDCARD then
-                for alt <- tree.expr.tpe.member(imported).alternatives do
-                  registerUseGuarded(None, alt.symbol, sel.imported.span, tree.source)
-                  try
-                    if (alt.symbol.companionClass.exists)
-                      registerUseGuarded(None, alt.symbol.companionClass, sel.imported.span, tree.source)
-                  catch case ex: StaleSymbol =>
-                    // can happen for constructor proxies. Test case is pos-macros/i13532.
-                    ()
+              if sel.isWildcard then sel.bound match
+                case bound: untpd.TypedSplice => traverse(bound.splice)
+                case _ =>
+              else // `member` returns a symbol if either class or object exists, but doesn't check which one does
+                inline def registerImported(name: Name): Unit = for alt <- qualType.member(name).alternatives do
+                  if !alt.symbol.isAbsent() then registerUseGuarded(None, alt.symbol, sel.imported.span, tree.source)
+                registerImported(sel.name)
+                registerImported(sel.name.toTypeName)
+                if tree.isInstanceOf[Export] && !sel.isUnimport then
+                  exportedNameSpans(sel.span.coords) = sel.renamed.orElse(sel.imported).span
 
         case tree: Inlined =>
           traverse(tree.call)
