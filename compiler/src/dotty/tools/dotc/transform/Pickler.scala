@@ -554,16 +554,13 @@ class Pickler extends Phase {
     result
   }
 
-  lazy val testInMemoryRoot = FileContainer.createInMemory("unpickler-test")
   private def testUnpickler(using Context): Unit =
     pickling.println(i"testing unpickler at run ${ctx.runId}")
     ctx.initialize()
     val resolveCheck = ctx.settings.YtestPicklerCheck.value
     val unpicklers =
       for ((cls, (unit, bytes)) <- pickledBytes) yield {
-        val file = testInMemoryRoot.getOrCreateFile(unit.source.path)
-        file.writeBytes(bytes)
-        val unpickler = new DottyUnpickler(bytes, unit.source.file.nn, isBestEffortTasty = false)
+        val unpickler = new DottyUnpickler(bytes, unit.source.file, isBestEffortTasty = false)
         unpickler.enter(roots = Set.empty)
         val optCheck =
           if resolveCheck && unit.source.file != null then

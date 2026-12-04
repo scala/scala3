@@ -242,8 +242,6 @@ object PickledQuotes {
     pickled
   }
 
-  private val unpicklingVirtualRoot = FileContainer.createInMemory("unpickling-root")
-
   /** Unpickle TASTY bytes into it's tree */
   private def unpickle(pickled: String | List[String], isType: Boolean)(using Context): Tree = {
     QuotesCache.getTree(pickled) match
@@ -282,9 +280,7 @@ object PickledQuotes {
           quotePickling.println(s"**** unpickling quote from TASTY\n${TastyPrinter.showContents(bytes, ctx.settings.color.value == "never", isBestEffortTasty = false)}")
 
           val mode = if (isType) UnpickleMode.TypeTree else UnpickleMode.Term
-          val file = unpicklingVirtualRoot.getOrCreateFile("bytes")
-          file.writeBytes(bytes)
-          val unpickler = new DottyUnpickler(bytes, file, isBestEffortTasty = false, mode)
+          val unpickler = new DottyUnpickler(bytes, associatedFile = null, isBestEffortTasty = false, mode)
           unpickler.enter(Set.empty)
 
           val tree = unpickler.tree
