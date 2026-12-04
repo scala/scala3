@@ -260,31 +260,29 @@ object Contexts {
 
     def nestingLevel: Int = effectiveScope.nestingLevel
 
-    /** Sourcefile corresponding to given abstract file, memoized */
-    def getSource(file: File, codec: => Codec = Codec(settings.encoding.value)) = {
-      util.Stats.record("Context.getSource")
-      base.sources.getOrElseUpdate(file, SourceFile(file, settings.sourceroot.value, codec))
-    }
+    /** SourceFile corresponding to given file, memoized */
+    def getSource(file: File): SourceFile =
+      getSource(file.path)
 
     /** SourceFile with given path, memoized */
-    def getSource(path: String): SourceFile = getFile(path) match
-      case None => NoSource
-      case Some(file) => getSource(file)
-
-    /** File with given path, memoized */
-    def getFile(path: String): Option[File] = base.files.get(path).orElse({
-      try
-        // TODO we should not need both sourceroot and absolute fetches
-        val file = settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path))
-        if file.nonEmpty then
-          base.files(path) = file.get
-        else if settings.sourceroot.value.getContainer(path).orElse(FileContainer.getOnDisk(path)).nonEmpty then
-          report.error(em"expected file, received directory '$path'")
-        file
-      catch case ex: Exception =>
-        report.error(em"invalid file path: ${ex.getMessage}")
-        None
-    })
+    def getSource(path: String): SourceFile =
+      util.Stats.record("Context.getSource")
+      base.sources.getOrElseUpdate(path, {
+        try
+          // TODO we should not need both sourceroot and absolute fetches
+          settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path)) match
+            case Some(f2) =>
+              SourceFile(f2, settings.sourceroot.value, Codec(settings.encoding.value))
+            case None =>
+              if settings.sourceroot.value.getContainer(path).orElse(FileContainer.getOnDisk(path)).nonEmpty then
+                report.error(em"expected file, received directory '$path'")
+                NoSource
+              else
+                SourceFile(null, settings.sourceroot.value, Codec(settings.encoding.value))
+        catch case ex: Exception =>
+          report.error(em"invalid file path: ${ex.getMessage}")
+          NoSource
+      })
 
     private var related: SimpleIdentityMap[Phase | SourceFile, Context] | Null = null
 
@@ -1059,9 +1057,8 @@ object Contexts {
     private var _nextSymId: Int = 0
     def nextSymId: Int = { _nextSymId += 1; _nextSymId }
 
-    /** Sources and Files that were loaded */
-    val sources: mutable.Map[File, SourceFile] = mutable.Map.empty
-    val files: mutable.Map[String, File] = mutable.Map.empty
+    /** Sources and Files that were loaded, keyed by path */
+    val sources: mutable.Map[String, SourceFile] = mutable.Map.empty
 
     /** Cache for magic offset header lookups, scoped to this compiler instance
      *  so that concurrent compilers in the same classloader don't share stale entries. */
@@ -1179,7 +1176,6 @@ object Contexts {
       errorsToBeReported = false
       errorTypeMsg.clear()
       sources.clear()
-      files.clear()
       comparers.clear()  // forces re-evaluation of top and bottom classes in TypeComparer
       comparersInUse = 0
 

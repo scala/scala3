@@ -109,7 +109,7 @@ class Driver {
                 report.error(em"Not a reporter: ${ctx.settings.Yreporter.value}")
           catch case e: ReflectiveOperationException =>
             report.error(em"Could not create reporter ${ctx.settings.Yreporter.value}: $e")
-        val files = fileNames.flatMap(ctx.getFile)
+        val files = fileNames.flatMap(fn => Option(ctx.getSource(fn).file))
         (files, fromTastySetup(files))
       )
   }

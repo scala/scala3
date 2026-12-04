@@ -54,7 +54,7 @@ object DottyUnpickler {
  */
 class DottyUnpickler(
   tastyBytes: Array[Byte],
-  associatedFile: File,
+  associatedFile: File | Null,
   isBestEffortTasty: Boolean,
   mode: UnpickleMode = UnpickleMode.TopLevel
 ) extends ClassfileParser.Embedded with tpd.TreeProvider {
