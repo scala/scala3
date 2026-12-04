@@ -210,6 +210,9 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
   /** The source files of all late entered symbols, as a set */
   private val lateFiles = mutable.Set.empty[AbstractFile]
 
+  /** Contexts of earlier runs, and their copies in this run. See `LateCompilation.rebaseContextRun`. */
+  private[dotc] val rebasedContexts = util.EqHashMap[Context, Context]()
+
   /** A cache for static references to packages and classes */
   val staticRefs = util.EqHashMap[Name, Denotation](initialCapacity = 1024)
 
@@ -503,6 +506,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
       lateFiles += file
 
       val unit = CompilationUnit(ctx.getSource(file))
+      unit.isLateCompiled = true
       val unitCtx = runContext.fresh
         .setCompilationUnit(unit)
         .withRootImports
