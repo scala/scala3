@@ -53,14 +53,15 @@ object DottyUnpickler {
  *  @param mode              the tasty file contains package (TopLevel), an expression (Term) or a type (TypeTree)
  */
 class DottyUnpickler(
-  tastyFile: File,
+  tastyBytes: Array[Byte],
+  associatedFile: File,
   isBestEffortTasty: Boolean,
   mode: UnpickleMode = UnpickleMode.TopLevel
 ) extends ClassfileParser.Embedded with tpd.TreeProvider {
   import tpd.*
   import DottyUnpickler.*
 
-  val unpickler: TastyUnpickler = new TastyUnpickler(tastyFile.readBytes(), isBestEffortTasty)
+  val unpickler: TastyUnpickler = new TastyUnpickler(tastyBytes, isBestEffortTasty)
 
   val tastyAttributes: Attributes =
     unpickler.unpickle(new AttributesSectionUnpickler)
@@ -69,7 +70,7 @@ class DottyUnpickler(
     val header = unpickler.header
     val tastyVersion = TastyVersion(header.majorVersion, header.minorVersion, header.experimentalVersion)
     val tastyInfo = TastyInfo(tastyVersion, tastyAttributes)
-    CompilationUnitInfo(tastyFile, () => Some(tastyInfo))
+    CompilationUnitInfo(associatedFile, () => Some(tastyInfo))
 
   private val posUnpicklerOpt = unpickler.unpickle(new PositionsSectionUnpickler)
   private val commentUnpicklerOpt = unpickler.unpickle(new CommentsSectionUnpickler)

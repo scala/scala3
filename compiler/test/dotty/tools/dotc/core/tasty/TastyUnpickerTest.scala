@@ -17,7 +17,8 @@ class TastyUnpickerTest {
     val file = root.getOrCreateFile("bytes.tasty")
     file.writeBytes(bytesArray)
     val dotty = new DottyUnpickler(
-      tastyFile = file,
+      bytesArray,
+      file,
       isBestEffortTasty = false
     )
     dotty.enter(roots = Set.empty)
