@@ -28,7 +28,7 @@ import config.{Feature, MigrationVersion, ScalaVersion}
 import transform.patmat.Space
 import transform.patmat.SpaceEngine
 import typer.ErrorReporting.{err, matchReductionAddendum, substitutableTypeSymbolsInScope}
-import typer.ProtoTypes.{FunProto, ViewProto}
+import typer.ProtoTypes.{FunProto, ViewProto, ApplyingProto}
 import typer.Implicits.*
 import typer.Inferencing
 import StdNames.nme
@@ -292,8 +292,16 @@ extends NotFoundMsg(MissingIdentID) {
       if name.isTypeName then
         val extra = if wrongKind.exists(_._2.sym.denot.is(Module)) then f" - did you mean $name.type?" else ""
         i"Expected a type, but found a term: $name$extra"
-      else
-        i"Expected a term, but found a type: $name"
+      else wrongKind.find(_._2.sym.isClass) match
+        case Some((_, binding)) =>
+          val cls = binding.sym
+          proto match
+            case _: ApplyingProto if cls.isOneOf(AbstractOrTrait) =>
+              i"$cls is abstract, cannot be instantiated"
+            case _ =>
+              i"$cls does not have a companion object"
+        case _ =>
+          i"Expected a term, but found a type: $name"
     else
       val candidates = inScopeCandidates(name.isTypeName, isApplied = proto.isInstanceOf[FunProto], rootImportOK = true).closestTo(missing)
       val addendum = didYouMean(candidates, proto, "")
