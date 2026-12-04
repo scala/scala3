@@ -227,7 +227,7 @@ object SourceFile {
    */
   def virtual(name: String, content: String, maybeIncomplete: Boolean = false): SourceFile =
     val file = VirtualSourceRoot.getOrCreateFile(name)
-    file.writeText(name, Codec.UTF8)
+    file.writeText(content, Codec.UTF8)
     new SourceFile(file, VirtualSourceRoot, Codec.UTF8)
       .tap(_._maybeIncomplete = maybeIncomplete)
 

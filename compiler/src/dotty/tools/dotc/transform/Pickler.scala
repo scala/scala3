@@ -559,10 +559,12 @@ class Pickler extends Phase {
     pickling.println(i"testing unpickler at run ${ctx.runId}")
     ctx.initialize()
     val resolveCheck = ctx.settings.YtestPicklerCheck.value
+    val replacedPaths = mutable.Map.empty[String, String]
     val unpicklers =
       for ((cls, (unit, bytes)) <- pickledBytes) yield {
         val file = testInMemoryRoot.getOrCreateFile(unit.source.path)
         file.writeBytes(bytes)
+        replacedPaths(file.path) = unit.source.path
         val unpickler = new DottyUnpickler(file, isBestEffortTasty = false)
         unpickler.enter(roots = Set.empty)
         val optCheck =

@@ -256,6 +256,28 @@ class DiskTests:
     assertEquals(List("hello", "world"), b.readLines(Codec.UTF8).toList)
 
   @Test
+  def `pathRelativeTo works`(): Unit =
+    val container = FileContainer.getOnDisk(path).get
+    val file = container.getOrCreateFile("x.txt")
+    assertEquals(file.name, file.pathRelativeTo(container))
+    val nestedContainer = container.getOrCreateContainer("foo")
+    assertEquals(nestedContainer.name, nestedContainer.pathRelativeTo(container))
+    val nestedFile = nestedContainer.getOrCreateFile("bar.txt")
+    assertEquals(nestedContainer.name + FileSystemEntry.separator + nestedFile.name, nestedFile.pathRelativeTo(container))
+
+  @Test
+  def `pathRelativeTo works with workingDirectory`(): Unit =
+    val container = FileContainer.workingDirectory()
+    val file = container.getOrCreateFile("x.txt")
+    assertEquals(file.name, file.pathRelativeTo(container))
+    file.delete()
+    val nestedContainer = container.getOrCreateContainer("foo")
+    assertEquals(nestedContainer.name, nestedContainer.pathRelativeTo(container))
+    val nestedFile = nestedContainer.getOrCreateFile("bar.txt")
+    assertEquals(nestedContainer.name + FileSystemEntry.separator + nestedFile.name, nestedFile.pathRelativeTo(container))
+    nestedContainer.deleteRecursively()
+
+  @Test
   def `DiskFile equality semantics`(): Unit =
     val container = FileContainer.getOnDisk(path).get
     val a1 = container.getOrCreateFile("a", "tasty")
