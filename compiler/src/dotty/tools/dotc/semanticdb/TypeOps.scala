@@ -66,6 +66,16 @@ private[semanticdb] class TypeOps:
   private def registerFakeSymbol(sym: FakeSymbol)(using Context, SemanticSymbolBuilder): Unit =
     fakeSymbols.add(sym)
 
+  private def fakeTermParam(owner: Symbol, binder: TermLambda, name: Name, info: Type)(
+    using Context, SemanticSymbolBuilder
+  ): TermParamRefSymbol =
+    // a refinement member in the method's type is not synthesized with the method
+    def hasClause(tpe: Type): Boolean = tpe match
+      case mp: MethodOrPoly => (mp eq binder) || hasClause(mp.resType)
+      case _ => false
+    val isSynthetic = hasClause(owner.info) && owner.isSyntheticParam(name)
+    TermParamRefSymbol(owner, name, info, isSynthetic).tap(registerFakeSymbol)
+
   extension (tpe: Type)
     def lookupSym(name: Name)(using Context): Option[Symbol] = {
       def loop(ty: Type): Option[Symbol] = ty match
@@ -180,16 +190,20 @@ private[semanticdb] class TypeOps:
 
       def loop(tpe: Type): s.Signature = tpe match {
         case _: MethodOrPoly =>
+          // a group is a type parameter clause and the term parameter clauses after it
+          val groups = List.newBuilder[s.ParamClauseGroup]
           var typeParamClause: Option[s.Scope] = None
           val paramClauses = new mutable.ListBuffer[s.Scope]
+          inline def flushGroup(): Unit =
+            if typeParamClause.isDefined || paramClauses.nonEmpty then
+              groups += s.ParamClauseGroup(typeParamClause, paramClauses.toList)
+              paramClauses.clear()
           var resType = tpe
           while ({
             resType match {
               case mt: MethodType =>
                 val syms = mt.paramNames.lazyZip(mt.paramInfos).map { (name, info) =>
-                  paramRefSymtab.lookup(mt, name).getOrElse {
-                    TermParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
-                  }
+                  paramRefSymtab.lookup(mt, name).getOrElse(fakeTermParam(sym, mt, name, info))
                 }.sscope
                 paramClauses += syms
                 resType = mt.resType
@@ -200,20 +214,20 @@ private[semanticdb] class TypeOps:
                     TypeParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
                   }
                 }.sscopeOpt
-                typeParamClause = typeParamClause match
-                  case Some(o) =>
-                    syms match
-                      case Some(n) => Some(s.Scope(o.symlinks ++ n.symlinks, o.hardlinks ++ n.hardlinks))
-                      case _ => typeParamClause
-                  case _ => syms
+                flushGroup()
+                typeParamClause = syms
                 resType = pt.resType
                 true
               case _ =>
+                flushGroup()
                 false
             }
           }) {}
 
-          s.MethodSignature(typeParamClause, paramClauses.toList, resType.toSemanticType(sym))
+          val returnType = resType.toSemanticType(sym)
+          groups.result() match
+            case g :: Nil => s.MethodSignature(g.typeParamClause, g.paramClauses, returnType)
+            case gs => s.ExtendedMethodSignature(gs, returnType)
 
         case cls: ClassInfo =>
           val stparams = cls.cls.typeParams.sscopeOpt
@@ -313,7 +327,7 @@ private[semanticdb] class TypeOps:
                   None
                 case idx =>
                   val info = tref.binder.paramInfos(idx)
-                  Some(TermParamRefSymbol(sym, tref.paramName, info).tap(registerFakeSymbol))
+                  Some(fakeTermParam(sym, tref.binder, tref.paramName, info))
           tsym match
             case Some(ref) =>
               val ssym = ref.symbolName
@@ -435,7 +449,7 @@ private[semanticdb] class TypeOps:
           val (parent, annots) = flatten(ann, List.empty)
           val sparent = loop(parent)
           val sannots = annots.map(a =>
-            s.Annotation(loop(a.symbol.info.asInstanceOf[ClassInfo].selfType))
+            s.AnnotationTree(loop(a.symbol.info.asInstanceOf[ClassInfo].selfType))
           )
           s.AnnotatedType(sannots, sparent)
 

@@ -14,7 +14,7 @@ import reporting.{CodeAction, Diagnostic, UnusedSymbol}
 import rewrites.Rewrites.ActionPatch
 
 import MegaPhase.MiniPhase
-import typer.{ImportInfo, Typer, TyperPhase}
+import typer.{Deriving, ImportInfo, Typer, TyperPhase}
 import typer.Deriving.OriginalTypeClass
 import typer.Implicits.RenamedImplicitRef
 import util.{Property, Spans, SrcPos}, Spans.Span
@@ -201,7 +201,7 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
     if tree.symbol.isAllOf(EnumCase) then ctx.outer else ctx
   override def transformValDef(tree: ValDef)(using Context): tree.type =
     traverseAnnotations(tree.symbol)
-    if tree.name.startsWith("derived$") && tree.hasType then
+    if Deriving.isDerived(tree.name) && tree.hasType then
       def loop(t: Tree): Unit = t match
         case Ident(name) =>
           resolveUsage(t.tpe.typeSymbol, name, t.tpe.underlyingPrefix.skipPackageObject, tree.srcPos)

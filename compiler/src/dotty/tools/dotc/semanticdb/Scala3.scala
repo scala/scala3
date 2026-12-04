@@ -2,6 +2,7 @@ package dotty.tools.dotc.semanticdb
 
 import dotty.tools.dotc.core
 import core.Symbols.{ Symbol , defn, NoSymbol }
+import core.Annotations.ThrownException
 import core.Contexts.*
 import core.Names
 import core.Names.Name
@@ -10,6 +11,7 @@ import core.Flags.*
 import core.NameKinds
 import core.StdNames.nme
 import SymbolInformation.{Kind => k}
+import dotty.tools.dotc.typer.Deriving
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.dotc.core.Names.Designator
@@ -72,7 +74,7 @@ private[semanticdb] object Scala3:
     */
   case class WildcardTypeSymbol(owner: Symbol, bounds: TypeBounds) extends FakeSymbol
 
-  case class TermParamRefSymbol(owner: Symbol, name: Name, tp: Type) extends FakeSymbol
+  case class TermParamRefSymbol(owner: Symbol, name: Name, tp: Type, isSynthetic: Boolean) extends FakeSymbol
   case class TypeParamRefSymbol(owner: Symbol, name: Name, tp: TypeBounds) extends FakeSymbol
   case class RefinementSymbol(owner: Symbol, name: Name, tp: Type) extends FakeSymbol
   type SemanticSymbol = Symbol | FakeSymbol
@@ -96,15 +98,28 @@ private[semanticdb] object Scala3:
               sname
             }
 
-      def symbolInfo(symkinds: Set[SymbolKind])(using LinkMode, TypeOps, SemanticSymbolBuilder, Context): SymbolInformation =
+      /** @param original the member that an export forwarder calls, or `NoSymbol` */
+      def symbolInfo(symkinds: Set[SymbolKind], original: Symbol = NoSymbol)
+          (using LinkMode, TypeOps, SemanticSymbolBuilder, Context): SymbolInformation =
         sym match
           case s: Symbol =>
             val kind = s.symbolKind(symkinds)
             val sname = sym.symbolName
-            val signature = s.info.toSemanticSig(s)
+            def thrownTypes =
+              val thrown = s.annotations.collect:
+                case ThrownException(exc) => exc.toSemanticType(s)
+              /* Scala lists `@throws` in reverse source order, a Java method in clause order,
+               * and a forwarder in the reverse order of its original */
+              if s.is(Exported) && !original.is(JavaDefined) then thrown else thrown.reverse
+            val signature = s.info.toSemanticSig(s) match
+              case sig: MethodSignature if s.hasAnnotation(defn.ThrowsAnnot) =>
+                sig.copy(throws = thrownTypes)
+              case sig: ExtendedMethodSignature if s.hasAnnotation(defn.ThrowsAnnot) =>
+                sig.copy(throws = thrownTypes)
+              case sig => sig
             val symbolAnnotations = s.annotations.collect{
               case annot if annot.symbol != defn.BodyAnnot && annot.symbol != defn.ChildAnnot =>
-                Annotation(annot.tree.tpe.toSemanticType(annot.symbol))
+                AnnotationTree(annot.tree.tpe.toSemanticType(annot.symbol))
             }
             SymbolInformation(
               symbol = sname,
@@ -130,6 +145,7 @@ private[semanticdb] object Scala3:
               symbol = symbolName,
               language = Language.SCALA,
               kind = SymbolInformation.Kind.PARAMETER,
+              properties = if s.isSynthetic then SymbolInformation.Property.SYNTHETIC.value else 0,
               displayName = s.name.show.unescapeUnicode,
               signature = s.tp.toSemanticSig(s.owner),
             )
@@ -145,7 +161,7 @@ private[semanticdb] object Scala3:
             val signature = s.tp.toSemanticSig(s.owner)
             val kind = signature match
               case _: TypeSignature => SymbolInformation.Kind.TYPE
-              case _: MethodSignature => SymbolInformation.Kind.METHOD
+              case _: MethodSignature | _: ExtendedMethodSignature => SymbolInformation.Kind.METHOD
               case _: ValueSignature => SymbolInformation.Kind.FIELD
               case _ => SymbolInformation.Kind.UNKNOWN_KIND
             SymbolInformation(
@@ -275,6 +291,26 @@ private[semanticdb] object Scala3:
       def isSyntheticWithIdent(using Context): Boolean =
         sym.is(Synthetic) && !sym.isAnonymous && !sym.name.isEmptyNumbered
 
+      /** Does the compiler create the symbol, with no definition in the source? */
+      def isSynthetic(using Context): Boolean =
+        if sym.isOneOf(Synthetic | Invisible) then
+          if sym.isClass then !sym.isAnonymousClass && !sym.is(Given)
+          else !sym.isTypeParam && !sym.isPackageObject
+        else if sym.name.is(NameKinds.ContextBoundParamName) then true
+        else if sym.is(TermParam) then sym.owner.isSyntheticParam(sym.name)
+        else
+          sym.name.is(NameKinds.DefaultGetterName)
+          || sym.isOldStyleImplicitConversion(forImplicitClassOnly = true)
+          || sym.is(Given) && Deriving.isDerived(sym.name)
+
+      /** For a term parameter `name` without its own mark: is it synthesized in this method? */
+      def isSyntheticParam(name: Name)(using Context): Boolean =
+        // `Desugar` drops the parser's mark on the copies of a class parameter; the accessor keeps it
+        if sym.isPrimaryConstructor then sym.owner.info.decl(name).symbol.isSynthetic
+        else if sym.isGivenInstanceSummoner then
+          sym.info.finalResultType.typeSymbol.info.decl(name).symbol.isSynthetic
+        else !sym.isAnonymousFunction && sym.isSynthetic
+
       /** The semanticdb name of the given symbol */
       def symbolName(using builder: SemanticSymbolBuilder)(using Context): String =
         builder.symbolName(sym)
@@ -364,6 +400,12 @@ private[semanticdb] object Scala3:
           props |= SymbolInformation.Property.INFIX.value
         if sym.is(Opaque) then
           props |= SymbolInformation.Property.OPAQUE.value
+        if sym.isAnyOverride then
+          props |= SymbolInformation.Property.OVERRIDE.value
+        if sym.isSynthetic then
+          props |= SymbolInformation.Property.SYNTHETIC.value
+        if sym.is(ExtensionMethod) then
+          props |= SymbolInformation.Property.EXTENSION.value
         props
 
       def symbolAccess(kind: SymbolInformation.Kind)(using Context, SemanticSymbolBuilder): Access =
@@ -455,6 +497,9 @@ private[semanticdb] object Scala3:
       def isTransparent: Boolean = (info.properties & SymbolInformation.Property.TRANSPARENT.value) != 0
       def isInfix: Boolean = (info.properties & SymbolInformation.Property.INFIX.value) != 0
       def isOpaque: Boolean = (info.properties & SymbolInformation.Property.OPAQUE.value) != 0
+      def isOverride: Boolean = (info.properties & SymbolInformation.Property.OVERRIDE.value) != 0
+      def isSynthetic: Boolean = (info.properties & SymbolInformation.Property.SYNTHETIC.value) != 0
+      def isExtension: Boolean = (info.properties & SymbolInformation.Property.EXTENSION.value) != 0
 
       def isUnknownKind: Boolean = info.kind.isUnknownKind
       def isLocal: Boolean = info.kind.isLocal

@@ -96,8 +96,10 @@ major authors were omitted by oversight.
   * dooty.tools.pc: Presentation compiler implementation adapted from
     scalameta/metals [5] mtags module, which is under the Apache 2.0 license.
 
-  * The Dotty codebase contains parts which are derived from
-    the ScalaPB protobuf library [6], which is under the Apache 2.0 license.
+  * dotty.tools.dotc.semanticdb: The SemanticDB classes come from scalameta's
+    semanticdb-dotc [7]. They are derived from the ScalaPB protobuf library [8]
+    and its runtime [6], which are under the Apache 2.0 license, and from
+    protobuf-java [9], which is under the BSD 3-Clause license.
 
 
 [1] https://github.com/scala/scala
@@ -106,3 +108,6 @@ major authors were omitted by oversight.
 [4] https://github.com/scoverage/scalac-scoverage-plugin
 [5] https://github.com/scalameta/metals
 [6] https://github.com/scalapb/protobuf-scala-runtime
+[7] https://github.com/scalameta/scalameta/tree/main/semanticdb/dotc
+[8] https://github.com/scalapb/ScalaPB
+[9] https://github.com/protocolbuffers/protobuf
