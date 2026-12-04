@@ -2262,13 +2262,164 @@ Schema => SemanticDB v4
 Uri => ForComprehension.scala
 Text => empty
 Language => Scala
-Symbols => 12 entries
-Occurrences => 51 entries
-Synthetics => 22 entries
+Symbols => 264 entries
+Occurrences => 638 entries
+Diagnostics => 6 entries
+Synthetics => 202 entries
 
 Symbols:
-example/ForComprehension# => class ForComprehension extends Object { self: ForComprehension => +1 decls }
+example/ForComprehension# => class ForComprehension extends Object { self: ForComprehension => +17 decls }
 example/ForComprehension#`<init>`(). => primary ctor <init> (): ForComprehension
+example/ForComprehension#arrayBlock(). => method arrayBlock => Seq[Int]
+example/ForComprehension#arrayView(). => method arrayView => Seq[Int]
+example/ForComprehension#checkWithImplicits(). => method checkWithImplicits (implicit given param x$1: ExecutionContext): Future[Int]
+example/ForComprehension#checkWithImplicits().(x$1) => implicit given param x$1: ExecutionContext
+example/ForComprehension#defaultArgument(). => method defaultArgument (implicit given param x$1: Ctx): D[Int]
+example/ForComprehension#defaultArgument().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension#extensions(). => method extensions => Opt[Int]
+example/ForComprehension#givenExtension(). => method givenExtension => G[Int]
+example/ForComprehension#liftedGenerator(). => method liftedGenerator (implicit given param x$1: Ctx): E[Int]
+example/ForComprehension#liftedGenerator().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension#liftedNested(). => method liftedNested (implicit given param x$1: Ctx): D[Int]
+example/ForComprehension#liftedNested().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension#liftedUnit(). => method liftedUnit (implicit given param x$1: Ctx): Unit
+example/ForComprehension#liftedUnit().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension#refinedTypeArg(). => method refinedTypeArg => List[Foo { abstract type T  = Int }]
+example/ForComprehension#refinedTypeArgParens(). => method refinedTypeArgParens => List[Foo { abstract type T  = Int }]
+example/ForComprehension#repeatedArgument(). => method repeatedArgument (implicit given param x$1: Ctx): V[Int]
+example/ForComprehension#repeatedArgument().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension#unitFor(). => method unitFor (): Unit
+example/ForComprehension#usingArgs(). => method usingArgs (implicit given param x$1: Ctx): Box[Int]
+example/ForComprehension#usingArgs().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension#usingBlock(). => method usingBlock (implicit given param x$1: Ctx): Box[Int]
+example/ForComprehension#usingBlock().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension#viewWithImplicits(). => method viewWithImplicits (implicit given param x$1: Ctx): Plain[Int]
+example/ForComprehension#viewWithImplicits().(x$1) => implicit given param x$1: Ctx
+example/ForComprehension. => final object ForComprehension extends Object { self: ForComprehension.type => +39 decls }
+example/ForComprehension.Box# => class Box [typeparam A ] extends Object { self: Box[A] => +5 decls }
+example/ForComprehension.Box#[A] => typeparam A 
+example/ForComprehension.Box#`<init>`(). => primary ctor <init> [typeparam A ](val param a: A): Box[A]
+example/ForComprehension.Box#`<init>`().(a) => val param a: A
+example/ForComprehension.Box#a. => val method a A
+example/ForComprehension.Box#flatMap(). => method flatMap [typeparam B ](param f: Function1[A, Box[B]])(implicit given param x$2: Ctx): Box[B]
+example/ForComprehension.Box#flatMap().(f) => param f: Function1[A, Box[B]]
+example/ForComprehension.Box#flatMap().(x$2) => implicit given param x$2: Ctx
+example/ForComprehension.Box#flatMap().[B] => typeparam B 
+example/ForComprehension.Box#map(). => method map [typeparam B ](param f: Function1[A, B])(implicit given param x$2: Ctx): Box[B]
+example/ForComprehension.Box#map().(f) => param f: Function1[A, B]
+example/ForComprehension.Box#map().(x$2) => implicit given param x$2: Ctx
+example/ForComprehension.Box#map().[B] => typeparam B 
+example/ForComprehension.Ctx# => class Ctx extends Object { self: Ctx => +1 decls }
+example/ForComprehension.Ctx#`<init>`(). => primary ctor <init> (): Ctx
+example/ForComprehension.D# => class D [typeparam A ] extends Object { self: D[A] => +9 decls }
+example/ForComprehension.D#[A] => typeparam A 
+example/ForComprehension.D#`<init>`(). => primary ctor <init> [typeparam A ](val param a: A): D[A]
+example/ForComprehension.D#`<init>`().(a) => val param a: A
+example/ForComprehension.D#a. => val method a A
+example/ForComprehension.D#flatMap$default$2(). => method flatMap$default$2 [typeparam B ]: Int @uncheckedVariance
+example/ForComprehension.D#flatMap$default$2().[B] => typeparam B 
+example/ForComprehension.D#flatMap(). => method flatMap [typeparam B ](param f: Function1[A, D[B]], param n: Int)(implicit given param x$3: Ctx): D[B]
+example/ForComprehension.D#flatMap().(f) => param f: Function1[A, D[B]]
+example/ForComprehension.D#flatMap().(n) => param n: Int
+example/ForComprehension.D#flatMap().(x$3) => implicit given param x$3: Ctx
+example/ForComprehension.D#flatMap().[B] => typeparam B 
+example/ForComprehension.D#map$default$2(). => method map$default$2 [typeparam B ]: Int @uncheckedVariance
+example/ForComprehension.D#map$default$2().[B] => typeparam B 
+example/ForComprehension.D#map(). => method map [typeparam B ](param f: Function1[A, B], param n: Int)(implicit given param x$3: Ctx): D[B]
+example/ForComprehension.D#map().(f) => param f: Function1[A, B]
+example/ForComprehension.D#map().(n) => param n: Int
+example/ForComprehension.D#map().(x$3) => implicit given param x$3: Ctx
+example/ForComprehension.D#map().[B] => typeparam B 
+example/ForComprehension.D#withFilter$default$2(). => method withFilter$default$2 => Int @uncheckedVariance
+example/ForComprehension.D#withFilter(). => method withFilter (param p: Function1[A, Boolean], param n: Int): D[A]
+example/ForComprehension.D#withFilter().(n) => param n: Int
+example/ForComprehension.D#withFilter().(p) => param p: Function1[A, Boolean]
+example/ForComprehension.E# => class E [typeparam A ] extends Object { self: E[A] => +3 decls }
+example/ForComprehension.E#[A] => typeparam A 
+example/ForComprehension.E#`<init>`(). => primary ctor <init> [typeparam A ](val param a: A): E[A]
+example/ForComprehension.E#`<init>`().(a) => val param a: A
+example/ForComprehension.E#a. => val method a A
+example/ForComprehension.E. => final object E extends Object { self: E.type => +4 decls }
+example/ForComprehension.E.map$default$3(). => method map$default$3 [typeparam A , typeparam B ](param e: E[A]): Int @uncheckedVariance
+example/ForComprehension.E.map$default$3().(e) => param e: E[A]
+example/ForComprehension.E.map$default$3().[A] => typeparam A 
+example/ForComprehension.E.map$default$3().[B] => typeparam B 
+example/ForComprehension.E.map(). => method map [typeparam A , typeparam B ](param e: E[A])(param f: Function1[A, B], param n: Int): E[B]
+example/ForComprehension.E.map().(e) => param e: E[A]
+example/ForComprehension.E.map().(f) => param f: Function1[A, B]
+example/ForComprehension.E.map().(n) => param n: Int
+example/ForComprehension.E.map().[A] => typeparam A 
+example/ForComprehension.E.map().[B] => typeparam B 
+example/ForComprehension.Foo# => trait Foo extends Object { self: Foo => +2 decls }
+example/ForComprehension.Foo#T# => type T 
+example/ForComprehension.Foo#`<init>`(). => primary ctor <init> (): Foo
+example/ForComprehension.Functor# => trait Functor [typeparam F [type _ ]] extends Object { self: Functor[F] => +3 decls }
+example/ForComprehension.Functor#[F] => typeparam F [type _ ]
+example/ForComprehension.Functor#[F][_] => type _ 
+example/ForComprehension.Functor#`<init>`(). => primary ctor <init> [typeparam F [type _ ]](): Functor[F]
+example/ForComprehension.Functor#map(). => abstract method map [typeparam A , typeparam B ](param fa: F[A])(param f: Function1[A, B]): F[B]
+example/ForComprehension.Functor#map().(f) => param f: Function1[A, B]
+example/ForComprehension.Functor#map().(fa) => param fa: F[A]
+example/ForComprehension.Functor#map().[A] => typeparam A 
+example/ForComprehension.Functor#map().[B] => typeparam B 
+example/ForComprehension.G# => class G [typeparam A ] extends Object { self: G[A] => +3 decls }
+example/ForComprehension.G#[A] => typeparam A 
+example/ForComprehension.G#`<init>`(). => primary ctor <init> [typeparam A ](val param a: A): G[A]
+example/ForComprehension.G#`<init>`().(a) => val param a: A
+example/ForComprehension.G#a. => val method a A
+example/ForComprehension.Opt# => class Opt [typeparam A ] extends Object { self: Opt[A] => +3 decls }
+example/ForComprehension.Opt#[A] => typeparam A 
+example/ForComprehension.Opt#`<init>`(). => primary ctor <init> [typeparam A ](val param a: A): Opt[A]
+example/ForComprehension.Opt#`<init>`().(a) => val param a: A
+example/ForComprehension.Opt#a. => val method a A
+example/ForComprehension.Plain# => class Plain [typeparam A ] extends Object { self: Plain[A] => +4 decls }
+example/ForComprehension.Plain#[A] => typeparam A 
+example/ForComprehension.Plain#`<init>`(). => primary ctor <init> [typeparam A ](val param a: A): Plain[A]
+example/ForComprehension.Plain#`<init>`().(a) => val param a: A
+example/ForComprehension.Plain#a. => val method a A
+example/ForComprehension.Plain#map(). => method map [typeparam B ](param f: Function1[A, B]): Plain[B]
+example/ForComprehension.Plain#map().(f) => param f: Function1[A, B]
+example/ForComprehension.Plain#map().[B] => typeparam B 
+example/ForComprehension.PlainOps# => class PlainOps [typeparam A ] extends Object { self: PlainOps[A] => +4 decls }
+example/ForComprehension.PlainOps#[A] => typeparam A 
+example/ForComprehension.PlainOps#`<init>`(). => primary ctor <init> [typeparam A ](param p: Plain[A]): PlainOps[A]
+example/ForComprehension.PlainOps#`<init>`().(p) => param p: Plain[A]
+example/ForComprehension.PlainOps#p. => private[this] val method p Plain[A]
+example/ForComprehension.PlainOps#withFilter(). => method withFilter (param f: Function1[A, Boolean]): Plain[A]
+example/ForComprehension.PlainOps#withFilter().(f) => param f: Function1[A, Boolean]
+example/ForComprehension.V# => class V [typeparam A ] extends Object { self: V[A] => +4 decls }
+example/ForComprehension.V#[A] => typeparam A 
+example/ForComprehension.V#`<init>`(). => primary ctor <init> [typeparam A ](val param a: A): V[A]
+example/ForComprehension.V#`<init>`().(a) => val param a: A
+example/ForComprehension.V#a. => val method a A
+example/ForComprehension.V#map(). => method map [typeparam B ](param f: Function1[A, B], param tags: String*)(implicit given param x$3: Ctx): V[B]
+example/ForComprehension.V#map().(f) => param f: Function1[A, B]
+example/ForComprehension.V#map().(tags) => param tags: String*
+example/ForComprehension.V#map().(x$3) => implicit given param x$3: Ctx
+example/ForComprehension.V#map().[B] => typeparam B 
+example/ForComprehension.d. => val method d D[Int]
+example/ForComprehension.flatMap(). => method flatMap [typeparam A , typeparam B ](param o: Opt[A])(param f: Function1[A, Opt[B]]): Opt[B]
+example/ForComprehension.flatMap().(f) => param f: Function1[A, Opt[B]]
+example/ForComprehension.flatMap().(o) => param o: Opt[A]
+example/ForComprehension.flatMap().[A] => typeparam A 
+example/ForComprehension.flatMap().[B] => typeparam B 
+example/ForComprehension.given_Functor_G. => final implicit lazy val given method given_Functor_G Functor[[A] =>> G[A]]
+example/ForComprehension.given_Functor_G.[A] => typeparam A 
+example/ForComprehension.map(). => method map [typeparam A , typeparam B ](param o: Opt[A])(param f: Function1[A, B]): Opt[B]
+example/ForComprehension.map().(f) => param f: Function1[A, B]
+example/ForComprehension.map().(o) => param o: Opt[A]
+example/ForComprehension.map().[A] => typeparam A 
+example/ForComprehension.map().[B] => typeparam B 
+example/ForComprehension.mk(). => method mk (param i: Int): Foo { type T  = Int <: example/ForComprehension.Foo#T# }
+example/ForComprehension.mk().(i) => param i: Int
+example/ForComprehension.toPlainOps(). => implicit method toPlainOps [typeparam A ](param p: Plain[A])(implicit param c: Ctx): PlainOps[A]
+example/ForComprehension.toPlainOps().(c) => implicit param c: Ctx
+example/ForComprehension.toPlainOps().(p) => param p: Plain[A]
+example/ForComprehension.toPlainOps().[A] => typeparam A 
+example/ForComprehension.twice(). => method twice [typeparam A ](param o: Opt[A]): Opt[A]
+example/ForComprehension.twice().(o) => param o: Opt[A]
+example/ForComprehension.twice().[A] => typeparam A 
+example/ForComprehension.v. => val method v V[Int]
 local0 => param a: Int
 local1 => param b: Int
 local2 => val local c: Int
@@ -2279,6 +2430,108 @@ local6 => val local c: Int
 local7 => val local d: Int
 local8 => val local e: Tuple4[Int, Int, Int, Int]
 local9 => param f: Tuple4[Int, Int, Int, Int]
+local10 => param x: Int
+local11 => param x: Int
+local12 => param x: Int
+local13 => param y: Int
+local14 => param x: Int
+local15 => param x: Int
+local16 => val local y: Int
+local17 => param z: Int
+local18 => param x$1: Tuple2[Int, Int]
+local19 => val local a: Int
+local20 => val local b: Int
+local21 => param x$1: Option[Int]
+local22 => val local a: Int
+local23 => param c: Char
+local24 => param x: Int
+local25 => param y: Int
+local26 => param x: Int
+local27 => param x: Int
+local28 => param y: Int
+local29 => param x: Int
+local30 => val local y: Int
+local31 => param x: Int
+local32 => param x: Int
+local33 => val local y: Int
+local34 => param x$1: Tuple2[Int, Int]
+local35 => param x: Int
+local36 => param i: Int
+local37 => param x: Int
+local38 => param r: Array[Int]
+local39 => param x: Int
+local40 => param x: Int
+local41 => val local y: Int
+local42 => param z: Int
+local43 => param p: Tuple2[Int, Int]
+local44 => val local a: Int
+local45 => val local b: Int
+local46 => param x$1: Option[Int]
+local47 => val local a: Int
+local48 => param x: Int
+local49 => val local y: Int
+local50 => param x$1: Tuple2[Int, Int]
+local51 => val local y: Int
+local52 => param z: Int
+local53 => param x: Int
+local54 => param x: Int
+local55 => param z: Int
+local56 => val local y: List[Int]
+local57 => param w: Int
+local58 => param z: Int
+local59 => val local y: List[Int]
+local60 => param x: Int
+local61 => param x: Int
+local62 => val local y: Int
+local63 => param x: Int
+local64 => param x$1: Option[Int]
+local65 => val local a: Int
+local66 => val local y: Int
+local67 => param a: Int
+local68 => val local y: Int
+local69 => param x: Int
+local70 => param x: Int
+local71 => abstract type T  = Int
+local72 => abstract type T  = Int
+local73 => param x: Int
+local74 => abstract type T  = Int
+local75 => param x: Int
+local76 => val local y: Int
+local77 => param x$1: Tuple2[Int, Int]
+local78 => param x: Int
+local79 => param a: Int
+local80 => param b: Int
+local81 => param a: Int
+local82 => param b: Int
+local83 => param a: Int
+local84 => param a: Int
+local85 => param x: Int
+local86 => param x$1: Option[Int]
+local87 => val local a: Int
+local88 => val local b: Int
+local89 => param x: Int
+local90 => param x: Int
+local91 => param a: Int
+local92 => param b: Int
+local93 => param x$1: Option[Int]
+local94 => val local a: Int
+local95 => param x: Int
+local96 => param x: Int
+local97 => param x: Int
+local98 => val local y: Int
+local99 => param x$1: Tuple2[Int, Int]
+local100 => val local y: Int
+local101 => param x: Int
+local102 => param x: Int
+local103 => param x: A
+local104 => type T  = Int <: example/ForComprehension.Foo#T#
+local105 => typeparam A 
+local106 => param fa: G[A]
+local107 => typeparam B 
+local108 => param f: Function1[A, B]
+local109 => method map [typeparam A , typeparam B ](param fa: G[A])(param f: Function1[A, B]): G[B] <: example/ForComprehension.Functor#map().
+local110 => final class $anon extends Object with Functor[[A] =>> G[A]] { self: $anon => +2 decls }
+local110[A] => typeparam A 
 
 Occurrences:
 [0:8..0:15): example <- example/
@@ -2332,6 +2585,601 @@ Occurrences:
 [39:6..39:7): d -> local7
 [40:6..40:7): e -> local8
 [41:6..41:7): f -> local9
+[44:6..44:7): x <- local10
+[44:11..44:15): List -> scala/package.List.
+[44:25..44:26): x -> local10
+[44:27..44:28): + -> scala/Int#`+`(+4).
+[45:6..45:7): x <- local11
+[45:11..45:15): List -> scala/package.List.
+[45:22..45:29): println -> scala/Predef.println(+1).
+[45:30..45:31): x -> local11
+[46:6..46:7): x <- local12
+[46:11..46:15): List -> scala/package.List.
+[46:20..46:21): y <- local13
+[46:25..46:29): List -> scala/package.List.
+[46:30..46:31): x -> local12
+[46:39..46:40): x -> local12
+[46:41..46:42): + -> scala/Int#`+`(+4).
+[46:43..46:44): y -> local13
+[47:6..47:7): x <- local14
+[47:11..47:15): List -> scala/package.List.
+[47:22..47:23): x -> local14
+[47:24..47:25): > -> scala/Int#`>`(+3).
+[47:34..47:35): x -> local14
+[47:36..47:37): + -> scala/Int#`+`(+4).
+[48:6..48:7): x <- local15
+[48:11..48:15): List -> scala/package.List.
+[48:20..48:21): y <- local16
+[48:24..48:25): x -> local15
+[48:26..48:27): + -> scala/Int#`+`(+4).
+[48:31..48:32): z <- local17
+[48:36..48:40): List -> scala/package.List.
+[48:41..48:42): y -> local16
+[48:50..48:51): z -> local17
+[49:7..49:8): a <- local19
+[49:10..49:11): b <- local20
+[49:16..49:20): List -> scala/package.List.
+[49:35..49:36): a -> local19
+[49:37..49:38): + -> scala/Int#`+`(+4).
+[49:39..49:40): b -> local20
+[50:11..50:15): Some -> scala/Some.
+[50:16..50:17): a <- local22
+[50:22..50:26): List -> scala/package.List.
+[50:27..50:33): Option -> scala/Option.
+[50:44..50:45): a -> local22
+[51:6..51:7): c <- local23
+[51:19..51:26): println -> scala/Predef.println(+1).
+[51:27..51:28): c -> local23
+[52:6..52:7): x <- local24
+[52:11..52:15): List -> scala/package.List.
+[52:29..52:30): y <- local25
+[52:34..52:38): List -> scala/package.List.
+[52:39..52:40): x -> local24
+[52:48..52:49): y -> local25
+[53:6..53:7): x <- local26
+[53:11..53:15): List -> scala/package.List.
+[53:25..53:26): x -> local26
+[54:6..54:7): x <- local27
+[54:11..54:14): (Li -> scala/collection/immutable/List#map().
+[54:12..54:16): List -> scala/package.List.
+[54:27..54:28): x -> local27
+[55:6..55:7): x <- local29
+[55:11..55:14): (fo -> scala/collection/immutable/List#map().
+[55:16..55:17): y <- local28
+[55:21..55:25): List -> scala/package.List.
+[55:35..55:36): y -> local28
+[55:44..55:45): x -> local29
+[56:6..56:7): y <- local30
+[56:13..56:14): x <- local31
+[56:18..56:22): List -> scala/package.List.
+[56:23..56:24): y -> local30
+[56:32..56:33): x -> local31
+[57:6..57:7): x <- local32
+[57:6..57:7): x -> local32
+[57:11..57:15): List -> scala/package.List.
+[57:20..57:21): y <- local33
+[57:20..57:21): y -> local33
+[57:24..57:25): x -> local32
+[57:30..57:31): y -> local33
+[57:32..57:33): > -> scala/Int#`>`(+3).
+[57:42..57:43): y -> local33
+[58:6..58:7): x <- local35
+[58:11..58:16): Array -> scala/Array.
+[58:26..58:27): x -> local35
+[59:6..59:7): x <- local37
+[59:11..59:15): List -> scala/package.List.
+[59:19..59:22): map -> scala/collection/immutable/List#map().
+[59:23..59:24): i <- local36
+[59:28..59:29): i -> local36
+[59:37..59:38): x -> local37
+[60:6..60:7): r <- local38
+[60:11..60:15): List -> scala/package.List.
+[60:16..60:21): Array -> scala/Array.
+[60:27..60:28): x <- local39
+[60:32..60:33): r -> local38
+[60:40..60:41): x -> local39
+[61:6..61:7): x <- local40
+[61:11..61:15): List -> scala/package.List.
+[61:29..61:30): y <- local41
+[61:33..61:34): x -> local40
+[61:36..61:37): z <- local42
+[61:41..61:45): List -> scala/package.List.
+[61:46..61:47): y -> local41
+[61:55..61:56): z -> local42
+[62:6..62:7): p <- local43
+[62:11..62:15): List -> scala/package.List.
+[62:30..62:31): p -> local43
+[62:46..62:47): a <- local44
+[62:49..62:50): b <- local45
+[62:55..62:56): a -> local44
+[62:57..62:58): + -> scala/Int#`+`(+4).
+[62:59..62:60): b -> local45
+[63:11..63:15): Some -> scala/Some.
+[63:16..63:17): a <- local47
+[63:22..63:26): List -> scala/package.List.
+[63:27..63:33): Option -> scala/Option.
+[63:41..63:42): a -> local47
+[63:43..63:44): > -> scala/Int#`>`(+3).
+[63:53..63:54): a -> local47
+[64:6..64:7): x <- local48
+[64:6..64:7): x -> local48
+[64:11..64:16): Array -> scala/Array.
+[64:21..64:22): y <- local49
+[64:21..64:22): y -> local49
+[64:25..64:26): x -> local48
+[64:31..64:32): y -> local49
+[64:33..64:34): > -> scala/Int#`>`(+3).
+[64:43..64:44): y -> local49
+[65:6..65:7): x <- local53
+[65:11..65:14): (fo -> scala/collection/immutable/List#map().
+[65:16..65:17): y <- local51
+[65:23..65:24): z <- local52
+[65:28..65:32): List -> scala/package.List.
+[65:33..65:34): y -> local51
+[65:42..65:43): z -> local52
+[65:51..65:52): x -> local53
+[66:6..66:7): x <- local54
+[66:11..66:15): List -> scala/package.List.
+[66:20..66:21): y <- local56
+[66:29..66:30): z <- local55
+[66:34..66:38): List -> scala/package.List.
+[66:39..66:40): x -> local54
+[66:48..66:49): z -> local55
+[66:52..66:53): w <- local57
+[66:57..66:58): y -> local56
+[66:65..66:66): w -> local57
+[67:6..67:7): y <- local59
+[67:15..67:16): z <- local58
+[67:20..67:24): List -> scala/package.List.
+[67:34..67:35): z -> local58
+[67:38..67:39): x <- local60
+[67:43..67:44): y -> local59
+[67:51..67:52): x -> local60
+[69:6..69:15): arrayView <- example/ForComprehension#arrayView().
+[69:17..69:20): Seq -> scala/package.Seq#
+[69:21..69:24): Int -> scala/Int#
+[69:32..69:33): x <- local61
+[69:37..69:42): Array -> scala/Array.
+[69:52..69:53): x -> local61
+[71:6..71:16): arrayBlock <- example/ForComprehension#arrayBlock().
+[71:18..71:21): Seq -> scala/package.Seq#
+[71:22..71:25): Int -> scala/Int#
+[71:33..71:34): y <- local62
+[71:40..71:41): x <- local63
+[71:45..71:50): Array -> scala/Array.
+[71:51..71:52): y -> local62
+[71:60..71:61): x -> local63
+[73:6..73:24): checkWithImplicits <- example/ForComprehension#checkWithImplicits().
+[73:31..73:36): scala -> scala/
+[73:37..73:47): concurrent -> scala/concurrent/
+[73:48..73:64): ExecutionContext -> scala/concurrent/ExecutionContext#
+[74:13..74:17): Some -> scala/Some.
+[74:18..74:19): a <- local65
+[74:24..74:29): scala -> scala/
+[74:30..74:40): concurrent -> scala/concurrent/
+[74:41..74:47): Future -> scala/concurrent/Future.
+[74:48..74:54): Option -> scala/Option.
+[74:65..74:66): a -> local65
+[76:6..76:16): usingBlock <- example/ForComprehension#usingBlock().
+[76:23..76:39): ForComprehension -> example/ForComprehension.
+[76:40..76:43): Ctx -> example/ForComprehension.Ctx#
+[77:11..77:27): ForComprehension -> example/ForComprehension.
+[77:28..77:31): Box -> example/ForComprehension.Box#
+[78:8..78:9): y <- local66
+[78:15..78:16): a <- local67
+[78:24..78:25): y -> local66
+[78:33..78:34): a -> local67
+[80:6..80:13): unitFor <- example/ForComprehension#unitFor().
+[80:17..80:21): Unit -> scala/Unit#
+[80:28..80:29): y <- local68
+[80:35..80:36): x <- local69
+[80:40..80:44): List -> scala/package.List.
+[80:45..80:46): y -> local68
+[80:54..80:55): x -> local69
+[82:6..82:20): refinedTypeArg <- example/ForComprehension#refinedTypeArg().
+[82:27..82:28): x <- local70
+[82:32..82:36): List -> scala/package.List.
+[82:46..82:62): ForComprehension -> example/ForComprehension.
+[82:63..82:65): mk -> example/ForComprehension.mk().
+[82:66..82:67): x -> local70
+[84:6..84:26): refinedTypeArgParens <- example/ForComprehension#refinedTypeArgParens().
+[84:33..84:34): x <- local73
+[84:38..84:41): (Li -> scala/collection/immutable/List#map().
+[84:39..84:43): List -> scala/package.List.
+[84:54..84:70): ForComprehension -> example/ForComprehension.
+[84:71..84:73): mk -> example/ForComprehension.mk().
+[84:74..84:75): x -> local73
+[86:6..86:23): viewWithImplicits <- example/ForComprehension#viewWithImplicits().
+[86:30..86:46): ForComprehension -> example/ForComprehension.
+[86:47..86:50): Ctx -> example/ForComprehension.Ctx#
+[87:11..87:27): ForComprehension -> example/ForComprehension.
+[87:29..87:34): Plain -> example/ForComprehension.Plain#
+[87:36..87:46): toPlainOps -> example/ForComprehension.toPlainOps().
+[88:8..88:9): x <- local75
+[88:8..88:9): x -> local75
+[88:23..88:24): y <- local76
+[88:23..88:24): y -> local76
+[88:27..88:28): x -> local75
+[88:33..88:34): y -> local76
+[88:35..88:36): > -> scala/Int#`>`(+3).
+[88:45..88:46): y -> local76
+[90:6..90:20): givenExtension <- example/ForComprehension#givenExtension().
+[91:11..91:27): ForComprehension -> example/ForComprehension.
+[91:29..91:30): G -> example/ForComprehension.G#
+[92:8..92:9): x <- local78
+[92:13..92:17): G(1) -> example/ForComprehension.Functor#map().
+[92:24..92:25): x -> local78
+[94:6..94:15): usingArgs <- example/ForComprehension#usingArgs().
+[94:22..94:38): ForComprehension -> example/ForComprehension.
+[94:39..94:42): Ctx -> example/ForComprehension.Ctx#
+[95:11..95:27): ForComprehension -> example/ForComprehension.
+[95:28..95:31): Box -> example/ForComprehension.Box#
+[96:8..96:9): a <- local79
+[96:21..96:22): b <- local80
+[96:30..96:31): a -> local79
+[96:39..96:40): a -> local79
+[96:41..96:42): + -> scala/Int#`+`(+4).
+[96:43..96:44): b -> local80
+[98:6..98:16): extensions <- example/ForComprehension#extensions().
+[99:11..99:27): ForComprehension -> example/ForComprehension.
+[99:29..99:32): Opt -> example/ForComprehension.Opt#
+[99:34..99:37): map -> example/ForComprehension.map().
+[99:39..99:46): flatMap -> example/ForComprehension.flatMap().
+[100:8..100:9): a <- local81
+[100:13..100:19): Opt(1) -> example/ForComprehension.flatMap().
+[100:21..100:22): b <- local82
+[100:26..100:32): Opt(a) -> example/ForComprehension.map().
+[100:30..100:31): a -> local81
+[100:39..100:40): a -> local81
+[100:41..100:42): + -> scala/Int#`+`(+4).
+[100:43..100:44): b -> local82
+[101:8..101:9): a <- local83
+[101:13..101:16): (Op -> example/ForComprehension.map().
+[101:28..101:29): a -> local83
+[102:8..102:9): a <- local84
+[102:13..103:1): -> example/ForComprehension.map().
+[104:12..104:13): a -> local84
+[106:6..106:21): defaultArgument <- example/ForComprehension#defaultArgument().
+[106:28..106:44): ForComprehension -> example/ForComprehension.
+[106:45..106:48): Ctx -> example/ForComprehension.Ctx#
+[106:56..106:57): x <- local85
+[106:61..106:77): ForComprehension -> example/ForComprehension.
+[106:78..106:79): d -> example/ForComprehension.d.
+[106:86..106:87): x -> local85
+[108:11..108:15): Some -> scala/Some.
+[108:16..108:17): a <- local87
+[108:22..108:26): List -> scala/package.List.
+[108:27..108:33): Option -> scala/Option.
+[108:39..108:40): b <- local88
+[108:39..108:40): b -> local88
+[108:43..108:44): a -> local87
+[108:49..108:50): b -> local88
+[108:51..108:52): > -> scala/Int#`>`(+3).
+[108:61..108:62): b -> local88
+[110:6..110:21): liftedGenerator <- example/ForComprehension#liftedGenerator().
+[110:28..110:44): ForComprehension -> example/ForComprehension.
+[110:45..110:48): Ctx -> example/ForComprehension.Ctx#
+[111:11..111:27): ForComprehension -> example/ForComprehension.
+[111:28..111:29): E -> example/ForComprehension.E.
+[111:28..111:29): E -> example/ForComprehension.E#
+[112:8..112:9): x <- local89
+[112:13..112:29): ForComprehension -> example/ForComprehension.
+[112:41..112:42): x -> local89
+[113:8..113:9): x <- local90
+[113:13..113:29): ForComprehension -> example/ForComprehension.
+[113:38..113:39): x -> local90
+[113:40..113:41): > -> scala/Int#`>`(+3).
+[113:50..113:51): x -> local90
+[114:8..114:9): a <- local91
+[114:13..114:29): ForComprehension -> example/ForComprehension.
+[114:30..114:31): d -> example/ForComprehension.d.
+[114:33..114:34): b <- local92
+[114:38..114:54): ForComprehension -> example/ForComprehension.
+[114:57..114:58): a -> local91
+[114:66..114:67): a -> local91
+[114:68..114:69): + -> scala/Int#`+`(+4).
+[114:70..114:71): b -> local92
+[115:13..115:17): Some -> scala/Some.
+[115:18..115:19): a <- local94
+[115:24..115:40): ForComprehension -> example/ForComprehension.
+[115:43..115:49): Option -> scala/Option.
+[115:60..115:61): a -> local94
+[116:8..116:9): x <- local95
+[116:13..116:17): E(1) -> example/ForComprehension.E.map().
+[116:24..116:25): x -> local95
+[118:6..118:22): repeatedArgument <- example/ForComprehension#repeatedArgument().
+[118:29..118:45): ForComprehension -> example/ForComprehension.
+[118:46..118:49): Ctx -> example/ForComprehension.Ctx#
+[118:57..118:58): x <- local96
+[118:62..118:78): ForComprehension -> example/ForComprehension.
+[118:79..118:80): v -> example/ForComprehension.v.
+[118:87..118:88): x -> local96
+[120:6..120:18): liftedNested <- example/ForComprehension#liftedNested().
+[120:25..120:41): ForComprehension -> example/ForComprehension.
+[120:42..120:45): Ctx -> example/ForComprehension.Ctx#
+[121:8..121:9): x <- local97
+[121:8..121:9): x -> local97
+[121:13..121:29): ForComprehension -> example/ForComprehension.
+[121:36..121:37): y <- local98
+[121:36..121:37): y -> local98
+[121:40..121:41): x -> local97
+[121:46..121:47): y -> local98
+[121:48..121:49): > -> scala/Int#`>`(+3).
+[121:58..121:59): y -> local98
+[122:8..122:9): y <- local100
+[122:15..122:16): x <- local101
+[122:20..122:36): ForComprehension -> example/ForComprehension.
+[122:39..122:40): y -> local100
+[122:48..122:49): x -> local101
+[124:6..124:16): liftedUnit <- example/ForComprehension#liftedUnit().
+[124:23..124:39): ForComprehension -> example/ForComprehension.
+[124:40..124:43): Ctx -> example/ForComprehension.Ctx#
+[124:46..124:50): Unit -> scala/Unit#
+[124:57..124:58): x <- local102
+[124:62..124:78): ForComprehension -> example/ForComprehension.
+[124:90..124:91): x -> local102
+[127:7..127:23): ForComprehension <- example/ForComprehension.
+[128:2..128:2): <- example/ForComprehension.Ctx#`<init>`().
+[128:8..128:11): Ctx <- example/ForComprehension.Ctx#
+[129:8..129:11): Box <- example/ForComprehension.Box#
+[129:11..129:11): <- example/ForComprehension.Box#`<init>`().
+[129:12..129:13): A <- example/ForComprehension.Box#[A]
+[129:19..129:20): a <- example/ForComprehension.Box#a.
+[129:19..129:20): a <- example/ForComprehension.Box#`<init>`().(a)
+[129:22..129:23): A -> example/ForComprehension.Box#[A]
+[130:8..130:11): map <- example/ForComprehension.Box#map().
+[130:12..130:13): B <- example/ForComprehension.Box#map().[B]
+[130:15..130:16): f <- example/ForComprehension.Box#map().(f)
+[130:18..130:19): A -> example/ForComprehension.Box#[A]
+[130:23..130:24): B -> example/ForComprehension.Box#map().[B]
+[130:32..130:35): Ctx -> example/ForComprehension.Ctx#
+[130:38..130:41): Box -> example/ForComprehension.Box#
+[130:42..130:43): B -> example/ForComprehension.Box#map().[B]
+[130:51..130:52): f -> example/ForComprehension.Box#map().(f)
+[130:53..130:54): a -> example/ForComprehension.Box#a.
+[131:8..131:15): flatMap <- example/ForComprehension.Box#flatMap().
+[131:16..131:17): B <- example/ForComprehension.Box#flatMap().[B]
+[131:19..131:20): f <- example/ForComprehension.Box#flatMap().(f)
+[131:22..131:23): A -> example/ForComprehension.Box#[A]
+[131:27..131:30): Box -> example/ForComprehension.Box#
+[131:31..131:32): B -> example/ForComprehension.Box#flatMap().[B]
+[131:41..131:44): Ctx -> example/ForComprehension.Ctx#
+[131:47..131:50): Box -> example/ForComprehension.Box#
+[131:51..131:52): B -> example/ForComprehension.Box#flatMap().[B]
+[131:56..131:57): f -> example/ForComprehension.Box#flatMap().(f)
+[131:58..131:59): a -> example/ForComprehension.Box#a.
+[133:8..133:11): Opt <- example/ForComprehension.Opt#
+[133:11..133:11): <- example/ForComprehension.Opt#`<init>`().
+[133:12..133:13): A <- example/ForComprehension.Opt#[A]
+[133:19..133:20): a <- example/ForComprehension.Opt#a.
+[133:19..133:20): a <- example/ForComprehension.Opt#`<init>`().(a)
+[133:22..133:23): A -> example/ForComprehension.Opt#[A]
+[134:13..134:14): A <- example/ForComprehension.map().[A]
+[134:13..134:14): A <- example/ForComprehension.flatMap().[A]
+[134:13..134:14): A <- example/ForComprehension.twice().[A]
+[134:16..134:17): o <- example/ForComprehension.map().(o)
+[134:16..134:17): o <- example/ForComprehension.flatMap().(o)
+[134:16..134:17): o <- example/ForComprehension.twice().(o)
+[134:19..134:22): Opt -> example/ForComprehension.Opt#
+[134:23..134:24): A -> example/ForComprehension.map().[A]
+[134:23..134:24): A -> example/ForComprehension.flatMap().[A]
+[134:23..134:24): A -> example/ForComprehension.twice().[A]
+[135:8..135:11): map <- example/ForComprehension.map().
+[135:12..135:13): B <- example/ForComprehension.map().[B]
+[135:15..135:16): f <- example/ForComprehension.map().(f)
+[135:18..135:19): A -> example/ForComprehension.map().[A]
+[135:23..135:24): B -> example/ForComprehension.map().[B]
+[135:27..135:30): Opt -> example/ForComprehension.Opt#
+[135:31..135:32): B -> example/ForComprehension.map().[B]
+[135:40..135:41): f -> example/ForComprehension.map().(f)
+[135:42..135:43): o -> example/ForComprehension.map().(o)
+[135:44..135:45): a -> example/ForComprehension.Opt#a.
+[136:8..136:15): flatMap <- example/ForComprehension.flatMap().
+[136:16..136:17): B <- example/ForComprehension.flatMap().[B]
+[136:19..136:20): f <- example/ForComprehension.flatMap().(f)
+[136:22..136:23): A -> example/ForComprehension.flatMap().[A]
+[136:27..136:30): Opt -> example/ForComprehension.Opt#
+[136:31..136:32): B -> example/ForComprehension.flatMap().[B]
+[136:36..136:39): Opt -> example/ForComprehension.Opt#
+[136:40..136:41): B -> example/ForComprehension.flatMap().[B]
+[136:45..136:46): f -> example/ForComprehension.flatMap().(f)
+[136:47..136:48): o -> example/ForComprehension.flatMap().(o)
+[136:49..136:50): a -> example/ForComprehension.Opt#a.
+[137:8..137:13): twice <- example/ForComprehension.twice().
+[137:15..137:18): Opt -> example/ForComprehension.Opt#
+[137:19..137:20): A -> example/ForComprehension.twice().[A]
+[137:24..137:27): map -> example/ForComprehension.map().
+[137:28..137:29): x <- local103
+[137:33..137:34): x -> local103
+[139:8..139:11): Foo <- example/ForComprehension.Foo#
+[139:14..139:14): <- example/ForComprehension.Foo#`<init>`().
+[139:19..139:20): T <- example/ForComprehension.Foo#T#
+[140:6..140:8): mk <- example/ForComprehension.mk().
+[140:9..140:10): i <- example/ForComprehension.mk().(i)
+[140:12..140:15): Int -> scala/Int#
+[140:18..140:21): Foo -> example/ForComprehension.Foo#
+[140:29..140:30): T <- local104
+[140:33..140:36): Int -> scala/Int#
+[140:41..140:44): ??? -> scala/Predef.`???`().
+[141:8..141:13): Plain <- example/ForComprehension.Plain#
+[141:13..141:13): <- example/ForComprehension.Plain#`<init>`().
+[141:14..141:15): A <- example/ForComprehension.Plain#[A]
+[141:21..141:22): a <- example/ForComprehension.Plain#a.
+[141:21..141:22): a <- example/ForComprehension.Plain#`<init>`().(a)
+[141:24..141:25): A -> example/ForComprehension.Plain#[A]
+[142:8..142:11): map <- example/ForComprehension.Plain#map().
+[142:12..142:13): B <- example/ForComprehension.Plain#map().[B]
+[142:15..142:16): f <- example/ForComprehension.Plain#map().(f)
+[142:18..142:19): A -> example/ForComprehension.Plain#[A]
+[142:23..142:24): B -> example/ForComprehension.Plain#map().[B]
+[142:27..142:32): Plain -> example/ForComprehension.Plain#
+[142:33..142:34): B -> example/ForComprehension.Plain#map().[B]
+[142:44..142:45): f -> example/ForComprehension.Plain#map().(f)
+[142:46..142:47): a -> example/ForComprehension.Plain#a.
+[144:8..144:16): PlainOps <- example/ForComprehension.PlainOps#
+[144:16..144:16): <- example/ForComprehension.PlainOps#`<init>`().
+[144:17..144:18): A <- example/ForComprehension.PlainOps#[A]
+[144:20..144:21): p <- example/ForComprehension.PlainOps#p.
+[144:20..144:21): p <- example/ForComprehension.PlainOps#`<init>`().(p)
+[144:23..144:28): Plain -> example/ForComprehension.Plain#
+[144:29..144:30): A -> example/ForComprehension.PlainOps#[A]
+[145:8..145:18): withFilter <- example/ForComprehension.PlainOps#withFilter().
+[145:19..145:20): f <- example/ForComprehension.PlainOps#withFilter().(f)
+[145:22..145:23): A -> example/ForComprehension.PlainOps#[A]
+[145:27..145:34): Boolean -> scala/Boolean#
+[145:37..145:42): Plain -> example/ForComprehension.Plain#
+[145:43..145:44): A -> example/ForComprehension.PlainOps#[A]
+[145:48..145:49): p -> example/ForComprehension.PlainOps#p.
+[147:9..147:14): scala -> scala/
+[147:15..147:23): language -> scala/language.
+[147:24..147:43): implicitConversions -> scala/language.implicitConversions.
+[148:15..148:25): toPlainOps <- example/ForComprehension.toPlainOps().
+[148:26..148:27): A <- example/ForComprehension.toPlainOps().[A]
+[148:29..148:30): p <- example/ForComprehension.toPlainOps().(p)
+[148:32..148:37): Plain -> example/ForComprehension.Plain#
+[148:38..148:39): A -> example/ForComprehension.toPlainOps().[A]
+[148:51..148:52): c <- example/ForComprehension.toPlainOps().(c)
+[148:54..148:57): Ctx -> example/ForComprehension.Ctx#
+[148:60..148:68): PlainOps -> example/ForComprehension.PlainOps#
+[148:69..148:70): A -> example/ForComprehension.toPlainOps().[A]
+[148:83..148:84): p -> example/ForComprehension.toPlainOps().(p)
+[149:8..149:9): G <- example/ForComprehension.G#
+[149:9..149:9): <- example/ForComprehension.G#`<init>`().
+[149:10..149:11): A <- example/ForComprehension.G#[A]
+[149:17..149:18): a <- example/ForComprehension.G#a.
+[149:17..149:18): a <- example/ForComprehension.G#`<init>`().(a)
+[149:20..149:21): A -> example/ForComprehension.G#[A]
+[150:8..150:15): Functor <- example/ForComprehension.Functor#
+[150:15..150:15): <- example/ForComprehension.Functor#`<init>`().
+[150:16..150:17): F <- example/ForComprehension.Functor#[F]
+[151:15..151:16): A <- example/ForComprehension.Functor#map().[A]
+[151:18..151:20): fa <- example/ForComprehension.Functor#map().(fa)
+[151:22..151:23): F -> example/ForComprehension.Functor#[F]
+[151:24..151:25): A -> example/ForComprehension.Functor#map().[A]
+[151:32..151:35): map <- example/ForComprehension.Functor#map().
+[151:36..151:37): B <- example/ForComprehension.Functor#map().[B]
+[151:39..151:40): f <- example/ForComprehension.Functor#map().(f)
+[151:42..151:43): A -> example/ForComprehension.Functor#map().[A]
+[151:47..151:48): B -> example/ForComprehension.Functor#map().[B]
+[151:51..151:52): F -> example/ForComprehension.Functor#[F]
+[151:53..151:54): B -> example/ForComprehension.Functor#map().[B]
+[153:8..153:15): Functor -> example/ForComprehension.Functor#
+[153:21..153:21): <- local110
+[153:25..153:32): Functor -> example/ForComprehension.Functor#
+[154:15..154:16): A <- local105
+[154:18..154:20): fa <- local106
+[154:22..154:23): G -> example/ForComprehension.G#
+[154:24..154:25): A -> local105
+[154:32..154:35): map <- local109
+[154:36..154:37): B <- local107
+[154:39..154:40): f <- local108
+[154:42..154:43): A -> local105
+[154:47..154:48): B -> local107
+[154:51..154:52): G -> example/ForComprehension.G#
+[154:53..154:54): B -> local107
+[154:60..154:61): f -> local108
+[154:62..154:64): fa -> local106
+[154:65..154:66): a -> example/ForComprehension.G#a.
+[156:8..156:9): D <- example/ForComprehension.D#
+[156:9..156:9): <- example/ForComprehension.D#`<init>`().
+[156:10..156:11): A <- example/ForComprehension.D#[A]
+[156:17..156:18): a <- example/ForComprehension.D#a.
+[156:17..156:18): a <- example/ForComprehension.D#`<init>`().(a)
+[156:20..156:21): A -> example/ForComprehension.D#[A]
+[157:8..157:11): map <- example/ForComprehension.D#map().
+[157:12..157:13): B <- example/ForComprehension.D#map().[B]
+[157:12..157:13): B <- example/ForComprehension.D#map$default$2().[B]
+[157:15..157:16): f <- example/ForComprehension.D#map().(f)
+[157:18..157:19): A -> example/ForComprehension.D#[A]
+[157:23..157:24): B -> example/ForComprehension.D#map().[B]
+[157:26..157:27): n <- example/ForComprehension.D#map().(n)
+[157:29..157:32): Int -> scala/Int#
+[157:44..157:47): Ctx -> example/ForComprehension.Ctx#
+[157:50..157:51): D -> example/ForComprehension.D#
+[157:52..157:53): B -> example/ForComprehension.D#map().[B]
+[157:59..157:60): f -> example/ForComprehension.D#map().(f)
+[157:61..157:62): a -> example/ForComprehension.D#a.
+[158:8..158:15): flatMap <- example/ForComprehension.D#flatMap().
+[158:16..158:17): B <- example/ForComprehension.D#flatMap().[B]
+[158:16..158:17): B <- example/ForComprehension.D#flatMap$default$2().[B]
+[158:19..158:20): f <- example/ForComprehension.D#flatMap().(f)
+[158:22..158:23): A -> example/ForComprehension.D#[A]
+[158:27..158:28): D -> example/ForComprehension.D#
+[158:29..158:30): B -> example/ForComprehension.D#flatMap().[B]
+[158:33..158:34): n <- example/ForComprehension.D#flatMap().(n)
+[158:36..158:39): Int -> scala/Int#
+[158:51..158:54): Ctx -> example/ForComprehension.Ctx#
+[158:57..158:58): D -> example/ForComprehension.D#
+[158:59..158:60): B -> example/ForComprehension.D#flatMap().[B]
+[158:64..158:65): f -> example/ForComprehension.D#flatMap().(f)
+[158:66..158:67): a -> example/ForComprehension.D#a.
+[159:8..159:18): withFilter <- example/ForComprehension.D#withFilter().
+[159:19..159:20): p <- example/ForComprehension.D#withFilter().(p)
+[159:22..159:23): A -> example/ForComprehension.D#[A]
+[159:27..159:34): Boolean -> scala/Boolean#
+[159:36..159:37): n <- example/ForComprehension.D#withFilter().(n)
+[159:39..159:42): Int -> scala/Int#
+[159:49..159:50): D -> example/ForComprehension.D#
+[159:51..159:52): A -> example/ForComprehension.D#[A]
+[161:6..161:7): d <- example/ForComprehension.d.
+[161:9..161:10): D -> example/ForComprehension.D#
+[161:11..161:14): Int -> scala/Int#
+[162:8..162:9): E <- example/ForComprehension.E#
+[162:9..162:9): <- example/ForComprehension.E#`<init>`().
+[162:10..162:11): A <- example/ForComprehension.E#[A]
+[162:17..162:18): a <- example/ForComprehension.E#a.
+[162:17..162:18): a <- example/ForComprehension.E#`<init>`().(a)
+[162:20..162:21): A -> example/ForComprehension.E#[A]
+[163:9..163:10): E <- example/ForComprehension.E.
+[164:15..164:16): A <- example/ForComprehension.E.map().[A]
+[164:15..164:16): A <- example/ForComprehension.E.map$default$3().[A]
+[164:18..164:19): e <- example/ForComprehension.E.map().(e)
+[164:18..164:19): e <- example/ForComprehension.E.map$default$3().(e)
+[164:21..164:22): E -> example/ForComprehension.E#
+[164:23..164:24): A -> example/ForComprehension.E.map().[A]
+[164:23..164:24): A -> example/ForComprehension.E.map$default$3().[A]
+[164:31..164:34): map <- example/ForComprehension.E.map().
+[164:35..164:36): B <- example/ForComprehension.E.map().[B]
+[164:35..164:36): B <- example/ForComprehension.E.map$default$3().[B]
+[164:38..164:39): f <- example/ForComprehension.E.map().(f)
+[164:41..164:42): A -> example/ForComprehension.E.map().[A]
+[164:46..164:47): B -> example/ForComprehension.E.map().[B]
+[164:49..164:50): n <- example/ForComprehension.E.map().(n)
+[164:52..164:55): Int -> scala/Int#
+[164:62..164:63): E -> example/ForComprehension.E#
+[164:64..164:65): B -> example/ForComprehension.E.map().[B]
+[164:71..164:72): f -> example/ForComprehension.E.map().(f)
+[164:73..164:74): e -> example/ForComprehension.E.map().(e)
+[164:75..164:76): a -> example/ForComprehension.E#a.
+[166:8..166:9): V <- example/ForComprehension.V#
+[166:9..166:9): <- example/ForComprehension.V#`<init>`().
+[166:10..166:11): A <- example/ForComprehension.V#[A]
+[166:17..166:18): a <- example/ForComprehension.V#a.
+[166:17..166:18): a <- example/ForComprehension.V#`<init>`().(a)
+[166:20..166:21): A -> example/ForComprehension.V#[A]
+[167:8..167:11): map <- example/ForComprehension.V#map().
+[167:12..167:13): B <- example/ForComprehension.V#map().[B]
+[167:15..167:16): f <- example/ForComprehension.V#map().(f)
+[167:18..167:19): A -> example/ForComprehension.V#[A]
+[167:23..167:24): B -> example/ForComprehension.V#map().[B]
+[167:26..167:30): tags <- example/ForComprehension.V#map().(tags)
+[167:32..167:38): String -> scala/Predef.String#
+[167:47..167:50): Ctx -> example/ForComprehension.Ctx#
+[167:53..167:54): V -> example/ForComprehension.V#
+[167:55..167:56): B -> example/ForComprehension.V#map().[B]
+[167:62..167:63): f -> example/ForComprehension.V#map().(f)
+[167:64..167:65): a -> example/ForComprehension.V#a.
+[169:6..169:7): v <- example/ForComprehension.v.
+[169:9..169:10): V -> example/ForComprehension.V#
+[169:11..169:14): Int -> scala/Int#
+
+Diagnostics:
+[69:28..69:28): [warning] method copyArrayToImmutableIndexedSeq in class LowPriorityImplicits2 is deprecated since 2.13.0: implicit conversions from Array to immutable.IndexedSeq are implemented by copying; use `toIndexedSeq` explicitly if you want to copy, or use the more efficient non-copying ArraySeq.unsafeWrapArray
+[71:40..71:40): [warning] method copyArrayToImmutableIndexedSeq in class LowPriorityImplicits2 is deprecated since 2.13.0: implicit conversions from Array to immutable.IndexedSeq are implemented by copying; use `toIndexedSeq` explicitly if you want to copy, or use the more efficient non-copying ArraySeq.unsafeWrapArray
+[157:26..157:27): [warning] unused explicit parameter
+[158:33..158:34): [warning] unused explicit parameter
+[164:49..164:50): [warning] unused explicit parameter in extension method map
+[167:26..167:30): [warning] unused explicit parameter
 
 Synthetics:
 [4:9..4:13):List => *.apply[Int]
@@ -2376,6 +3224,228 @@ Synthetics:
       e,
       f
     ) => Tuple6.apply[Int, Int, Int, Int, Tuple4[Int, Int, Int, Int], Tuple4[Int, Int, Int, Int]](*)
+[44:11..44:15):List => *.apply[Int]
+[44:11..44:18):List(1) => List.apply[Int](*)
+[45:11..45:15):List => *.apply[Int]
+[45:11..45:18):List(1) => List.apply[Int](*)
+[46:11..46:15):List => *.apply[Int]
+[46:11..46:18):List(1) => List.apply[Int](*)
+[46:25..46:29):List => *.apply[Int]
+[46:25..46:32):List(x) => List.apply[Int](*)
+[47:11..47:15):List => *.apply[Int]
+[47:11..47:18):List(1) => List.apply[Int](*)
+[48:11..48:15):List => *.apply[Int]
+[48:11..48:18):List(1) => List.apply[Int](*)
+[48:36..48:40):List => *.apply[Int]
+[48:36..48:43):List(y) => List.apply[Int](*)
+[49:16..49:20):List => *.apply[Tuple2[Int, Int]]
+[49:16..49:28):List((1, 2)) => List.apply[Tuple2[Int, Int]](*)
+[49:21..49:27):(1, 2) => Tuple2.apply[Int, Int](*)
+[50:11..50:15):Some => *.unapply[Int]
+[50:11..50:15):Some => *.unapply[Int]
+[50:22..50:26):List => *.apply[Option[Int]]
+[50:22..50:37):List(Option(1)) => List.apply[Option[Int]](*)
+[50:27..50:33):Option => *.apply[Int]
+[50:27..50:36):Option(1) => Option.apply[Int](*)
+[51:11..51:15):"ab" => augmentString(*)
+[52:11..52:15):List => *.apply[Int]
+[52:11..52:18):List(1) => List.apply[Int](*)
+[52:34..52:38):List => *.apply[Int]
+[52:34..52:41):List(x) => List.apply[Int](*)
+[53:11..53:15):List => *.apply[Int]
+[53:11..53:18):List(1) => List.apply[Int](*)
+[54:11..54:20):(List(1)) => *[Int]
+[54:12..54:16):List => *.apply[Int]
+[54:12..54:19):List(1) => List.apply[Int](*)
+[55:11..55:37):(for y <- List(1) yield y) => *[Int]
+[55:21..55:25):List => *.apply[Int]
+[55:21..55:28):List(1) => List.apply[Int](*)
+[56:18..56:22):List => *.apply[Int]
+[56:18..56:25):List(y) => List.apply[Int](*)
+[57:6..57:21):x <- List(1); y => Tuple2.apply[Int, Int](*)
+[57:11..57:15):List => *.apply[Int]
+[57:11..57:18):List(1) => List.apply[Int](*)
+[58:11..58:19):Array(1) => intArrayOps(*)
+[58:11..58:19):Array(1) => apply(*)
+[58:27..58:27): => ClassTag.apply[Int](*)
+[59:11..59:22):List(1).map => *[Int]
+[59:11..59:15):List => *.apply[Int]
+[59:11..59:18):List(1) => List.apply[Int](*)
+[60:11..60:15):List => *.apply[Array[Int]]
+[60:11..60:25):List(Array(1)) => List.apply[Array[Int]](*)
+[60:16..60:24):Array(1) => apply(*)
+[60:27..60:41):x <- r yield x => wrapIntArray(*)
+[60:32..60:33):r => intArrayOps(*)
+[60:41..60:41): => ClassTag.apply[Int](*)
+[61:11..61:15):List => *.apply[Int]
+[61:11..61:18):List(1) => List.apply[Int](*)
+[61:41..61:45):List => *.apply[Int]
+[61:41..61:48):List(y) => List.apply[Int](*)
+[62:11..62:15):List => *.apply[Tuple2[Int, Int]]
+[62:11..62:23):List((1, 2)) => List.apply[Tuple2[Int, Int]](*)
+[62:16..62:22):(1, 2) => Tuple2.apply[Int, Int](*)
+[63:11..63:15):Some => *.unapply[Int]
+[63:11..63:15):Some => *.unapply[Int]
+[63:11..63:15):Some => *.unapply[Int]
+[63:11..63:15):Some => *.unapply[Int]
+[63:22..63:26):List => *.apply[Option[Int]]
+[63:22..63:37):List(Option(1)) => List.apply[Option[Int]](*)
+[63:27..63:33):Option => *.apply[Int]
+[63:27..63:36):Option(1) => Option.apply[Int](*)
+[64:6..64:26):x <- Array(1); y = x => refArrayOps[Tuple2[Int, Int]](*)
+[64:6..64:22):x <- Array(1); y => Tuple2.apply[Int, Int](*)
+[64:11..64:19):Array(1) => intArrayOps(*)
+[64:11..64:19):Array(1) => apply(*)
+[64:26..64:26): => ClassTag.apply[Tuple2[Int, Int]](*)
+[64:44..64:44): => ClassTag.apply[Int](*)
+[65:11..65:44):(for y = 1; z <- List(y) yield z) => *[Int]
+[65:28..65:32):List => *.apply[Int]
+[65:28..65:35):List(y) => List.apply[Int](*)
+[66:11..66:15):List => *.apply[Int]
+[66:11..66:18):List(1) => List.apply[Int](*)
+[66:34..66:38):List => *.apply[Int]
+[66:34..66:41):List(x) => List.apply[Int](*)
+[67:20..67:24):List => *.apply[Int]
+[67:20..67:27):List(1) => List.apply[Int](*)
+[69:28..69:53):for x <- Array(1) yield x => copyArrayToImmutableIndexedSeq[Int](*)
+[69:37..69:45):Array(1) => intArrayOps(*)
+[69:37..69:45):Array(1) => apply(*)
+[69:53..69:53): => ClassTag.apply[Int](*)
+[71:40..71:61):x <- Array(y) yield x => copyArrayToImmutableIndexedSeq[Int](*)
+[71:45..71:53):Array(y) => intArrayOps(*)
+[71:45..71:53):Array(y) => apply(*)
+[71:61..71:61): => ClassTag.apply[Int](*)
+[74:13..74:17):Some => *.unapply[Int]
+[74:13..74:17):Some => *.unapply[Int]
+[74:24..74:47):scala.concurrent.Future => *.apply[Option[Int]]
+[74:24..74:58):scala.concurrent.Future(Option(1)) => Future.apply[Option[Int]](*)
+[74:24..74:58):scala.concurrent.Future(Option(1)) => *(x$1)
+[74:48..74:54):Option => *.apply[Int]
+[74:48..74:57):Option(1) => Option.apply[Int](*)
+[78:20..78:23):Box => *[Int]
+[80:40..80:44):List => *.apply[Int]
+[80:40..80:47):List(y) => List.apply[Int](*)
+[82:32..82:36):List => *.apply[Int]
+[82:32..82:39):List(1) => List.apply[Int](*)
+[84:38..84:47):(List(1)) => *[Foo { abstract type T  = Int }]
+[84:39..84:43):List => *.apply[Int]
+[84:39..84:46):List(1) => List.apply[Int](*)
+[88:8..88:28):x <- Plain(1); y = x => toPlainOps[Tuple2[Int, Int]](*)
+[88:8..88:24):x <- Plain(1); y => Tuple2.apply[Int, Int](*)
+[88:8..88:28):x <- Plain(1); y = x => *(x$1)
+[88:13..88:18):Plain => *[Int]
+[92:13..92:17):G(1) => *[Int]
+[92:13..92:17):G(1) => *[Int]
+[92:13..92:14):G => *[Int]
+[96:13..96:16):Box => *[Int]
+[96:26..96:29):Box => *[Int]
+[100:13..100:19):Opt(1) => *[Int]
+[100:13..100:19):Opt(1) => *[Int]
+[100:13..100:16):Opt => *[Int]
+[100:26..100:32):Opt(a) => *[Int]
+[100:26..100:32):Opt(a) => *[Int]
+[100:26..100:29):Opt => *[Int]
+[101:13..101:21):(Opt(1)) => orig((Opt(1))[Int]
+[101:13..101:16):(Op => *[Int]
+[101:14..101:17):Opt => *[Int]
+[102:13..104:5):(
+      Opt(1)
+    ) => orig((
+      Opt(1))[Int]
+[102:13..103:1):(
+  => *[Int]
+[103:6..103:9):Opt => *[Int]
+[108:11..108:15):Some => *.unapply[Int]
+[108:11..108:15):Some => *.unapply[Int]
+[108:11..108:15):Some => *.unapply[Int]
+[108:11..108:15):Some => *.unapply[Int]
+[108:22..108:26):List => *.apply[Option[Int]]
+[108:22..108:37):List(Option(1)) => List.apply[Option[Int]](*)
+[108:27..108:33):Option => *.apply[Int]
+[108:27..108:36):Option(1) => Option.apply[Int](*)
+[108:39..108:40):b => Tuple2.apply[Some[Int], Int](*)
+[112:4..112:42):for x <- ForComprehension.D(1) yield x => *(x$1)
+[112:13..112:31):ForComprehension.D => *[Int]
+[112:13..112:34):ForComprehension.D(1) => *[Int]
+[113:4..113:51):for x <- ForComprehension.D(1) if x > 0 yield x => *(x$1)
+[113:8..113:43):x <- ForComprehension.D(1) if x > 0 => *[Int]
+[113:13..113:31):ForComprehension.D => *[Int]
+[114:33..114:71):b <- ForComprehension.D(a) yield a + b => *(x$1)
+[114:38..114:56):ForComprehension.D => *[Int]
+[114:38..114:59):ForComprehension.D(a) => *[Int]
+[115:4..115:61):for case Some(a) <- ForComprehension.D(Option(1)) yield a => *(x$1)
+[115:13..115:17):Some => *.unapply[Int]
+[115:13..115:53):Some(a) <- ForComprehension.D(Option(1)) => *[Int]
+[115:13..115:17):Some => *.unapply[Int]
+[115:24..115:42):ForComprehension.D => *[Option[Int]]
+[115:43..115:49):Option => *.apply[Int]
+[115:43..115:52):Option(1) => Option.apply[Int](*)
+[116:13..116:14):E => *[Int]
+[116:13..116:17):E(1) => *[Int]
+[116:13..116:17):E(1) => *[Int]
+[116:13..116:17):E(1) => *[Int]
+[121:4..121:59):for x <- ForComprehension.D(1); y = x; if y > 0 yield y => *(x$1)
+[121:8..121:37):x <- ForComprehension.D(1); y => Tuple2.apply[Int, Int](*)
+[121:8..121:41):x <- ForComprehension.D(1); y = x => *(x$1)
+[121:8..121:51):x <- ForComprehension.D(1); y = x; if y > 0 => *[Int]
+[121:13..121:31):ForComprehension.D => *[Int]
+[121:13..121:34):ForComprehension.D(1) => *[Tuple2[Int, Int]]
+[122:15..122:49):x <- ForComprehension.D(y) yield x => *(x$1)
+[122:20..122:38):ForComprehension.D => *[Int]
+[122:20..122:41):ForComprehension.D(y) => *[Int]
+[124:53..124:91):for x <- ForComprehension.D(1) yield x => *(x$1)
+[124:62..124:80):ForComprehension.D => *[Int]
+[124:62..124:83):ForComprehension.D(1) => *[Int]
+[130:51..130:55):f(a) => apply(*)
+[131:56..131:60):f(a) => apply(*)
+[135:40..135:46):f(o.a) => apply(*)
+[136:45..136:51):f(o.a) => apply(*)
+[142:44..142:48):f(a) => apply(*)
+[154:60..154:67):f(fa.a) => apply(*)
+[157:59..157:63):f(a) => apply(*)
+[158:64..158:68):f(a) => apply(*)
+[161:18..161:19):D => *[Int]
+[164:71..164:77):f(e.a) => apply(*)
+[167:62..167:66):f(a) => apply(*)
+[169:18..169:19):V => *[Int]
+
+expect/ForComprehensionSource33.scala
+-------------------------------------
+
+Summary:
+Schema => SemanticDB v4
+Uri => ForComprehensionSource33.scala
+Text => empty
+Language => Scala
+Symbols => 5 entries
+Occurrences => 12 entries
+Synthetics => 3 entries
+
+Symbols:
+example/ForComprehensionSource33# => class ForComprehensionSource33 extends Object { self: ForComprehensionSource33 => +1 decls }
+example/ForComprehensionSource33#`<init>`(). => primary ctor <init> (): ForComprehensionSource33
+local0 => param x$1: Tuple2[Int, Int]
+local1 => val local a: Int
+local2 => val local b: Int
+
+Occurrences:
+[0:8..0:15): example <- example/
+[2:7..2:12): scala -> scala/
+[2:13..2:21): language -> scala/language.
+[2:22..2:27): `3.3` -> scala/language.`3.3`.
+[4:6..4:30): ForComprehensionSource33 <- example/ForComprehensionSource33#
+[5:2..5:2): <- example/ForComprehensionSource33#`<init>`().
+[5:7..5:8): a <- local1
+[5:10..5:11): b <- local2
+[5:16..5:20): List -> scala/package.List.
+[5:35..5:36): a -> local1
+[5:37..5:38): + -> scala/Int#`+`(+4).
+[5:39..5:40): b -> local2
+
+Synthetics:
+[5:16..5:20):List => *.apply[Tuple2[Int, Int]]
+[5:16..5:28):List((1, 2)) => List.apply[Tuple2[Int, Int]](*)
+[5:21..5:27):(1, 2) => Tuple2.apply[Int, Int](*)
 
 expect/Givens.scala
 -------------------
