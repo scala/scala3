@@ -185,8 +185,11 @@ class QuoteMatcher(debug: Boolean) {
    */
   def typeHoleApproximation(sym: Symbol)(using Context): Type =
     val fromAboveAnnot = sym.hasAnnotation(defn.QuotedRuntimePatterns_fromAboveAnnot)
-    val fullBounds = ctx.gadt.fullBounds(sym)
-    if fromAboveAnnot then fullBounds.nn.hi else fullBounds.nn.lo
+    val bounds = ctx.gadt.fullBounds(sym).nn
+    if fromAboveAnnot then
+      if bounds.hi.isAny && !bounds.lo.isExactlyNothing then bounds.lo else bounds.hi
+    else
+      if bounds.lo.isExactlyNothing && !bounds.hi.isAny then bounds.hi else bounds.lo
 
   /** Check that all trees match with `mtch` and concatenate the results with &&& */
   private def matchLists[T](l1: List[T], l2: List[T])(mtch: (T, T) => MatchingExprs): optional[MatchingExprs] = (l1, l2) match {
