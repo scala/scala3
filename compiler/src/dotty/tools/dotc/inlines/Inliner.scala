@@ -1013,7 +1013,7 @@ class Inliner(val call: tpd.Tree)(using Context):
         reselected.isTerm
         && !reselected.is(Deferred)
         && overridden.owner.isClass
-        && reselected.overriddenSymbol(overridden.owner.asClass) == overridden
+        && reselected.overrides(overridden)
 
       def concreteImplementation(tp: Type, overridden: Symbol)(using Context) =
         tp match

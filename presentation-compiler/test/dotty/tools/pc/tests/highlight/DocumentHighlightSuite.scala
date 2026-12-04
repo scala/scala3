@@ -1526,4 +1526,30 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
          |""".stripMargin
     )
 
+  @Test def i18773 =
+    check(
+      """|trait Accumulator[T <: BigInt | BigDecimal] {
+         |  def <<observe>>(n: T): Accumulator[T]
+         |  def <<observe>>(bi: BigInt): Accumulator[T]
+         |}
+         |
+         |class DiscreteAccumulator extends Accumulator[BigInt] {
+         |  override def <<obs@@erve>>(bi: BigInt): DiscreteAccumulator = ???
+         |}
+         |""".stripMargin
+    )
+
+  @Test def `i18773-class` =
+    check(
+      """|trait Accumulator[T <: BigInt | BigDecimal] {
+         |  def observe(n: T): Accumulator[T]
+         |  def observe(bi: BigInt): Accumulator[T]
+         |}
+         |
+         |class <<Discrete@@Accumulator>> extends Accumulator[BigInt] {
+         |  override def observe(bi: BigInt): <<DiscreteAccumulator>> = ???
+         |}
+         |""".stripMargin
+    )
+
 end DocumentHighlightSuite

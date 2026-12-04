@@ -1170,7 +1170,7 @@ object Inlines:
 
             tpd.ClassDefWithParents(newSym.asClass, ctor, tmpl1.parents, tmpl1.body)
           case tree @ Return(expr, from) 
-            if ctx.owner.is(Method) && ctx.owner.overriddenSymbol(from.symbol.enclosingClass.asClass) == from.symbol =>
+            if ctx.owner.is(Method) && ctx.owner.overrides(from.symbol) =>
               cpy.Return(tree)(expr = expr, from = Ident(ctx.owner.termRef))
           case tree => tree
         })

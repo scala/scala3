@@ -607,6 +607,8 @@ object Symbols extends SymUtils {
       def matches(other: SingleDenotation)(using Context): Boolean = sym.denot.matches(other)
       def matchingDecl(using Context)(inClass: Symbol, site: Type, name: Name = sym.denot.name): Symbol =
           sym.denot.matchingDecl(inClass, site, name)
+      def matchingDeclAlternatives(using Context)(inClass: Symbol, site: Type, name: Name = sym.denot.name): Denotation =
+          sym.denot.matchingDeclAlternatives(inClass, site, name)
       def matchingMember(site: Type)(using Context): Symbol = sym.denot.matchingMember(site)
       def mayDeriveFrom(base: Symbol)(using Context): Boolean = sym.denot.mayDeriveFrom(base)
       def maybeOwner(using Context): Symbol = sym.denot.maybeOwner
@@ -620,8 +622,7 @@ object Symbols extends SymUtils {
       def originalName(using Context): Name = sym.denot.originalName
       def originalOwner(using Context): Symbol = sym.denot.originalOwner
       def originalSignaturePolymorphic(using Context): Denotation = sym.denot.originalSignaturePolymorphic
-      def overriddenSymbol(using Context)(inClass: ClassSymbol, siteClass: ClassSymbol = sym.denot.owner.asClass): Symbol =
-          sym.denot.overriddenSymbol(inClass, siteClass)
+      def overrides(other: Symbol)(using Context): Boolean = sym.denot.overrides(other)
       def overridingSymbol(inClass: ClassSymbol)(using Context): Symbol = sym.denot.overridingSymbol(inClass)
       def owner(using Context): Symbol = sym.denot.owner
       def ownersIterator(using Context): Iterator[Symbol] = sym.denot.ownersIterator

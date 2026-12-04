@@ -50,8 +50,7 @@ object Synthetics:
   def isExcluded(sym: Symbol)(using Context): Boolean =
     sym.is(Synthetic)
     && sym.owner.isClass
-    && ( defn.caseClassSynthesized.exists(
-             ccsym => sym.overriddenSymbol(ccsym.owner.asClass) == ccsym)
+    && ( defn.caseClassSynthesized.exists(sym.overrides(_))
         || isSyntheticCompanionMethod(sym, nme.fromProduct)
         || needsTransform(sym))
 

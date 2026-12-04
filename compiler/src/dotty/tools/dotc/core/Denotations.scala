@@ -359,16 +359,22 @@ object Denotations {
      *  as a member of type `site` and that has a target name matching `targetName`, or
      *  `NoDenotation` if none exists.
      */
-    def matchingDenotation(site: Type, targetType: Type, targetName: Name)(using Context): SingleDenotation = {
+    def matchingDenotation(site: Type, targetType: Type, targetName: Name)(using Context): SingleDenotation =
+      matchingAlternatives(site, targetType, targetName).checkUnique
+
+    /** The alternatives whose type, seen from `site`, matches `targetType`, with target name
+     *  `targetName`: a MultiDenotation if several match, `NoDenotation` if none does.
+     */
+    def matchingAlternatives(site: Type, targetType: Type, targetName: Name)(using Context): Denotation = {
       def qualifies(sym: Symbol) =
         site.memberInfo(sym).matchesLoosely(targetType) && sym.hasTargetName(targetName)
       if (isOverloaded)
         atSignature(targetType.signature, targetName, site, relaxed = true) match {
-          case sd: SingleDenotation => sd.matchingDenotation(site, targetType, targetName)
-          case md => md.suchThat(qualifies(_))
+          case sd: SingleDenotation => sd.matchingAlternatives(site, targetType, targetName)
+          case md => md.filterWithPredicate(alt => qualifies(alt.symbol))
         }
       else if (exists && !qualifies(symbol)) NoDenotation
-      else asSingleDenotation
+      else this
     }
 
     /** Form a denotation by conjoining with denotation `that`.
