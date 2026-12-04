@@ -6,15 +6,12 @@ import dotty.tools.dotc.Driver
 import dotty.tools.dotc.core.Contexts.{Context, ContextBase, FreshContext}
 import dotty.tools.dotc.core.Periods
 import dotty.tools.dotc.quoted.QuotesCache
-import dotty.tools.io
-import dotty.tools.io.{AbstractFile, Directory, PlainDirectory}
-import dotty.tools.io.AbstractFileClassLoader
+import dotty.tools.nio.*
 import dotty.tools.dotc.reporting._
 import dotty.tools.dotc.config.Settings.Setting.value
 import dotty.tools.dotc.util.ClasspathFromClassloader
 import scala.quoted._
 import scala.quoted.staging.Compiler
-import java.io.File
 import scala.annotation.tailrec
 
 /** Driver to compile quoted code
@@ -41,15 +38,8 @@ private class QuoteDriver(appClassloader: ClassLoader) extends Driver:
       runs = 0
     runs += 1
 
-    val outDir: AbstractFile =
-      settings.outDir match
-        case Some(out) =>
-          val dir = Directory(out)
-          dir.createDirectory()
-          new PlainDirectory(Directory(out))
-        case None =>
-          io.virtualDirectory("<quote compilation output>")
-    end outDir
+    val outDir: FileContainer =
+      settings.outDir.map(FileContainer.getOrCreateOnDisk).getOrElse(FileContainer.createInMemory("<quote compilation output>"))
 
     val ctx = {
       val ctx0 = QuotesCache.init(initCtx.fresh)

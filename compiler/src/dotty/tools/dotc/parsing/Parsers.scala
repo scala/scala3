@@ -4324,7 +4324,7 @@ object Parsers {
       if in.token != USCORE && isKeyword(in.token) then
         syntaxError(ExpectedTokenButFound(IDENTIFIER, in.token), Span(in.offset))
       val first = pattern2(Location.InPattern)
-      var lhs = first match {
+      val lhs = first match {
         case id: Ident if in.token == COMMA =>
           in.nextToken()
           id :: commaSeparated(() => termIdent())

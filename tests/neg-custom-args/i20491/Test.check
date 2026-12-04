@@ -1,3 +1,5 @@
--- Error: A.scala:3:6 --------------------------------------------------------------------------------------------------
-Cannot resolve reference to type otherpkg.type.MissingDep.
-The classfile defining the type might be missing from the classpath.
+-- Error: tests/neg-custom-args/i20491/Test.scala:2:15 -----------------------------------------------------------------
+2 |val a: testpkg.A = ???
+  |               ^
+  |               Cannot resolve reference to type otherpkg.type.MissingDep.
+  |               The classfile defining the type might be missing from the classpath.

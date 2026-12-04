@@ -1,10 +1,17 @@
 package dotty.tools.dotc
 
 import ast.*
-import core.*, Contexts.*, Flags.*, Symbols.*, Decorators.*
-import config.Feature.sourceVersion, config.{MigrationVersion, SourceVersion}
-import reporting.*, Diagnostic.*
-import util.{SourcePosition, NoSourcePosition, SrcPos}
+import core.*
+import Contexts.*
+import Flags.*
+import Symbols.*
+import Decorators.*
+import config.Feature.sourceVersion
+import config.{MigrationVersion, SourceVersion}
+import reporting.*
+import Diagnostic.*
+import dotty.tools.nio.FileSystemEntry
+import util.{NoSourcePosition, SourcePosition, SrcPos}
 
 import java.lang.System.currentTimeMillis
 
@@ -181,7 +188,10 @@ object report:
     def formatExplain(pairs: List[(String, Any)]) = pairs.map((k, v) => f"$k%20s: $v").mkString("\n")
 
     val settings = ctx.settings.userSetSettings(ctx.settingsState).sortBy(_.name)
-    def showSetting(s: Setting[?]): String = if s.value == "" then s"${s.name} \"\"" else s"${s.name} ${s.value}"
+    def showSetting(s: Setting[?]): String = s.value match
+      case "" => s"${s.name} \"\""
+      case e: FileSystemEntry => s"${s.name} '${e.path}'"
+      case v => s"${s.name} $v"
 
     val info1 = formatExplain(List(
       "while compiling"    -> ctx.compilationUnit,
