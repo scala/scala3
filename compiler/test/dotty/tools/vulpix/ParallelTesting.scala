@@ -613,7 +613,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
             val lineNum = line.nn.toInt
             val columnNum = column.nn.toInt
             val file = File.getOnDisk(filePath.nn).get
-            val sourceFile = SourceFile(file, FileContainer.getOnDisk(".").get, Codec.UTF8)
+            val sourceFile = SourceFile(file, FileContainer.workingDirectory(), Codec.UTF8)
             val offset = sourceFile.lineToOffset(lineNum - 1) + columnNum - 1
             val span = Spans.Span(offset)
             val sourcePos = SourcePosition(sourceFile, span)
@@ -726,7 +726,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     }
 
     protected def compileFromTasty(flags0: TestFlags, targetDir: FileContainer): TestReporter = {
-      val tastyOutput = targetDir.getOrCreateContainer("_from-tasty")
+      val tastyOutput = targetDir.parent.getOrCreateContainer(targetDir.name + "_from-tasty")
       val flags = flags0 `and` ("-d", tastyOutput.path) `and` "-from-tasty"
 
       val classes = flattenFiles(targetDir).filter(_.extension.isTasty).map(_.path)
@@ -1356,10 +1356,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     /** Copies `other` to `dir` recursively */
     private def copyToDir(dir: FileContainer, other: FileContainer): FileContainer = {
       val res = dir.getOrCreateContainer(other.name)
-      for e <- other.entries do
-        e match
-          case f: File => copyToDir(res, f)
-          case c: FileContainer => copyToDir(res, c)
+      other.copyRecursivelyTo(dir)
       res
     }
 
@@ -1442,7 +1439,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
 
   /** Create out directory for `file` */
   private def createOutputDirsForFile(file: File, sourceDir: FileContainer, outDir: FileContainer): FileContainer = {
-    val uniqueSubdir = file.name.substring(0, file.name.lastIndexOf('.'))
+    val uniqueSubdir = file.nameWithoutExtension
     outDir.getOrCreateContainer(sourceDir.name).getOrCreateContainer(uniqueSubdir)
   }
 
@@ -1463,7 +1460,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
 
   def compileFile(sourceFile: File, flags: TestFlags)(implicit testGroup: TestGroup): CompilationTest = {
     val parent = sourceFile.parent
-    val outDir = defaultOutputDir.getOrCreateContainer(testGroup.name).getOrCreateContainer(sourceFile.name.substring(0, sourceFile.name.lastIndexOf('.')))
+    val outDir = defaultOutputDir.getOrCreateContainer(testGroup.name).getOrCreateContainer(sourceFile.nameWithoutExtension)
 
     val target = JointCompilationSource(
       testGroup.name,
