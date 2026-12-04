@@ -19,7 +19,7 @@ class ScannerTest extends DottyTest {
 
   def scan(file: File): Unit = {
     //println("***** scanning " + file)
-    val source = SourceFile(file, FileContainer.getOnDisk(".").get, Codec.UTF8)
+    val source = SourceFile(file, FileContainer.workingDirectory(), Codec.UTF8)
     val scanner = new Scanner(source)
     var i = 0
     while (scanner.token != EOF) {

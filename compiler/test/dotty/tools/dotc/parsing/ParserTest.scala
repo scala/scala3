@@ -21,7 +21,7 @@ class ParserTest extends DottyTest {
     parsedTrees.clear()
   }
 
-  def parse(file: File): Tree = parseSource(SourceFile(file, FileContainer.getOnDisk(".").get, Codec.UTF8))
+  def parse(file: File): Tree = parseSource(SourceFile(file, FileContainer.workingDirectory(), Codec.UTF8))
 
   private def parseSource(source: SourceFile): Tree = {
     //println("***** parsing " + source.file)
