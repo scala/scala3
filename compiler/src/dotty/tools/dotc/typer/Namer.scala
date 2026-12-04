@@ -759,7 +759,7 @@ class Namer { typer: Typer =>
 
     unit.untpdTree =
       if (unit.isJava) new JavaParser(unit.source).parse()
-      else new Parser(unit.source).parse()
+      else ctx.base.lateCompilation.parsed(unit.source.file.nn, new Parser(unit.source).parse())
 
     atPhase(Phases.typerPhase) {
       inContext(PrepareInlineable.initContext(ctx)) {
@@ -799,9 +799,14 @@ class Namer { typer: Typer =>
     /** Stores the latest NotNullInfos (updated by `setNotNullInfos`) */
     private var myNotNullInfos: List[NotNullInfo] | Null = null
 
+    /** The context with which this completer was created, moved onto a later run if it is
+     *  the completer of a late-compiled file completed in that run. See `rebaseContextRunIfLateCompiled`.
+     */
+    private var myCreationCtx: Context = ictx
+
     /** The context with which this completer was created */
     given creationContext[Dummy_so_its_a_def]: Context =
-      if myNotNullInfos == null then ictx else ictx.withNotNullInfos(myNotNullInfos.nn)
+      if myNotNullInfos == null then myCreationCtx else myCreationCtx.withNotNullInfos(myNotNullInfos.nn)
 
     // make sure testing contexts are not captured by completers
     assert(!ictx.reporter.isInstanceOf[ExploringReporter])
@@ -833,9 +838,10 @@ class Namer { typer: Typer =>
           else levels(c.outer) + 1
         println(s"!!!completing ${denot.symbol.showLocated} in buried typerState, gap = ${levels(ctx)}")
       }
-      val creationRunId = creationContext.runId
-      if ctx.runId > creationRunId then
-        assert(ctx.mode.is(Mode.Interactive), s"completing $denot in wrong run ${ctx.runId}, was created in $creationRunId")
+      if ctx.runId > creationContext.runId then
+        assert(ctx.mode.is(Mode.Interactive), s"completing $denot in wrong run ${ctx.runId}, was created in ${creationContext.runId}")
+        rebaseContextRunIfLateCompiled()
+      if ctx.runId > creationContext.runId then // if the context wasn't rebased above
         denot.info = UnspecifiedErrorType
       else
         try
@@ -847,6 +853,20 @@ class Namer { typer: Typer =>
             denot.info = completer
             completer.complete(denot)
     }
+
+    /** If this is the completer of a late-compiled file, created in an earlier run of an interactive
+     *  compiler that keeps such files across runs, move its creation context onto the current run.
+     *  A no-op otherwise. See `LateCompilation.rebaseContextRun`.
+     */
+    def rebaseContextRunIfLateCompiled()(using Context): Unit =
+      if ctx.runId > myCreationCtx.runId then
+        myCreationCtx = LateCompilation.rebaseContextRun(myCreationCtx)
+        if myCreationCtx.runId == ctx.runId then rebaseDerivedContexts()
+
+    /** Move the contexts this completer derived from its creation context onto the current run,
+     *  after `rebaseContextRunIfLateCompiled` moved the creation context.
+     */
+    protected def rebaseDerivedContexts()(using Context): Unit = ()
 
     private var completedTypeParamSyms: List[TypeSymbol] | Null = null
 
@@ -865,7 +885,7 @@ class Namer { typer: Typer =>
           if (cls eq sym)
             report.error(em"An annotation class cannot be annotated with iself", annotTree.srcPos)
           else {
-            val ann = Annotation.deferred(cls)(typedAheadExpr(annotTree)(using annotCtx))
+            val ann = Annotation.deferred(cls)(typedAheadExpr(annotTree)(using LateCompilation.rebaseContextRun(annotCtx)))
             sym.addAnnotation(ann)
           }
         }
@@ -978,6 +998,9 @@ class Namer { typer: Typer =>
     private var nestedCtx: Context | Null = null
     assert(!original.isClassDef)
 
+    override protected def rebaseDerivedContexts()(using Context): Unit =
+      if nestedCtx != null then nestedCtx = LateCompilation.rebaseContextRun(nestedCtx.nn)
+
     /** If completion of the owner of the to be completed symbol has not yet started,
      *  complete the owner first and check again. This prevents cyclic references
      *  where we need to copmplete a type parameter that has an owner that is not
@@ -992,8 +1015,10 @@ class Namer { typer: Typer =>
         !symd.isCompleted
       }
 
-    override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
+    override def completerTypeParams(sym: Symbol)(using outerCtx: Context): List[TypeSymbol] =
       if myTypeParams == null then
+        // pass outerCtx explicitly: the local `given Context` below is in scope for the whole block
+        rebaseContextRunIfLateCompiled()(using outerCtx)
         //println(i"completing type params of $sym in ${sym.owner}")
         nestedCtx = localContext(sym).setNewScope
         given Context = nestedCtx.uncheckedNN
@@ -1015,7 +1040,7 @@ class Namer { typer: Typer =>
     end completerTypeParams
 
     override final def typeSig(sym: Symbol): Type =
-      val tparamSyms = completerTypeParams(sym)(using ictx)
+      val tparamSyms = completerTypeParams(sym)(using creationContext)
       given ctx: Context = nestedCtx.nn
 
       def abstracted(tp: TypeBounds): TypeBounds =
@@ -1101,9 +1126,17 @@ class Namer { typer: Typer =>
   extends Completer(original)(ictx), CompleterWithCleanup {
     withDecls(newScope(using ictx))
 
-    protected implicit val completerCtx: Context = localContext(cls)
+    private var myCompleterCtx: Context | Null = null
+
+    protected given completerCtx[Dummy_so_its_a_def]: Context =
+      if myCompleterCtx == null then myCompleterCtx = localContext(cls)
+      myCompleterCtx.nn
 
     private var localCtx: Context = _
+
+    override protected def rebaseDerivedContexts()(using Context): Unit =
+      if myCompleterCtx != null then myCompleterCtx = LateCompilation.rebaseContextRun(myCompleterCtx.nn)
+      if (localCtx: Context | Null) != null then localCtx = LateCompilation.rebaseContextRun(localCtx)
 
     /** info to be used temporarily while completing the class, to avoid cyclic references. */
     private var tempInfo: TempClassInfo | Null = null

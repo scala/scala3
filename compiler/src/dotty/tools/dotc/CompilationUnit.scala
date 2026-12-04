@@ -66,6 +66,9 @@ class CompilationUnit protected (val source: SourceFile) {
   var suspended: Boolean = false
   var suspendedAtInliningPhase: Boolean = false
 
+  /** Was this unit loaded on demand from the source path? */
+  var isLateCompiled: Boolean = false
+
   /** Can this compilation unit be suspended */
   def isSuspendable: Boolean = true
 

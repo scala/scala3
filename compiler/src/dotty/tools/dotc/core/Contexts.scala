@@ -901,6 +901,9 @@ object Contexts {
     /** The loader that loads the members of _root_ */
     def rootLoader(root: TermSymbol)(using Context): SymbolLoader = platform.rootLoader(root)
 
+    /** How source files loaded on demand are processed */
+    def lateCompilation: LateCompilation = LateCompilation.Default
+
     /** The standard definitions */
     val definitions: Definitions = new Definitions
 

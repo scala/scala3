@@ -97,6 +97,7 @@ object desugar {
       def completeConstructor(sym: Symbol) =
         sym.infoOrCompleter match {
           case completer: Namer#ClassCompleter =>
+            completer.rebaseContextRunIfLateCompiled()
             completer.completeConstructor(sym)
           case _ =>
         }
