@@ -285,8 +285,8 @@ private[semanticdb] object ExtractSemanticDB:
           case _ => false
       block.stats.forall(isSyntheticDef)
 
-    private def traverseAnnotsOfDefinition(sym: Symbol)(using Context): Unit =
-      for annot <- sym.annotations do
+    private def traverseAnnotsOfDefinition(definition: Tree)(using Context): Unit =
+      for annot <- definition.symbol.annotations do
         if annot.tree.span.exists
         && annot.tree.span.hasLength then
           annot.tree match
@@ -297,7 +297,7 @@ private[semanticdb] object ExtractSemanticDB:
 
       tree match
         case tree: DefTree if tree.symbol.exists =>
-          traverseAnnotsOfDefinition(tree.symbol)
+          traverseAnnotsOfDefinition(tree)
         case _ =>
           ()
 
@@ -367,7 +367,7 @@ private[semanticdb] object ExtractSemanticDB:
           else
             tree.body.foreach(traverse)
           if !excludeDef(ctorSym) then
-            traverseAnnotsOfDefinition(ctorSym)
+            traverseAnnotsOfDefinition(tree.constr)
             ctorParams(tree.constr.termParamss, tree.constr.leadingTypeParams, tree.body)
             registerDefinition(ctorSym, tree.constr.nameSpan.startPos, Set.empty, tree.source)
         case ReflectiveSelectableApply(qual, memberName, sel) =>
@@ -670,7 +670,7 @@ private[semanticdb] object ExtractSemanticDB:
       do
         traverse(vparam.tpt)
         if !excludeSymbol(vparam.symbol) then
-          traverseAnnotsOfDefinition(vparam.symbol)
+          traverseAnnotsOfDefinition(vparam)
           val symkinds =
             getters.get(vparam.name).fold(SymbolKind.emptySet)(getter =>
               if getter.mods.is(Mutable) then SymbolKind.VarSet else SymbolKind.ValSet)
