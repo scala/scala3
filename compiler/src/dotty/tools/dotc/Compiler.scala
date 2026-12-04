@@ -62,6 +62,7 @@ class Compiler {
 
   /** Phases dealing with the transformation from pickled trees to backend trees */
   protected def transformPhases: List[List[Phase]] =
+    List(new Scala2SpecializationForStdLib.PostPickler()) :: // Scala2 specialization for the stdlib, part 1
     List(new InstrumentCoverage) ::  // Perform instrumentation for code coverage (if -coverage-out is set)
     List(new CrossVersionChecks,     // Check issues related to deprecated and experimental
          new FirstTransform,         // Some transformations to put trees into a canonical form
@@ -116,7 +117,8 @@ class Compiler {
          new TupleOptimizations,     // Optimize generic operations on tuples
          new LetOverApply,           // Lift blocks from receivers of applications
          new ArrayConstructors,      // Intercept creation of (non-generic) arrays and intrinsify.
-         new SimplifySynchronized) ::// Simplify `synchronized` blocks when they surround a method body
+         new SimplifySynchronized,   // Simplify `synchronized` blocks when they surround a method body
+         new Scala2SpecializationForStdLib.PreErasure()) :: // Scala2 specialization for the stdlib, part 2
     List(new Erasure) ::             // Rewrite types to JVM model, erasing all type parameters, abstract types and refinements.
     List(new ElimErasedValueType,    // Expand erased value types to their underlying implementation types
          new PureStats,              // Remove pure stats from blocks
