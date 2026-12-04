@@ -138,6 +138,7 @@ object desugar {
             // Annotations are added while completing the constructor,
             // so the back reference to foo reaches here which re-initiates the constructor completion.
             // So we just skip, as completion is already being triggered.
+            completer.rebaseContextRunIfLateCompiled()
             completer.completeConstructor(sym)
           case _ =>
         }
