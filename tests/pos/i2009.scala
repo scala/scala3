@@ -5,5 +5,5 @@ object Test {
   }
 
   def f[T](implicit g: Gen[T]): Gen[() => T] =
-    g map ( () => _ )
+    g.map( () => _ )
 }

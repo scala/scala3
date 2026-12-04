@@ -10,11 +10,9 @@ No warnings can be incurred under -Werror
 scala> extension (x: Int) def foo(y: Int) = x + y
 def foo(x: Int)(y: Int): Int
 scala> 2 foo 4
--- Migration Warning: ----------------------------------------------------------
+-- Error: ----------------------------------------------------------------------
 1 |2 foo 4
   |  ^^^
   |Alphanumeric method foo is not declared infix; it should not be used as infix operator.
   |Instead, use method syntax .foo(...) or backticked identifier `foo`.
-No warnings can be incurred under -Werror
-1 warning found
 1 error found

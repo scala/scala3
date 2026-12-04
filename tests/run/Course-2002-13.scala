@@ -58,7 +58,7 @@ object Terms {
   case class Var(a: String) extends Term {
     override def toString() = a;
     def map(s: Subst): Term = lookup(s, a) match {
-      case Some(b) => b map s
+      case Some(b) => b.map(s)
       case None => this;
     }
     def tyvars = List(a);
@@ -67,7 +67,7 @@ object Terms {
   case class Con(a: String, ts: List[Term]) extends Term {
     override def toString() =
       a + (if (ts.isEmpty) "" else ts.mkString("(", ",", ")"));
-    def map(s: Subst): Term = Con(a, ts map (t => t map s));
+    def map(s: Subst): Term = Con(a, ts map (t => t.map(s)));
     def tyvars = (ts flatMap (t => t.tyvars)).distinct;
   }
 
@@ -119,7 +119,7 @@ object Programs {
     def newInstance = {
       var s: Subst = List();
       for (a <- tyvars) { s = Binding(a, newVar(a)) :: s }
-      Clause(lhs map s, rhs map (t => t map s))
+      Clause(lhs.map(s), rhs map (t => t.map(s)))
     }
     override def toString() =
       lhs.toString() + " :- " + rhs.mkString("", ",", "") + ".";
@@ -181,10 +181,10 @@ class Parser(s: String) {
     val a = token;
     token = it.next;
     Con(a,
-  if (token equals "(") {
+  if (token.equals("(")) {
 	  token = it.next;
-	  val ts: List[Term] = if (token equals ")") List() else rep(term);
-	  if (token equals ")") token = it.next else syntaxError("`)` expected");
+	  val ts: List[Term] = if (token.equals(")")) List() else rep(term);
+	  if (token.equals(")")) token = it.next else syntaxError("`)` expected");
 	  ts
 	} else List())
   }
@@ -198,19 +198,19 @@ class Parser(s: String) {
 
   def line: Clause = {
     val result =
-      if (token equals "?") {
+      if (token.equals("?")) {
         token = it.next;
         Clause(NoTerm, rep(constructor));
       } else {
         Clause(
           constructor,
-          if (token equals ":-") { token = it.next; rep(constructor) } else List())
+          if (token.equals(":-")) { token = it.next; rep(constructor) } else List())
       }
-    if (token equals ".") token = it.next else syntaxError("`.` expected");
+    if (token.equals(".")) token = it.next else syntaxError("`.` expected");
     result
   }
 
-  def all: List[Clause] = if (token equals "") List() else line :: all;
+  def all: List[Clause] = if (token.equals("")) List() else line :: all;
 }
 
 object Prolog {
@@ -234,7 +234,7 @@ object Prolog {
           } else {
             val s: Subst = solutions.head
               .filter(b => tvs contains b.name)
-              .map(b => Binding(b.name, b.term map solutions.head))
+              .map(b => Binding(b.name, b.term.map(solutions.head)))
               .reverse;
             if (s.isEmpty) Console.println("yes")
             else Console.println(s);

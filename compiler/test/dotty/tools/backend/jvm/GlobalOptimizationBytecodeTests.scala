@@ -736,7 +736,7 @@ class GlobalOptimizationBytecodeTests extends OptimizationBytecodeTest {
 
   @Test def inlineIntTo =
     assertCalls(Calls.noneToClasses("Test"),
-      "extension (n: Int) { def myTo(m: Int): Range.Inclusive = Range.inclusive(n, m) }; (0 myTo 49)",
+      "extension (n: Int) { def myTo(m: Int): Range.Inclusive = Range.inclusive(n, m) }; (0.myTo(49))",
       returnType = "Range.Inclusive"
     )
 

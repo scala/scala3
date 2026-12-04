@@ -18,5 +18,5 @@ object Test3781 {
     def op[T2](that : Foo[T2]) : FooUser[T2] = new FooUser[T2]
   }
   val f = new FooUser[1]
-  val f2 = f op 2
+  val f2 = f.op(2)
 }

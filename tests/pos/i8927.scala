@@ -12,7 +12,7 @@ sealed trait DPair[k <: AnyKind, K[_ <: k], +V[_ <: k]]:
   type A <: k
   val key: K[A]
   val value: V[A]
-  final def extract[B <: k](k: K[B])(using Eq[k, K]): Option[V[B]] = key isEq k match
+  final def extract[B <: k](k: K[B])(using Eq[k, K]): Option[V[B]] = key.isEq(k) match
     case y: Eq.GEQ.Y[k, K, A] => Some(value)
     case _    => None
 

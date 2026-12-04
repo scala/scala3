@@ -51,7 +51,7 @@ object SomeTypeclass extends SomeTypeclassLowPrio {
 
   given collection[T, Repr <: Iterable[T]](
       using SomeTypeclass[T],
-      Repr IsNot Option[T]
+      IsNot[Repr, Option[T]]
   ): SomeTypeclass[Repr] = new SomeTypeclass[Repr] {}
 }
 

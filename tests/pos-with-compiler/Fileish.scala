@@ -15,7 +15,7 @@ class Fileish(val path: Path, val input: () => InputStream) {
   def parent       = path.parent
   def name         = path.name
 
-  private lazy val pkgLines = lines() collect { case x if x startsWith "package " => x stripPrefix "package" trim }
+  private lazy val pkgLines = lines() collect { case x if x.startsWith("package ") => x stripPrefix "package" trim }
   lazy val pkgFromPath      = parent.path.replaceAll("""[/\\]""", ".")
   lazy val pkgFromSource    = pkgLines map (_ stripSuffix ";") mkString "."
 
@@ -28,7 +28,7 @@ class Fileish2(val path: Path, val input: () => InputStream) {
   def parent       = path.parent
   def name         = path.name
 
-  private val pkgLines = lines() collect { case x if x startsWith "package " => x stripPrefix "package" trim }
+  private val pkgLines = lines() collect { case x if x.startsWith("package ") => x stripPrefix "package" trim }
   lazy val pkgFromPath      = parent.path.replaceAll("""[/\\]""", ".")
   lazy val pkgFromSource    = pkgLines map (_ stripSuffix ";") mkString "."
 
@@ -42,7 +42,7 @@ class Fileish3(val path: Path, val input: () => InputStream) {
   def parent       = path.parent
   def name         = path.name
 
-  private val pkgLines = lines() collect { case x if x startsWith "package " => x stripPrefix "package" trim }
+  private val pkgLines = lines() collect { case x if x.startsWith("package ") => x stripPrefix "package" trim }
   private val pkgFromPath      = parent.path.replaceAll("""[/\\]""", ".")
   private val pkgFromSource    = pkgLines map (_ stripSuffix ";") mkString "."
 

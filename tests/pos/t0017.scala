@@ -5,7 +5,7 @@ class Quantity {
 
 abstract class Constraint(q: Quantity) {
     def newValue: Unit;
-    q connect this
+    q.connect(this)
 }
 
 class Adder(q: Quantity) extends Constraint(q) {
