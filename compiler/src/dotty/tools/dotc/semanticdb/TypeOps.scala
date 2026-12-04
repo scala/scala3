@@ -179,38 +179,41 @@ private[semanticdb] class TypeOps:
         enterRefined(sym.owner.info)
 
       def loop(tpe: Type): s.Signature = tpe match {
-        case mp: MethodOrPoly =>
-          def flatten(
-            t: Type,
-            paramss: List[List[SemanticSymbol]],
-            tparams: List[SemanticSymbol]
-          ): (Type, List[List[SemanticSymbol]], List[SemanticSymbol]) = t match {
-            case mt: MethodType =>
-              val syms: List[SemanticSymbol] = mt.paramNames.zip(mt.paramInfos).map { (name, info) =>
-                paramRefSymtab.lookup(mt, name).getOrElse {
-                  TermParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
-                }
-              }
-              flatten(mt.resType, paramss :+ syms, tparams)
-            case pt: PolyType =>
-              val syms: List[SemanticSymbol] = pt.paramNames.zip(pt.paramInfos).map { (name, info) =>
-                paramRefSymtab.lookup(pt, name).getOrElse {
-                  TypeParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
-                }
-              }
-              flatten(pt.resType, paramss, tparams ++ syms)
-            case other =>
-              (other, paramss, tparams)
-          }
-          val (resType, paramss, tparams) = flatten(mp, Nil, Nil)
+        case _: MethodOrPoly =>
+          var typeParamClause: Option[s.Scope] = None
+          val paramClauses = new mutable.ListBuffer[s.Scope]
+          var resType = tpe
+          while ({
+            resType match {
+              case mt: MethodType =>
+                val syms = mt.paramNames.lazyZip(mt.paramInfos).map { (name, info) =>
+                  paramRefSymtab.lookup(mt, name).getOrElse {
+                    TermParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
+                  }
+                }.sscope
+                paramClauses += syms
+                resType = mt.resType
+                true
+              case pt: PolyType =>
+                val syms = pt.paramNames.lazyZip(pt.paramInfos).map { (name, info) =>
+                  paramRefSymtab.lookup(pt, name).getOrElse {
+                    TypeParamRefSymbol(sym, name, info).tap(registerFakeSymbol)
+                  }
+                }.sscopeOpt
+                typeParamClause = typeParamClause match
+                  case Some(o) =>
+                    syms match
+                      case Some(n) => Some(s.Scope(o.symlinks ++ n.symlinks, o.hardlinks ++ n.hardlinks))
+                      case _ => typeParamClause
+                  case _ => syms
+                resType = pt.resType
+                true
+              case _ =>
+                false
+            }
+          }) {}
 
-          val sparamss = paramss.map(_.sscope)
-          val stparams = tparams.sscopeOpt
-          s.MethodSignature(
-            stparams,
-            sparamss,
-            resType.toSemanticType(sym)
-          )
+          s.MethodSignature(typeParamClause, paramClauses.toList, resType.toSemanticType(sym))
 
         case cls: ClassInfo =>
           val stparams = cls.cls.typeParams.sscopeOpt

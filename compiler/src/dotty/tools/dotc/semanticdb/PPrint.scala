@@ -36,9 +36,7 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
       case Reference, Definition
     def pprint(info: SymbolInformation): String =
       val sb = new StringBuilder()
-      val annotStr = info.annotations.map(pprint).mkString(" ")
-      if annotStr.nonEmpty then
-        sb.append(annotStr + " ")
+      sb.append(info.annotations.mkStringOrEmpty("", " ", " ")(pprint))
       sb.append(accessString(info.access))
       if info.isAbstract then sb.append("abstract ")
       if info.isFinal then sb.append("final ")
@@ -76,11 +74,9 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
         case CLASS => sb.append("class ")
         case TRAIT => sb.append("trait ")
         case INTERFACE => sb.append("interface ")
-        case UNKNOWN_KIND | Unrecognized(_) => sb.append("unknown ")
+        case _ => sb.append("unknown ")
       sb.append(s"${info.displayName}${info.prefixBeforeTpe}${pprint(info.signature)}")
-      info.overriddenSymbols match
-        case Nil => ()
-        case all => sb.append(s" <: ${all.mkString(", ")}")
+      sb.append(info.overriddenSymbols.mkStringOrEmpty(" <: ", ", ", "")(identity))
       sb.toString
 
     private def pprintDef(info: SymbolInformation) =
@@ -99,46 +95,41 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
 
     private def pprint(sig: Signature): String =
       sig match
-        case ClassSignature(tparams, parents, self, decls) =>
+        case sig: ClassSignature =>
           val sb = new StringBuilder()
-          if (tparams.infos.nonEmpty)
-            sb.append(tparams.infos.map(pprintDef).mkString("[", ", ", "] "))
-          if (parents.nonEmpty)
-            sb.append(parents.map(pprint).mkString("extends ", " with ", " "))
-          if (self.isDefined || decls.infos.nonEmpty) {
-            val selfStr = if (self.isDefined) s"self: ${pprint(self)} =>" else ""
-            val declsStr = if (decls.infos.nonEmpty) s"+${decls.infos.length} decls" else ""
+          val tinfos = sig.typeParameters.infos.mkTypeClause(pprintDef)
+          if (tinfos.nonEmpty) sb.append(tinfos).append(" ")
+          val parents = sig.parents.mkStringOrEmpty("extends ", " with ", " ")(pprint)
+          if (parents.nonEmpty) sb.append(parents)
+          if (sig.self.isDefined || sig.declarations.infos.nonEmpty) {
+            val selfStr = if (sig.self.isDefined) s"self: ${pprint(sig.self)} =>" else ""
+            val declsStr = if (sig.declarations.infos.nonEmpty) s"+${sig.declarations.infos.length} decls" else ""
             sb.append(s"{ ${selfStr} ${declsStr} }")
           }
           sb.toString
-        case MethodSignature(tparams, paramss, res) =>
+        case sig: MethodSignature =>
           val sb = new StringBuilder()
-          if (tparams.infos.nonEmpty)
-            sb.append(tparams.infos.map(pprintDef).mkString("[", ", ", "]"))
-          paramss.foreach { params =>
-            val paramsStr = params.infos.map(pprintDef).mkString("(", ", ", ")")
-            sb.append(paramsStr)
-          }
-          sb.append(s": ${pprint(res)}")
+          appendClauses(sb, sig.typeParameters, sig.parameterLists)
+          sb.append(s": ${pprint(sig.returnType)}")
           sb.toString
-        case TypeSignature(tparams, lo, hi) =>
+        case sig: TypeSignature =>
           val sb = new StringBuilder()
-          if (tparams.infos.nonEmpty)
-            sb.append(tparams.infos.map(pprintDef).mkString("[", ", ", "]"))
-          if (lo == hi) {
-            sb.append(s" = ${pprint(lo)}")
+          val tinfos = sig.typeParameters.infos.mkTypeClause(pprintDef) 
+          if (tinfos.nonEmpty) sb.append(tinfos)
+          if (sig.lowerBound == sig.upperBound) {
+            sb.append(s" = ${pprint(sig.lowerBound)}")
           } else {
-            lo match
+            sig.lowerBound match
               case TypeRef(Type.Empty, "scala/Nothing#", Nil) => ()
               case lo => sb.append(s" >: ${pprint(lo)}")
-            hi match
+            sig.upperBound match
               case TypeRef(Type.Empty, "scala/Any#", Nil) => ()
               case TypeRef(Type.Empty, "java/lang/Object#", Nil) => ()
               case hi => sb.append(s" <: ${pprint(hi)}")
           }
           sb.toString
-        case ValueSignature(tpe) =>
-          pprint(tpe)
+        case sig: ValueSignature =>
+          pprint(sig.tpe)
         case _ =>
           "<?>"
 
@@ -152,7 +143,7 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
             case _ =>
               s"${prefix(pre)}#"
           }
-          val argsStr = if (args.nonEmpty) args.map(normal).mkString("[", ", ", "]") else ""
+          val argsStr = args.mkTypeClause(normal)
           s"${preStr}${pprintRef(sym)}${argsStr}"
         case SingleType(pre, sym) =>
           pre match {
@@ -167,25 +158,26 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
         case ConstantType(const) =>
           pprint(const)
         case IntersectionType(types) =>
-          types.map(normal).mkString(" & ")
+          types.mkStringOrEmpty(" & ")(normal)
         case UnionType(types) =>
-          types.map(normal).mkString(" | ")
+          types.mkStringOrEmpty(" | ")(normal)
         case WithType(types) =>
-          types.map(normal).mkString(" with ")
+          types.mkStringOrEmpty(" with ")(normal)
         case StructuralType(utpe, decls) =>
+          val declInfos = decls.infos.mkStats(pprintDef)
           val declsStr =
-            if (decls.infos.nonEmpty)
-              s"{ ${decls.infos.map(pprintDef).mkString("; ")} }"
+            if (declInfos.nonEmpty)
+              s"{ ${declInfos} }"
             else "{}"
           s"${normal(utpe)} ${declsStr}"
         case AnnotatedType(anns, utpe) =>
-          s"${normal(utpe)} ${anns.map(pprint).mkString(" ")}"
+          s"${normal(utpe)} ${anns.mkStringOrEmpty(" ")(pprint)}"
         case ExistentialType(utpe, decls) =>
-          val sdecls = decls.infos.map(pprintDef).mkString("; ")
+          val sdecls = decls.infos.mkStats(pprintDef)
           val sutpe = normal(utpe)
           s"${sutpe} forSome { ${sdecls} }"
         case UniversalType(tparams, utpe) =>
-          val params = tparams.infos.map(_.displayName).mkString("[", ", ", "]")
+          val params = tparams.infos.mkTypeClause(_.displayName)
           val resType = normal(utpe)
           s"${params} => ${resType}"
         case ByNameType(utpe) =>
@@ -193,12 +185,12 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
         case RepeatedType(utpe) =>
           s"${normal(utpe)}*"
         case MatchType(scrutinee, cases) =>
-          val casesStr = cases.map { caseType =>
+          val casesStr = cases.mkStringOrEmpty(", ") { caseType =>
             s"${pprint(caseType.key)} => ${pprint(caseType.body)}"
-          }.mkString(", ")
+          }
           s"${pprint(scrutinee)} match { ${casesStr} }"
         case LambdaType(tparams, res) =>
-          val params = tparams.infos.map(_.displayName).mkString("[", ", ", "]")
+          val params = tparams.infos.mkTypeClause(_.displayName)
           val resType = normal(res)
           s"$params =>> $resType"
         case x =>
@@ -247,6 +239,13 @@ private[semanticdb] class SymbolInformationPrinter (symtab: PrinterSymtab):
           "null"
       }
 
+    private def appendClauses(sb: StringBuilder, tparams: Option[Scope], paramss: Seq[Scope]): Unit =
+      val tinfos = tparams.infos.mkTypeClause(pprintDef)
+      if (tinfos.nonEmpty) sb.append(tinfos)
+      paramss.foreach { params =>
+        sb.append(params.infos.map(pprintDef).mkString("(", ", ", ")"))
+      }
+
     private def accessString(access: Access): String =
       access match
         case Access.Empty => ""
@@ -277,13 +276,24 @@ end SymbolInformationPrinter
 extension (info: SymbolInformation)
   private[semanticdb] def prefixBeforeTpe: String = {
     info.kind match {
-      case LOCAL | FIELD | PARAMETER | SELF_PARAMETER | UNKNOWN_KIND | Unrecognized(_) =>
-        ": "
       case METHOD | CONSTRUCTOR | MACRO | TYPE | TYPE_PARAMETER | OBJECT | PACKAGE |
           PACKAGE_OBJECT | CLASS | TRAIT | INTERFACE =>
         " "
+      case _ =>
+        ": "
     }
   }
+
+extension [A](scopes: Seq[A])
+  private[semanticdb] def mkStringOrEmpty(sep: String)(f: A => String): String =
+    mkStringOrEmpty("", sep, "")(f)
+  private[semanticdb] def mkStringOrEmpty(pre: String, sep: String, post: String)(f: A => String): String =
+    if (scopes.isEmpty) ""
+    else scopes.map(f).mkString(pre, sep, post)
+  private[semanticdb] def mkTypeClause(f: A => String): String =
+    mkStringOrEmpty("[", ", ", "]")(f)
+  private[semanticdb] def mkStats(f: A => String): String =
+    mkStringOrEmpty("; ")(f)
 
 private[semanticdb] trait PrinterSymtab:
   def info(symbol: String): Option[SymbolInformation]
