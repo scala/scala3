@@ -89,7 +89,7 @@ object Settings:
     */
   type SettingDependencies = List[(Setting[?], Any)]
 
-  case class SettingAlias(name: String, deprecation: Option[Deprecation])
+  into case class SettingAlias(name: String, deprecation: Option[Deprecation])
   object SettingAlias:
     given Conversion[String, SettingAlias] = new SettingAlias(_, None)
     def apply(name: String): SettingAlias = new SettingAlias(name, None)

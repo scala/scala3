@@ -2555,8 +2555,8 @@ extends NamingMsg(DoubleDefinitionID):
         |
         |In your code the two declarations
         |
-        |  ${atPhase(typerPhase)(previousDecl.showDcl)}
-        |  ${atPhase(typerPhase)(decl.showDcl)}
+        |  ${atPhase[String](typerPhase)(previousDecl.showDcl)}
+        |  ${atPhase[String](typerPhase)(decl.showDcl)}
         |
         |erase to the identical signature
         |
@@ -2571,7 +2571,7 @@ extends NamingMsg(DoubleDefinitionID):
         |   bytecode-level name via `@targetName`; for example:
         |
         |      @targetName("${decl.name.show}_2")
-        |      ${atPhase(typerPhase)(decl.showDcl)}
+        |      ${atPhase[String](typerPhase)(decl.showDcl)}
         |
         |Choose the `@targetName` argument carefully: it is the name that will be used
         |when calling the method externally, so it should be unique and descriptive.
