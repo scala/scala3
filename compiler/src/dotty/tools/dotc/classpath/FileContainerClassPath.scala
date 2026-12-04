@@ -2,7 +2,7 @@ package dotty.tools.dotc.classpath
 
 import dotty.tools.nio.*
 
-private final class FileContainerClassPath(root: FileContainer) extends ClassPath:
+private final class FileContainerClassPath(root: FileContainer, isForSources: Boolean) extends ClassPath:
   override def hasPackage(pkg: String): Boolean =
     getPackageContainer(pkg).nonEmpty
 
@@ -16,17 +16,19 @@ private final class FileContainerClassPath(root: FileContainer) extends ClassPat
     Iterable(root.path)
 
   override def classes(inPackage: String): Iterable[BinaryFileEntry] =
-    getPackageContainer(inPackage) match
+    if isForSources then Iterable.empty
+    else getPackageContainer(inPackage) match
       case Some(c) => sortEntries(c.entries.collect { case f: File if isClass(f) => BinaryFileEntry(f) })
       case None => Iterable.empty
 
   override def sources(inPackage: String): Iterable[SourceFileEntry] =
-    getPackageContainer(inPackage) match
+    if !isForSources then Iterable.empty
+    else getPackageContainer(inPackage) match
       case Some(c) => sortEntries(c.entries.collect { case f: File if isSource(f) => SourceFileEntry(f) })
       case None => Iterable.empty
 
   override def findClassFile(className: String): Option[File] =
-    root.getFile(className, "class", separator = '.')
+    if isForSources then None else root.getFile(className, "class", separator = '.')
 
   private def getPackageContainer(pkg: String): Option[FileContainer] =
     if pkg == ClassPath.RootPackage then Some(root)

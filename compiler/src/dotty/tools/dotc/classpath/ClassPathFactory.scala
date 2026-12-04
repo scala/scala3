@@ -31,7 +31,7 @@ object ClassPathFactory:
         for
           entry <- ClassPath.expandPath(path, expandStar = false)
           root <- cachedContainer(entry)
-        yield newClassPath(root)
+        yield newSourcePath(root)
 
   def contentsOfDirsInPath(path: String)(using Context): List[ClassPath] =
     ClassPath.expandPath(path, expandStar = false)
@@ -110,4 +110,7 @@ object ClassPathFactory:
             None
 
   def newClassPath(root: FileContainer): ClassPath =
-    new FileContainerClassPath(root)
+    new FileContainerClassPath(root, isForSources = false)
+
+  def newSourcePath(root: FileContainer): ClassPath =
+    new FileContainerClassPath(root, isForSources = true)
