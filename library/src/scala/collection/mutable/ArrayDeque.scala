@@ -20,6 +20,7 @@ import scala.annotation.nowarn
 import scala.collection.Stepper.EfficientSplit
 import scala.collection.generic.{CommonErrors, DefaultSerializable}
 import scala.reflect.ClassTag
+import scala.runtime.PStatics.VM_MaxArraySize
 
 /** An implementation of a double-ended queue that internally uses a resizable circular buffer.
   *
@@ -41,7 +42,7 @@ import scala.reflect.ClassTag
 class ArrayDeque[A] protected (
     protected var array: Array[AnyRef | Null],
     private[ArrayDeque] var start: Int,
-    private[ArrayDeque] var end: Int
+    end: Int
 ) extends AbstractBuffer[A]
     with IndexedBuffer[A]
     with IndexedSeqOps[A, ArrayDeque, ArrayDeque[A]]
@@ -51,20 +52,47 @@ class ArrayDeque[A] protected (
     with Cloneable[ArrayDeque[A]]
     with DefaultSerializable {
 
-  reset(array, start, end)
+  // The elements occupy `len` slots of `array` starting at `start`. Storing the length rather than an end
+  // index lets the deque fill its array completely, so the capacity need not exceed the length.
+  //
+  // A deque starts in linear mode, laid out like an ArrayBuffer: `start` is 0, the array has any length,
+  // and element `i` is at `array(i)`. The first operation that moves `start` (prepend, removing from the
+  // front, inserting or removing in the front half) switches to ring mode, where the elements may wrap
+  // around the end of a power-of-two array and element `i` is at `(start + i) & mask`. Resizing switches
+  // back to linear mode. Growing one element at a time keeps the array a power of two, so that switching is
+  // free. Arrays sized for bulk additions (`from`, `addAll`, `ensureSize`, `trimToSize`) are copied to switch.
+  // An array longer than 2^30 cannot become a ring. Such a deque shifts elements like ArrayBuffer to remove
+  // from the front or prepend several elements, and `prepend` throws.
+  // So deques used like buffers index as fast as ArrayBuffer.
+  private var len: Int = 0
 
-  private def reset(array: Array[AnyRef | Null], start: Int, end: Int) = {
-    assert((array.length & (array.length - 1)) == 0, s"Array.length must be power of 2")
+  // -1 in linear mode, `array.length - 1` in ring mode
+  private var mask: Int = -1
+
+  {
+    // `end == array.length` (with `start == 0`) denotes a full array
     requireBounds(idx = start, until = array.length)
-    requireBounds(idx = end, until = array.length)
-    this.array = array
-    this.start = start
-    this.end = end
+    requireBounds(idx = end, until = array.length + 1)
+    len = if (end >= start) end - start else end - start + array.length
+    if (start != 0) ringFrom(start)
+  }
+
+  // Switches to ring mode for elements that start at `from`, copying them into a power-of-two array if needed
+  private def ringFrom(from: Int): Unit = {
+    if (!isPowerOfTwo(array.length)) {
+      val a = ArrayDeque.alloc(ringCapacityFor(len))
+      val first = Math.min(len, array.length - from)
+      System.arraycopy(array, from, a, 0, first)
+      System.arraycopy(array, 0, a, first, len - first)
+      array = a
+      start = 0
+    }
+    mask = array.length - 1
   }
 
   def this(initialSize: Int = ArrayDeque.DefaultInitialSize) = this(ArrayDeque.alloc(initialSize), start = 0, end = 0)
 
-  override def knownSize: Int = super[IndexedSeqOps].knownSize
+  override def knownSize: Int = len
 
   // No-Op override to allow for more efficient stepper in a minor release.
   override def stepper[S <: Stepper[?]](implicit shape: StepperShape[A, S]): S & EfficientSplit = super.stepper(using shape)
@@ -80,54 +108,98 @@ class ArrayDeque[A] protected (
   }
 
   def addOne(elem: A): this.type = {
-    ensureSize(length + 1)
-    appendAssumingCapacity(elem)
-  }
-
-  def prepend(elem: A): this.type = {
-    ensureSize(length + 1)
-    prependAssumingCapacity(elem)
-  }
-
-  @inline private[ArrayDeque] def appendAssumingCapacity(elem: A): this.type = {
-    array(end) = elem.asInstanceOf[AnyRef]
-    end = end_+(1)
+    val n = len
+    if (n == array.length) growToPowerOfTwo(n + 1)
+    len = n + 1
+    array(start_+(n)) = elem.asInstanceOf[AnyRef]
     this
   }
 
-  @inline private[ArrayDeque] def prependAssumingCapacity(elem: A): this.type = {
+  def prepend(elem: A): this.type = {
+    val n = len
+    if (n == array.length || mask < 0) roomAtFront(n)
     start = start_-(1)
+    len = n + 1
     array(start) = elem.asInstanceOf[AnyRef]
+    this
+  }
+
+  override def foreach[U](f: A => U): Unit = {
+    val n = len
+    var i = 0
+    while (i < n) {
+      f(this(i))
+      i += 1
+    }
+  }
+
+  override def iterator: Iterator[A] = new ArrayDeque.ArrayDequeIterator(this)
+
+  // opt: loops over the two parts of `array` separately, to avoid wrapping the index for every element
+  override def foldLeft[B](z: B)(op: (B, A) => B): B = {
+    val arr = array
+    val n = len
+    val first = Math.min(n, arr.length - start)
+    var acc = z
+    var i = start
+    val end1 = start + first
+    while (i < end1) {
+      acc = op(acc, arr(i).asInstanceOf[A])
+      i += 1
+    }
+    i = 0
+    val end2 = n - first
+    while (i < end2) {
+      acc = op(acc, arr(i).asInstanceOf[A])
+      i += 1
+    }
+    acc
+  }
+
+  override def reverseIterator: Iterator[A] = new ArrayDeque.ArrayDequeReverseIterator(this)
+
+  override def sortInPlace[B >: A]()(implicit ord: Ordering[B]): this.type = {
+    if (len > 1) {
+      if (start_+(len - 1) < start) resize(array.length) // Make the elements contiguous
+      scala.util.Sorting.stableSort(array.asInstanceOf[Array[B]], start, start + len)
+    }
     this
   }
 
   override def prependAll(elems: IterableOnce[A]^): this.type = {
     val it = elems.iterator
     if (it.nonEmpty) {
-      val n = length
+      val n = len
       // The following code resizes the current collection at most once and traverses elems at most twice
       elems.knownSize match {
         // Size is too expensive to compute AND we can traverse it only once - can't do much but retry with an IndexedSeq
         case srcLength if srcLength < 0 => prependAll(it.to(IndexedSeq: Factory[A, IndexedSeq[A]] /* type ascription needed by Dotty */))
 
-        // We know for sure we need to resize to hold everything, might as well resize and memcopy upfront
-        case srcLength if mustGrow(srcLength + n) =>
-          val finalLength = srcLength + n
-          val array2 = ArrayDeque.alloc(finalLength)
-          @annotation.unused val copied = it.copyToArray(array2.asInstanceOf[Array[A]])
-          //assert(copied == srcLength)
-          copySliceToArray(srcStart = 0, dest = array2, destStart = srcLength, maxItems = n)
-          reset(array = array2, start = 0, end = finalLength)
-
-        // Just fill up from (start - srcLength) to (start - 1) and move back start
         case srcLength =>
-          // Optimized version of `elems.zipWithIndex.foreach((elem, i) => _set(i - srcLength, elem))`
-          var i = 0
-          while(i < srcLength) {
-            _set(i - srcLength, it.next())
-            i += 1
+          val finalLength = srcLength + n
+          val newCapacity = {
+            val c = ArrayBuffer.resizeUp(array.length, finalLength)
+            // Prepending in place needs ring mode. Rather than copying into a power-of-two array first, resize now.
+            // An array too long for ring mode is copied as it is, which also makes room in front.
+            if (c >= 0 || ringIsFree) c
+            else if (canRing) ringCapacityFor(Math.max(finalLength, array.length + 1))
+            else array.length
           }
-          start = start_-(srcLength)
+          if (newCapacity >= 0) {
+            // We need to resize to hold everything, might as well resize and memcopy upfront
+            val array2 = new Array[AnyRef | Null](newCapacity)
+            @annotation.unused val copied = it.copyToArray(array2.asInstanceOf[Array[A]], 0, srcLength)
+            //assert(copied == srcLength)
+            copySliceToArray(srcStart = 0, dest = array2, destStart = srcLength, maxItems = n)
+            setArray(array2, finalLength)
+          } else {
+            // Fill the gap in front, then move start back. The source may be a view of this deque, so it is
+            // read before `start` moves.
+            if (mask < 0) toRing()
+            copyFromIterator(it, start_-(srcLength), srcLength)
+            start = start_-(srcLength)
+            len = finalLength
+          }
       }
     }
     this
@@ -136,56 +208,60 @@ class ArrayDeque[A] protected (
   override def addAll(elems: IterableOnce[A]^): this.type = {
     elems.knownSize match {
       case srcLength if srcLength > 0 =>
-        ensureSize(srcLength + length)
-        elems.iterator.foreach(appendAssumingCapacity)
-      case _ => elems.iterator.foreach(+=)
+        ensureSize(srcLength + len)
+        val n = len
+        val pos = start_+(n)
+        if (srcLength <= array.length - pos) {
+          // opt: copy in bulk when the free space is contiguous, which is an `arraycopy` for array-backed sources
+          len = n + IterableOnce.copyElemsToArray(elems, array.asInstanceOf[Array[Any]], pos, srcLength)
+        } else {
+          copyFromIterator(elems.iterator, pos, srcLength)
+          len = n + srcLength
+        }
+      case _ => super.addAll(elems)
     }
     this
   }
 
   def insert(idx: Int, elem: A): Unit = {
-    requireBounds(idx, length+1)
-    val n = length
+    requireBounds(idx, len+1)
+    val n = len
     if (idx == 0) {
       prepend(elem)
     } else if (idx == n) {
       addOne(elem)
     } else {
       val finalLength = n + 1
-      if (mustGrow(finalLength)) {
-        val array2 = ArrayDeque.alloc(finalLength)
+      if (n == array.length) {
+        val array2 = ArrayDeque.alloc(growthCapacity(finalLength))
         copySliceToArray(srcStart = 0, dest = array2, destStart = 0, maxItems = idx)
         array2(idx) = elem.asInstanceOf[AnyRef]
         copySliceToArray(srcStart = idx, dest = array2, destStart = idx + 1, maxItems = n)
-        reset(array = array2, start = 0, end = finalLength)
-      } else if (n <= idx * 2) {
-        var i = n - 1
-        while(i >= idx) {
-          _set(i + 1, _get(i))
-          i -= 1
-        }
-        end = end_+(1)
-        i += 1
-        _set(i, elem)
-      } else {
-        var i = 0
-        while(i < idx) {
-          _set(i - 1, _get(i))
-          i += 1
-        }
+        setArray(array2, finalLength)
+      } else if (n <= idx * 2 || !ringIsFree) { // Shift the suffix right if cheaper, or to avoid copying into a ring
+        len = finalLength
+        moveElems(idx, idx + 1, n - idx)
+        _set(idx, elem)
+      } else { // Cheaper to shift the prefix left
+        if (mask < 0) toRing()
         start = start_-(1)
-        _set(i, elem)
+        len = finalLength
+        moveElems(1, 0, idx)
+        _set(idx, elem)
       }
     }
   }
 
   def insertAll(idx: Int, elems: IterableOnce[A]^): Unit = {
-    requireBounds(idx, length+1)
-    val n = length
+    requireBounds(idx, len+1)
+    val n = len
     if (idx == 0) {
       prependAll(elems)
     } else if (idx == n) {
       addAll(elems)
+    } else if (elems.asInstanceOf[AnyRef] eq this) {
+      // Moving the elements would overwrite the source
+      insertAll(idx, ArrayDeque.from(this))
     } else {
       // Get both an iterator and the length of the source (by copying the source to an IndexedSeq if needed)
       val (it, srcLength) = {
@@ -198,36 +274,25 @@ class ArrayDeque[A] protected (
       }
       if (it.nonEmpty) {
         val finalLength = srcLength + n
+        val newCapacity = ArrayBuffer.resizeUp(array.length, finalLength)
         // Either we resize right away or move prefix left or suffix right
-        if (mustGrow(finalLength)) {
-          val array2 = ArrayDeque.alloc(finalLength)
+        if (newCapacity >= 0) {
+          val array2 = new Array[AnyRef | Null](newCapacity)
           copySliceToArray(srcStart = 0, dest = array2, destStart = 0, maxItems = idx)
-          @annotation.unused val copied = it.copyToArray(array2.asInstanceOf[Array[A]], idx)
+          @annotation.unused val copied = it.copyToArray(array2.asInstanceOf[Array[A]], idx, srcLength)
           //assert(copied == srcLength)
           copySliceToArray(srcStart = idx, dest = array2, destStart = idx + srcLength, maxItems = n)
-          reset(array = array2, start = 0, end = finalLength)
-        } else if (2*idx >= n) { // Cheaper to shift the suffix right
-          var i = n - 1
-          while(i >= idx) {
-            _set(i + srcLength, _get(i))
-            i -= 1
-          }
-          end = end_+(srcLength)
-          while(it.hasNext) {
-            i += 1
-            _set(i, it.next())
-          }
+          setArray(array2, finalLength)
+        } else if (2*idx >= n || !ringIsFree) { // Shift the suffix right if cheaper, or to avoid copying into a ring
+          len = finalLength
+          moveElems(idx, idx + srcLength, n - idx)
+          copyFromIterator(it, start_+(idx), srcLength)
         } else {  // Cheaper to shift prefix left
-          var i = 0
-          while(i < idx) {
-            _set(i - srcLength, _get(i))
-            i += 1
-          }
+          if (mask < 0) toRing()
           start = start_-(srcLength)
-          while(it.hasNext) {
-            _set(i, it.next())
-            i += 1
-          }
+          len = finalLength
+          moveElems(srcLength, 0, idx)
+          copyFromIterator(it, start_+(idx), srcLength)
         }
       }
     }
@@ -235,40 +300,30 @@ class ArrayDeque[A] protected (
 
   def remove(idx: Int, count: Int): Unit = {
     if (count > 0) {
-      requireBounds(idx)
-      val n = length
+      requireBounds(idx, len)
+      val n = len
       val removals = Math.min(n - idx, count)
       val finalLength = n - removals
       val suffixStart = idx + removals
       // If we know we can resize after removing, do it right away using arrayCopy
       // Else, choose the shorter: either move the prefix (0 until idx) right OR the suffix (idx+removals until n) left
       if (shouldShrink(finalLength)) {
-        val array2 = ArrayDeque.alloc(finalLength)
+        val array2 = ArrayDeque.alloc(growthCapacity(shrunkCapacity(finalLength)))
         copySliceToArray(srcStart = 0, dest = array2, destStart = 0, maxItems = idx)
         copySliceToArray(srcStart = suffixStart, dest = array2, destStart = idx, maxItems = n)
-        reset(array = array2, start = 0, end = finalLength)
-      } else if (2*idx <= finalLength) { // Cheaper to move the prefix right
-        var i = suffixStart - 1
-        while(i >= removals) {
-          _set(i, _get(i - removals))
-          i -= 1
-        }
-        while(i >= 0) {
-          _set(i, null.asInstanceOf[A])
-          i -= 1
-        }
+        setArray(array2, finalLength)
+      } else if (2*idx <= finalLength && canRing) {
+        // Cheaper to move the prefix right. This needs ring mode; copying into a ring once keeps removing
+        // from the front fast, which a queue does repeatedly.
+        if (mask < 0) toRing()
+        moveElems(0, removals, idx)
+        clearSlots(0, removals)
         start = start_+(removals)
+        len = finalLength
       } else {  // Cheaper to move the suffix left
-        var i = idx
-        while(i < finalLength) {
-          _set(i, _get(i + removals))
-          i += 1
-        }
-        while(i < n) {
-          _set(i, null.asInstanceOf[A])
-          i += 1
-        }
-        end = end_-(removals)
+        moveElems(suffixStart, idx, n - suffixStart)
+        clearSlots(finalLength, removals)
+        len = finalLength
       }
     } else {
       require(count == 0, s"removing negative number of elements: $count")
@@ -306,13 +361,17 @@ class ArrayDeque[A] protected (
   def removeHead(resizeInternalRepr: Boolean = false): A =
     if (isEmpty) throw new NoSuchElementException(s"empty collection") else removeHeadAssumingNonEmpty(resizeInternalRepr)
 
-  @inline private def removeHeadAssumingNonEmpty(resizeInternalRepr: Boolean = false): A = {
-    val elem = array(start)
-    array(start) = null
-    start = start_+(1)
-    if (resizeInternalRepr) resize(length)
-    elem.asInstanceOf[A]
-  }
+  @inline private def removeHeadAssumingNonEmpty(resizeInternalRepr: Boolean = false): A =
+    if (mask < 0 && !canRing) remove(0) // Too big for ring mode: shift the elements, like ArrayBuffer
+    else {
+      if (mask < 0) toRing()
+      val elem = array(start)
+      array(start) = null
+      start = start_+(1)
+      len -= 1
+      if (resizeInternalRepr) shrinkIfSparse()
+      elem.asInstanceOf[A]
+    }
 
   /**
     *
@@ -334,10 +393,11 @@ class ArrayDeque[A] protected (
     if (isEmpty) throw new NoSuchElementException(s"empty collection") else removeLastAssumingNonEmpty(resizeInternalRepr)
 
   @`inline` private def removeLastAssumingNonEmpty(resizeInternalRepr: Boolean = false): A = {
-    end = end_-(1)
-    val elem = array(end)
-    array(end) = null
-    if (resizeInternalRepr) resize(length)
+    val last = start_+(len - 1)
+    val elem = array(last)
+    array(last) = null
+    len -= 1
+    if (resizeInternalRepr) shrinkIfSparse()
     elem.asInstanceOf[A]
   }
 
@@ -432,13 +492,23 @@ class ArrayDeque[A] protected (
     res.result()
   }
 
-  @inline def ensureSize(hint: Int) = if (hint > length && mustGrow(hint)) resize(hint)
+  /** Ensures the internal array can hold at least `hint` elements. */
+  def ensureSize(hint: Int): Unit = if (hint > array.length) grow(hint)
 
-  def length = end_-(start)
+  // Equal to `len`.
+  // opt: bounding it by `array.length` lets the JVM and JS JITs drop array bounds checks in loops over
+  // `0 until length` that call `apply`.
+  def length = Math.min(len, array.length)
 
-  override def isEmpty = start == end
+  override def isEmpty = len == 0
 
-  override protected def klone(): ArrayDeque[A] = new ArrayDeque(array.clone(), start = start, end = end)
+  override protected def klone(): ArrayDeque[A] = {
+    val res = new ArrayDeque[A](array.clone(), start = 0, end = 0)
+    res.start = start
+    res.len = len
+    res.mask = mask
+    res
+  }
 
   override def iterableFactory: SeqFactory[ArrayDeque] = ArrayDeque
 
@@ -448,14 +518,10 @@ class ArrayDeque[A] protected (
     */
   def clear(): Unit = {
     if (nonEmpty) {
-      if (start < end) {
-        java.util.Arrays.fill(array, start, end, null)
-      } else {
-        java.util.Arrays.fill(array, start, array.length, null)
-        java.util.Arrays.fill(array, 0, end, null)
-      }
+      clearSlots(0, len)
       start = 0
-      end = 0
+      len = 0
+      mask = -1
     }
   }
 
@@ -466,7 +532,7 @@ class ArrayDeque[A] protected (
     * @return
     */
   def clearAndShrink(size: Int = ArrayDeque.DefaultInitialSize): this.type = {
-    reset(array = ArrayDeque.alloc(size), start = 0, end = 0)
+    setArray(ArrayDeque.alloc(size), 0)
     this
   }
 
@@ -487,42 +553,144 @@ class ArrayDeque[A] protected (
   /**
     * Trims the capacity of this ArrayDeque's instance to be the current size
     */
-  def trimToSize(): Unit = resize(length)
+  def trimToSize(): Unit = if (len < array.length) resize(len)
 
-  // Utils for common modular arithmetic:
-  @inline protected def start_+(idx: Int) = (start + idx) & (array.length - 1)
+  // Slot of element `idx`. In linear mode `start` is 0.
+  // opt: `(start + idx) & mask` would also work, since `mask` is -1 in linear mode. But it made indexing up to 1.5x
+  // slower on the JVM, likely because the JIT only drops array bounds checks for `& (array.length - 1)`.
+  @inline protected def start_+(idx: Int) = if (mask < 0) idx else (start + idx) & (array.length - 1)
+  // Slot `idx` places before `start`. Only used in ring mode, where it wraps around instead of going negative.
+  // opt: `& (array.length - 1)` rather than `& mask`, as in `start_+`
   @inline private def start_-(idx: Int) = (start - idx) & (array.length - 1)
-  @inline private def end_+(idx: Int) = (end + idx) & (array.length - 1)
-  @inline private def end_-(idx: Int) = (end - idx) & (array.length - 1)
-
-  // Note: here be overflow dragons! This is used for int overflow
-  // assumptions in resize(). Use caution changing.
-  @inline private def mustGrow(len: Int) = {
-    len >= array.length
-  }
 
   // Assumes that 0 <= len < array.length!
   @inline private def shouldShrink(len: Int) = {
-    // To avoid allocation churn, only shrink when array is large
-    // and less than 2/5 filled.
-    array.length > ArrayDeque.StableSize && array.length - len - (len >> 1) > len
+    // To avoid allocation churn, only shrink when the array is large and would at least halve
+    array.length > ArrayDeque.StableSize && fitsInHalf(len)
   }
 
-  // Assumes that 0 <= len < array.length!
+  // Assumes that 0 <= len.
   @inline private def canShrink(len: Int) = {
-    array.length > ArrayDeque.DefaultInitialSize && array.length - len > len
+    array.length > ArrayDeque.DefaultInitialSize && fitsInHalf(len)
   }
+
+  // Whether `len` elements and room to grow by half fit in half the array, without overflowing for large `len`
+  @inline private def fitsInHalf(len: Int) = len <= (array.length >> 1) - (len >> 1)
+
+  // Leaves room to grow by half, so that shrinking again needs a substantial number of removals
+  @inline private def shrunkCapacity(len: Int) = Math.max(len + (len >> 1), ArrayDeque.DefaultInitialSize)
+
+  private def shrinkIfSparse(): Unit = if (canShrink(len)) resize(growthCapacity(shrunkCapacity(len)))
 
   @inline private def _get(idx: Int): A = array(start_+(idx)).asInstanceOf[A]
 
   @inline private def _set(idx: Int, elem: A) = array(start_+(idx)) = elem.asInstanceOf[AnyRef]
 
-  // Assumes that 0 <= len.
-  private def resize(len: Int) = if (mustGrow(len) || canShrink(len)) {
-    val n = length
-    val array2 = copySliceToArray(srcStart = 0, dest = ArrayDeque.alloc(len), destStart = 0, maxItems = n)
-    reset(array = array2, start = 0, end = n)
+  // Moves `count` elements from index `from` to index `to`; the ranges may overlap.
+  // Indices are relative to `start` and must stay below `array.length`.
+  @inline private def moveElems(from: Int, to: Int, count: Int): Unit = {
+    val cap = array.length
+    if (to > from) { // Copy back to front, in chunks that do not wrap around in source or destination
+      var n = count
+      while (n > 0) {
+        val src = start_+(from + n - 1)
+        val dst = start_+(to + n - 1)
+        val chunk = Math.min(n, Math.min(src, dst) + 1)
+        System.arraycopy(array, src - chunk + 1, array, dst - chunk + 1, chunk)
+        n -= chunk
+      }
+    } else if (to < from) {
+      var done = 0
+      while (done < count) {
+        val src = start_+(from + done)
+        val dst = start_+(to + done)
+        val chunk = Math.min(count - done, cap - Math.max(src, dst))
+        System.arraycopy(array, src, array, dst, chunk)
+        done += chunk
+      }
+    }
   }
+
+  // Writes `count` elements of `it` to the slots from `pos` on
+  private def copyFromIterator(it: Iterator[A]^, pos: Int, count: Int): Unit =
+    if (count <= array.length - pos) it.copyToArray(array.asInstanceOf[Array[A]], pos, count)
+    else { // An iterator may not be used after `copyToArray`, so a range that wraps around is filled one by one
+      var p = pos
+      var i = 0
+      while (i < count) {
+        array(p) = it.next().asInstanceOf[AnyRef]
+        p += 1
+        if (p == array.length) p = 0
+        i += 1
+      }
+    }
+
+  // Nulls out `count` slots from index `from` (relative to `start`), so that removed elements can be collected
+  @inline private def clearSlots(from: Int, count: Int): Unit = {
+    val pos = start_+(from)
+    val first = Math.min(count, array.length - pos)
+    java.util.Arrays.fill(array, pos, pos + first, null)
+    if (first < count) java.util.Arrays.fill(array, 0, count - first, null)
+  }
+
+  private def setArray(array: Array[AnyRef | Null], len: Int): Unit = {
+    this.array = array
+    this.start = 0
+    this.len = len
+    this.mask = -1
+  }
+
+  // Grows the array to hold at least `minCapacity` elements, at least doubling it.
+  private def grow(minCapacity: Int): Unit = resize(ArrayBuffer.resizeUp(array.length, minCapacity))
+
+  // Grows to at least `minCapacity`, and to more than the current capacity, keeping powers of two
+  private def growToPowerOfTwo(minCapacity: Int): Unit = resize(growthCapacity(Math.max(minCapacity, array.length + 1)))
+
+  // Makes room for one element in front, `prepend`'s slow path. Throws if the deque is too big for ring mode.
+  // opt: shifting the elements instead, here or in `prepend`, made `prepend` 2x slower in general.
+  private def roomAtFront(n: Int): Unit = {
+    if (n == array.length) growToPowerOfTwo(n + 1)
+    if (mask < 0) toRing()
+  }
+
+  // Switches from linear to ring mode.
+  // opt: kept small so that it is inlined. A call that `this` escapes into would keep the JVM from eliminating
+  // short-lived deques.
+  private def toRing(): Unit = {
+    val c = array.length
+    if (isPowerOfTwo(c)) mask = c - 1
+    else toPowerOfTwoRing()
+  }
+
+  private def toPowerOfTwoRing(): Unit = {
+    resize(ringCapacityFor(array.length + 1))
+    mask = array.length - 1
+  }
+
+  @inline private def isPowerOfTwo(capacity: Int) = (capacity & (capacity - 1)) == 0
+
+  // Ring mode is free with a power-of-two array, otherwise it needs a copy
+  @inline private def ringIsFree = mask >= 0 || isPowerOfTwo(array.length)
+
+  // An array longer than the largest power of two cannot become a ring
+  @inline private def canRing = mask >= 0 || array.length <= ArrayDeque.MaxRingCapacity
+
+  // The smallest power of two of at least `min` (and `DefaultInitialSize`), or the VM limit above 2^30
+  // (`alloc` rejects a `min` beyond that limit)
+  private def growthCapacity(min: Int): Int =
+    if (min <= ArrayDeque.DefaultInitialSize) ArrayDeque.DefaultInitialSize
+    else if (min > ArrayDeque.MaxRingCapacity) Math.max(min, VM_MaxArraySize)
+    else Integer.highestOneBit(min - 1) << 1
+
+  // The capacity for ring mode, which needs a power of two
+  private def ringCapacityFor(min: Int): Int = {
+    require(min <= ArrayDeque.MaxRingCapacity, s"ArrayDeque too big - cannot use ArrayDeque of length $min as a ring")
+    growthCapacity(min)
+  }
+
+  // Assumes that `len <= capacity`.
+  private def resize(capacity: Int): Unit =
+    setArray(copySliceToArray(srcStart = 0, dest = ArrayDeque.alloc(capacity), destStart = 0, maxItems = len), len)
 
   @nowarn("""cat=deprecation&origin=scala\.collection\.Iterable\.stringPrefix""")
   override protected def stringPrefix = "ArrayDeque"
@@ -555,6 +723,56 @@ object ArrayDeque extends StrictOptimizedSeqFactory[ArrayDeque] {
 
   def empty[A]: ArrayDeque[A] = new ArrayDeque[A]()
 
+  // The iterators walk `array` directly rather than through a view, wrapping the index only when it leaves the array.
+  // opt: each direction has its own `next`, which keeps the wrapping check to one comparison.
+  @SerialVersionUID(3L)
+  private abstract class ArrayDequeIteratorBase[A](self: ArrayDeque[A]) extends AbstractIterator[A] with Serializable {
+    protected val arr = self.array
+    protected var remainder = self.len
+    protected var i: Int
+    protected def step: Int
+    // `j` is at most one array length out of bounds
+    protected final def wrap(j: Int): Int = if (j >= arr.length) j - arr.length else if (j < 0) j + arr.length else j
+    override def knownSize: Int = remainder
+    def hasNext: Boolean = remainder > 0
+
+    // `until < 0` means no limit, see `Iterator.drop`
+    override protected def sliceIterator(from: Int, until: Int): Iterator[A]^{this} = {
+      val skip = Math.min(Math.max(from, 0), remainder)
+      i = wrap(i + skip * step)
+      remainder = if (until < 0) remainder - skip else Math.max(0, Math.min(remainder, until) - skip)
+      this
+    }
+  }
+
+  @SerialVersionUID(3L)
+  private final class ArrayDequeIterator[A](self: ArrayDeque[A]) extends ArrayDequeIteratorBase[A](self) {
+    protected var i = self.start
+    protected def step = 1
+    def next(): A =
+      if (remainder > 0) {
+        val r = arr(i)
+        i += 1
+        if (i == arr.length) i = 0
+        remainder -= 1
+        r.asInstanceOf[A]
+      } else Iterator.empty.next()
+  }
+
+  @SerialVersionUID(3L)
+  private final class ArrayDequeReverseIterator[A](self: ArrayDeque[A]) extends ArrayDequeIteratorBase[A](self) {
+    protected var i = wrap(self.start + remainder - 1)
+    protected def step = -1
+    def next(): A =
+      if (remainder > 0) {
+        val r = arr(i)
+        i -= 1
+        if (i < 0) i = arr.length - 1
+        remainder -= 1
+        r.asInstanceOf[A]
+      } else Iterator.empty.next()
+  }
+
   final val DefaultInitialSize = 16
 
   /**
@@ -562,18 +780,14 @@ object ArrayDeque extends StrictOptimizedSeqFactory[ArrayDeque] {
     */
   private[ArrayDeque] final val StableSize = 128
 
-  /**
-    * Allocates an array whose size is next power of 2 > `len`
-    * Largest possible len is 1<<30 - 1
-    *
-    * @param len
-    * @return
-    */
+  // The largest power-of-two array, and so the largest capacity in ring mode
+  private[ArrayDeque] final val MaxRingCapacity = 1 << 30
+
+  /** Allocates an array for `len` elements. The array is never empty, so that index arithmetic modulo its length is defined. */
   private[mutable] def alloc(len: Int) = {
     require(len >= 0, s"Non-negative array size required")
-    val size = (1 << 31) >>> java.lang.Integer.numberOfLeadingZeros(len) << 1
-    require(size >= 0, s"ArrayDeque too big - cannot allocate ArrayDeque of length $len")
-    new Array[AnyRef | Null](Math.max(size, DefaultInitialSize))
+    require(len <= VM_MaxArraySize, s"ArrayDeque too big - cannot allocate ArrayDeque of length $len")
+    new Array[AnyRef | Null](Math.max(len, 1))
   }
 }
 
