@@ -274,9 +274,12 @@ object Contexts {
     /** File with given path, memoized */
     def getFile(path: String): Option[File] = base.files.get(path).orElse({
       try
+        // TODO we should not need both sourceroot and absolute fetches
         val file = settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path))
         if file.nonEmpty then
           base.files(path) = file.get
+        else if settings.sourceroot.value.getContainer(path).orElse(FileContainer.getOnDisk(path)).nonEmpty then
+          report.error(em"expected file, received directory '$path'")
         file
       catch case ex: Exception =>
         report.error(em"invalid file path: ${ex.getMessage}")

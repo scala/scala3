@@ -21,7 +21,8 @@ abstract class FileSystemEntry:
   def pathRelativeTo(other: FileContainer): String =
     val thisPath = path
     val otherPath = other.path
-    if thisPath.startsWith(otherPath)
+    if otherPath == "" then thisPath
+    else if thisPath.startsWith(otherPath)
     then thisPath.substring(otherPath.length + 1)
     else thisPath
 
