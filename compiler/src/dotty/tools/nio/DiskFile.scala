@@ -47,6 +47,9 @@ private final class DiskFile(private val underlying: JPath, namespace: String | 
   override def reader(codec: Codec): BufferedReader =
     JFiles.newBufferedReader(underlying, codec.charSet)
 
+  override def readBytes(): Array[Byte] =
+    JFiles.readAllBytes(underlying)
+
   override def readText(codec: Codec): String =
     JFiles.readString(underlying, codec.charSet)
 
