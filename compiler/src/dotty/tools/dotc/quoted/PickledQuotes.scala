@@ -284,7 +284,7 @@ object PickledQuotes {
           val mode = if (isType) UnpickleMode.TypeTree else UnpickleMode.Term
           val file = unpicklingVirtualRoot.getOrCreateFile("bytes")
           file.writeBytes(bytes)
-          val unpickler = new DottyUnpickler(file, isBestEffortTasty = false, mode)
+          val unpickler = new DottyUnpickler(bytes, file, isBestEffortTasty = false, mode)
           unpickler.enter(Set.empty)
 
           val tree = unpickler.tree

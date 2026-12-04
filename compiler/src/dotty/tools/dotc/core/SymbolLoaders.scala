@@ -509,7 +509,7 @@ class TastyLoader(tastyFile: File) extends SymbolLoader {
 
   private lazy val unpickler: tasty.DottyUnpickler =
     handleUnpicklingExceptions:
-      new tasty.DottyUnpickler(tastyFile, isBestEffortTasty) // reads header and name table
+      new tasty.DottyUnpickler(tastyFile.readBytes(), tastyFile, isBestEffortTasty) // reads header and name table
 
   def compilationUnitInfo: CompilationUnitInfo =
     // It's important for performance that we only materialize `unpickler` if tasty info is actually requested,
