@@ -241,7 +241,7 @@ class CompilationTests {
     try special(
       defaultOptions,
       "tests/run-special/typecheck-boom",
-      expectError = false,
+      expectError = true,
       o => compileFile(firstFilePath, o),
       ("Macro_1/typecheck-boom/Macro_1/", o => {
         firstPath.copyTo(tmpPath)
