@@ -55,7 +55,7 @@ private[semanticdb] class SyntheticsExtractor:
               s.OriginalTree(
                 range(tree.fun.span, tree.source)
               )
-          val targs = tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren))
+          val targs = tree.toSemanticTypeArgs
           s.Synthetic(
             range(tree.span, tree.source),
             s.TypeApplyTree(
@@ -109,9 +109,7 @@ private[semanticdb] class SyntheticsExtractor:
           case tree: TypeApply =>
             s.TypeApplyTree(
               tree.fun.toSemanticQualifierTree,
-              tree.args.map { targ =>
-                targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren)
-              }
+              tree.toSemanticTypeArgs
             )
           case tree: Ident => tree.toSemanticId
           case tree: Select => tree.toSemanticId
@@ -127,6 +125,10 @@ private[semanticdb] class SyntheticsExtractor:
 
       def toSemanticOriginal(using Context) =
         s.OriginalTree(range(tree.span, tree.source))
+
+    extension (tree: TypeApply)
+      def toSemanticTypeArgs(using Context, SemanticSymbolBuilder, TypeOps): List[s.Type] =
+        tree.args.map(targ => targ.tpe.toSemanticType(targ.symbol)(using LinkMode.SymlinkChildren))
   end TreeOps
 
 
