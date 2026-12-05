@@ -1791,10 +1791,10 @@ Schema => SemanticDB v4
 Uri => ForComprehension.scala
 Text => empty
 Language => Scala
-Symbols => 185 entries
+Symbols => 184 entries
 Occurrences => 467 entries
 Diagnostics => 2 entries
-Synthetics => 155 entries
+Synthetics => 177 entries
 
 Symbols:
 example/ForComprehension# => class ForComprehension extends Object { self: ForComprehension => +12 decls }
@@ -1960,28 +1960,27 @@ local68 => val local y: Int
 local69 => param x: Int
 local70 => param x: Int
 local71 => abstract type T  = Int
-local72 => abstract type T  = Int
-local73 => param x: Int
-local74 => abstract type T  = Int
-local75 => param x: Int
-local76 => val local y: Int
-local77 => param x$1: Tuple2[Int, Int]
-local78 => param x: Int
-local79 => param a: Int
-local80 => param b: Int
-local81 => param a: Int
-local82 => param b: Int
+local72 => param x: Int
+local73 => abstract type T  = Int
+local74 => param x: Int
+local75 => val local y: Int
+local76 => param x$1: Tuple2[Int, Int]
+local77 => param x: Int
+local78 => param a: Int
+local79 => param b: Int
+local80 => param a: Int
+local81 => param b: Int
+local82 => param a: Int
 local83 => param a: Int
-local84 => param a: Int
-local85 => param x: A
-local86 => type T  = Int <: example/ForComprehension.Foo#T#
-local87 => typeparam A 
-local88 => param fa: G[A]
-local89 => typeparam B 
-local90 => param f: Function1[A, B]
-local91 => method map [typeparam A , typeparam B ](param fa: G[A])(param f: Function1[A, B]): G[B] <: example/ForComprehension.Functor#map().
-local92 => final class $anon extends Object with Functor[[A] =>> G[A]] { self: $anon => +2 decls }
-local92[A] => typeparam A 
+local84 => param x: A
+local85 => type T  = Int <: example/ForComprehension.Foo#T#
+local86 => typeparam A 
+local87 => param fa: G[A]
+local88 => typeparam B 
+local89 => param f: Function1[A, B]
+local90 => method map [typeparam A , typeparam B ](param fa: G[A])(param f: Function1[A, B]): G[B] <: example/ForComprehension.Functor#map().
+local91 => final class $anon extends Object with Functor[[A] =>> G[A]] { self: $anon => +2 decls }
+local91[A] => typeparam A 
 
 Occurrences:
 [0:8..0:15): example <- example/
@@ -2233,62 +2232,62 @@ Occurrences:
 [82:63..82:65): mk -> example/ForComprehension.mk().
 [82:66..82:67): x -> local70
 [84:6..84:26): refinedTypeArgParens <- example/ForComprehension#refinedTypeArgParens().
-[84:33..84:34): x <- local73
+[84:33..84:34): x <- local72
 [84:38..84:41): (Li -> scala/collection/immutable/List#map().
 [84:39..84:43): List -> scala/package.List.
 [84:54..84:70): ForComprehension -> example/ForComprehension.
 [84:71..84:73): mk -> example/ForComprehension.mk().
-[84:74..84:75): x -> local73
+[84:74..84:75): x -> local72
 [86:6..86:23): viewWithImplicits <- example/ForComprehension#viewWithImplicits().
 [86:30..86:46): ForComprehension -> example/ForComprehension.
 [86:47..86:50): Ctx -> example/ForComprehension.Ctx#
 [87:11..87:27): ForComprehension -> example/ForComprehension.
 [87:29..87:34): Plain -> example/ForComprehension.Plain#
 [87:36..87:46): toPlainOps -> example/ForComprehension.toPlainOps().
-[88:8..88:9): x <- local75
-[88:8..88:9): x -> local75
-[88:23..88:24): y <- local76
-[88:23..88:24): y -> local76
-[88:27..88:28): x -> local75
-[88:33..88:34): y -> local76
+[88:8..88:9): x <- local74
+[88:8..88:9): x -> local74
+[88:23..88:24): y <- local75
+[88:23..88:24): y -> local75
+[88:27..88:28): x -> local74
+[88:33..88:34): y -> local75
 [88:35..88:36): > -> scala/Int#`>`(+3).
-[88:45..88:46): y -> local76
+[88:45..88:46): y -> local75
 [90:6..90:20): givenExtension <- example/ForComprehension#givenExtension().
 [91:11..91:27): ForComprehension -> example/ForComprehension.
 [91:29..91:30): G -> example/ForComprehension.G#
-[92:8..92:9): x <- local78
+[92:8..92:9): x <- local77
 [92:13..92:17): G(1) -> example/ForComprehension.Functor#map().
-[92:24..92:25): x -> local78
+[92:24..92:25): x -> local77
 [94:6..94:15): usingArgs <- example/ForComprehension#usingArgs().
 [94:22..94:38): ForComprehension -> example/ForComprehension.
 [94:39..94:42): Ctx -> example/ForComprehension.Ctx#
 [95:11..95:27): ForComprehension -> example/ForComprehension.
 [95:28..95:31): Box -> example/ForComprehension.Box#
-[96:8..96:9): a <- local79
-[96:21..96:22): b <- local80
-[96:30..96:31): a -> local79
-[96:39..96:40): a -> local79
+[96:8..96:9): a <- local78
+[96:21..96:22): b <- local79
+[96:30..96:31): a -> local78
+[96:39..96:40): a -> local78
 [96:41..96:42): + -> scala/Int#`+`(+4).
-[96:43..96:44): b -> local80
+[96:43..96:44): b -> local79
 [98:6..98:16): extensions <- example/ForComprehension#extensions().
 [99:11..99:27): ForComprehension -> example/ForComprehension.
 [99:29..99:32): Opt -> example/ForComprehension.Opt#
 [99:34..99:37): map -> example/ForComprehension.map().
 [99:39..99:46): flatMap -> example/ForComprehension.flatMap().
-[100:8..100:9): a <- local81
+[100:8..100:9): a <- local80
 [100:13..100:19): Opt(1) -> example/ForComprehension.flatMap().
-[100:21..100:22): b <- local82
+[100:21..100:22): b <- local81
 [100:26..100:32): Opt(a) -> example/ForComprehension.map().
-[100:30..100:31): a -> local81
-[100:39..100:40): a -> local81
+[100:30..100:31): a -> local80
+[100:39..100:40): a -> local80
 [100:41..100:42): + -> scala/Int#`+`(+4).
-[100:43..100:44): b -> local82
-[101:8..101:9): a <- local83
+[100:43..100:44): b -> local81
+[101:8..101:9): a <- local82
 [101:13..101:16): (Op -> example/ForComprehension.map().
-[101:28..101:29): a -> local83
-[102:8..102:9): a <- local84
+[101:28..101:29): a -> local82
+[102:8..102:9): a <- local83
 [102:13..103:1): -> example/ForComprehension.map().
-[104:12..104:13): a -> local84
+[104:12..104:13): a -> local83
 [107:7..107:23): ForComprehension <- example/ForComprehension.
 [108:2..108:2): <- example/ForComprehension.Ctx#`<init>`().
 [108:8..108:11): Ctx <- example/ForComprehension.Ctx#
@@ -2360,8 +2359,8 @@ Occurrences:
 [117:15..117:18): Opt -> example/ForComprehension.Opt#
 [117:19..117:20): A -> example/ForComprehension.twice().[A]
 [117:24..117:27): map -> example/ForComprehension.map().
-[117:28..117:29): x <- local85
-[117:33..117:34): x -> local85
+[117:28..117:29): x <- local84
+[117:33..117:34): x -> local84
 [119:8..119:11): Foo <- example/ForComprehension.Foo#
 [119:14..119:14): <- example/ForComprehension.Foo#`<init>`().
 [119:19..119:20): T <- example/ForComprehension.Foo#T#
@@ -2369,7 +2368,7 @@ Occurrences:
 [120:9..120:10): i <- example/ForComprehension.mk().(i)
 [120:12..120:15): Int -> scala/Int#
 [120:18..120:21): Foo -> example/ForComprehension.Foo#
-[120:29..120:30): T <- local86
+[120:29..120:30): T <- local85
 [120:33..120:36): Int -> scala/Int#
 [120:41..120:44): ??? -> scala/Predef.`???`().
 [121:8..121:13): Plain <- example/ForComprehension.Plain#
@@ -2435,21 +2434,21 @@ Occurrences:
 [131:51..131:52): F -> example/ForComprehension.Functor#[F]
 [131:53..131:54): B -> example/ForComprehension.Functor#map().[B]
 [133:8..133:15): Functor -> example/ForComprehension.Functor#
-[133:21..133:21): <- local92
+[133:21..133:21): <- local91
 [133:25..133:32): Functor -> example/ForComprehension.Functor#
-[134:15..134:16): A <- local87
-[134:18..134:20): fa <- local88
+[134:15..134:16): A <- local86
+[134:18..134:20): fa <- local87
 [134:22..134:23): G -> example/ForComprehension.G#
-[134:24..134:25): A -> local87
-[134:32..134:35): map <- local91
-[134:36..134:37): B <- local89
-[134:39..134:40): f <- local90
-[134:42..134:43): A -> local87
-[134:47..134:48): B -> local89
+[134:24..134:25): A -> local86
+[134:32..134:35): map <- local90
+[134:36..134:37): B <- local88
+[134:39..134:40): f <- local89
+[134:42..134:43): A -> local86
+[134:47..134:48): B -> local88
 [134:51..134:52): G -> example/ForComprehension.G#
-[134:53..134:54): B -> local89
-[134:60..134:61): f -> local90
-[134:62..134:64): fa -> local88
+[134:53..134:54): B -> local88
+[134:60..134:61): f -> local89
+[134:62..134:64): fa -> local87
 [134:65..134:66): a -> example/ForComprehension.G#a.
 
 Diagnostics:
@@ -2457,11 +2456,75 @@ Diagnostics:
 [71:40..71:40): [warning] method copyArrayToImmutableIndexedSeq in class LowPriorityImplicits2 is deprecated since 2.13.0: implicit conversions from Array to immutable.IndexedSeq are implemented by copying; use `toIndexedSeq` explicitly if you want to copy, or use the more efficient non-copying ArraySeq.unsafeWrapArray
 
 Synthetics:
+[3:2..8:19):for {
+    a <- List(1)
+    b <- List(1)
+    if b > 1
+    c = a + b
+  } yield (a, b, c) => orig(List(1)).flatMap[Tuple3[Int, Int, Int]]({(a) =>orig(List(1)).withFilter({(b) =>orig(b > 1)}).map[Tuple3[Int, Int, Int]]({(b) =>orig(c = a + b
+  } yield (a, b, c))})})
 [4:9..4:13):List => *.apply[Int]
 [4:9..4:16):List(1) => List.apply[Int](*)
 [5:9..5:13):List => *.apply[Int]
 [5:9..5:16):List(1) => List.apply[Int](*)
 [8:10..8:19):(a, b, c) => Tuple3.apply[Int, Int, Int](*)
+[9:2..43:3):for {
+    a <- List(1)
+    b <- List(a)
+    if (
+      a,
+      b
+    ) == (1, 2)
+    (
+      c,
+      d
+    ) <- List((a, b))
+    if (
+      a,
+      b,
+      c,
+      d
+    ) == (1, 2, 3, 4)
+    e = (
+      a,
+      b,
+      c,
+      d
+    )
+    if e == (1, 2, 3, 4)
+    f <- List(e)
+  } yield {
+    (
+      a,
+      b,
+      c,
+      d,
+      e,
+      f
+    )
+  } => orig(List(1)).flatMap[Tuple6[Int, Int, Int, Int, Tuple4[Int, Int, Int, Int], Tuple4[Int, Int, Int, Int]]]({(a) =>orig(List(a)).withFilter({(b) =>orig((
+      a,
+      b
+    ) == (1, 2))}).flatMap[Tuple6[Int, Int, Int, Int, Tuple4[Int, Int, Int, Int], Tuple4[Int, Int, Int, Int]]]({(b) =>orig(List((a, b))).withFilter({(x$1) =>orig((
+      a,
+      b,
+      c,
+      d
+    ) == (1, 2, 3, 4))}).map[Tuple2[Tuple2[Int, Int], Tuple4[Int, Int, Int, Int]]]({(x$1) =>orig(e = (
+      a,
+      b,
+      c,
+      d
+    ))}).withFilter({(x$1) =>orig(e == (1, 2, 3, 4))}).flatMap[Tuple6[Int, Int, Int, Int, Tuple4[Int, Int, Int, Int], Tuple4[Int, Int, Int, Int]]]({(x$1) =>orig(List(e)).map[Tuple6[Int, Int, Int, Int, Tuple4[Int, Int, Int, Int], Tuple4[Int, Int, Int, Int]]]({(f) =>orig({
+    (
+      a,
+      b,
+      c,
+      d,
+      e,
+      f
+    )
+  })})})})})
 [10:9..10:13):List => *.apply[Int]
 [10:9..10:16):List(1) => List.apply[Int](*)
 [11:9..11:13):List => *.apply[Int]
@@ -2481,7 +2544,6 @@ Synthetics:
       d
     ) => Tuple4.apply[Int, Int, Int, Int](*)
 [25:9..25:21):(1, 2, 3, 4) => Tuple4.apply[Int, Int, Int, Int](*)
-[26:4..26:5):e => Tuple2.apply[Tuple2[Int, Int], Tuple4[Int, Int, Int, Int]](*)
 [26:8..31:5):(
       a,
       b,
@@ -2499,66 +2561,85 @@ Synthetics:
       e,
       f
     ) => Tuple6.apply[Int, Int, Int, Int, Tuple4[Int, Int, Int, Int], Tuple4[Int, Int, Int, Int]](*)
+[44:2..44:30):for x <- List(1) yield x + 1 => orig(List(1)).map[Int]({(x) =>orig(x + 1)})
 [44:11..44:15):List => *.apply[Int]
 [44:11..44:18):List(1) => List.apply[Int](*)
+[45:2..45:32):for x <- List(1) do println(x) => orig(List(1)).foreach[Unit]({(x) =>orig(println(x))})
 [45:11..45:15):List => *.apply[Int]
 [45:11..45:18):List(1) => List.apply[Int](*)
+[46:2..46:44):for x <- List(1); y <- List(x) yield x + y => orig(List(1)).flatMap[Int]({(x) =>orig(List(x)).map[Int]({(y) =>orig(x + y)})})
 [46:11..46:15):List => *.apply[Int]
 [46:11..46:18):List(1) => List.apply[Int](*)
 [46:25..46:29):List => *.apply[Int]
 [46:25..46:32):List(x) => List.apply[Int](*)
+[47:2..47:39):for x <- List(1) if x > 0 yield x + 1 => orig(List(1)).withFilter({(x) =>orig(x > 0)}).map[Int]({(x) =>orig(x + 1)})
 [47:11..47:15):List => *.apply[Int]
 [47:11..47:18):List(1) => List.apply[Int](*)
+[48:2..48:51):for x <- List(1); y = x + 1; z <- List(y) yield z => orig(List(1)).flatMap[Int]({(x) =>orig(List(y)).map[Int]({(z) =>orig(z)})})
 [48:11..48:15):List => *.apply[Int]
 [48:11..48:18):List(1) => List.apply[Int](*)
 [48:36..48:40):List => *.apply[Int]
 [48:36..48:43):List(y) => List.apply[Int](*)
+[49:2..49:40):for (a, b) <- List((1, 2)) yield a + b => orig(List((1, 2))).map[Int]({(x$1) =>orig(a + b)})
 [49:16..49:20):List => *.apply[Tuple2[Int, Int]]
 [49:16..49:28):List((1, 2)) => List.apply[Tuple2[Int, Int]](*)
 [49:21..49:27):(1, 2) => Tuple2.apply[Int, Int](*)
+[50:2..50:45):for case Some(a) <- List(Option(1)) yield a => orig(List(Option(1))).map[Int]({(x$1) =>orig(a)})
 [50:11..50:15):Some => *.unapply[Int]
 [50:11..50:15):Some => *.unapply[Int]
 [50:22..50:26):List => *.apply[Option[Int]]
 [50:22..50:37):List(Option(1)) => List.apply[Option[Int]](*)
 [50:27..50:33):Option => *.apply[Int]
 [50:27..50:36):Option(1) => Option.apply[Int](*)
+[51:2..51:29):for c <- "ab" do println(c) => orig("ab").foreach[Unit]({(c) =>orig(println(c))})
 [51:11..51:15):"ab" => augmentString(*)
+[52:2..52:49):for x <- List(1) yield for y <- List(x) yield y => orig(List(1)).map[List[Int]]({(x) =>orig(for y <- List(x) yield y)})
 [52:11..52:15):List => *.apply[Int]
 [52:11..52:18):List(1) => List.apply[Int](*)
+[52:25..52:49):for y <- List(x) yield y => orig(List(x)).map[Int]({(y) =>orig(y)})
 [52:34..52:38):List => *.apply[Int]
 [52:34..52:41):List(x) => List.apply[Int](*)
+[53:2..53:26):for x <- List(1) yield x => orig(List(1)).map[Int]({(x) =>orig(x)})
 [53:11..53:15):List => *.apply[Int]
 [53:11..53:18):List(1) => List.apply[Int](*)
-[54:11..54:20):(List(1)) => *[Int]
+[54:2..54:28):for x <- (List(1)) yield x => orig(List(1)).map[Int]({(x) =>orig(x)})
 [54:12..54:16):List => *.apply[Int]
 [54:12..54:19):List(1) => List.apply[Int](*)
-[55:11..55:37):(for y <- List(1) yield y) => *[Int]
+[55:2..55:45):for x <- (for y <- List(1) yield y) yield x => orig(for y <- List(1) yield y).map[Int]({(x) =>orig(x)})
+[55:12..55:36):for y <- List(1) yield y => orig(List(1)).map[Int]({(y) =>orig(y)})
 [55:21..55:25):List => *.apply[Int]
 [55:21..55:28):List(1) => List.apply[Int](*)
+[56:2..56:33):for y = 1; x <- List(y) yield x => orig(List(y)).map[Int]({(x) =>orig(x)})
 [56:18..56:22):List => *.apply[Int]
 [56:18..56:25):List(y) => List.apply[Int](*)
-[57:6..57:21):x <- List(1); y => Tuple2.apply[Int, Int](*)
+[57:2..57:43):for x <- List(1); y = x; if y > 0 yield y => orig(List(1)).map[Tuple2[Int, Int]]({(x) =>orig(y = x)}).withFilter({(x$1) =>orig(y > 0)}).map[Int]({(x$1) =>orig(y)})
 [57:11..57:15):List => *.apply[Int]
 [57:11..57:18):List(1) => List.apply[Int](*)
+[58:2..58:27):for x <- Array(1) yield x => orig(Array(1)).map[Int]({(x) =>orig(x)})(apply(<?>))
 [58:11..58:19):Array(1) => intArrayOps(*)
 [58:11..58:19):Array(1) => apply(*)
 [58:27..58:27): => ClassTag.apply[Int](*)
+[59:2..59:38):for x <- List(1).map(i => i) yield x => orig(List(1).map(i => i)).map[Int]({(x) =>orig(x)})
 [59:11..59:22):List(1).map => *[Int]
 [59:11..59:15):List => *.apply[Int]
 [59:11..59:18):List(1) => List.apply[Int](*)
+[60:2..60:41):for r <- List(Array(1)); x <- r yield x => orig(List(Array(1))).flatMap[Int]({(r) =>wrapIntArray(orig(r).map[Int]({(x) =>orig(x)})(apply(<?>)))})
 [60:11..60:15):List => *.apply[Array[Int]]
 [60:11..60:25):List(Array(1)) => List.apply[Array[Int]](*)
 [60:16..60:24):Array(1) => apply(*)
-[60:27..60:41):x <- r yield x => wrapIntArray(*)
 [60:32..60:33):r => intArrayOps(*)
 [60:41..60:41): => ClassTag.apply[Int](*)
+[61:2..61:56):for x <- List(1) yield for y = x; z <- List(y) yield z => orig(List(1)).map[List[Int]]({(x) =>orig(for y = x; z <- List(y) yield z)})
 [61:11..61:15):List => *.apply[Int]
 [61:11..61:18):List(1) => List.apply[Int](*)
+[61:25..61:56):for y = x; z <- List(y) yield z => orig(List(y)).map[Int]({(z) =>orig(z)})
 [61:41..61:45):List => *.apply[Int]
 [61:41..61:48):List(y) => List.apply[Int](*)
+[62:2..62:62):for p <- List((1, 2)) yield p match { case (a, b) => a + b } => orig(List((1, 2))).map[Int]({(p) =>orig(p match { case (a, b) => a + b })})
 [62:11..62:15):List => *.apply[Tuple2[Int, Int]]
 [62:11..62:23):List((1, 2)) => List.apply[Tuple2[Int, Int]](*)
 [62:16..62:22):(1, 2) => Tuple2.apply[Int, Int](*)
+[63:2..63:54):for case Some(a) <- List(Option(1)) if a > 0 yield a => orig(List(Option(1))).withFilter({(x$1) =>orig(a > 0)}).map[Int]({(x$1) =>orig(a)})
 [63:11..63:15):Some => *.unapply[Int]
 [63:11..63:15):Some => *.unapply[Int]
 [63:11..63:15):Some => *.unapply[Int]
@@ -2567,29 +2648,35 @@ Synthetics:
 [63:22..63:37):List(Option(1)) => List.apply[Option[Int]](*)
 [63:27..63:33):Option => *.apply[Int]
 [63:27..63:36):Option(1) => Option.apply[Int](*)
-[64:6..64:26):x <- Array(1); y = x => refArrayOps[Tuple2[Int, Int]](*)
-[64:6..64:22):x <- Array(1); y => Tuple2.apply[Int, Int](*)
+[64:2..64:44):for x <- Array(1); y = x; if y > 0 yield y => refArrayOps[Tuple2[Int, Int]](orig(Array(1)).map[Tuple2[Int, Int]]({(x) =>orig(y = x)})(apply(<?>))).withFilter({(x$1) =>orig(y > 0)}).map[Int]({(x$1) =>orig(y)})(apply(<?>))
 [64:11..64:19):Array(1) => intArrayOps(*)
 [64:11..64:19):Array(1) => apply(*)
 [64:26..64:26): => ClassTag.apply[Tuple2[Int, Int]](*)
 [64:44..64:44): => ClassTag.apply[Int](*)
-[65:11..65:44):(for y = 1; z <- List(y) yield z) => *[Int]
+[65:2..65:52):for x <- (for y = 1; z <- List(y) yield z) yield x => orig(for y = 1; z <- List(y) yield z).map[Int]({(x) =>orig(x)})
+[65:12..65:43):for y = 1; z <- List(y) yield z => orig(List(y)).map[Int]({(z) =>orig(z)})
 [65:28..65:32):List => *.apply[Int]
 [65:28..65:35):List(y) => List.apply[Int](*)
+[66:2..66:66):for x <- List(1); y = (for z <- List(x) yield z); w <- y yield w => orig(List(1)).flatMap[Int]({(x) =>orig(y).map[Int]({(w) =>orig(w)})})
 [66:11..66:15):List => *.apply[Int]
 [66:11..66:18):List(1) => List.apply[Int](*)
+[66:25..66:49):for z <- List(x) yield z => orig(List(x)).map[Int]({(z) =>orig(z)})
 [66:34..66:38):List => *.apply[Int]
 [66:34..66:41):List(x) => List.apply[Int](*)
+[67:2..67:52):for y = (for z <- List(1) yield z); x <- y yield x => orig(y).map[Int]({(x) =>orig(x)})
+[67:11..67:35):for z <- List(1) yield z => orig(List(1)).map[Int]({(z) =>orig(z)})
 [67:20..67:24):List => *.apply[Int]
 [67:20..67:27):List(1) => List.apply[Int](*)
 [69:28..69:53):for x <- Array(1) yield x => copyArrayToImmutableIndexedSeq[Int](*)
+[69:28..69:53):for x <- Array(1) yield x => orig(Array(1)).map[Int]({(x) =>orig(x)})(apply(<?>))
 [69:37..69:45):Array(1) => intArrayOps(*)
 [69:37..69:45):Array(1) => apply(*)
 [69:53..69:53): => ClassTag.apply[Int](*)
-[71:40..71:61):x <- Array(y) yield x => copyArrayToImmutableIndexedSeq[Int](*)
+[71:29..71:61):for y = 1; x <- Array(y) yield x => copyArrayToImmutableIndexedSeq[Int](orig(Array(y)).map[Int]({(x) =>orig(x)})(apply(<?>)))
 [71:45..71:53):Array(y) => intArrayOps(*)
 [71:45..71:53):Array(y) => apply(*)
 [71:61..71:61): => ClassTag.apply[Int](*)
+[74:4..74:66):for case Some(a) <- scala.concurrent.Future(Option(1)) yield a => orig(scala.concurrent.Future(Option(1))).map[Int]({(x$1) =>orig(a)})(x$1)
 [74:13..74:17):Some => *.unapply[Int]
 [74:13..74:17):Some => *.unapply[Int]
 [74:24..74:47):scala.concurrent.Future => *.apply[Option[Int]]
@@ -2597,38 +2684,32 @@ Synthetics:
 [74:24..74:58):scala.concurrent.Future(Option(1)) => *(x$1)
 [74:48..74:54):Option => *.apply[Int]
 [74:48..74:57):Option(1) => Option.apply[Int](*)
+[78:4..78:34):for y = 1; a <- Box(y) yield a => orig(Box(y)).map[Int]({(a) =>orig(a)})(x$1)
 [78:20..78:23):Box => *[Int]
+[80:24..80:55):for y = 1; x <- List(y) yield x => orig(List(y)).map[Int]({(x) =>orig(x)})
 [80:40..80:44):List => *.apply[Int]
 [80:40..80:47):List(y) => List.apply[Int](*)
+[82:23..82:68):for x <- List(1) yield ForComprehension.mk(x) => orig(List(1)).map[Foo { type T  = Int <: example/ForComprehension.Foo#T# }]({(x) =>orig(ForComprehension.mk(x))})
 [82:32..82:36):List => *.apply[Int]
 [82:32..82:39):List(1) => List.apply[Int](*)
-[84:38..84:47):(List(1)) => *[Foo { abstract type T  = Int }]
+[84:29..84:76):for x <- (List(1)) yield ForComprehension.mk(x) => orig(List(1)).map[Foo { type T  = Int <: example/ForComprehension.Foo#T# }]({(x) =>orig(ForComprehension.mk(x))})
 [84:39..84:43):List => *.apply[Int]
 [84:39..84:46):List(1) => List.apply[Int](*)
-[88:8..88:28):x <- Plain(1); y = x => toPlainOps[Tuple2[Int, Int]](*)
-[88:8..88:24):x <- Plain(1); y => Tuple2.apply[Int, Int](*)
-[88:8..88:28):x <- Plain(1); y = x => *(x$1)
+[88:4..88:46):for x <- Plain(1); y = x; if y > 0 yield y => toPlainOps[Tuple2[Int, Int]](orig(Plain(1)).map[Tuple2[Int, Int]]({(x) =>orig(y = x)}))(x$1).withFilter({(x$1) =>orig(y > 0)}).map[Int]({(x$1) =>orig(y)})
 [88:13..88:18):Plain => *[Int]
-[92:13..92:17):G(1) => *[Int]
-[92:13..92:17):G(1) => *[Int]
+[92:4..92:25):for x <- G(1) yield x => given_Functor_G.map[Int](orig(G(1)))[Int]({(x) =>orig(x)})
 [92:13..92:14):G => *[Int]
+[96:4..96:44):for a <- Box(1); b <- Box(a) yield a + b => orig(Box(1)).flatMap[Int]({(a) =>orig(Box(a)).map[Int]({(b) =>orig(a + b)})(x$1)})(x$1)
 [96:13..96:16):Box => *[Int]
 [96:26..96:29):Box => *[Int]
-[100:13..100:19):Opt(1) => *[Int]
-[100:13..100:19):Opt(1) => *[Int]
+[100:4..100:44):for a <- Opt(1); b <- Opt(a) yield a + b => flatMap[Int](orig(Opt(1)))[Int]({(a) =>map[Int](orig(Opt(a)))[Int]({(b) =>orig(a + b)})})
 [100:13..100:16):Opt => *[Int]
-[100:26..100:32):Opt(a) => *[Int]
-[100:26..100:32):Opt(a) => *[Int]
 [100:26..100:29):Opt => *[Int]
-[101:13..101:21):(Opt(1)) => orig((Opt(1))[Int]
-[101:13..101:16):(Op => *[Int]
+[101:4..101:29):for a <- (Opt(1)) yield a => map[Int](orig(Opt(1)))[Int]({(a) =>orig(a)})
 [101:14..101:17):Opt => *[Int]
-[102:13..104:5):(
+[102:4..104:13):for a <- (
       Opt(1)
-    ) => orig((
-      Opt(1))[Int]
-[102:13..103:1):(
-  => *[Int]
+    ) yield a => map[Int](orig(Opt(1)))[Int]({(a) =>orig(a)})
 [103:6..103:9):Opt => *[Int]
 [110:51..110:55):f(a) => apply(*)
 [111:56..111:60):f(a) => apply(*)
@@ -5365,7 +5446,7 @@ Language => Scala
 Symbols => 62 entries
 Occurrences => 166 entries
 Diagnostics => 4 entries
-Synthetics => 41 entries
+Synthetics => 46 entries
 
 Symbols:
 example/Synthetic# => class Synthetic extends Object { self: Synthetic => +23 decls }
@@ -5630,8 +5711,11 @@ Synthetics:
 [17:20..17:38):#:: LazyList.empty => *[Int]
 [17:24..17:38):LazyList.empty => toDeferrer[Nothing](*)
 [17:24..17:38):LazyList.empty => *[Nothing]
+[19:2..19:53):for (x <- 1 to 10; y <- 0 until 10) println(x -> x) => orig(1 to 10).foreach[Unit]({(x) =>orig(0 until 10).foreach[Unit]({(y) =>orig(println(x -> x))})})
 [19:48..19:50):-> => *[Int]
+[20:2..20:50):for (i <- 1 to 10; j <- 0 until 10) yield (i, j) => orig(1 to 10).flatMap[Tuple2[Int, Int]]({(i) =>orig(0 until 10).map[Tuple2[Int, Int]]({(j) =>orig((i, j))})})
 [20:44..20:50):(i, j) => Tuple2.apply[Int, Int](*)
+[21:2..21:64):for (i <- 1 to 10; j <- 0 until 10 if i % 2 == 0) yield (i, j) => orig(1 to 10).flatMap[Tuple2[Int, Int]]({(i) =>orig(0 until 10).withFilter({(j) =>orig(i % 2 == 0)}).map[Tuple2[Int, Int]]({(j) =>orig((i, j))})})
 [21:58..21:64):(i, j) => Tuple2.apply[Int, Int](*)
 [25:4..25:7):s() => apply(*)
 [28:4..28:9):Bar() => apply(*)
@@ -5639,8 +5723,17 @@ Synthetics:
 [32:35..32:49):Array.empty[T] => *(evidence$1)
 [36:22..36:27):new F => orderingToOrdered[F](*)
 [36:22..36:27):new F => *(ordering)
+[39:2..42:14):for {
+    a <- scala.concurrent.Future.successful(1)
+    b <- scala.concurrent.Future.successful(2)
+  } println(a) => orig(scala.concurrent.Future.successful(1)).foreach[Unit]({(a) =>orig(scala.concurrent.Future.successful(2)).foreach[Unit]({(b) =>orig(println(a))})(global)})(global)
 [40:9..40:43):scala.concurrent.Future.successful => *[Int]
 [41:9..41:43):scala.concurrent.Future.successful => *[Int]
+[43:2..47:11):for {
+    a <- scala.concurrent.Future.successful(1)
+    b <- scala.concurrent.Future.successful(2)
+    if a < b
+  } yield a => orig(scala.concurrent.Future.successful(1)).flatMap[Int]({(a) =>orig(scala.concurrent.Future.successful(2)).withFilter({(b) =>orig(a < b)})(global).map[Int]({(b) =>orig(a)})(global)})(global)
 [44:9..44:43):scala.concurrent.Future.successful => *[Int]
 [45:9..45:43):scala.concurrent.Future.successful => *[Int]
 [51:24..51:30):foo(0) => *(x$1)

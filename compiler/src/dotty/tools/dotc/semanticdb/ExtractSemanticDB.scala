@@ -236,6 +236,11 @@ private[semanticdb] object ExtractSemanticDB:
       traverse(tree)
       val fakeSyms = converter.fakeSymbols.map(_.symbolInfo(Set.empty)(using LinkMode.SymlinkChildren, converter))
       symbolInfos.appendAll(fakeSyms)
+      // build the `for`s last, so that their new locals take the numbers after all others
+      val known = converter.fakeSymbols.size
+      synthetics ++= synth.forSynthetics
+      for sym <- converter.fakeSymbols.iterator.drop(known) do
+        symbolInfos += sym.symbolInfo(Set.empty)(using LinkMode.SymlinkChildren, converter)
 
     /** Definitions of this symbol should be excluded from semanticdb */
     private def excludeDef(sym: Symbol)(using Context): Boolean =
@@ -300,6 +305,7 @@ private[semanticdb] object ExtractSemanticDB:
             case tree        => traverse(tree)
 
     override def traverse(tree: Tree)(using Context): Unit =
+      synth.claimFor(tree)
 
       tree match
         case tree: DefTree if tree.symbol.exists =>
