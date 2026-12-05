@@ -3,6 +3,7 @@ package dotty.tools.dotc.semanticdb
 import dotty.tools.dotc.ast.tpd.*
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.core.Flags.*
+import dotty.tools.dotc.core.Names.Name
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.NameKinds
 import dotty.tools.dotc.{semanticdb => s}
@@ -93,6 +94,9 @@ private[semanticdb] class SyntheticsExtractor:
 
         case _ => None
 
+  private def isForName(name: Name): Boolean =
+    name == nme.map || name == nme.flatMap || name == nme.withFilter || name == nme.foreach
+
   private given TreeOps: AnyRef with
     extension (tree: Tree)
       def toSemanticTree(using Context, SemanticSymbolBuilder, TypeOps): s.Tree =
@@ -128,12 +132,7 @@ private[semanticdb] class SyntheticsExtractor:
 
   private def isForSynthetic(tree: Tree): Boolean =
     def isForComprehensionSyntheticName(select: Select): Boolean =
-      select.span.toSynthetic == select.qualifier.span.toSynthetic && (
-        select.name == nme.map ||
-        select.name == nme.flatMap ||
-        select.name == nme.withFilter ||
-        select.name == nme.foreach
-      )
+      select.span.toSynthetic == select.qualifier.span.toSynthetic && isForName(select.name)
     tree match
       case Apply(fun, _) => isForSynthetic(fun)
       case TypeApply(fun, _) => isForSynthetic(fun)
