@@ -594,7 +594,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           case t: TypeVar =>
             mapConserveSuper(t)
           case t =>
-            val t1 = normalizeCaptures(mapFollowingAliases(mapOver(t)))
+            val t1 = normalizeCaptures(mapFollowingAliases(t))
             if t.derivesFromCapability
                 && t.typeParams.isEmpty
                 && !t.isSingleton
