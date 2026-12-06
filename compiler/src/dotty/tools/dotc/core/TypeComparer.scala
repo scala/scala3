@@ -1857,6 +1857,18 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     def paramBounds(tparam: Symbol): TypeBounds =
       tparam.info.substApprox(tparams2.asInstanceOf[List[Symbol]], args2).bounds
 
+    /** Can inspecting `bound` lead back to `tparam`? Do not inspect a
+     *  `LazyRef`: forcing it can reenter class-header initialization.
+     */
+    def hasRecursiveBound(bound: Type, tparam: Symbol): Boolean =
+      val acc = new TypeAccumulator[Boolean]:
+        def apply(x: Boolean, tp: Type): Boolean =
+          x || (tp match
+            case _: LazyRef => true
+            case tp: TypeRef => tp.symbol eq tparam
+            case _ => foldOver(x, tp))
+      acc(false, bound)
+
     /** Test all arguments. Incomplete argument tests (according to isIncomplete) are deferred in
      *  the first run and picked up in the second.
      */
@@ -1913,21 +1925,59 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
          */
         def compareCaptured(arg1: TypeBounds, arg2: Type) = tparam match {
           case tparam: Symbol =>
+            // A wildcard bound can establish the comparison by itself even
+            // when combining it with the declared bound risks a recursive
+            // comparison. Do not add constraints on this path or inspect
+            // operands with the same recursion risk.
+            def knownSubType(lo: Type, hi: Type): Boolean =
+              !hasRecursiveBound(lo, tparam) && !hasRecursiveBound(hi, tparam)
+              && isSubTypeWhenFrozen(lo, hi)
             val leftr = leftRoot.nn
             if (leftr.isStable || ctx.isAfterTyper || ctx.mode.is(Mode.TypevarsMissContext))
                 && leftr.isValueType
                 && leftr.member(tparam.name).exists
             then
-              val captured = TypeRef(leftr, tparam)
-              try isSubArg(captured, arg2)
-              catch case ex: TypeError =>
-                // The captured reference could be illegal and cause a
-                // TypeError to be thrown in argDenot
-                false
-            else if (v > 0)
-              isSubType(paramBounds(tparam).hi, arg2)
-            else if (v < 0)
-              isSubType(arg2, paramBounds(tparam).lo)
+              // Tree checking must be able to recheck a comparison
+              // established through the wildcard without recomputing
+              // the recursive bounds of a fresh captured TypeRef.
+              def knownRecursiveWildcard: Boolean =
+                if v > 0 then
+                  val declared = tparam.info.bounds.hi
+                  (declared ne defn.AnyType) && hasRecursiveBound(declared, tparam)
+                  && knownSubType(arg1.hi, arg2)
+                else if v < 0 then
+                  val declared = tparam.info.bounds.lo
+                  (declared ne defn.NothingType) && hasRecursiveBound(declared, tparam)
+                  && knownSubType(arg2, arg1.lo)
+                else false
+              if ctx.isAfterTyper && knownRecursiveWildcard then true
+              else
+                val captured = TypeRef(leftr, tparam)
+                try isSubArg(captured, arg2)
+                catch case ex: TypeError =>
+                  // The captured reference could be illegal and cause a
+                  // TypeError to be thrown in argDenot
+                  false
+            // Use both bounds of the captured argument (#16018). The
+            // default declared bound needs neither a recursive-bounds check
+            // nor substitution, but still goes through normal glb/lub
+            // (in particular, Any is not AnyKind).
+            // For recursive or lazy bounds, try the wildcard on its own and
+            // fall back to the pre-existing declared-bound comparison.
+            else if v > 0 then
+              val declared = tparam.info.bounds.hi
+              if declared eq defn.AnyType then
+                isSubType(arg1.hi & declared, arg2)
+              else if hasRecursiveBound(declared, tparam) then
+                knownSubType(arg1.hi, arg2) || isSubType(paramBounds(tparam).hi, arg2)
+              else isSubType(arg1.hi & paramBounds(tparam).hi, arg2)
+            else if v < 0 then
+              val declared = tparam.info.bounds.lo
+              if declared eq defn.NothingType then
+                isSubType(arg2, arg1.lo | declared)
+              else if hasRecursiveBound(declared, tparam) then
+                knownSubType(arg2, arg1.lo) || isSubType(arg2, paramBounds(tparam).lo)
+              else isSubType(arg2, arg1.lo | paramBounds(tparam).lo)
             else
               false
           case _ =>
