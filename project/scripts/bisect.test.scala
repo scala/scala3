@@ -259,6 +259,16 @@ class CommitBisectScriptTest extends munit.FunSuite:
     assert(cdIdx < body.indexOf(validationScriptPath), body)
   }
 
+  test("reuses the compiler published for the same commit and build kind before running sbt") {
+    for bootstrapped <- Seq(true, false) do
+      val body = script(bootstrapped = bootstrapped)
+      val buildKind = if bootstrapped then "bootstrapped" else "nonbootstrapped"
+      val cacheIdx = body.indexOf(s"""scala3-bisect/$$(git rev-parse HEAD)-$buildKind"""")
+      assert(cacheIdx >= 0, body)
+      assert(cacheIdx < body.indexOf("sbt "), body)
+      assert(body.contains("""sbt "set every version := \"$scalaVersion\"" "$publishRecipe""""), body)
+  }
+
   test("shouldFail inverts the validation command status") {
     assert(script(shouldFail = true).contains(s"! $validationScriptPath"))
     val body = script(shouldFail = false)
