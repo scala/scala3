@@ -511,6 +511,412 @@ Occurrences:
 [4:4..4:7): bar <- angiven/AnonymousGiven$package.bar().
 [4:14..4:17): Foo -> angiven/Foo#
 
+expect/Backquoted.scala
+-----------------------
+
+Summary:
+Schema => SemanticDB v4
+Uri => Backquoted.scala
+Text => empty
+Language => Scala
+Symbols => 136 entries
+Occurrences => 212 entries
+Synthetics => 40 entries
+
+Symbols:
+backquoted/Cases# => abstract sealed enum class Cases extends Object with Enum { self: Cases => +1 decls }
+backquoted/Cases#`<init>`(). => primary ctor <init> (): Cases
+backquoted/Cases. => final object Cases extends Object { self: Cases.type => +12 decls }
+backquoted/Cases.$new(). => private[this] method $new (param _$ordinal: Int, param $name: String): Cases
+backquoted/Cases.$new().($name) => param $name: String
+backquoted/Cases.$new().(_$ordinal) => param _$ordinal: Int
+backquoted/Cases.A. => case val static enum method A Cases
+backquoted/Cases.B. => case val static enum method B Cases
+backquoted/Cases.C. => case val static enum method C Cases
+backquoted/Cases.D. => case val static enum method D Cases
+backquoted/Cases.E. => case val static enum method E Cases
+backquoted/Cases.F. => case val static enum method F Cases
+backquoted/Cases.G# => final case enum class G extends Cases { self: G => +6 decls }
+backquoted/Cases.G#_1(). => method _1 => Int
+backquoted/Cases.G#`<init>`(). => primary ctor <init> (val param i: Int): G
+backquoted/Cases.G#`<init>`().(i) => val param i: Int
+backquoted/Cases.G#copy$default$1(). => method copy$default$1 => Int @uncheckedVariance
+backquoted/Cases.G#copy(). => method copy (param i: Int): G
+backquoted/Cases.G#copy().(i) => param i: Int
+backquoted/Cases.G#i. => val method i Int
+backquoted/Cases.G#ordinal(). => method ordinal => Int <: scala/reflect/Enum#ordinal().
+backquoted/Cases.G. => final object G extends Object { self: G.type => +4 decls }
+backquoted/Cases.G.apply(). => method apply (param i: Int): G
+backquoted/Cases.G.apply().(i) => param i: Int
+backquoted/Cases.G.toString(). => method toString => String <: scala/Any#toString().
+backquoted/Cases.G.unapply(). => method unapply (param x$1: G): G
+backquoted/Cases.G.unapply().(x$1) => param x$1: G
+backquoted/Cases.fromOrdinal(). => method fromOrdinal (param ordinal: Int): Cases
+backquoted/Cases.fromOrdinal().(ordinal) => param ordinal: Int
+backquoted/Defs. => final object Defs extends Object { self: Defs.type => +19 decls }
+backquoted/Defs.Cls# => class Cls extends Object { self: Cls => +2 decls }
+backquoted/Defs.Cls#`<init>`(). => primary ctor <init> (val param f: Int): Cls
+backquoted/Defs.Cls#`<init>`().(f) => val param f: Int
+backquoted/Defs.Cls#f. => val method f Int
+backquoted/Defs.Obj. => final object Obj extends Object { self: Obj.type => +1 decls }
+backquoted/Defs.Ty# => type Ty  = Int
+backquoted/Defs.`b_=`(). => var method b_= (param x$1: Int): Unit
+backquoted/Defs.`b_=`().(x$1) => param x$1: Int
+backquoted/Defs.`x y`. => val method x y Int
+backquoted/Defs.a. => val method a Int
+backquoted/Defs.b(). => var method b Int
+backquoted/Defs.c(). => method c [typeparam T ](param pp: T): T
+backquoted/Defs.c().(pp) => param pp: T
+backquoted/Defs.c().[T] => typeparam T 
+backquoted/Defs.ends(). => method ends => Int
+backquoted/Defs.ext(). => method ext (param x: Int): Int
+backquoted/Defs.ext().(x) => param x: Int
+backquoted/Defs.gv. => final implicit lazy val given method gv Int
+backquoted/Defs.v1. => val method v1 Int
+backquoted/Defs.v2. => val method v2 Int
+backquoted/Defs.w1. => val method w1 Int
+backquoted/Defs.w2. => val method w2 Int
+backquoted/Ends. => final object Ends extends Object { self: Ends.type => +2 decls }
+backquoted/Ends.e. => val method e Int
+backquoted/Exports. => final object Exports extends Object { self: Exports.type => +2 decls }
+backquoted/Exports.aa(). => final method aa => a.type
+backquoted/Generators. => final object Generators extends Object { self: Generators.type => +3 decls }
+backquoted/Generators.g1. => val method g1 List[Int]
+backquoted/Generators.g2. => val method g2 List[Int]
+backquoted/MixedEnds. => final object MixedEnds extends Object { self: MixedEnds.type => +3 decls }
+backquoted/MixedEnds.q(). => method q => Int
+backquoted/MixedEnds.r(). => method r => Int
+backquoted/MoreParams. => final object MoreParams extends Object { self: MoreParams.type => +6 decls }
+backquoted/MoreParams.F# => type F  = Function2[Int, Int, Int] { abstract method apply (param fa: Int, param fb: Int): Int }
+backquoted/MoreParams.F#apply(). => abstract method apply (param fa: Int, param fb: Int): Int
+backquoted/MoreParams.F#apply().(fa) => param fa: Int
+backquoted/MoreParams.F#apply().(fb) => param fb: Int
+backquoted/MoreParams.G# => type G  = Function2[Int, Int, Int] { abstract method apply (param ga: Int, param gb: Int): Int }
+backquoted/MoreParams.G#apply(). => abstract method apply (param ga: Int, param gb: Int): Int
+backquoted/MoreParams.G#apply().(ga) => param ga: Int
+backquoted/MoreParams.G#apply().(gb) => param gb: Int
+backquoted/MoreParams.l4. => val method l4 List[Int]
+backquoted/MoreParams.l5. => val method l5 List[Int]
+backquoted/MoreParams.l6. => val method l6 List[Int]
+backquoted/MorePatterns. => final object MorePatterns extends Object { self: MorePatterns.type => +13 decls }
+backquoted/MorePatterns.CB# => class CB [typeparam T ] extends Object { self: CB[T] => +5 decls }
+backquoted/MorePatterns.CB#[T] => typeparam T 
+backquoted/MorePatterns.CB#`<init>`(). => primary ctor <init> [typeparam T ](param x: T)(implicit given param ord: Ordering[T]): CB[T]
+backquoted/MorePatterns.CB#`<init>`().(ord) => implicit given param ord: Ordering[T]
+backquoted/MorePatterns.CB#`<init>`().(x) => param x: T
+backquoted/MorePatterns.CB#c(). => method c => Int
+backquoted/MorePatterns.CB#ord. => private[this] implicit val given method ord Ordering[T]
+backquoted/MorePatterns.CB#x. => private[this] val method x T
+backquoted/MorePatterns.cb(). => method cb [typeparam T ](param x: T)(implicit given param ord: Ordering[T]): Int
+backquoted/MorePatterns.cb().(ord) => implicit given param ord: Ordering[T]
+backquoted/MorePatterns.cb().(x) => param x: T
+backquoted/MorePatterns.cb().[T] => typeparam T 
+backquoted/MorePatterns.cb2(). => method cb2 [typeparam T ](param x: T)(implicit given param ord: Ordering[T]): Int
+backquoted/MorePatterns.cb2().(ord) => implicit given param ord: Ordering[T]
+backquoted/MorePatterns.cb2().(x) => param x: T
+backquoted/MorePatterns.cb2().[T] => typeparam T 
+backquoted/MorePatterns.l3. => val method l3 List[Int]
+backquoted/MorePatterns.p3(). => method p3 (param o: Option[Int]): Option[Int]
+backquoted/MorePatterns.p3().(o) => param o: Option[Int]
+backquoted/MorePatterns.p4(). => method p4 [typeparam T ](param a: Any)(implicit given param evidence$1: ClassTag[T]): Option[T]
+backquoted/MorePatterns.p4().(a) => param a: Any
+backquoted/MorePatterns.p4().(evidence$1) => implicit given param evidence$1: ClassTag[T]
+backquoted/MorePatterns.p4().[T] => typeparam T 
+backquoted/MorePatterns.vb. => val method vb Some[Int]
+backquoted/MorePatterns.vc. => val method vc Some[Int]
+backquoted/MorePatterns.vd. => val method vd Int
+backquoted/Patterns. => final object Patterns extends Object { self: Patterns.type => +5 decls }
+backquoted/Patterns.l1. => val method l1 List[Int]
+backquoted/Patterns.l2. => val method l2 List[Int]
+backquoted/Patterns.p1(). => method p1 => Seq[Int]
+backquoted/Patterns.p2(). => method p2 => Int
+backquoted/QuoteBinders. => final object QuoteBinders extends Object { self: QuoteBinders.type => +2 decls }
+backquoted/QuoteBinders.q(). => method q (param e: Expr[Any])(implicit given param x$2: Quotes): Int
+backquoted/QuoteBinders.q().(e) => param e: Expr[Any]
+backquoted/QuoteBinders.q().(x$2) => implicit given param x$2: Quotes
+backquoted/Uses. => final object Uses extends Object { self: Uses.type => +5 decls }
+backquoted/Uses.u1. => val method u1 Int
+backquoted/Uses.u2. => val method u2 Int
+backquoted/Uses.u3. => val method u3 Int
+backquoted/Uses.u4. => val method u4 Int
+backquoted/Varargs. => final object Varargs extends Object { self: Varargs.type => +3 decls }
+backquoted/Varargs.v1(). => method v1 => Seq[Int]
+backquoted/Varargs.v2(). => method v2 => Seq[Int]
+local0 => val local Rest: Seq[Int]
+local1 => val local type: 42
+local2 => param x: Int
+local3 => param y: Int
+local4 => param z: Int
+local5 => param z: Int
+local6 => val local s: Some[Int]
+local7 => val local t: T
+local8 => param x$1: Tuple2[Int, Int]
+local9 => val local a: Int
+local10 => val local b: Int
+local11 => implicit param n: Int
+local12 => implicit param m: Int
+local13 => implicit param k: Int
+local14 => type t 
+local15 => type tt 
+local16 => val local xs: Seq[Int]
+local17 => val local ys: Seq[Int]
+
+Occurrences:
+[0:8..0:18): backquoted <- backquoted/
+[2:7..2:11): Defs <- backquoted/Defs.
+[3:7..3:8): a <- backquoted/Defs.a.
+[4:7..4:8): b <- backquoted/Defs.b().
+[5:7..5:8): c <- backquoted/Defs.c().
+[5:11..5:12): T <- backquoted/Defs.c().[T]
+[5:16..5:18): pp <- backquoted/Defs.c().(pp)
+[5:21..5:22): T -> backquoted/Defs.c().[T]
+[5:25..5:26): T -> backquoted/Defs.c().[T]
+[5:29..5:31): pp -> backquoted/Defs.c().(pp)
+[6:8..6:10): Ty <- backquoted/Defs.Ty#
+[6:14..6:17): Int -> scala/Int#
+[7:9..7:12): Cls <- backquoted/Defs.Cls#
+[7:13..7:13): <- backquoted/Defs.Cls#`<init>`().
+[7:19..7:20): f <- backquoted/Defs.Cls#f.
+[7:19..7:20): f <- backquoted/Defs.Cls#`<init>`().(f)
+[7:23..7:26): Int -> scala/Int#
+[8:10..8:13): Obj <- backquoted/Defs.Obj.
+[9:9..9:11): gv <- backquoted/Defs.gv.
+[9:14..9:17): Int -> scala/Int#
+[10:14..10:15): x <- backquoted/Defs.ext().(x)
+[10:18..10:21): Int -> scala/Int#
+[10:28..10:31): ext <- backquoted/Defs.ext().
+[10:34..10:37): Int -> scala/Int#
+[10:40..10:41): x -> backquoted/Defs.ext().(x)
+[11:7..11:10): x y <- backquoted/Defs.`x y`.
+[13:6..13:8): w1 <- backquoted/Defs.w1.
+[13:10..13:12): w2 <- backquoted/Defs.w2.
+[14:7..14:11): ends <- backquoted/Defs.ends().
+[14:14..14:17): Int -> scala/Int#
+[18:8..18:12): Ends <- backquoted/Ends.
+[19:6..19:7): e <- backquoted/Ends.e.
+[22:5..22:10): Cases <- backquoted/Cases#
+[23:2..23:2): <- backquoted/Cases#`<init>`().
+[23:7..23:8): A <- backquoted/Cases.A.
+[24:8..24:9): B <- backquoted/Cases.B.
+[25:12..25:13): D <- backquoted/Cases.D.
+[26:7..26:8): E <- backquoted/Cases.E.
+[27:8..27:9): G <- backquoted/Cases.G#
+[27:10..27:10): <- backquoted/Cases.G#`<init>`().
+[27:12..27:13): i <- backquoted/Cases.G#i.
+[27:12..27:13): i <- backquoted/Cases.G#`<init>`().(i)
+[27:16..27:19): Int -> scala/Int#
+[29:7..29:11): Uses <- backquoted/Uses.
+[30:6..30:8): u1 <- backquoted/Uses.u1.
+[30:11..30:15): Defs -> backquoted/Defs.
+[30:16..30:19): `a` -> backquoted/Defs.a.
+[30:20..30:21): + -> scala/Int#`+`(+4).
+[30:22..30:26): Defs -> backquoted/Defs.
+[30:27..30:28): a -> backquoted/Defs.a.
+[31:6..31:8): u2 <- backquoted/Uses.u2.
+[31:11..31:15): Defs -> backquoted/Defs.
+[31:16..31:17): c -> backquoted/Defs.c().
+[31:18..31:20): `p -> backquoted/Defs.c().(pp)
+[32:6..32:8): u3 <- backquoted/Uses.u3.
+[32:11..32:15): Defs -> backquoted/Defs.
+[32:16..32:17): c -> backquoted/Defs.c().
+[32:18..32:20): pp -> backquoted/Defs.c().(pp)
+[33:6..33:8): u4 <- backquoted/Uses.u4.
+[33:13..33:18): `max` -> scala/Int.max().
+[35:7..35:14): Exports <- backquoted/Exports.
+[36:9..36:13): Defs -> backquoted/Defs.
+[36:15..36:18): `a` -> backquoted/Defs.a.
+[36:22..36:26): `aa` <- backquoted/Exports.aa().
+[38:7..38:15): Patterns <- backquoted/Patterns.
+[39:6..39:8): p1 <- backquoted/Patterns.p1().
+[39:11..39:15): List -> scala/package.List.
+[40:9..40:13): List -> scala/package.List.
+[40:33..40:37): Rest -> local0
+[41:14..41:17): Nil -> scala/package.Nil.
+[42:6..42:8): p2 <- backquoted/Patterns.p2().
+[43:17..43:20): Int -> scala/Int#
+[43:24..43:30): `type` -> local1
+[44:6..44:8): l1 <- backquoted/Patterns.l1.
+[44:11..44:15): List -> scala/package.List.
+[44:19..44:22): map -> scala/collection/immutable/List#map().
+[44:30..44:31): x -> local2
+[45:6..45:8): l2 <- backquoted/Patterns.l2.
+[45:11..45:15): List -> scala/package.List.
+[45:19..45:22): map -> scala/collection/immutable/List#map().
+[45:29..45:32): Int -> scala/Int#
+[45:37..45:38): y -> local3
+[47:7..47:16): MixedEnds <- backquoted/MixedEnds.
+[48:7..48:8): q <- backquoted/MixedEnds.q().
+[48:11..48:14): Int -> scala/Int#
+[50:6..50:7): q -> backquoted/MixedEnds.q().
+[51:6..51:7): r <- backquoted/MixedEnds.r().
+[51:9..51:12): Int -> scala/Int#
+[55:7..55:17): Generators <- backquoted/Generators.
+[56:6..56:8): g1 <- backquoted/Generators.g1.
+[56:22..56:26): List -> scala/package.List.
+[56:36..56:37): z -> local4
+[57:6..57:8): g2 <- backquoted/Generators.g2.
+[57:15..57:16): z <- local5
+[57:20..57:24): List -> scala/package.List.
+[57:34..57:35): z -> local5
+[59:7..59:19): MorePatterns <- backquoted/MorePatterns.
+[60:6..60:8): p3 <- backquoted/MorePatterns.p3().
+[60:9..60:10): o <- backquoted/MorePatterns.p3().(o)
+[60:12..60:18): Option -> scala/Option#
+[60:19..60:22): Int -> scala/Int#
+[60:27..60:28): o -> backquoted/MorePatterns.p3().(o)
+[61:15..61:19): Some -> scala/Some.
+[61:26..61:27): s -> local6
+[62:14..62:18): None -> scala/None.
+[63:6..63:8): p4 <- backquoted/MorePatterns.p4().
+[63:9..63:10): T <- backquoted/MorePatterns.p4().[T]
+[63:12..63:17): scala -> scala/
+[63:12..63:34): scala.reflect.ClassTag -> backquoted/MorePatterns.p4().[T]
+[63:18..63:25): reflect -> scala/reflect/
+[63:26..63:34): ClassTag -> scala/reflect/ClassTag#
+[63:34..63:34): <- backquoted/MorePatterns.p4().(evidence$1)
+[63:36..63:37): a <- backquoted/MorePatterns.p4().(a)
+[63:39..63:42): Any -> scala/Any#
+[63:46..63:47): a -> backquoted/MorePatterns.p4().(a)
+[64:19..64:23): Some -> scala/Some.
+[64:24..64:25): t -> local7
+[65:14..65:18): None -> scala/None.
+[66:6..66:8): l3 <- backquoted/MorePatterns.l3.
+[66:11..66:15): List -> scala/package.List.
+[66:24..66:27): map -> scala/collection/immutable/List#map().
+[66:42..66:43): a -> local9
+[66:44..66:45): + -> scala/Int#`+`(+4).
+[66:46..66:47): b -> local10
+[67:6..67:8): cb <- backquoted/MorePatterns.cb().
+[67:9..67:10): T <- backquoted/MorePatterns.cb().[T]
+[67:12..67:20): Ordering -> scala/package.Ordering#
+[67:12..67:20): Ordering -> backquoted/MorePatterns.cb().[T]
+[67:31..67:32): x <- backquoted/MorePatterns.cb().(x)
+[67:34..67:35): T -> backquoted/MorePatterns.cb().[T]
+[67:39..67:42): ord -> backquoted/MorePatterns.cb().(ord)
+[67:43..67:50): compare -> scala/math/Ordering#compare().
+[67:51..67:52): x -> backquoted/MorePatterns.cb().(x)
+[67:54..67:55): x -> backquoted/MorePatterns.cb().(x)
+[68:6..68:9): cb2 <- backquoted/MorePatterns.cb2().
+[68:10..68:11): T <- backquoted/MorePatterns.cb2().[T]
+[68:13..68:21): Ordering -> scala/package.Ordering#
+[68:13..68:21): Ordering -> backquoted/MorePatterns.cb2().[T]
+[68:25..68:28): ord <- backquoted/MorePatterns.cb2().(ord)
+[68:30..68:31): x <- backquoted/MorePatterns.cb2().(x)
+[68:33..68:34): T -> backquoted/MorePatterns.cb2().[T]
+[68:38..68:41): ord -> backquoted/MorePatterns.cb2().(ord)
+[68:42..68:49): compare -> scala/math/Ordering#compare().
+[68:50..68:51): x -> backquoted/MorePatterns.cb2().(x)
+[68:53..68:54): x -> backquoted/MorePatterns.cb2().(x)
+[69:8..69:10): CB <- backquoted/MorePatterns.CB#
+[69:10..69:10): <- backquoted/MorePatterns.CB#`<init>`().
+[69:11..69:12): T <- backquoted/MorePatterns.CB#[T]
+[69:14..69:22): Ordering -> scala/package.Ordering#
+[69:14..69:22): Ordering -> backquoted/MorePatterns.CB#[T]
+[69:33..69:34): x <- backquoted/MorePatterns.CB#x.
+[69:33..69:34): x <- backquoted/MorePatterns.CB#`<init>`().(x)
+[69:36..69:37): T -> backquoted/MorePatterns.CB#[T]
+[70:8..70:9): c <- backquoted/MorePatterns.CB#c().
+[70:12..70:15): ord -> backquoted/MorePatterns.CB#ord.
+[70:16..70:23): compare -> scala/math/Ordering#compare().
+[70:24..70:25): x -> backquoted/MorePatterns.CB#x.
+[70:27..70:28): x -> backquoted/MorePatterns.CB#x.
+[71:23..71:29): Option -> scala/Option.
+[72:18..72:20): vd <- backquoted/MorePatterns.vd.
+[72:24..72:30): Option -> scala/Option.
+[74:7..74:17): MoreParams <- backquoted/MoreParams.
+[75:6..75:8): l4 <- backquoted/MoreParams.l4.
+[75:11..75:15): List -> scala/package.List.
+[75:19..75:22): map -> scala/collection/immutable/List#map().
+[75:39..75:40): n -> local11
+[76:6..76:8): l5 <- backquoted/MoreParams.l5.
+[76:11..76:15): List -> scala/package.List.
+[76:19..76:22): map -> scala/collection/immutable/List#map().
+[76:38..76:41): Int -> scala/Int#
+[76:46..76:47): m -> local12
+[77:6..77:8): l6 <- backquoted/MoreParams.l6.
+[77:11..77:15): List -> scala/package.List.
+[77:19..77:22): map -> scala/collection/immutable/List#map().
+[77:32..77:33): k <- local13
+[77:37..77:38): k -> local13
+[78:7..78:8): F <- backquoted/MoreParams.F#
+[78:18..78:21): Int -> scala/Int#
+[78:23..78:25): fb <- backquoted/MoreParams.F#apply().(fb)
+[78:27..78:30): Int -> scala/Int#
+[78:35..78:38): Int -> scala/Int#
+[79:7..79:8): G <- backquoted/MoreParams.G#
+[79:12..79:14): ga <- backquoted/MoreParams.G#apply().(ga)
+[79:16..79:19): Int -> scala/Int#
+[79:27..79:30): Int -> scala/Int#
+[79:35..79:38): Int -> scala/Int#
+[81:7..81:19): QuoteBinders <- backquoted/QuoteBinders.
+[82:9..82:14): scala -> scala/
+[82:15..82:21): quoted -> scala/quoted/
+[83:6..83:7): q <- backquoted/QuoteBinders.q().
+[83:8..83:9): e <- backquoted/QuoteBinders.q().(e)
+[83:11..83:15): Expr -> scala/quoted/Expr#
+[83:16..83:19): Any -> scala/Any#
+[83:28..83:34): Quotes -> scala/quoted/Quotes#
+[83:38..83:39): e -> backquoted/QuoteBinders.q().(e)
+[84:12..84:13): t <- local14
+[84:20..84:24): List -> scala/package.List.
+[84:25..84:30): empty -> scala/collection/immutable/List.empty().
+[84:31..84:34): `t` -> local14
+[85:21..85:25): List -> scala/package.List.
+[85:26..85:31): empty -> scala/collection/immutable/List.empty().
+[85:32..85:36): `tt` -> local15
+[88:7..88:14): Varargs <- backquoted/Varargs.
+[89:6..89:8): v1 <- backquoted/Varargs.v1().
+[89:11..89:15): List -> scala/package.List.
+[89:32..89:36): List -> scala/package.List.
+[89:47..89:49): xs -> local16
+[90:6..90:8): v2 <- backquoted/Varargs.v2().
+[90:11..90:15): List -> scala/package.List.
+[90:32..90:36): List -> scala/package.List.
+[90:37..90:39): ys <- local17
+[90:45..90:47): ys -> local17
+
+Synthetics:
+[31:11..31:17):Defs.c => *[Int]
+[32:11..32:17):Defs.c => *[Int]
+[39:11..39:15):List => *.apply[Int]
+[39:11..39:19):List(42) => List.apply[Int](*)
+[40:9..40:13):List => *.unapplySeq[Int]
+[44:11..44:22):List(1).map => *[Int]
+[44:11..44:15):List => *.apply[Int]
+[44:11..44:18):List(1) => List.apply[Int](*)
+[45:11..45:22):List(1).map => *[Int]
+[45:11..45:15):List => *.apply[Int]
+[45:11..45:18):List(1) => List.apply[Int](*)
+[56:22..56:26):List => *.apply[Int]
+[56:22..56:29):List(1) => List.apply[Int](*)
+[57:20..57:24):List => *.apply[Int]
+[57:20..57:27):List(1) => List.apply[Int](*)
+[61:15..61:19):Some => *.unapply[Int]
+[64:19..64:26):Some(t) => Some.apply[T](*)
+[66:11..66:27):List((1, 2)).map => *[Int]
+[66:11..66:15):List => *.apply[Tuple2[Int, Int]]
+[66:11..66:23):List((1, 2)) => List.apply[Tuple2[Int, Int]](*)
+[66:16..66:22):(1, 2) => Tuple2.apply[Int, Int](*)
+[71:23..71:29):Option => *.apply[Int]
+[71:23..71:32):Option(1) => Option.apply[Int](*)
+[72:24..72:30):Option => *.apply[Int]
+[72:24..72:33):Option(1) => Option.apply[Int](*)
+[75:11..75:22):List(1).map => *[Int]
+[75:11..75:15):List => *.apply[Int]
+[75:11..75:18):List(1) => List.apply[Int](*)
+[76:11..76:22):List(1).map => *[Int]
+[76:11..76:15):List => *.apply[Int]
+[76:11..76:18):List(1) => List.apply[Int](*)
+[77:11..77:22):List(1).map => *[Int]
+[77:11..77:15):List => *.apply[Int]
+[77:11..77:18):List(1) => List.apply[Int](*)
+[89:11..89:15):List => *.apply[Int]
+[89:11..89:18):List(1) => List.apply[Int](*)
+[89:32..89:36):List => *.unapplySeq[Int]
+[90:11..90:15):List => *.apply[Int]
+[90:11..90:18):List(1) => List.apply[Int](*)
+[90:32..90:36):List => *.unapplySeq[Int]
+
 expect/CaseClass.scala
 ----------------------
 
@@ -1576,6 +1982,42 @@ Synthetics:
 [54:19..54:23):Some => *.apply[Int]
 [54:19..54:26):Some(1) => Some.apply[Int](*)
 [54:28..54:34):unwrap => *[Some[Int], Int]
+
+expect/ErasedParams.scala
+-------------------------
+
+Summary:
+Schema => SemanticDB v4
+Uri => ErasedParams.scala
+Text => empty
+Language => Scala
+Symbols => 8 entries
+Occurrences => 13 entries
+
+Symbols:
+erasedparams/ErasedParams. => final object ErasedParams extends Object { self: ErasedParams.type => +3 decls }
+erasedparams/ErasedParams.F# => type F  = PolyFunction { abstract method apply (param fa: Int, param fb: Int): Int }
+erasedparams/ErasedParams.F#apply(). => abstract method apply (param fa: Int, param fb: Int): Int
+erasedparams/ErasedParams.F#apply().(fa) => param fa: Int
+erasedparams/ErasedParams.F#apply().(fb) => param fb: Int
+erasedparams/ErasedParams.l1. => val method l1 PolyFunction { abstract method apply (param ev: Int): Int }
+local0 => param ev: Int
+local1 => abstract method apply (param ev: Int): Int
+
+Occurrences:
+[0:8..0:20): erasedparams <- erasedparams/
+[2:7..2:12): scala -> scala/
+[2:13..2:21): language -> scala/language.
+[2:22..2:34): experimental -> scala/language.experimental.
+[2:35..2:52): erasedDefinitions -> scala/language.experimental.erasedDefinitions.
+[4:7..4:19): ErasedParams <- erasedparams/ErasedParams.
+[5:6..5:8): l1 <- erasedparams/ErasedParams.l1.
+[5:23..5:26): Int -> scala/Int#
+[6:7..6:8): F <- erasedparams/ErasedParams.F#
+[6:23..6:26): Int -> scala/Int#
+[6:35..6:37): fb <- erasedparams/ErasedParams.F#apply().(fb)
+[6:39..6:42): Int -> scala/Int#
+[6:47..6:50): Int -> scala/Int#
 
 expect/EtaExpansion.scala
 -------------------------

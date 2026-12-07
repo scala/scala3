@@ -703,3 +703,37 @@ class PcDefinitionSuite extends BasePcDefinitionSuite:
          |}
          |""".stripMargin
     )
+
+  @Test def `backtick-lambda-param` =
+    check(
+      """|object Main {
+         |  List(1).map(<<`a>>a` => a@@a)
+         |}
+         |""".stripMargin
+    )
+
+  @Test def `backtick-binder` =
+    check(
+      """|object Main {
+         |  Option(1) match { case <<`a>>a` @ Some(_) => a@@a; case None => 0 }
+         |}
+         |""".stripMargin
+    )
+
+  @Test def `vararg-binder` =
+    check(
+      """|object Main {
+         |  List(1) match { case List(x<<s*>>) => x@@s }
+         |}
+         |""".stripMargin
+    )
+
+  @Test def `erased-lambda-param` =
+    check(
+      """|import scala.language.experimental.erasedDefinitions
+         |object Main {
+         |  def g(erased y: Int) = 0
+         |  val f = (<<er>>ased ev: Int) => g(e@@v)
+         |}
+         |""".stripMargin
+    )
