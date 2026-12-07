@@ -2,127 +2,127 @@ package example
 
 class ForComprehension/*<-example::ForComprehension#*/ {
   for {
-    a/*<-local0*/ <- List/*->scala::package.List.*/(1)
-    b/*<-local1*/ <- List/*->scala::package.List.*/(1)
-    if b/*->local1*/ >/*->scala::Int#`>`(+3).*/ 1
-    c/*<-local2*/ = a/*->local0*/ +/*->scala::Int#`+`(+4).*/ b/*->local1*/
-  } yield (a/*->local0*/, b/*->local1*/, c/*->local2*/)
+    a/*<-local1*/ <- List/*->scala::package.List.*/(1)
+    b/*<-local0*/ <- List/*->scala::package.List.*/(1)
+    if b/*->local0*/ >/*->scala::Int#`>`(+3).*/ 1
+    c/*<-local2*/ = a/*->local1*/ +/*->scala::Int#`+`(+4).*/ b/*->local0*/
+  } yield (a/*->local1*/, b/*->local0*/, c/*->local2*/)
   for {
-    a/*<-local3*/ <- List/*->scala::package.List.*/(1)
-    b/*<-local4*/ <- List/*->scala::package.List.*/(a/*->local3*/)
+    a/*<-local6*/ <- List/*->scala::package.List.*/(1)
+    b/*<-local3*/ <- List/*->scala::package.List.*/(a/*->local6*/)
     if (
-      a/*->local3*/,
-      b/*->local4*/
+      a/*->local6*/,
+      b/*->local3*/
     ) ==/*->scala::Any#`==`().*/ (1, 2)
     (
-      c/*<-local6*/,
-      d/*<-local7*/
-    ) <- List/*->scala::package.List.*/((a/*->local3*/, b/*->local4*/))
+      c/*<-local7*/,
+      d/*<-local8*/
+    ) <- List/*->scala::package.List.*/((a/*->local6*/, b/*->local3*/))
     if (
-      a/*->local3*/,
-      b/*->local4*/,
-      c/*->local6*/,
-      d/*->local7*/
+      a/*->local6*/,
+      b/*->local3*/,
+      c/*->local7*/,
+      d/*->local8*/
     ) ==/*->scala::Any#`==`().*/ (1, 2, 3, 4)
-    e/*<-local8*//*->local8*/ = (
-      a/*->local3*/,
-      b/*->local4*/,
-      c/*->local6*/,
-      d/*->local7*/
+    e/*<-local9*//*->local9*/ = (
+      a/*->local6*/,
+      b/*->local3*/,
+      c/*->local7*/,
+      d/*->local8*/
     )
-    if e/*->local8*/ ==/*->scala::Any#`==`().*/ (1, 2, 3, 4)
-    f/*<-local9*/ <- List/*->scala::package.List.*/(e/*->local8*/)
+    if e/*->local9*/ ==/*->scala::Any#`==`().*/ (1, 2, 3, 4)
+    f/*<-local5*/ <- List/*->scala::package.List.*/(e/*->local9*/)
   } yield {
     (
-      a/*->local3*/,
-      b/*->local4*/,
-      c/*->local6*/,
-      d/*->local7*/,
-      e/*->local8*/,
-      f/*->local9*/
+      a/*->local6*/,
+      b/*->local3*/,
+      c/*->local7*/,
+      d/*->local8*/,
+      e/*->local9*/,
+      f/*->local5*/
     )
   }
   for x/*<-local10*/ <- List/*->scala::package.List.*/(1) yield x/*->local10*/ +/*->scala::Int#`+`(+4).*/ 1
   for x/*<-local11*/ <- List/*->scala::package.List.*/(1) do println/*->scala::Predef.println(+1).*/(x/*->local11*/)
-  for x/*<-local12*/ <- List/*->scala::package.List.*/(1); y/*<-local13*/ <- List/*->scala::package.List.*/(x/*->local12*/) yield x/*->local12*/ +/*->scala::Int#`+`(+4).*/ y/*->local13*/
+  for x/*<-local13*/ <- List/*->scala::package.List.*/(1); y/*<-local12*/ <- List/*->scala::package.List.*/(x/*->local13*/) yield x/*->local13*/ +/*->scala::Int#`+`(+4).*/ y/*->local12*/
   for x/*<-local14*/ <- List/*->scala::package.List.*/(1) if x/*->local14*/ >/*->scala::Int#`>`(+3).*/ 0 yield x/*->local14*/ +/*->scala::Int#`+`(+4).*/ 1
-  for x/*<-local15*/ <- List/*->scala::package.List.*/(1); y/*<-local16*/ = x/*->local15*/ +/*->scala::Int#`+`(+4).*/ 1; z/*<-local17*/ <- List/*->scala::package.List.*/(y/*->local16*/) yield z/*->local17*/
+  for x/*<-local16*/ <- List/*->scala::package.List.*/(1); y/*<-local17*/ = x/*->local16*/ +/*->scala::Int#`+`(+4).*/ 1; z/*<-local15*/ <- List/*->scala::package.List.*/(y/*->local17*/) yield z/*->local15*/
   for (a/*<-local19*/, b/*<-local20*/) <- List/*->scala::package.List.*/((1, 2)) yield a/*->local19*/ +/*->scala::Int#`+`(+4).*/ b/*->local20*/
   for case Some/*->scala::Some.*/(a/*<-local22*/) <- List/*->scala::package.List.*/(Option/*->scala::Option.*/(1)) yield a/*->local22*/
   for c/*<-local23*/ <- "ab" do println/*->scala::Predef.println(+1).*/(c/*->local23*/)
   for x/*<-local24*/ <- List/*->scala::package.List.*/(1) yield for y/*<-local25*/ <- List/*->scala::package.List.*/(x/*->local24*/) yield y/*->local25*/
   for x/*<-local26*/ <- List/*->scala::package.List.*/(1) yield x/*->local26*/
   for x/*<-local27*/ <- (Li/*->scala::collection::immutable::List#map().*/st/*->scala::package.List.*/(1)) yield x/*->local27*/
-  for x/*<-local29*/ <- (fo/*->scala::collection::immutable::List#map().*/r y/*<-local28*/ <- List/*->scala::package.List.*/(1) yield y/*->local28*/) yield x/*->local29*/
-  for y/*<-local30*/ = 1; x/*<-local31*/ <- List/*->scala::package.List.*/(y/*->local30*/) yield x/*->local31*/
-  for x/*<-local32*//*->local32*/ <- List/*->scala::package.List.*/(1); y/*<-local33*//*->local33*/ = x/*->local32*/; if y/*->local33*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local33*/
+  for x/*<-local28*/ <- (fo/*->scala::collection::immutable::List#map().*/r y/*<-local29*/ <- List/*->scala::package.List.*/(1) yield y/*->local29*/) yield x/*->local28*/
+  for y/*<-local31*/ = 1; x/*<-local30*/ <- List/*->scala::package.List.*/(y/*->local31*/) yield x/*->local30*/
+  for x/*<-local32*//*->local32*/ <- List/*->scala::package.List.*/(1); y/*<-local34*//*->local34*/ = x/*->local32*/; if y/*->local34*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local34*/
   for x/*<-local35*/ <- Array/*->scala::Array.*/(1) yield x/*->local35*/
-  for x/*<-local37*/ <- List/*->scala::package.List.*/(1).map/*->scala::collection::immutable::List#map().*/(i/*<-local36*/ => i/*->local36*/) yield x/*->local37*/
-  for r/*<-local38*/ <- List/*->scala::package.List.*/(Array/*->scala::Array.*/(1)); x/*<-local39*/ <- r/*->local38*/ yield x/*->local39*/
-  for x/*<-local40*/ <- List/*->scala::package.List.*/(1) yield for y/*<-local41*/ = x/*->local40*/; z/*<-local42*/ <- List/*->scala::package.List.*/(y/*->local41*/) yield z/*->local42*/
+  for x/*<-local36*/ <- List/*->scala::package.List.*/(1).map/*->scala::collection::immutable::List#map().*/(i/*<-local37*/ => i/*->local37*/) yield x/*->local36*/
+  for r/*<-local39*/ <- List/*->scala::package.List.*/(Array/*->scala::Array.*/(1)); x/*<-local38*/ <- r/*->local39*/ yield x/*->local38*/
+  for x/*<-local40*/ <- List/*->scala::package.List.*/(1) yield for y/*<-local42*/ = x/*->local40*/; z/*<-local41*/ <- List/*->scala::package.List.*/(y/*->local42*/) yield z/*->local41*/
   for p/*<-local43*/ <- List/*->scala::package.List.*/((1, 2)) yield p/*->local43*/ match { case (a/*<-local44*/, b/*<-local45*/) => a/*->local44*/ +/*->scala::Int#`+`(+4).*/ b/*->local45*/ }
   for case Some/*->scala::Some.*/(a/*<-local47*/) <- List/*->scala::package.List.*/(Option/*->scala::Option.*/(1)) if a/*->local47*/ >/*->scala::Int#`>`(+3).*/ 0 yield a/*->local47*/
-  for x/*<-local48*//*->local48*/ <- Array/*->scala::Array.*/(1); y/*<-local49*//*->local49*/ = x/*->local48*/; if y/*->local49*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local49*/
-  for x/*<-local53*/ <- (fo/*->scala::collection::immutable::List#map().*/r y/*<-local51*/ = 1; z/*<-local52*/ <- List/*->scala::package.List.*/(y/*->local51*/) yield z/*->local52*/) yield x/*->local53*/
-  for x/*<-local54*/ <- List/*->scala::package.List.*/(1); y/*<-local56*/ = (for z/*<-local55*/ <- List/*->scala::package.List.*/(x/*->local54*/) yield z/*->local55*/); w/*<-local57*/ <- y/*->local56*/ yield w/*->local57*/
-  for y/*<-local59*/ = (for z/*<-local58*/ <- List/*->scala::package.List.*/(1) yield z/*->local58*/); x/*<-local60*/ <- y/*->local59*/ yield x/*->local60*/
+  for x/*<-local48*//*->local48*/ <- Array/*->scala::Array.*/(1); y/*<-local50*//*->local50*/ = x/*->local48*/; if y/*->local50*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local50*/
+  for x/*<-local51*/ <- (fo/*->scala::collection::immutable::List#map().*/r y/*<-local53*/ = 1; z/*<-local52*/ <- List/*->scala::package.List.*/(y/*->local53*/) yield z/*->local52*/) yield x/*->local51*/
+  for x/*<-local55*/ <- List/*->scala::package.List.*/(1); y/*<-local57*/ = (for z/*<-local56*/ <- List/*->scala::package.List.*/(x/*->local55*/) yield z/*->local56*/); w/*<-local54*/ <- y/*->local57*/ yield w/*->local54*/
+  for y/*<-local60*/ = (for z/*<-local59*/ <- List/*->scala::package.List.*/(1) yield z/*->local59*/); x/*<-local58*/ <- y/*->local60*/ yield x/*->local58*/
 
   def arrayView/*<-example::ForComprehension#arrayView().*/: Seq/*->scala::package.Seq#*/[Int/*->scala::Int#*/] = for x/*<-local61*/ <- Array/*->scala::Array.*/(1) yield x/*->local61*/
 
-  def arrayBlock/*<-example::ForComprehension#arrayBlock().*/: Seq/*->scala::package.Seq#*/[Int/*->scala::Int#*/] = for y/*<-local62*/ = 1; x/*<-local63*/ <- Array/*->scala::Array.*/(y/*->local62*/) yield x/*->local63*/
+  def arrayBlock/*<-example::ForComprehension#arrayBlock().*/: Seq/*->scala::package.Seq#*/[Int/*->scala::Int#*/] = for y/*<-local63*/ = 1; x/*<-local62*/ <- Array/*->scala::Array.*/(y/*->local63*/) yield x/*->local62*/
 
   def checkWithImplicits/*<-example::ForComprehension#checkWithImplicits().*/(using scala.concurrent.ExecutionContext/*->scala::concurrent::ExecutionContext#*/) =
     for case Some/*->scala::Some.*/(a/*<-local65*/) <- scala.concurrent.Future/*->scala::concurrent::Future.*/(Option/*->scala::Option.*/(1)) yield a/*->local65*/
 
   def usingBlock/*<-example::ForComprehension#usingBlock().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) =
     import ForComprehension/*->example::ForComprehension.*/.Box/*->example::ForComprehension.Box#*/
-    for y/*<-local66*/ = 1; a/*<-local67*/ <- Box(y/*->local66*/) yield a/*->local67*/
+    for y/*<-local67*/ = 1; a/*<-local66*/ <- Box(y/*->local67*/) yield a/*->local66*/
 
-  def unitFor/*<-example::ForComprehension#unitFor().*/(): Unit/*->scala::Unit#*/ = for y/*<-local68*/ = 1; x/*<-local69*/ <- List/*->scala::package.List.*/(y/*->local68*/) yield x/*->local69*/
+  def unitFor/*<-example::ForComprehension#unitFor().*/(): Unit/*->scala::Unit#*/ = for y/*<-local69*/ = 1; x/*<-local68*/ <- List/*->scala::package.List.*/(y/*->local69*/) yield x/*->local68*/
 
-  def refinedTypeArg/*<-example::ForComprehension#refinedTypeArg().*/ = for x/*<-local70*/ <- List/*->scala::package.List.*/(1) yield ForComprehension/*->example::ForComprehension.*/.mk/*->example::ForComprehension.mk().*/(x/*->local70*/)
+  def refinedTypeArg/*<-example::ForComprehension#refinedTypeArg().*/ = for x/*<-local71*/ <- List/*->scala::package.List.*/(1) yield ForComprehension/*->example::ForComprehension.*/.mk/*->example::ForComprehension.mk().*/(x/*->local71*/)
 
-  def refinedTypeArgParens/*<-example::ForComprehension#refinedTypeArgParens().*/ = for x/*<-local73*/ <- (Li/*->scala::collection::immutable::List#map().*/st/*->scala::package.List.*/(1)) yield ForComprehension/*->example::ForComprehension.*/.mk/*->example::ForComprehension.mk().*/(x/*->local73*/)
+  def refinedTypeArgParens/*<-example::ForComprehension#refinedTypeArgParens().*/ = for x/*<-local74*/ <- (Li/*->scala::collection::immutable::List#map().*/st/*->scala::package.List.*/(1)) yield ForComprehension/*->example::ForComprehension.*/.mk/*->example::ForComprehension.mk().*/(x/*->local74*/)
 
   def viewWithImplicits/*<-example::ForComprehension#viewWithImplicits().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) =
     import ForComprehension/*->example::ForComprehension.*/.{Plain/*->example::ForComprehension.Plain#*/, toPlainOps/*->example::ForComprehension.toPlainOps().*/}
-    for x/*<-local75*//*->local75*/ <- Plain(1); y/*<-local76*//*->local76*/ = x/*->local75*/; if y/*->local76*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local76*/
+    for x/*<-local76*//*->local76*/ <- Plain(1); y/*<-local78*//*->local78*/ = x/*->local76*/; if y/*->local78*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local78*/
 
   def givenExtension/*<-example::ForComprehension#givenExtension().*/ =
     import ForComprehension/*->example::ForComprehension.*/.{G/*->example::ForComprehension.G#*/, given}
-    for x/*<-local78*/ <- G(1)/*->example::ForComprehension.Functor#map().*/ yield x/*->local78*/
+    for x/*<-local79*/ <- G(1)/*->example::ForComprehension.Functor#map().*/ yield x/*->local79*/
 
   def usingArgs/*<-example::ForComprehension#usingArgs().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) =
     import ForComprehension/*->example::ForComprehension.*/.Box/*->example::ForComprehension.Box#*/
-    for a/*<-local79*/ <- Box(1); b/*<-local80*/ <- Box(a/*->local79*/) yield a/*->local79*/ +/*->scala::Int#`+`(+4).*/ b/*->local80*/
+    for a/*<-local81*/ <- Box(1); b/*<-local80*/ <- Box(a/*->local81*/) yield a/*->local81*/ +/*->scala::Int#`+`(+4).*/ b/*->local80*/
 
   def extensions/*<-example::ForComprehension#extensions().*/ =
     import ForComprehension/*->example::ForComprehension.*/.{Opt/*->example::ForComprehension.Opt#*/, map/*->example::ForComprehension.map().*/, flatMap/*->example::ForComprehension.flatMap().*/}
-    for a/*<-local81*/ <- Opt(1)/*->example::ForComprehension.flatMap().*/; b/*<-local82*/ <- Opt(a)/*->example::ForComprehension.map().*//*->local81*/ yield a/*->local81*/ +/*->scala::Int#`+`(+4).*/ b/*->local82*/
-    for a/*<-local83*/ <- (Op/*->example::ForComprehension.map().*/t(1)) yield a/*->local83*/
-    for a/*<-local84*/ <- (
+    for a/*<-local83*/ <- Opt(1)/*->example::ForComprehension.flatMap().*/; b/*<-local82*/ <- Opt(a)/*->example::ForComprehension.map().*//*->local83*/ yield a/*->local83*/ +/*->scala::Int#`+`(+4).*/ b/*->local82*/
+    for a/*<-local84*/ <- (Op/*->example::ForComprehension.map().*/t(1)) yield a/*->local84*/
+    for a/*<-local85*/ <- (
  /*->example::ForComprehension.map().*/     Opt(1)
-    ) yield a/*->local84*/
+    ) yield a/*->local85*/
 
-  def defaultArgument/*<-example::ForComprehension#defaultArgument().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) = for x/*<-local85*/ <- ForComprehension/*->example::ForComprehension.*/.d/*->example::ForComprehension.d.*/ yield x/*->local85*/
+  def defaultArgument/*<-example::ForComprehension#defaultArgument().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) = for x/*<-local86*/ <- ForComprehension/*->example::ForComprehension.*/.d/*->example::ForComprehension.d.*/ yield x/*->local86*/
 
-  for case Some/*->scala::Some.*/(a/*<-local87*/) <- List/*->scala::package.List.*/(Option/*->scala::Option.*/(1)); b/*<-local88*//*->local88*/ = a/*->local87*/; if b/*->local88*/ >/*->scala::Int#`>`(+3).*/ 0 yield b/*->local88*/
+  for case Some/*->scala::Some.*/(a/*<-local88*/) <- List/*->scala::package.List.*/(Option/*->scala::Option.*/(1)); b/*<-local89*//*->local89*/ = a/*->local88*/; if b/*->local89*/ >/*->scala::Int#`>`(+3).*/ 0 yield b/*->local89*/
 
   def liftedGenerator/*<-example::ForComprehension#liftedGenerator().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) =
     import ForComprehension/*->example::ForComprehension.*/.E/*->example::ForComprehension.E.*//*->example::ForComprehension.E#*/
-    for x/*<-local89*/ <- ForComprehension/*->example::ForComprehension.*/.D(1) yield x/*->local89*/
-    for x/*<-local90*/ <- ForComprehension/*->example::ForComprehension.*/.D(1) if x/*->local90*/ >/*->scala::Int#`>`(+3).*/ 0 yield x/*->local90*/
-    for a/*<-local91*/ <- ForComprehension/*->example::ForComprehension.*/.d/*->example::ForComprehension.d.*/; b/*<-local92*/ <- ForComprehension/*->example::ForComprehension.*/.D(a/*->local91*/) yield a/*->local91*/ +/*->scala::Int#`+`(+4).*/ b/*->local92*/
-    for case Some/*->scala::Some.*/(a/*<-local94*/) <- ForComprehension/*->example::ForComprehension.*/.D(Option/*->scala::Option.*/(1)) yield a/*->local94*/
-    for x/*<-local95*/ <- E(1)/*->example::ForComprehension.E.map().*/ yield x/*->local95*/
+    for x/*<-local90*/ <- ForComprehension/*->example::ForComprehension.*/.D(1) yield x/*->local90*/
+    for x/*<-local91*/ <- ForComprehension/*->example::ForComprehension.*/.D(1) if x/*->local91*/ >/*->scala::Int#`>`(+3).*/ 0 yield x/*->local91*/
+    for a/*<-local93*/ <- ForComprehension/*->example::ForComprehension.*/.d/*->example::ForComprehension.d.*/; b/*<-local92*/ <- ForComprehension/*->example::ForComprehension.*/.D(a/*->local93*/) yield a/*->local93*/ +/*->scala::Int#`+`(+4).*/ b/*->local92*/
+    for case Some/*->scala::Some.*/(a/*<-local95*/) <- ForComprehension/*->example::ForComprehension.*/.D(Option/*->scala::Option.*/(1)) yield a/*->local95*/
+    for x/*<-local96*/ <- E(1)/*->example::ForComprehension.E.map().*/ yield x/*->local96*/
 
-  def repeatedArgument/*<-example::ForComprehension#repeatedArgument().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) = for x/*<-local96*/ <- ForComprehension/*->example::ForComprehension.*/.v/*->example::ForComprehension.v.*/ yield x/*->local96*/
+  def repeatedArgument/*<-example::ForComprehension#repeatedArgument().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) = for x/*<-local97*/ <- ForComprehension/*->example::ForComprehension.*/.v/*->example::ForComprehension.v.*/ yield x/*->local97*/
 
   def liftedNested/*<-example::ForComprehension#liftedNested().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/) =
-    for x/*<-local97*//*->local97*/ <- ForComprehension/*->example::ForComprehension.*/.D(1); y/*<-local98*//*->local98*/ = x/*->local97*/; if y/*->local98*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local98*/
-    for y/*<-local100*/ = 1; x/*<-local101*/ <- ForComprehension/*->example::ForComprehension.*/.D(y/*->local100*/) yield x/*->local101*/
+    for x/*<-local98*//*->local98*/ <- ForComprehension/*->example::ForComprehension.*/.D(1); y/*<-local100*//*->local100*/ = x/*->local98*/; if y/*->local100*/ >/*->scala::Int#`>`(+3).*/ 0 yield y/*->local100*/
+    for y/*<-local102*/ = 1; x/*<-local101*/ <- ForComprehension/*->example::ForComprehension.*/.D(y/*->local102*/) yield x/*->local101*/
 
-  def liftedUnit/*<-example::ForComprehension#liftedUnit().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/): Unit/*->scala::Unit#*/ = for x/*<-local102*/ <- ForComprehension/*->example::ForComprehension.*/.D(1) yield x/*->local102*/
+  def liftedUnit/*<-example::ForComprehension#liftedUnit().*/(using ForComprehension/*->example::ForComprehension.*/.Ctx/*->example::ForComprehension.Ctx#*/): Unit/*->scala::Unit#*/ = for x/*<-local103*/ <- ForComprehension/*->example::ForComprehension.*/.D(1) yield x/*->local103*/
 }
 
 object ForComprehension/*<-example::ForComprehension.*/ {
@@ -135,10 +135,10 @@ object ForComprehension/*<-example::ForComprehension.*/ {
   extension [A/*<-example::ForComprehension.map().[A]*//*<-example::ForComprehension.flatMap().[A]*//*<-example::ForComprehension.twice().[A]*/](o/*<-example::ForComprehension.map().(o)*//*<-example::ForComprehension.flatMap().(o)*//*<-example::ForComprehension.twice().(o)*/: Opt/*->example::ForComprehension.Opt#*/[A/*->example::ForComprehension.map().[A]*//*->example::ForComprehension.flatMap().[A]*//*->example::ForComprehension.twice().[A]*/]) {
     def map/*<-example::ForComprehension.map().*/[B/*<-example::ForComprehension.map().[B]*/](f/*<-example::ForComprehension.map().(f)*/: A/*->example::ForComprehension.map().[A]*/ => B/*->example::ForComprehension.map().[B]*/): Opt/*->example::ForComprehension.Opt#*/[B/*->example::ForComprehension.map().[B]*/] = Opt(f/*->example::ForComprehension.map().(f)*/(o/*->example::ForComprehension.map().(o)*/.a/*->example::ForComprehension.Opt#a.*/))
     def flatMap/*<-example::ForComprehension.flatMap().*/[B/*<-example::ForComprehension.flatMap().[B]*/](f/*<-example::ForComprehension.flatMap().(f)*/: A/*->example::ForComprehension.flatMap().[A]*/ => Opt/*->example::ForComprehension.Opt#*/[B/*->example::ForComprehension.flatMap().[B]*/]): Opt/*->example::ForComprehension.Opt#*/[B/*->example::ForComprehension.flatMap().[B]*/] = f/*->example::ForComprehension.flatMap().(f)*/(o/*->example::ForComprehension.flatMap().(o)*/.a/*->example::ForComprehension.Opt#a.*/)
-    def twice/*<-example::ForComprehension.twice().*/: Opt/*->example::ForComprehension.Opt#*/[A/*->example::ForComprehension.twice().[A]*/] = map/*->example::ForComprehension.map().*/(x/*<-local103*/ => x/*->local103*/)
+    def twice/*<-example::ForComprehension.twice().*/: Opt/*->example::ForComprehension.Opt#*/[A/*->example::ForComprehension.twice().[A]*/] = map/*->example::ForComprehension.map().*/(x/*<-local104*/ => x/*->local104*/)
   }
   trait Foo/*<-example::ForComprehension.Foo#*/ { type T/*<-example::ForComprehension.Foo#T#*/ }
-  def mk/*<-example::ForComprehension.mk().*/(i/*<-example::ForComprehension.mk().(i)*/: Int/*->scala::Int#*/): Foo/*->example::ForComprehension.Foo#*/ { type T/*<-local104*/ = Int/*->scala::Int#*/ } = ???/*->scala::Predef.`???`().*/
+  def mk/*<-example::ForComprehension.mk().*/(i/*<-example::ForComprehension.mk().(i)*/: Int/*->scala::Int#*/): Foo/*->example::ForComprehension.Foo#*/ { type T/*<-local105*/ = Int/*->scala::Int#*/ } = ???/*->scala::Predef.`???`().*/
   class Plain/*<-example::ForComprehension.Plain#*/[A/*<-example::ForComprehension.Plain#[A]*/](val a/*<-example::ForComprehension.Plain#a.*//*<-example::ForComprehension.Plain#`<init>`().(a)*/: A/*->example::ForComprehension.Plain#[A]*/) {
     def map/*<-example::ForComprehension.Plain#map().*/[B/*<-example::ForComprehension.Plain#map().[B]*/](f/*<-example::ForComprehension.Plain#map().(f)*/: A/*->example::ForComprehension.Plain#[A]*/ => B/*->example::ForComprehension.Plain#map().[B]*/): Plain/*->example::ForComprehension.Plain#*/[B/*->example::ForComprehension.Plain#map().[B]*/] = Plain(f/*->example::ForComprehension.Plain#map().(f)*/(a/*->example::ForComprehension.Plain#a.*/))
   }
@@ -151,8 +151,8 @@ object ForComprehension/*<-example::ForComprehension.*/ {
   trait Functor/*<-example::ForComprehension.Functor#*/[F/*<-example::ForComprehension.Functor#[F]*/[_]] {
     extension [A/*<-example::ForComprehension.Functor#map().[A]*/](fa/*<-example::ForComprehension.Functor#map().(fa)*/: F/*->example::ForComprehension.Functor#[F]*/[A/*->example::ForComprehension.Functor#map().[A]*/]) def map/*<-example::ForComprehension.Functor#map().*/[B/*<-example::ForComprehension.Functor#map().[B]*/](f/*<-example::ForComprehension.Functor#map().(f)*/: A/*->example::ForComprehension.Functor#map().[A]*/ => B/*->example::ForComprehension.Functor#map().[B]*/): F/*->example::ForComprehension.Functor#[F]*/[B/*->example::ForComprehension.Functor#map().[B]*/]
   }
-  given Functor/*->example::ForComprehension.Functor#*/[G] = /*<-local110*/new Functor/*->example::ForComprehension.Functor#*/[G] {
-    extension [A/*<-local105*/](fa/*<-local106*/: G/*->example::ForComprehension.G#*/[A/*->local105*/]) def map/*<-local109*/[B/*<-local107*/](f/*<-local108*/: A/*->local105*/ => B/*->local107*/): G/*->example::ForComprehension.G#*/[B/*->local107*/] = G(f/*->local108*/(fa/*->local106*/.a/*->example::ForComprehension.G#a.*/))
+  given Functor/*->example::ForComprehension.Functor#*/[G] = /*<-local111*/new Functor/*->example::ForComprehension.Functor#*/[G] {
+    extension [A/*<-local106*/](fa/*<-local107*/: G/*->example::ForComprehension.G#*/[A/*->local106*/]) def map/*<-local110*/[B/*<-local108*/](f/*<-local109*/: A/*->local106*/ => B/*->local108*/): G/*->example::ForComprehension.G#*/[B/*->local108*/] = G(f/*->local109*/(fa/*->local107*/.a/*->example::ForComprehension.G#a.*/))
   }
   class D/*<-example::ForComprehension.D#*/[A/*<-example::ForComprehension.D#[A]*/](val a/*<-example::ForComprehension.D#a.*//*<-example::ForComprehension.D#`<init>`().(a)*/: A/*->example::ForComprehension.D#[A]*/) {
     def map/*<-example::ForComprehension.D#map().*/[B/*<-example::ForComprehension.D#map().[B]*//*<-example::ForComprehension.D#map$default$2().[B]*/](f/*<-example::ForComprehension.D#map().(f)*/: A/*->example::ForComprehension.D#[A]*/ => B/*->example::ForComprehension.D#map().[B]*/, n/*<-example::ForComprehension.D#map().(n)*/: Int/*->scala::Int#*/ = 0)(using Ctx/*->example::ForComprehension.Ctx#*/): D/*->example::ForComprehension.D#*/[B/*->example::ForComprehension.D#map().[B]*/] = D(f/*->example::ForComprehension.D#map().(f)*/(a/*->example::ForComprehension.D#a.*/))

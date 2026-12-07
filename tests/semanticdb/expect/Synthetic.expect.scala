@@ -17,9 +17,9 @@ class Synthetic/*<-example::Synthetic#*/ {
 
   val lst/*<-example::Synthetic#lst.*/ = 1 #:: 2 #:: LazyList/*->scala::package.LazyList.*/.empty/*->scala::collection::immutable::LazyList.empty().*/
 
-  for (x/*<-local0*/ <- 1 to/*->scala::Int.to().*/ 10; y/*<-local1*/ <- 0 until/*->scala::Int.until().*/ 10) println/*->scala::Predef.println(+1).*/(x/*->local0*/ ->/*->scala::Predef.`->`().*/ x/*->local0*/)
-  for (i/*<-local2*/ <- 1 to/*->scala::Int.to().*/ 10; j/*<-local3*/ <- 0 until/*->scala::Int.until().*/ 10) yield (i/*->local2*/, j/*->local3*/)
-  for (i/*<-local4*/ <- 1 to/*->scala::Int.to().*/ 10; j/*<-local5*/ <- 0 until/*->scala::Int.until().*/ 10 if i/*->local4*/ %/*->scala::Int#`%`(+3).*/ 2 ==/*->scala::Int#`==`(+3).*/ 0) yield (i/*->local4*/, j/*->local5*/)
+  for (x/*<-local1*/ <- 1 to/*->scala::Int.to().*/ 10; y/*<-local0*/ <- 0 until/*->scala::Int.until().*/ 10) println/*->scala::Predef.println(+1).*/(x/*->local1*/ ->/*->scala::Predef.`->`().*/ x/*->local1*/)
+  for (i/*<-local3*/ <- 1 to/*->scala::Int.to().*/ 10; j/*<-local2*/ <- 0 until/*->scala::Int.until().*/ 10) yield (i/*->local3*/, j/*->local2*/)
+  for (i/*<-local5*/ <- 1 to/*->scala::Int.to().*/ 10; j/*<-local4*/ <- 0 until/*->scala::Int.until().*/ 10 if i/*->local5*/ %/*->scala::Int#`%`(+3).*/ 2 ==/*->scala::Int#`==`(+3).*/ 0) yield (i/*->local5*/, j/*->local4*/)
 
   object s/*<-example::Synthetic#s.*/ {
     def apply/*<-example::Synthetic#s.apply().*/() = 2
@@ -38,14 +38,14 @@ class Synthetic/*<-example::Synthetic#*/ {
 
   import scala.concurrent.ExecutionContext/*->scala::concurrent::ExecutionContext.*/.Implicits/*->scala::concurrent::ExecutionContext.Implicits.*/.global/*->scala::concurrent::ExecutionContext.Implicits.global().*/
   for {
-    a/*<-local6*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(1)
-    b/*<-local7*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(2)
-  } println/*->scala::Predef.println(+1).*/(a/*->local6*/)
+    a/*<-local7*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(1)
+    b/*<-local6*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(2)
+  } println/*->scala::Predef.println(+1).*/(a/*->local7*/)
   for {
-    a/*<-local8*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(1)
-    b/*<-local9*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(2)
-    if a/*->local8*/ </*->scala::Int#`<`(+3).*/ b/*->local9*/
-  } yield a/*->local8*/
+    a/*<-local9*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(1)
+    b/*<-local8*/ <- scala.concurrent.Future/*->scala::concurrent::Future.*/.successful/*->scala::concurrent::Future.successful().*/(2)
+    if a/*->local9*/ </*->scala::Int#`<`(+3).*/ b/*->local8*/
+  } yield a/*->local9*/
 
   object Contexts/*<-example::Synthetic#Contexts.*/ {
     def foo/*<-example::Synthetic#Contexts.foo().*/(x/*<-example::Synthetic#Contexts.foo().(x)*/: Int/*->scala::Int#*/)(using Int/*->scala::Int#*/) = ???/*->scala::Predef.`???`().*/
