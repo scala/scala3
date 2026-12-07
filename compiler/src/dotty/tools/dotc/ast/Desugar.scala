@@ -297,7 +297,7 @@ object desugar {
             // if there is an explicitly given name, use it.
             case ContextBoundTypeTree(_, _, ownName) if !ownName.isEmpty =>
               val realName = ownName.stripModuleClassSuffix.lastPart
-              val point = bound.span.end - realName.length
+              val point = bound.span.end - spanOffsetIfBackquoted(bound) - realName.length
               (ownName, bound.span.withPoint(point))
             case _ =>
               val useTypeParamName = Config.nameSingleContextBounds
@@ -1459,8 +1459,7 @@ object desugar {
     val PatDef(mods, pats, tpt, rhs) = pdef
     if mods.isEnumCase then
       def expand(id: Ident, definesLookups: Boolean) =
-        expandSimpleEnumCase(id.name.asTermName, mods, definesLookups,
-            Span(id.span.start, id.span.end, id.span.start))
+        expandSimpleEnumCase(id.name.asTermName, mods, definesLookups, withNamePoint(id.span, id))
 
       val ids = pats.asInstanceOf[List[Ident]]
       if definesEnumLookupMethods(pdef) then
@@ -2119,7 +2118,7 @@ object desugar {
   private def derivedValDef(originalSpan: Span, named: NameTree, tpt: Tree, rhs: Tree, mods: Modifiers)(using Context) =
     val vdef = ValDef(named.name.asTermName, tpt, rhs)
       .withMods(mods)
-      .withSpan(originalSpan.withPoint(named.span.start))
+      .withSpan(withNamePoint(originalSpan, named))
       .withAttachment(PatternVar, ())
     val mayNeedSetter = valDef(vdef)
     mayNeedSetter

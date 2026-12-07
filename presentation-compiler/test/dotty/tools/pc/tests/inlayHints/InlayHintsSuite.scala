@@ -1816,7 +1816,7 @@ class InlayHintsSuite extends BaseInlayHintsSuite {
          |}
          |""".stripMargin,
       """|object Main {
-         |  val xs/*: List<<scala/collection/immutable/List#>>[Int<<scala/Int#>>]*/ = List/*[Int<<scala/Int#>>]*/(/*elems = */1).map/*[Int<<scala/Int#>>]*/(`a/*: Int<<scala/Int#>>*/a` => aa)
+         |  val xs/*: List<<scala/collection/immutable/List#>>[Int<<scala/Int#>>]*/ = List/*[Int<<scala/Int#>>]*/(/*elems = */1).map/*[Int<<scala/Int#>>]*/(`aa`/*: Int<<scala/Int#>>*/ => aa)
          |}
          |""".stripMargin,
       hintsInPatternMatch = true
@@ -1829,7 +1829,7 @@ class InlayHintsSuite extends BaseInlayHintsSuite {
          |}
          |""".stripMargin,
       """|object Main {
-         |  Option/*[Int<<scala/Int#>>]*/(/*x = */1) match { case Some(`a/*: Int<<scala/Int#>>*/a` @ _) => aa; case None => 0 }
+         |  Option/*[Int<<scala/Int#>>]*/(/*x = */1) match { case Some(`aa`/*: Int<<scala/Int#>>*/ @ _) => aa; case None => 0 }
          |}
          |""".stripMargin,
       hintsInPatternMatch = true
@@ -1844,7 +1844,7 @@ class InlayHintsSuite extends BaseInlayHintsSuite {
          |""".stripMargin,
       """|import scala.language.experimental.erasedDefinitions
          |object Main {
-         |  val f: (erased ev: Int) => Int = (er/*: Int<<scala/Int#>>*/ased ev) => 0
+         |  val f: (erased ev: Int) => Int = (erased ev/*: Int<<scala/Int#>>*/) => 0
          |}
          |""".stripMargin,
       hintsInPatternMatch = true

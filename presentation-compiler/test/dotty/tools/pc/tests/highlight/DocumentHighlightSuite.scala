@@ -1555,56 +1555,56 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
   @Test def `backtick-lambda-param` =
     check(
       """|object Main {
-         |  List(1).map(<<`a>>a` => <<a@@a>>)
+         |  List(1).map(<<`aa`>> => <<a@@a>>)
          |}""".stripMargin
     )
 
   @Test def `backtick-binder` =
     check(
       """|object Main {
-         |  Option(1) match { case <<`a>>a` @ Some(_) => <<a@@a>>; case None => None }
+         |  Option(1) match { case <<`aa`>> @ Some(_) => <<a@@a>>; case None => None }
          |}""".stripMargin
     )
 
   @Test def `backtick-lambda-param-open` =
     check(
       """|object Main {
-         |  List(1).map(<<@@`a>>a` => <<aa>>)
+         |  List(1).map(@@`aa` => aa)
          |}""".stripMargin
     )
 
   @Test def `backtick-lambda-param-close` =
     check(
       """|object Main {
-         |  List(1).map(`aa@@` => aa)
+         |  List(1).map(<<`aa@@`>> => <<aa>>)
          |}""".stripMargin
     )
 
   @Test def `backtick-binder-open` =
     check(
       """|object Main {
-         |  Option(1) match { case <<@@`a>>a` @ Some(_) => <<aa>>; case None => None }
+         |  Option(1) match { case @@`aa` @ Some(_) => aa; case None => None }
          |}""".stripMargin
     )
 
   @Test def `backtick-binder-close` =
     check(
       """|object Main {
-         |  Option(1) match { case `aa@@` @ Some(_) => aa; case None => None }
+         |  Option(1) match { case <<`aa@@`>> @ Some(_) => <<aa>>; case None => None }
          |}""".stripMargin
     )
 
   @Test def `backtick-context-bound` =
     check(
       """|object Main {
-         |  def cb[T: Ordering as `ord`](x: T) = <<o@@rd>>.compare(x, x)
+         |  def cb[T: Ordering as <<`ord`>>](x: T) = <<o@@rd>>.compare(x, x)
          |}""".stripMargin
     )
 
   @Test def `backtick-context-bound-defn` =
     check(
       """|object Main {
-         |  def cb[T: Ordering as `o@@rd`](x: T) = ord.compare(x, x)
+         |  def cb[T: Ordering as <<`o@@rd`>>](x: T) = <<ord>>.compare(x, x)
          |}""".stripMargin
     )
 
@@ -1613,7 +1613,7 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
       """|import scala.language.experimental.erasedDefinitions
          |object Main {
          |  def g(erased y: Int) = 0
-         |  val f = (<<er>>ased ev: Int) => g(<<e@@v>>)
+         |  val f = (erased <<ev>>: Int) => g(<<e@@v>>)
          |}""".stripMargin
     )
 
@@ -1622,7 +1622,7 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
       """|import scala.quoted.*
          |object Main {
          |  def q(e: Expr[Any])(using Quotes) = e match
-         |    case '{ <<ty>>pe tt; List.empty[<<`t@@t`>>] } => 1
+         |    case '{ type <<tt>>; List.empty[<<`t@@t`>>] } => 1
          |    case _ => 0
          |}""".stripMargin
     )
@@ -1632,7 +1632,7 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
       """|import scala.quoted.*
          |object Main {
          |  def q(e: Expr[Any])(using Quotes) = e match
-         |    case '{ type t@@t; List.empty[`tt`] } => 1
+         |    case '{ type <<t@@t>>; List.empty[<<`tt`>>] } => 1
          |    case _ => 0
          |}""".stripMargin
     )
@@ -1642,7 +1642,7 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
       """|import scala.quoted.*
          |object Main {
          |  def q(e: Expr[Any])(using Quotes) = e match
-         |    case '{ <<t@@y>>pe tt; List.empty[<<`tt`>>] } => 1
+         |    case '{ t@@ype tt; List.empty[`tt`] } => 1
          |    case _ => 0
          |}""".stripMargin
     )

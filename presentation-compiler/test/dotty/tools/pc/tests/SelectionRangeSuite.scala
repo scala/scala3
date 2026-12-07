@@ -328,6 +328,6 @@ class SelectionRangeSuite extends BaseSelectionRangeSuite:
     check(
       "object Main extends App { List(1).map(`a@@a` => aa) }",
       List(
-        """object Main extends App { List(1).map(>>region>>`a<<region<<a` => aa) }"""
+        """object Main extends App { List(1).map(`>>region>>aa<<region<<` => aa) }"""
       )
     )

@@ -379,7 +379,16 @@ class HoverDefnSuite extends BaseHoverSuite:
   @Test def `backtick-lambda-param-open` =
     check(
       """object a {
-        |  List(1).map(<<@@`aa`>> => aa)
+        |  List(1).map(@@`aa` => aa)
+        |}
+        |""".stripMargin,
+      ""
+    )
+
+  @Test def `backtick-lambda-param-close` =
+    check(
+      """object a {
+        |  List(1).map(<<`aa@@`>> => aa)
         |}
         |""".stripMargin,
       """|```scala
@@ -388,22 +397,13 @@ class HoverDefnSuite extends BaseHoverSuite:
          |""".stripMargin
     )
 
-  @Test def `backtick-lambda-param-close` =
-    check(
-      """object a {
-        |  List(1).map(`aa@@` => aa)
-        |}
-        |""".stripMargin,
-      ""
-    )
-
   @Test def `backtick-binder-open` =
     check(
       """object a {
         |  Option(1) match { case @@`aa` @ Some(_) => aa; case None => None }
         |}
         |""".stripMargin,
-      "val aa: Some[Int]".hover
+      ""
     )
 
   @Test def `backtick-binder-close` =
@@ -412,7 +412,7 @@ class HoverDefnSuite extends BaseHoverSuite:
         |  Option(1) match { case `aa@@` @ Some(_) => aa; case None => None }
         |}
         |""".stripMargin,
-      ""
+      "val aa: Some[Int]".hover
     )
 
   @Test def `backtick-context-bound-open` =
@@ -421,7 +421,7 @@ class HoverDefnSuite extends BaseHoverSuite:
         |  def cb[T: Ordering as `@@ord`](x: T) = ord.compare(x, x)
         |}
         |""".stripMargin,
-      ""
+      "ord: Ordering[T]".hover
     )
 
   @Test def `backtick-context-bound-close` =
@@ -430,30 +430,30 @@ class HoverDefnSuite extends BaseHoverSuite:
         |  def cb[T: Ordering as `ord`@@](x: T) = ord.compare(x, x)
         |}
         |""".stripMargin,
-      "ord: Ordering[T]".hover
+      ""
     )
 
   @Test def `erased-lambda-param-keyword` =
     check(
       """import scala.language.experimental.erasedDefinitions
         |object a {
-        |  val f = (<<er@@ased ev: Int>>) => 0
+        |  val f = (er@@ased ev: Int) => 0
         |}
         |""".stripMargin,
-      """|```scala
-         |ev: Int
-         |```
-         |""".stripMargin
+      ""
     )
 
   @Test def `erased-lambda-param-name` =
     check(
       """import scala.language.experimental.erasedDefinitions
         |object a {
-        |  val f = (erased e@@v: Int) => 0
+        |  val f = (<<erased e@@v: Int>>) => 0
         |}
         |""".stripMargin,
-      ""
+      """|```scala
+         |ev: Int
+         |```
+         |""".stripMargin
     )
 
   @Test def `quote-type-binder-name` =
@@ -465,7 +465,7 @@ class HoverDefnSuite extends BaseHoverSuite:
         |    case _ => 0
         |}
         |""".stripMargin,
-      ""
+      "tt: tt".hover
     )
 
   @Test def `quote-type-binder-keyword` =
@@ -477,5 +477,5 @@ class HoverDefnSuite extends BaseHoverSuite:
         |    case _ => 0
         |}
         |""".stripMargin,
-      "tt: tt".hover
+      ""
     )

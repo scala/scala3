@@ -59,6 +59,9 @@ object Spans {
       if (poff == SyntheticPointDelta) start else start + poff
     }
 
+    def point(isBackquoted: Boolean): Int =
+      if (isBackquoted) start + 1 else point
+
     def pointMayBeIncorrect =
       pointDelta == 0 && end - start >= SyntheticPointDelta
 

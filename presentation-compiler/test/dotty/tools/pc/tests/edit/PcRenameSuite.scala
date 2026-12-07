@@ -252,19 +252,19 @@ class PcRenameSuite extends BasePcRenameSuite:
 
   @Test def `backtick-lambda-param` =
     check(
-      """|List(1).map(<<`a>>a` => <<a@@a>>)
+      """|List(1).map(<<`aa`>> => <<a@@a>>)
          |""".stripMargin
     )
 
   @Test def `backtick-binder` =
     check(
-      """|Option(1) match { case <<`a>>a` @ Some(_) => <<a@@a>>; case None => None }
+      """|Option(1) match { case <<`aa`>> @ Some(_) => <<a@@a>>; case None => None }
          |""".stripMargin
     )
 
   @Test def `backtick-context-bound` =
     check(
-      """|def cb[T: Ordering as `ord`](x: T) = <<o@@rd>>.compare(x, x)
+      """|def cb[T: Ordering as <<`ord`>>](x: T) = <<o@@rd>>.compare(x, x)
          |""".stripMargin
     )
 
@@ -273,7 +273,7 @@ class PcRenameSuite extends BasePcRenameSuite:
       """|import scala.language.experimental.erasedDefinitions
          |object Main {
          |  def g(erased y: Int) = 0
-         |  val f = (<<er>>ased ev: Int) => g(<<e@@v>>)
+         |  val f = (erased <<ev>>: Int) => g(<<e@@v>>)
          |}
          |""".stripMargin,
       wrap = false
@@ -284,7 +284,7 @@ class PcRenameSuite extends BasePcRenameSuite:
       """|import scala.quoted.*
          |object Main {
          |  def q(e: Expr[Any])(using Quotes) = e match
-         |    case '{ <<ty>>pe tt; List.empty[`<<t@@t>>`] } => 1
+         |    case '{ type <<tt>>; List.empty[`<<t@@t>>`] } => 1
          |    case _ => 0
          |}
          |""".stripMargin,

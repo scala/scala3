@@ -520,7 +520,7 @@ Uri => Backquoted.scala
 Text => empty
 Language => Scala
 Symbols => 136 entries
-Occurrences => 212 entries
+Occurrences => 239 entries
 Synthetics => 40 entries
 
 Symbols:
@@ -664,46 +664,52 @@ local17 => val local ys: Seq[Int]
 Occurrences:
 [0:8..0:18): backquoted <- backquoted/
 [2:7..2:11): Defs <- backquoted/Defs.
-[3:7..3:8): a <- backquoted/Defs.a.
-[4:7..4:8): b <- backquoted/Defs.b().
-[5:7..5:8): c <- backquoted/Defs.c().
-[5:11..5:12): T <- backquoted/Defs.c().[T]
-[5:16..5:18): pp <- backquoted/Defs.c().(pp)
+[3:6..3:9): `a` <- backquoted/Defs.a.
+[4:6..4:9): `b` <- backquoted/Defs.b().
+[5:6..5:9): `c` <- backquoted/Defs.c().
+[5:10..5:13): `T` <- backquoted/Defs.c().[T]
+[5:15..5:19): `pp` <- backquoted/Defs.c().(pp)
 [5:21..5:22): T -> backquoted/Defs.c().[T]
 [5:25..5:26): T -> backquoted/Defs.c().[T]
 [5:29..5:31): pp -> backquoted/Defs.c().(pp)
-[6:8..6:10): Ty <- backquoted/Defs.Ty#
+[6:7..6:11): `Ty` <- backquoted/Defs.Ty#
 [6:14..6:17): Int -> scala/Int#
-[7:9..7:12): Cls <- backquoted/Defs.Cls#
+[7:8..7:13): `Cls` <- backquoted/Defs.Cls#
 [7:13..7:13): <- backquoted/Defs.Cls#`<init>`().
-[7:19..7:20): f <- backquoted/Defs.Cls#f.
-[7:19..7:20): f <- backquoted/Defs.Cls#`<init>`().(f)
+[7:18..7:21): `f` <- backquoted/Defs.Cls#f.
+[7:18..7:21): `f` <- backquoted/Defs.Cls#`<init>`().(f)
 [7:23..7:26): Int -> scala/Int#
-[8:10..8:13): Obj <- backquoted/Defs.Obj.
-[9:9..9:11): gv <- backquoted/Defs.gv.
+[8:9..8:14): `Obj` <- backquoted/Defs.Obj.
+[9:8..9:12): `gv` <- backquoted/Defs.gv.
 [9:14..9:17): Int -> scala/Int#
-[10:14..10:15): x <- backquoted/Defs.ext().(x)
+[10:13..10:16): `x` <- backquoted/Defs.ext().(x)
 [10:18..10:21): Int -> scala/Int#
-[10:28..10:31): ext <- backquoted/Defs.ext().
+[10:27..10:32): `ext` <- backquoted/Defs.ext().
 [10:34..10:37): Int -> scala/Int#
 [10:40..10:41): x -> backquoted/Defs.ext().(x)
-[11:7..11:10): x y <- backquoted/Defs.`x y`.
+[11:6..11:11): `x y` <- backquoted/Defs.`x y`.
+[12:6..12:10): `v1` <- backquoted/Defs.v1.
+[12:12..12:16): `v2` <- backquoted/Defs.v2.
 [13:6..13:8): w1 <- backquoted/Defs.w1.
 [13:10..13:12): w2 <- backquoted/Defs.w2.
-[14:7..14:11): ends <- backquoted/Defs.ends().
+[14:6..14:12): `ends` <- backquoted/Defs.ends().
 [14:14..14:17): Int -> scala/Int#
-[18:8..18:12): Ends <- backquoted/Ends.
+[16:6..16:12): `ends` -> backquoted/Defs.ends().
+[18:7..18:13): `Ends` <- backquoted/Ends.
 [19:6..19:7): e <- backquoted/Ends.e.
+[20:4..20:10): `Ends` -> backquoted/Ends.
 [22:5..22:10): Cases <- backquoted/Cases#
 [23:2..23:2): <- backquoted/Cases#`<init>`().
 [23:7..23:8): A <- backquoted/Cases.A.
-[24:8..24:9): B <- backquoted/Cases.B.
+[24:7..24:10): `B` <- backquoted/Cases.B.
+[25:7..25:10): `C` <- backquoted/Cases.C.
 [25:12..25:13): D <- backquoted/Cases.D.
 [26:7..26:8): E <- backquoted/Cases.E.
-[27:8..27:9): G <- backquoted/Cases.G#
+[26:10..26:13): `F` <- backquoted/Cases.F.
+[27:7..27:10): `G` <- backquoted/Cases.G#
 [27:10..27:10): <- backquoted/Cases.G#`<init>`().
-[27:12..27:13): i <- backquoted/Cases.G#i.
-[27:12..27:13): i <- backquoted/Cases.G#`<init>`().(i)
+[27:11..27:14): `i` <- backquoted/Cases.G#i.
+[27:11..27:14): `i` <- backquoted/Cases.G#`<init>`().(i)
 [27:16..27:19): Int -> scala/Int#
 [29:7..29:11): Uses <- backquoted/Uses.
 [30:6..30:8): u1 <- backquoted/Uses.u1.
@@ -715,7 +721,7 @@ Occurrences:
 [31:6..31:8): u2 <- backquoted/Uses.u2.
 [31:11..31:15): Defs -> backquoted/Defs.
 [31:16..31:17): c -> backquoted/Defs.c().
-[31:18..31:20): `p -> backquoted/Defs.c().(pp)
+[31:18..31:22): `pp` -> backquoted/Defs.c().(pp)
 [32:6..32:8): u3 <- backquoted/Uses.u3.
 [32:11..32:15): Defs -> backquoted/Defs.
 [32:16..32:17): c -> backquoted/Defs.c().
@@ -730,28 +736,34 @@ Occurrences:
 [39:6..39:8): p1 <- backquoted/Patterns.p1().
 [39:11..39:15): List -> scala/package.List.
 [40:9..40:13): List -> scala/package.List.
+[40:17..40:23): `Rest` <- local0
 [40:33..40:37): Rest -> local0
 [41:14..41:17): Nil -> scala/package.Nil.
 [42:6..42:8): p2 <- backquoted/Patterns.p2().
+[43:9..43:15): `type` <- local1
 [43:17..43:20): Int -> scala/Int#
 [43:24..43:30): `type` -> local1
 [44:6..44:8): l1 <- backquoted/Patterns.l1.
 [44:11..44:15): List -> scala/package.List.
 [44:19..44:22): map -> scala/collection/immutable/List#map().
+[44:23..44:26): `x` <- local2
 [44:30..44:31): x -> local2
 [45:6..45:8): l2 <- backquoted/Patterns.l2.
 [45:11..45:15): List -> scala/package.List.
 [45:19..45:22): map -> scala/collection/immutable/List#map().
+[45:24..45:27): `y` <- local3
 [45:29..45:32): Int -> scala/Int#
 [45:37..45:38): y -> local3
 [47:7..47:16): MixedEnds <- backquoted/MixedEnds.
-[48:7..48:8): q <- backquoted/MixedEnds.q().
+[48:6..48:9): `q` <- backquoted/MixedEnds.q().
 [48:11..48:14): Int -> scala/Int#
 [50:6..50:7): q -> backquoted/MixedEnds.q().
 [51:6..51:7): r <- backquoted/MixedEnds.r().
 [51:9..51:12): Int -> scala/Int#
+[53:6..53:9): `r` -> backquoted/MixedEnds.r().
 [55:7..55:17): Generators <- backquoted/Generators.
 [56:6..56:8): g1 <- backquoted/Generators.g1.
+[56:15..56:18): `z` <- local4
 [56:22..56:26): List -> scala/package.List.
 [56:36..56:37): z -> local4
 [57:6..57:8): g2 <- backquoted/Generators.g2.
@@ -764,6 +776,7 @@ Occurrences:
 [60:12..60:18): Option -> scala/Option#
 [60:19..60:22): Int -> scala/Int#
 [60:27..60:28): o -> backquoted/MorePatterns.p3().(o)
+[61:9..61:12): `s` <- local6
 [61:15..61:19): Some -> scala/Some.
 [61:26..61:27): s -> local6
 [62:14..62:18): None -> scala/None.
@@ -777,12 +790,15 @@ Occurrences:
 [63:36..63:37): a <- backquoted/MorePatterns.p4().(a)
 [63:39..63:42): Any -> scala/Any#
 [63:46..63:47): a -> backquoted/MorePatterns.p4().(a)
+[64:9..64:12): `t` <- local7
 [64:19..64:23): Some -> scala/Some.
 [64:24..64:25): t -> local7
 [65:14..65:18): None -> scala/None.
 [66:6..66:8): l3 <- backquoted/MorePatterns.l3.
 [66:11..66:15): List -> scala/package.List.
 [66:24..66:27): map -> scala/collection/immutable/List#map().
+[66:29..66:32): `a` <- local9
+[66:34..66:37): `b` <- local10
 [66:42..66:43): a -> local9
 [66:44..66:45): + -> scala/Int#`+`(+4).
 [66:46..66:47): b -> local10
@@ -790,6 +806,7 @@ Occurrences:
 [67:9..67:10): T <- backquoted/MorePatterns.cb().[T]
 [67:12..67:20): Ordering -> scala/package.Ordering#
 [67:12..67:20): Ordering -> backquoted/MorePatterns.cb().[T]
+[67:24..67:29): `ord` <- backquoted/MorePatterns.cb().(ord)
 [67:31..67:32): x <- backquoted/MorePatterns.cb().(x)
 [67:34..67:35): T -> backquoted/MorePatterns.cb().[T]
 [67:39..67:42): ord -> backquoted/MorePatterns.cb().(ord)
@@ -812,6 +829,8 @@ Occurrences:
 [69:11..69:12): T <- backquoted/MorePatterns.CB#[T]
 [69:14..69:22): Ordering -> scala/package.Ordering#
 [69:14..69:22): Ordering -> backquoted/MorePatterns.CB#[T]
+[69:26..69:31): `ord` <- backquoted/MorePatterns.CB#ord.
+[69:26..69:31): `ord` <- backquoted/MorePatterns.CB#`<init>`().(ord)
 [69:33..69:34): x <- backquoted/MorePatterns.CB#x.
 [69:33..69:34): x <- backquoted/MorePatterns.CB#`<init>`().(x)
 [69:36..69:37): T -> backquoted/MorePatterns.CB#[T]
@@ -820,17 +839,21 @@ Occurrences:
 [70:16..70:23): compare -> scala/math/Ordering#compare().
 [70:24..70:25): x -> backquoted/MorePatterns.CB#x.
 [70:27..70:28): x -> backquoted/MorePatterns.CB#x.
+[71:6..71:10): `vb` <- backquoted/MorePatterns.vb.
 [71:23..71:29): Option -> scala/Option.
+[72:6..72:10): `vc` <- backquoted/MorePatterns.vc.
 [72:18..72:20): vd <- backquoted/MorePatterns.vd.
 [72:24..72:30): Option -> scala/Option.
 [74:7..74:17): MoreParams <- backquoted/MoreParams.
 [75:6..75:8): l4 <- backquoted/MoreParams.l4.
 [75:11..75:15): List -> scala/package.List.
 [75:19..75:22): map -> scala/collection/immutable/List#map().
+[75:32..75:35): `n` <- local11
 [75:39..75:40): n -> local11
 [76:6..76:8): l5 <- backquoted/MoreParams.l5.
 [76:11..76:15): List -> scala/package.List.
 [76:19..76:22): map -> scala/collection/immutable/List#map().
+[76:33..76:36): `m` <- local12
 [76:38..76:41): Int -> scala/Int#
 [76:46..76:47): m -> local12
 [77:6..77:8): l6 <- backquoted/MoreParams.l6.
@@ -839,6 +862,7 @@ Occurrences:
 [77:32..77:33): k <- local13
 [77:37..77:38): k -> local13
 [78:7..78:8): F <- backquoted/MoreParams.F#
+[78:12..78:16): `fa` <- backquoted/MoreParams.F#apply().(fa)
 [78:18..78:21): Int -> scala/Int#
 [78:23..78:25): fb <- backquoted/MoreParams.F#apply().(fb)
 [78:27..78:30): Int -> scala/Int#
@@ -846,6 +870,7 @@ Occurrences:
 [79:7..79:8): G <- backquoted/MoreParams.G#
 [79:12..79:14): ga <- backquoted/MoreParams.G#apply().(ga)
 [79:16..79:19): Int -> scala/Int#
+[79:21..79:25): `gb` <- backquoted/MoreParams.G#apply().(gb)
 [79:27..79:30): Int -> scala/Int#
 [79:35..79:38): Int -> scala/Int#
 [81:7..81:19): QuoteBinders <- backquoted/QuoteBinders.
@@ -857,10 +882,11 @@ Occurrences:
 [83:16..83:19): Any -> scala/Any#
 [83:28..83:34): Quotes -> scala/quoted/Quotes#
 [83:38..83:39): e -> backquoted/QuoteBinders.q().(e)
-[84:12..84:13): t <- local14
+[84:17..84:18): t <- local14
 [84:20..84:24): List -> scala/package.List.
 [84:25..84:30): empty -> scala/collection/immutable/List.empty().
 [84:31..84:34): `t` -> local14
+[85:17..85:19): tt <- local15
 [85:21..85:25): List -> scala/package.List.
 [85:26..85:31): empty -> scala/collection/immutable/List.empty().
 [85:32..85:36): `tt` -> local15
@@ -868,6 +894,7 @@ Occurrences:
 [89:6..89:8): v1 <- backquoted/Varargs.v1().
 [89:11..89:15): List -> scala/package.List.
 [89:32..89:36): List -> scala/package.List.
+[89:37..89:41): `xs` <- local16
 [89:47..89:49): xs -> local16
 [90:6..90:8): v2 <- backquoted/Varargs.v2().
 [90:11..90:15): List -> scala/package.List.
@@ -1518,12 +1545,12 @@ Occurrences:
 [58:8..58:13): Stuff <- endmarkers/Stuff#
 [58:13..58:13): <- endmarkers/Stuff#`<init>`().
 [58:14..58:15): A <- endmarkers/Stuff#[A]
-[59:9..59:11): do <- endmarkers/Stuff#do().
+[59:8..59:12): `do` <- endmarkers/Stuff#do().
 [59:14..59:15): A -> endmarkers/Stuff#[A]
 [60:6..60:11): Stuff -> endmarkers/Stuff#
 [63:8..63:13): Stuff -> endmarkers/Stuff#
 [63:14..63:20): String -> scala/Predef.String#
-[64:9..64:11): do <- endmarkers/EndMarkers$package.given_Stuff_String.do().
+[64:8..64:12): `do` <- endmarkers/EndMarkers$package.given_Stuff_String.do().
 [64:14..64:20): String -> scala/Predef.String#
 [67:4..67:14): endmarkers -> endmarkers/
 
@@ -1897,7 +1924,7 @@ Occurrences:
 [46:28..46:29): C -> _empty_/Enums.`<:<`.Refl#[C]
 [46:30..46:33): <:< -> _empty_/Enums.`<:<`#
 [46:34..46:35): C -> _empty_/Enums.`<:<`.Refl#[C]
-[48:10..48:13): <:< <- _empty_/Enums.`<:<`.
+[48:9..48:14): `<:<` <- _empty_/Enums.`<:<`.
 [49:11..49:12): T <- _empty_/Enums.`<:<`.`given_<:<_T_T`().[T]
 [49:16..49:17): T -> _empty_/Enums.`<:<`.`given_<:<_T_T`().[T]
 [49:18..49:21): <:< -> _empty_/Enums.`<:<`#
@@ -1992,7 +2019,7 @@ Uri => ErasedParams.scala
 Text => empty
 Language => Scala
 Symbols => 8 entries
-Occurrences => 13 entries
+Occurrences => 15 entries
 
 Symbols:
 erasedparams/ErasedParams. => final object ErasedParams extends Object { self: ErasedParams.type => +3 decls }
@@ -2012,8 +2039,10 @@ Occurrences:
 [2:35..2:52): erasedDefinitions -> scala/language.experimental.erasedDefinitions.
 [4:7..4:19): ErasedParams <- erasedparams/ErasedParams.
 [5:6..5:8): l1 <- erasedparams/ErasedParams.l1.
+[5:19..5:21): ev <- local0
 [5:23..5:26): Int -> scala/Int#
 [6:7..6:8): F <- erasedparams/ErasedParams.F#
+[6:19..6:21): fa <- erasedparams/ErasedParams.F#apply().(fa)
 [6:23..6:26): Int -> scala/Int#
 [6:35..6:37): fb <- erasedparams/ErasedParams.F#apply().(fb)
 [6:39..6:42): Int -> scala/Int#
@@ -3042,7 +3071,7 @@ Occurrences:
 [153:12..153:25): reportFailure -> scala/concurrent/ExecutionContext#reportFailure().
 [153:12..153:25): reportFailure <- _empty_/Reporter#reportFailure().
 [156:7..156:15): Keywords <- _empty_/Keywords.
-[157:7..157:11): type <- _empty_/Keywords.type.
+[157:6..157:12): `type` <- _empty_/Keywords.type.
 [157:14..157:17): Int -> scala/Int#
 [160:7..160:21): KeywordExports <- _empty_/KeywordExports.
 [161:9..161:17): Keywords -> _empty_/Keywords.
@@ -3337,9 +3366,9 @@ Occurrences:
 [16:21..16:24): Nil -> scala/package.Nil.
 [17:6..17:16): given_Char <- givens/InventedNames$package.given_Char.
 [17:18..17:22): Char -> scala/Char#
-[18:7..18:18): given_Float <- givens/InventedNames$package.given_Float.
+[18:6..18:19): `given_Float` <- givens/InventedNames$package.given_Float.
 [18:21..18:26): Float -> scala/Float#
-[19:7..19:10): * * <- givens/InventedNames$package.`* *`.
+[19:6..19:11): `* *` <- givens/InventedNames$package.`* *`.
 [19:13..19:17): Long -> scala/Long#
 [21:6..21:7): X -> givens/X#
 [22:6..22:9): doX <- givens/InventedNames$package.given_X.doX().
@@ -3941,10 +3970,10 @@ Occurrences:
 [17:40..17:44): List -> example/Methods#List#
 [17:45..17:46): U -> example/Methods#m7().[U]
 [17:51..17:54): ??? -> scala/Predef.`???`().
-[18:7..18:12): m8(). <- example/Methods#`m8().`().
+[18:6..18:13): `m8().` <- example/Methods#`m8().`().
 [18:18..18:21): ??? -> scala/Predef.`???`().
 [19:2..19:2): <- example/Methods#`m9().`#`<init>`().
-[19:9..19:14): m9(). <- example/Methods#`m9().`#
+[19:8..19:15): `m9().` <- example/Methods#`m9().`#
 [20:6..20:8): m9 <- example/Methods#m9().
 [20:9..20:10): x <- example/Methods#m9().(x)
 [20:12..20:19): `m9().` -> example/Methods#`m9().`#
@@ -6434,7 +6463,7 @@ local0 => val local local: Int
 
 Occurrences:
 [0:8..0:15): example <- example/
-[2:7..2:17): local-file <- example/`local-file`#
+[2:6..2:18): `local-file` <- example/`local-file`#
 [3:2..3:9): locally -> scala/Predef.locally().
 [3:2..3:2): <- example/`local-file`#`<init>`().
 [4:8..4:13): local <- local0

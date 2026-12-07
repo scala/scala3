@@ -1361,7 +1361,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         if (id.name == nme.WILDCARD || id.name == nme.WILDCARD_STAR) ifPat
         else {
           import untpd.*
-          typed(Bind(id.name, Typed(Ident(wildName), tree.tpt)).withSpan(tree.span), pt)
+          typed(Bind(id.name, Typed(Ident(wildName), tree.tpt)).withSpan(withNamePoint(tree.span, id)), pt)
         }
       case _ => ifExpr
     }

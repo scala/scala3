@@ -503,16 +503,21 @@ object Parsers {
       def fail() =
         syntaxError(em"not a legal formal parameter for a function literal", tree.span)
         makeParameter(nme.ERROR, tree, mods)
+      def mkParam(id: Ident, tpt: Tree) =
+        val isBq = isBackquoted(id)
+        val idSpan = id.span
+        val span = if idSpan.exists then tree.span.withPoint(idSpan.point(isBq)) else tree.span
+        makeParameter(id.name.asTermName, tpt, mods, isBackquoted = isBq).withSpan(span)
       tree match
         case param: ValDef =>
           param.withMods(param.mods | mods.flags)
-        case id @ Ident(name) =>
-          makeParameter(name.asTermName, TypeTree(), mods, isBackquoted = isBackquoted(id)).withSpan(tree.span)
+        case id: Ident =>
+          mkParam(id, TypeTree())
         // the following three cases are needed only for 2.x parameters without enclosing parentheses
         case Typed(_, tpt: TypeBoundsTree) =>
           fail()
-        case Typed(id @ Ident(name), tpt) =>
-          makeParameter(name.asTermName, tpt, mods, isBackquoted = isBackquoted(id)).withSpan(tree.span)
+        case Typed(id: Ident, tpt) =>
+          mkParam(id, tpt)
         case _ =>
           fail()
 
@@ -1727,7 +1732,7 @@ object Parsers {
 
       def updateSpanOfLast(last: T): Unit =
         last match
-          case last: WithEndMarker[t] => last.withEndMarker()
+          case last: WithEndMarker[t] => last.withEndMarker(backquoted = in.token == BACKQUOTED_IDENT)
           case _ =>
         last.span = last.span.withEnd(in.lastCharOffset)
 
@@ -1941,6 +1946,7 @@ object Parsers {
           def erasedMods(): Modifiers =
             if isErased then addModifier(EmptyModifiers) else EmptyModifiers
           val leadingMods = erasedMods()
+          val paramPoint = nameStart
           val args =
             in.currentRegion.withCommasExpected:
               funArgType() match
@@ -1948,9 +1954,9 @@ object Parsers {
                   def funParam(start: Offset) =
                     atSpan(start):
                       val mods = erasedMods()
-                      typedFunParam(in.offset, ident(), mods)
+                      typedFunParam(in.offset, nameStart, ident(), mods)
                   commaSeparatedRest(
-                    typedFunParam(paramStart, name.toTermName, leadingMods),
+                    typedFunParam(paramStart, paramPoint, name.toTermName, leadingMods),
                     () => funParam(in.offset))
                 case t =>
                   if leadingMods.is(Erased) then
@@ -2031,8 +2037,8 @@ object Parsers {
       Span(start, start + nme.IMPLICITkw.asSimpleName.length)
 
     /** TypedFunParam   ::= [`erased`] id ':' Type */
-    def typedFunParam(start: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
-      atSpan(start) {
+    def typedFunParam(start: Offset, point: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
+      atSpan(start, point) {
         acceptColon()
         makeParameter(name, typ(), mods)
       }
@@ -2040,7 +2046,7 @@ object Parsers {
     /**  FunParamClause ::=  ‘(’ TypedFunParam {‘,’ TypedFunParam } ‘)’
      */
     def funParamClause(): List[ValDef] =
-      inParensWithCommas(commaSeparated(() => typedFunParam(in.offset, ident())))
+      inParensWithCommas(commaSeparated(() => typedFunParam(in.offset, nameStart, ident())))
 
     def funParamClauses(): List[List[ValDef]] =
       if in.token == LPAREN then funParamClause() :: funParamClauses() else Nil
@@ -2480,17 +2486,18 @@ object Parsers {
     def contextBound(pname: TypeName): Tree =
       val start = in.offset
       val t = toplevelTyp(inContextBound = true)
-      val ownName =
-        if isIdent(nme.as) && sourceVersion.enablesNewGivens then
-          in.nextToken()
-          ident()
-        else EmptyTermName
-      ContextBoundTypeTree(t, pname, ownName)
+      val named = isIdent(nme.as) && sourceVersion.enablesNewGivens
+      if named then in.nextToken()
+      val backquoted = named && in.token == BACKQUOTED_IDENT
+      val ownName = if named then ident() else EmptyTermName
+      val bound = ContextBoundTypeTree(t, pname, ownName)
         .withSpan:
           if t.span.exists then
             Span(t.span.start, end = in.lastOffset, point = t.span.end)
           else
             Span(start, end = in.lastOffset, point = start)
+      if backquoted then bound.pushAttachment(Backquoted, ())
+      bound
 
     /** ContextBounds     ::= ContextBound [`:` ContextBounds]
      *                      | `{` ContextBound {`,` ContextBound} `}`
@@ -2898,6 +2905,7 @@ object Parsers {
             accept(RPAREN)
       else {
         val start = in.offset
+        val point = nameStart
         val name = bindingName()
         val t =
           if ((in.token == COLONop || in.token == COLONfollow) && location == Location.InBlock) {
@@ -2913,14 +2921,15 @@ object Parsers {
             t
           }
           else TypeTree()
-        (atSpan(start) { makeParameter(name, t, mods) }) :: Nil
+        (atSpan(start, point) { makeParameter(name, t, mods) }) :: Nil
       }
 
     /**  Binding           ::= [`erased`] (id | `_') [`:' Type]
      */
     def binding(mods: Modifiers): ValDef =
-      atSpan(in.offset) {
-        val mods1 = if isErased then addModifier(mods) else mods
+      val start = in.offset
+      val mods1 = if isErased then addModifier(mods) else mods
+      atSpan(start, nameStart) {
         makeParameter(bindingName(), typedOpt(), mods1)
       }
 
@@ -3103,8 +3112,10 @@ object Parsers {
                 if name.is(WildcardParamName) then
                   assert(name == placeholderParams.head.name)
                   placeholderParams = placeholderParams.tail
-                atSpan(startOffset(id)) {
-                  makeParameter(name.asTermName, typedOpt(), Modifiers(), isBackquoted = isBackquoted(id))
+                val start = startOffset(id)
+                val isBq = isBackquoted(id)
+                atSpan(start, if isBq then start + 1 else start) {
+                  makeParameter(name.asTermName, typedOpt(), Modifiers(), isBackquoted = isBq)
                 }
               case _ => t
           else detectColonLambda match
@@ -3572,13 +3583,15 @@ object Parsers {
     val pattern2: Location => Tree = location => pattern3(location) match
       case p @ Ident(name) if in.token == AT =>
         val offset = in.skipToken()
+        val start = startOffset(p)
+        val point = start + spanOffsetIfBackquoted(p)
         pattern3(location) match {
           case pt @ Bind(nme.WILDCARD, pt1: Typed) if pt.mods.is(Given) =>
-            atSpan(startOffset(p), 0) { Bind(name, pt1).withMods(pt.mods) }
+            atSpan(start, point) { Bind(name, pt1).withMods(pt.mods) }
           case Typed(Ident(nme.WILDCARD), pt @ Ident(tpnme.WILDCARD_STAR)) =>
             atSpan(startOffset(p), 0) { Typed(p, pt) }
           case pt =>
-            atSpan(startOffset(p), 0) { Bind(name, pt) }
+            atSpan(start, point) { Bind(name, pt) }
         }
       case p =>
         p
@@ -5128,7 +5141,7 @@ object Parsers {
         && (in.lookahead.isColon && followingIsSelfType()
             || in.lookahead.token == ARROW)
       then
-        atSpan(in.offset) {
+        atSpan(in.offset, nameStart) {
           val selfName =
             if in.token == THIS then
               in.nextToken()
