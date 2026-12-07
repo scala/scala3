@@ -34,6 +34,9 @@ jobs:
         with:
           cacheMode: ${{ github.ref != 'refs/heads/main' && 'read' || '' }}
       - uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1.5.14
+      - name: Publish compiler locally
+        run: |
+          ./project/scripts/sbt "community-build/prepareCommunityBuild"
       - name: Run Community Build A
         run: |
           ./project/scripts/sbt "community-build/testOnly dotty.communitybuild.CommunityBuildTestA"
@@ -56,6 +59,9 @@ jobs:
         with:
           cacheMode: ${{ github.ref != 'refs/heads/main' && 'read' || '' }}
       - uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1.5.14
+      - name: Publish compiler locally
+        run: |
+          ./project/scripts/sbt "community-build/prepareCommunityBuild"
       - name: Run Community Build B
         run: |
           ./project/scripts/sbt "community-build/testOnly dotty.communitybuild.CommunityBuildTestB"
@@ -78,6 +84,9 @@ jobs:
         with:
           cacheMode: ${{ github.ref != 'refs/heads/main' && 'read' || '' }}
       - uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1.5.14
+      - name: Publish compiler locally
+        run: |
+          ./project/scripts/sbt "community-build/prepareCommunityBuild"
       - name: Run Community Build C
         run: |
           ./project/scripts/sbt "community-build/testOnly dotty.communitybuild.CommunityBuildTestC"
