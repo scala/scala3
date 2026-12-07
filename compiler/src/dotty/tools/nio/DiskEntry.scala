@@ -18,7 +18,9 @@ trait DiskEntry(underlying: JPath, namespace: String | Null) extends FileSystemE
 
   override def parent: FileContainer =
     val underlyingParent = underlying.getParent
-    if underlyingParent == null then this.asInstanceOf[FileContainer]
+    if underlyingParent == null then
+      if underlying.isAbsolute then this.asInstanceOf[FileContainer] // can only happen if `this` is itself the root
+      else FileContainer.workingDirectory()
     else new DiskDirectory(underlyingParent, namespace)
 
   override def enclosing: Option[File] =

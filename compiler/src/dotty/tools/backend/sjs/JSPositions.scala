@@ -84,7 +84,7 @@ class JSPositions()(using Context) {
           try File.getOnDisk(dotcSource.path).nonEmpty
           catch case _: Exception => false
         if existsOnDisk then
-          val srcURI = java.io.File(dotcSource.path).toURI
+          val srcURI = new java.net.URI("file", dotcSource.path, null)
           sourceURIMaps.collectFirst {
             case URIMap(from, to) if from.relativize(srcURI) != srcURI =>
               val relURI = from.relativize(srcURI)
