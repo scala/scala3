@@ -328,7 +328,7 @@ object Feature:
    *  snippet compiler so they take effect across inputs (i16250).
    */
   val globalLanguageImports: Set[TermName] =
-    Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits)
+    Set(pureFunctions, captureChecking, separationChecking, safe, inlineTraits, errorHandling)
 
   /** Handle a global language import `import language.<prefix>.<imported>`.
    *  Sets the compilation unit's and current run's fields accordingly.
