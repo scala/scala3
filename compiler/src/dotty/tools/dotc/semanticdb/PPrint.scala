@@ -373,7 +373,7 @@ private[semanticdb] class SyntheticPrinter(symtab: PrinterSymtab, source: Source
           sb.append("{")
           sb.append("(")
           rep(tree.parameters, ", ")(processTree)
-          sb.append(") =>")
+          sb.append(") => ")
           processTree(tree.body)
           sb.append("}")
         case tree: IdTree =>
