@@ -41,11 +41,12 @@ jobs:
         id: extract-version
         shell: bash
         run: |
-          version=$(sbt -no-colors "print scala3-compiler-bootstrapped/version" | tr -d '\r' | tail -n1)
+          version=$(./project/scripts/sbt "print scala3-compiler-bootstrapped/version" | tr -d '\r' | tail -n1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Extracted Scala version: $version"
       - name: Build MSI package
-        run: sbt 'dist-win-x86_64/Windows/packageBin'
+        run: ./project/scripts/sbt 'dist-win-x86_64/Windows/packageBin'
+        shell: bash
       - name: Upload MSI Artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

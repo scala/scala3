@@ -154,7 +154,7 @@ object Build {
     javaOptions ++= "-XX:MaxJavaStackTraceDepth=1000000" :: Nil,
 
     // Tests resolve dependencies with coursier, so they need to identify themselves to Maven Central too
-    javaOptions ++= CoursierUserAgent.javaOptions,
+    javaOptions ++= UserAgent.javaOptions,
 
     excludeLintKeys ++= Set(
       // We set these settings in `commonSettings`, if a project
@@ -775,7 +775,7 @@ object Build {
         s"-Dplugin.scalaVersion=${dottyVersion}",
         s"-Dplugin.scala2Version=${Versions.scala2Version}",
         s"-Dplugin.scalaJSVersion=${scalaJSVersion}",
-      ) ++ CoursierUserAgent.javaOptions,
+      ) ++ UserAgent.javaOptions,
       scriptedBufferLog := true,
       scripted := scripted.dependsOn(
         (`scala3-sbt-bridge-bootstrapped` / publishLocalBin),
