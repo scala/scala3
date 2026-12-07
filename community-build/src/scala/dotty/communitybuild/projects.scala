@@ -81,7 +81,7 @@ sealed case class MillCommunityProject(
   override val runCommandsArgs = List("-i", "-D", s"dottyVersion=$compilerVersion")
   override val environment = Map.empty
 
-val sbt1Version = "1.13.1"
+val sbt1Version = "1.13.2"
 val sbt2Version = "2.0.3"
 
 final case class SbtCommunityProject(
