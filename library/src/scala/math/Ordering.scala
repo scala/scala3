@@ -255,7 +255,7 @@ trait Ordering[T] extends Comparator[T] with PartialOrdering[T] with Serializabl
   }
 
   // Bodies of the `orElse` and `orElseBy` lambdas, as emitted by Scala 2, kept for binary compatibility.
-  // Called by the `Ordering$$anonfun$orElse$2` and `Ordering$$anonfun$orElseBy$2` classes copied from Scala 2,
+  // Called by the `Ordering$$anonfun$orElse$2` and `Ordering$$anonfun$orElseBy$2` classes from Scala 2,
   // which are reachable from Scala 2 code that inlined `orElse` or `orElseBy`.
   private[math] def `scala$math$Ordering$$$anonfun$orElse$1`(x: T, y: T, other: Ordering[T]): Int = {
     val res1 = compare(x, y)
