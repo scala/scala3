@@ -98,9 +98,9 @@ class PcReferencesSuite extends BasePCSuite with RangeReplace {
          |
          |object Hello {
          |  val user = User()
-         |  val a = <<@@-user
-         | >> val b = <<-user
-         |}>>
+         |  val a = <<@@->>user
+         |  val b = <<->>user
+         |}
          |""".stripMargin
     )
 
@@ -110,10 +110,10 @@ class PcReferencesSuite extends BasePCSuite with RangeReplace {
           |  class A {
           |    def foo = 1
           |  }
-          |  val a = <<{
+          |  val a = {
           |${("//" + "x" * 64 + "\n") * 64}
           |    A()
-          |  }.fo@@o>>
+          |  }.<<fo@@o>>
           |}""".stripMargin
     )
 }

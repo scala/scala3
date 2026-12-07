@@ -721,8 +721,8 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
       """|object Main {
          |  class Vec
          |  extension (v: Vec) def <<unary_~>> : Vec = v
-         |  val a = <<@@~Vec()
-         |>>}""".stripMargin
+         |  val a = <<@@~>>Vec()
+         |}""".stripMargin
     )
 
   @Test def `prefix-member` =
@@ -732,15 +732,15 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
          |    def <<unary_->> : User = this
          |  }
          |  val user = User()
-         |  val a = <<@@-user
-         |}>>""".stripMargin
+         |  val a = <<@@->>user
+         |}""".stripMargin
     )
 
   @Test def `prefix-parens` =
     check(
       """|object Main {
          |  val x = 1
-         |  val a = <<!@@(x == >>1) && <<!(x == >>2)
+         |  val a = <<!@@>>(x == 1) && <<!>>(x == 2)
          |}""".stripMargin
     )
 
@@ -750,10 +750,10 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
           |  class A {
           |    def <<foo>> = 1
           |  }
-          |  val a = <<{
+          |  val a = {
           |${("//" + "x" * 64 + "\n") * 64}
           |    A()
-          |  }.fo@@o>>
+          |  }.<<fo@@o>>
           |}""".stripMargin
     )
 

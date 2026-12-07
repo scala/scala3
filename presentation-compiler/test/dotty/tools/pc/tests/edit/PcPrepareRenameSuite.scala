@@ -207,8 +207,8 @@ class PcPrepareRenameSuite extends BasePcRenameSuite:
          |      def unary_- = false
          |    }
          |    val user = new User()
-         |    <<@@-user
-         | >> }
+         |    <<@@->>user
+         |  }
          |}
          |""".stripMargin
     )
@@ -222,8 +222,8 @@ class PcPrepareRenameSuite extends BasePcRenameSuite:
          |    class User
          |    extension (u: User) def unary_- = false
          |    val user = new User()
-         |    <<@@-user
-         | >> }
+         |    <<@@->>user
+         |  }
          |}
          |""".stripMargin
     )

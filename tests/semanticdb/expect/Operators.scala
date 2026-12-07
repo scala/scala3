@@ -52,3 +52,6 @@ object Units:
     def apply(i: Int): Meters = i
     extension (m: Meters) def unary_- : Meters = -m
     extension (d: Int) def +:(m: Meters): Meters = d + m
+
+object OpaqueCalls:
+  val rightAssocOpaqueExtension = 1 +: Units.Meters(1)

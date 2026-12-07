@@ -4293,11 +4293,13 @@ Schema => SemanticDB v4
 Uri => Operators.scala
 Text => empty
 Language => Scala
-Symbols => 64 entries
-Occurrences => 137 entries
-Synthetics => 15 entries
+Symbols => 66 entries
+Occurrences => 156 entries
+Synthetics => 16 entries
 
 Symbols:
+example/OpaqueCalls. => final object OpaqueCalls extends Object { self: OpaqueCalls.type => +2 decls }
+example/OpaqueCalls.rightAssocOpaqueExtension. => val method rightAssocOpaqueExtension Meters
 example/Operators# => class Operators extends Object { self: Operators => +37 decls }
 example/Operators#Box# => class Box [typeparam T ] extends Object { self: Box[T] => +3 decls }
 example/Operators#Box#[T] => typeparam T 
@@ -4387,6 +4389,7 @@ Occurrences:
 [8:8..8:15): unary_- <- example/Operators#Vec#`unary_-`().
 [8:18..8:21): Vec -> example/Operators#Vec#
 [8:24..8:27): Vec -> example/Operators#Vec#
+[8:28..8:29): - -> scala/Int#`unary_-`().
 [8:29..8:30): x -> example/Operators#Vec#x.
 [9:8..9:15): unary_! <- example/Operators#Vec#`unary_!`().
 [9:18..9:25): Boolean -> scala/Boolean#
@@ -4412,42 +4415,54 @@ Occurrences:
 [19:6..19:9): vec <- example/Operators#vec.
 [19:12..19:15): Vec -> example/Operators#Vec#
 [21:6..21:16): rightAssoc <- example/Operators#rightAssoc.
+[21:22..21:24): :: -> example/Operators#User#`::`().
 [21:25..21:29): user -> example/Operators#user.
 [22:6..22:22): rightAssocImpure <- example/Operators#rightAssocImpure.
 [22:25..22:27): mk -> example/Operators#mk().
+[22:30..22:32): :: -> example/Operators#User#`::`().
 [22:33..22:37): user -> example/Operators#user.
 [23:6..23:22): rightAssocByName <- example/Operators#rightAssocByName.
+[23:28..23:30): +: -> example/Operators#User#`+:`().
 [23:31..23:35): user -> example/Operators#user.
 [24:6..24:21): rightAssocChain <- example/Operators#rightAssocChain.
+[24:26..24:28): :: -> scala/collection/immutable/List#`::`().
+[24:31..24:33): :: -> scala/collection/immutable/List#`::`().
 [24:34..24:37): Nil -> scala/package.Nil.
 [25:6..25:21): rightAssocTuple <- example/Operators#rightAssocTuple.
+[25:31..25:33): +: -> scala/collection/SeqOps#`+:`().
 [25:34..25:38): List -> scala/package.List.
 [26:6..26:26): rightAssocConversion <- example/Operators#rightAssocConversion.
+[26:33..26:35): +: -> scala/collection/StringOps#`+:`(+1).
 [27:6..27:20): rightAssocList <- example/Operators#rightAssocList.
 [27:23..27:27): List -> scala/package.List.
+[27:31..27:34): ::: -> scala/collection/immutable/List#`:::`().
 [27:35..27:38): Nil -> scala/package.Nil.
 [28:6..28:22): rightAssocParens <- example/Operators#rightAssocParens.
 [28:28..28:30): :: -> example/Operators#User#`::`().
 [28:32..28:36): user -> example/Operators#user.
 [30:6..30:12): prefix <- example/Operators#prefix.
+[30:15..30:16): - -> example/Operators#Vec#`unary_-`().
 [30:16..30:19): vec -> example/Operators#vec.
 [31:6..31:19): prefixBoolean <- example/Operators#prefixBoolean.
+[31:22..31:23): ! -> example/Operators#Vec#`unary_!`().
 [31:23..31:26): vec -> example/Operators#vec.
 [32:6..32:18): prefixParens <- example/Operators#prefixParens.
-[32:21..32:28): !(vec.x -> scala/Boolean#`unary_!`().
+[32:21..32:22): ! -> scala/Boolean#`unary_!`().
 [32:23..32:26): vec -> example/Operators#vec.
 [32:27..32:28): x -> example/Operators#Vec#x.
 [32:29..32:31): == -> scala/Int#`==`(+3).
 [33:6..33:20): prefixOfSelect <- example/Operators#prefixOfSelect.
+[33:23..33:24): - -> scala/Int#`unary_-`().
 [33:24..33:27): vec -> example/Operators#vec.
 [33:28..33:29): x -> example/Operators#Vec#x.
 [34:6..34:20): prefixExplicit <- example/Operators#prefixExplicit.
 [34:23..34:26): vec -> example/Operators#vec.
 [34:27..34:34): unary_- -> example/Operators#Vec#`unary_-`().
 [35:6..35:21): prefixExtension <- example/Operators#prefixExtension.
-[35:24..36:2): -> example/Operators#`unary_~`().
+[35:24..35:25): ~ -> example/Operators#`unary_~`().
 [35:25..35:28): vec -> example/Operators#vec.
 [36:6..36:22): prefixConversion <- example/Operators#prefixConversion.
+[36:25..36:26): + -> example/Operators#VecOps#`unary_+`().
 [36:26..36:29): vec -> example/Operators#vec.
 [38:6..38:21): parensQualifier <- example/Operators#parensQualifier.
 [38:25..38:28): vec -> example/Operators#vec.
@@ -4470,13 +4485,13 @@ Occurrences:
 [41:50..41:51): b -> example/Operators#`unary_-`().(b)
 [42:6..42:9): box <- example/Operators#box.
 [43:6..43:28): prefixGenericExtension <- example/Operators#prefixGenericExtension.
-[43:31..45:1): -> example/Operators#`unary_-`().
+[43:31..43:32): - -> example/Operators#`unary_-`().
 [43:32..43:35): box -> example/Operators#box.
 [45:6..45:12): meters <- example/Operators#meters.
 [45:15..45:20): Units -> example/Units.
 [45:21..45:27): Meters -> example/Units.Meters.
 [46:6..46:27): prefixOpaqueExtension <- example/Operators#prefixOpaqueExtension.
-[46:30..46:37): -meters -> example/Units.Meters.`unary_-`().
+[46:30..46:31): - -> example/Units.Meters.`unary_-`().
 [46:31..46:37): meters -> example/Operators#meters.
 [48:7..48:12): Units <- example/Units.
 [49:14..49:20): Meters <- example/Units.Meters#
@@ -4491,6 +4506,7 @@ Occurrences:
 [52:18..52:24): Meters -> example/Units.Meters#
 [52:30..52:37): unary_- <- example/Units.Meters.`unary_-`().
 [52:40..52:46): Meters -> example/Units.Meters#
+[52:49..52:50): - -> scala/Int#`unary_-`().
 [52:50..52:51): m -> example/Units.Meters.`unary_-`().(m)
 [53:15..53:16): d <- example/Units.Meters.`+:`().(d)
 [53:18..53:21): Int -> scala/Int#
@@ -4501,6 +4517,11 @@ Occurrences:
 [53:51..53:52): d -> example/Units.Meters.`+:`().(d)
 [53:53..53:54): + -> scala/Int#`+`(+4).
 [53:55..53:56): m -> example/Units.Meters.`+:`().(m)
+[55:7..55:18): OpaqueCalls <- example/OpaqueCalls.
+[56:6..56:31): rightAssocOpaqueExtension <- example/OpaqueCalls.rightAssocOpaqueExtension.
+[56:36..56:38): +: -> example/Units.Meters.`+:`().
+[56:39..56:44): Units -> example/Units.
+[56:45..56:51): Meters -> example/Units.Meters.
 
 Synthetics:
 [24:26..24:37)::: 2 :: Nil => *[Int]
@@ -4516,10 +4537,9 @@ Synthetics:
 [27:31..27:38):::: Nil => *[Int]
 [36:26..36:29):vec => VecOps(*)
 [42:12..42:15):Box => *[Int]
-[43:31..45:1):-box
-
-  => *[Int]
+[43:31..43:32):- => *[Int]
 [45:15..45:30):Units.Meters(1) => apply(*)
+[56:39..56:54):Units.Meters(1) => apply(*)
 
 expect/Overrides.scala
 ----------------------
@@ -5339,7 +5359,7 @@ Uri => Synthetic.scala
 Text => empty
 Language => Scala
 Symbols => 62 entries
-Occurrences => 166 entries
+Occurrences => 170 entries
 Diagnostics => 4 entries
 Synthetics => 41 entries
 
@@ -5430,6 +5450,8 @@ Occurrences:
 [11:17..11:25): LazyList -> scala/package.LazyList.
 [12:6..12:10): Name -> example/Synthetic#Name.
 [12:11..12:15): name <- example/Synthetic#name.
+[13:4..13:7): #:: -> scala/collection/immutable/LazyList.Deferrer#`#::`().
+[13:10..13:13): #:: -> scala/collection/immutable/LazyList.Deferrer#`#::`().
 [13:14..13:22): LazyList -> scala/package.LazyList.
 [13:23..13:28): empty -> scala/collection/immutable/LazyList.empty().
 [15:6..15:8): a1 <- example/Synthetic#a1.
@@ -5439,6 +5461,8 @@ Occurrences:
 [15:20..15:22): as <- example/Synthetic#as.
 [15:25..15:33): LazyList -> scala/package.LazyList.
 [17:6..17:9): lst <- example/Synthetic#lst.
+[17:14..17:17): #:: -> scala/collection/immutable/LazyList.Deferrer#`#::`().
+[17:20..17:23): #:: -> scala/collection/immutable/LazyList.Deferrer#`#::`().
 [17:24..17:32): LazyList -> scala/package.LazyList.
 [17:33..17:38): empty -> scala/collection/immutable/LazyList.empty().
 [19:7..19:8): x <- local0
@@ -6661,7 +6685,7 @@ Uri => inlinedefs.scala
 Text => empty
 Language => Scala
 Symbols => 3 entries
-Occurrences => 10 entries
+Occurrences => 11 entries
 
 Symbols:
 inlinedefs/FakePredef. => final object FakePredef extends Object { self: FakePredef.type => +2 decls }
@@ -6675,6 +6699,7 @@ Occurrences:
 [13:45..13:54): assertion <- inlinedefs/FakePredef.assert().(assertion)
 [13:56..13:63): Boolean -> scala/Boolean#
 [13:66..13:70): Unit -> scala/Unit#
+[14:8..14:9): ! -> scala/Boolean#`unary_!`().
 [14:9..14:18): assertion -> inlinedefs/FakePredef.assert().(assertion)
 [15:16..15:20): java -> java/
 [15:21..15:25): lang -> java/lang/

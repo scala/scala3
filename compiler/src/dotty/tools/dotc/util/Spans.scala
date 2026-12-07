@@ -160,6 +160,9 @@ object Spans {
 
     def ==(that: Span): Boolean = this.coords == that.coords
     def !=(that: Span): Boolean = this.coords != that.coords
+
+    def startsAfter(idx: Int): Boolean = this.exists && this.start > idx
+    def pointsBefore(that: Span): Boolean = this.exists && that.startsAfter(this.point)
   }
 
   private def fromOffsets(start: Int, end: Int, pointDelta: Int) =

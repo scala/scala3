@@ -11,11 +11,11 @@ class Synthetic/*<-example::Synthetic#*/ {
   val Name/*<-example::Synthetic#Name.*/ = "name:(.*)".r/*->scala::collection::StringOps#r().*/
   val x/*<-example::Synthetic#x.*/ #::/*->scala::package.`#::`.*/ xs/*<-example::Synthetic#xs.*/ = LazyList/*->scala::package.LazyList.*/(1, 2): @unchecked
   val Name/*->example::Synthetic#Name.*/(name/*<-example::Synthetic#name.*/) = "name:foo": @unchecked
-  1 #:: 2 #:: LazyList/*->scala::package.LazyList.*/.empty/*->scala::collection::immutable::LazyList.empty().*/
+  1 #::/*->scala::collection::immutable::LazyList.Deferrer#`#::`().*/ 2 #::/*->scala::collection::immutable::LazyList.Deferrer#`#::`().*/ LazyList/*->scala::package.LazyList.*/.empty/*->scala::collection::immutable::LazyList.empty().*/
 
   val a1/*<-example::Synthetic#a1.*/ #::/*->scala::package.`#::`.*/ a2/*<-example::Synthetic#a2.*/ #::/*->scala::package.`#::`.*/ as/*<-example::Synthetic#as.*/ = LazyList/*->scala::package.LazyList.*/(1, 2): @unchecked
 
-  val lst/*<-example::Synthetic#lst.*/ = 1 #:: 2 #:: LazyList/*->scala::package.LazyList.*/.empty/*->scala::collection::immutable::LazyList.empty().*/
+  val lst/*<-example::Synthetic#lst.*/ = 1 #::/*->scala::collection::immutable::LazyList.Deferrer#`#::`().*/ 2 #::/*->scala::collection::immutable::LazyList.Deferrer#`#::`().*/ LazyList/*->scala::package.LazyList.*/.empty/*->scala::collection::immutable::LazyList.empty().*/
 
   for (x/*<-local0*/ <- 1 to/*->scala::Int.to().*/ 10; y/*<-local1*/ <- 0 until/*->scala::Int.until().*/ 10) println/*->scala::Predef.println(+1).*/(x/*->local0*/ ->/*->scala::Predef.`->`().*/ x/*->local0*/)
   for (i/*<-local2*/ <- 1 to/*->scala::Int.to().*/ 10; j/*<-local3*/ <- 0 until/*->scala::Int.until().*/ 10) yield (i/*->local2*/, j/*->local3*/)

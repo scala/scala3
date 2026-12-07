@@ -465,9 +465,11 @@ object Trees {
         val point = span.point
         if name.toTermName == nme.ERROR then
           Span(point)
-        else if qualifier.span.exists && qualifier.span.start > span.point then // right associative
+        else if span.pointsBefore(qualifier.span) then // e.g. right associative
           val realName = name.stripModuleClassSuffix.lastPart
-          SpanAfterStart(span.start, realName.length, point - span.start)
+          // the source writes a prefix operator without `unary_`
+          val extra = if realName.startsWith(nme.UNARY_PREFIX.toString) then nme.UNARY_PREFIX.length else 0
+          SpanAfterStart(span.start, realName.length - extra, point - span.start)
         else if span.pointMayBeIncorrect then
           val realName = name.stripModuleClassSuffix.lastPart
           SpanBeforeEnd(span.end, realName.length, 0)

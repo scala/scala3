@@ -586,3 +586,26 @@ class PcRenameSuite extends BasePcRenameSuite:
         |""".stripMargin,
       wrap = false
     )
+
+  @Test def `prefix-member` =
+    check(
+      """|class User {
+         |  def <<unary_@@->> : User = this
+         |}
+         |val user = User()
+         |<<->>user
+         |""".stripMargin,
+      newName = "unary_+"
+    )
+
+  @Test def `select-long-qualifier` =
+    check(
+      s"""|class A {
+          |  def <<fo@@o>> = 1
+          |}
+          |{
+          |${("//" + "x" * 64 + "\n") * 64}
+          |  A()
+          |}.<<foo>>
+          |""".stripMargin
+    )

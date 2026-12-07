@@ -744,7 +744,7 @@ class HoverTermSuite extends BaseHoverSuite:
          |  val vec = Vec()
          |  val a = ~<<v@@ec>>
          |""".stripMargin,
-      "extension (v: Vec) def unary_~: Vec".hover
+      "val vec: Vec".hover
     )
 
   @Test def `prefix-parens`: Unit =

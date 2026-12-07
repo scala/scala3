@@ -499,7 +499,7 @@ class SemanticTokensSuite extends BaseSemanticTokensSuite:
          |    def <<unary_->>/*method,definition*/ : <<User>>/*class*/ = this
          |  }
          |  val <<user>>/*variable,definition,readonly,static*/ = <<User>>/*class*/()
-         |  val <<a>>/*variable,definition,readonly,static*/ = -<<user>>/*variable,readonly,static*/
+         |  val <<a>>/*variable,definition,readonly,static*/ = <<->>/*method*/<<user>>/*variable,readonly,static*/
          |}
          |""".stripMargin
     )
@@ -513,7 +513,7 @@ class SemanticTokensSuite extends BaseSemanticTokensSuite:
           |  val <<a>>/*variable,definition,readonly,static*/ = {
           |${("//" + "x" * 64 + "\n") * 64}
           |    <<A>>/*class*/()
-          |  }.foo
+          |  }.<<foo>>/*method*/
           |}
           |""".stripMargin
     )
