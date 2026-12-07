@@ -81,8 +81,8 @@ sealed case class MillCommunityProject(
   override val runCommandsArgs = List("-i", "-D", s"dottyVersion=$compilerVersion")
   override val environment = Map.empty
 
-val sbt1Version = "1.12.1"
-val sbt2Version = "2.0.3"
+val sbt1Version = "1.13.2"
+val sbt2Version = "2.1.2"
 
 final case class SbtCommunityProject(
     project: String,
@@ -121,9 +121,18 @@ final case class SbtCommunityProject(
     val sbtProps = Option(System.getProperty("sbt.ivy.home")) match
       case Some(ivyHome) => List(s"-Dsbt.ivy.home=$ivyHome")
       case _ => Nil
-    extraSbtArgs ++ sbtProps ++ List(s"-Dsbt.version=$sbtVersion", "-Dsbt.supershell=false", s"--addPluginSbtFile=$sbtPluginFilePath")
+    extraSbtArgs ++ sbtProps ++ SbtCommunityProject.userAgentProps ++ List(s"-Dsbt.version=$sbtVersion", "-Dsbt.supershell=false", s"--addPluginSbtFile=$sbtPluginFilePath")
 
 object SbtCommunityProject:
+  /** The user agent the nested sbt instances identify themselves with to Maven Central:
+   *  the one set for this JVM (see `project/scripts/userAgent.inc.sh`), marked as community build traffic.
+   */
+  def userAgentProps: List[String] =
+    for
+      prop <- List("sbt.http.agent", "coursier.http.agent")
+      agent <- Option(System.getProperty(prop)).toList
+    yield s"-D$prop=$agent scala3-compiler-community-build"
+
   def scalacOptions = List(
     "-Xcheck-macros",
     "-Wsafe-init",
