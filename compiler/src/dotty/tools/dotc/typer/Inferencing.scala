@@ -356,16 +356,24 @@ object Inferencing {
     tr.traverse(tp)
   }
 
-  /** If `tree` has a type lambda type, infer its type parameters by comparing with expected type `pt` */
+  /** If `tree` has a higher-kinded type, infer its type parameters by comparing with expected type `pt`.
+   *  Returns `EmptyTree` if the type parameters cannot be fully determined that way.
+   */
   def inferTypeParams(tree: Tree, pt: Type)(using Context): Tree = tree.tpe match
     case tl: TypeLambda =>
       val (tl1, tvars) = constrained(tl, tree)
       val tree1 = AppliedTypeTree(tree.withType(tl1), tvars.map(_.wrapInTypeTree(tree)))
       tree1.tpe <:< pt
-      if isFullyDefined(tree1.tpe, force = ForceDegree.failBottom) then
+      // `isFullyDefined` dealiases, so it does not see type variables
+      // that are dropped by an alias, as in `type A[T] = Any`.
+      if isFullyDefined(tree1.tpe, force = ForceDegree.failBottom) && tvars.forall(_.isInstantiated) then
         tree1
       else
         EmptyTree
+    case tp if tp.typeParams.nonEmpty =>
+      // Unlike references to generic classes, references to other higher-kinded types,
+      // such as `A` in `type A[T] = C[T]`, are not eta-expanded by `typedType`.
+      inferTypeParams(tree.withType(tp.etaExpand), pt)
     case _ =>
       tree
 
