@@ -82,7 +82,7 @@ sealed case class MillCommunityProject(
   override val environment = Map.empty
 
 val sbt1Version = "1.13.2"
-val sbt2Version = "2.0.3"
+val sbt2Version = "2.1.2"
 
 final case class SbtCommunityProject(
     project: String,
