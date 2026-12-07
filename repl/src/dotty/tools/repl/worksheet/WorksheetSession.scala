@@ -5,7 +5,7 @@ import dotty.tools.dotc.ast.untpd
 import dotty.tools.dotc.util.NoSourcePosition
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.SourcePosition
-import dotty.tools.dotc.util.Spans.Span
+import dotty.tools.dotc.util.Spans.{Span, SpanAfterStart}
 import dotty.tools.repl.ParseResult
 import dotty.tools.repl.Parsed
 import dotty.tools.repl.ReplDirectives
@@ -182,5 +182,5 @@ private[worksheet] object WorksheetSession:
     source.textContent().linesIterator.drop(line).nextOption() match
       case Some(content) =>
         val start = source.lineToOffset(line)
-        source.atSpan(Span(start, start + content.length))
+        source.atSpan(SpanAfterStart(start, content.length))
       case None => NoSourcePosition

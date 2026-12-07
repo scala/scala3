@@ -389,7 +389,7 @@ object Trees {
           Span(point)
         else {
           val realName = srcName.stripModuleClassSuffix.lastPart
-          Span(point, point + realName.length, point)
+          SpanAfterStart(point, realName.length, 0)
         }
       }
       else span
@@ -469,11 +469,10 @@ object Trees {
           Span(point)
         else if qualifier.span.exists && qualifier.span.start > span.point then // right associative
           val realName = name.stripModuleClassSuffix.lastPart
-          Span(span.start, span.start + realName.length, point)
+          SpanAfterStart(span.start, realName.length, point - span.start)
         else if span.pointMayBeIncorrect then
           val realName = name.stripModuleClassSuffix.lastPart
-          val probablyPoint = span.end - realName.length
-          Span(probablyPoint, span.end, probablyPoint)
+          SpanBeforeEnd(span.end, realName.length, 0)
         else Span(point, span.end, point)
       else span
   }
@@ -914,7 +913,7 @@ object Trees {
     override def isTerm: Boolean = name.isTermName
 
     override def nameSpan(using Context): Span =
-      if span.exists then Span(span.start, span.start + name.length) else span
+      if span.exists then SpanAfterStart(span.start, name.length) else span
   }
 
   /** tree_1 | ... | tree_n */

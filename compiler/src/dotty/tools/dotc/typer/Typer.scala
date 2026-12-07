@@ -3961,8 +3961,8 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       // ambiguous and we issue a warning.
       report.migrationWarning(DeprecatedAssignmentSyntax(name, value), tree.srcPos)
       if MigrationVersion.AmbiguousNamedTupleSyntax.needsPatch then
-        patch(tree.source, Span(tree.span.start, tree.span.start + 1), "{")
-        patch(tree.source, Span(tree.span.end - 1, tree.span.end), "}")
+        patch(tree.source, SpanAfterStart(tree.span.start, 1), "{")
+        patch(tree.source, SpanBeforeEnd(tree.span.end, 1), "}")
 
   /** Retrieve symbol attached to given tree */
   protected def retrieveSym(tree: untpd.Tree)(using Context): Symbol = tree.removeAttachment(SymOfTree) match {

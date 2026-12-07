@@ -169,7 +169,7 @@ object Parsers {
     def syntaxError(msg: Message, offset: Int = in.offset): Unit =
       if offset > lastErrorOffset then
         val length = if offset == in.offset && in.name != null then in.name.nn.show.length else 0
-        syntaxError(msg, Span(offset, offset + length))
+        syntaxError(msg, SpanAfterStart(offset, length))
         lastErrorOffset = in.offset
 
     /** Unconditionally issue an error at given span, without
@@ -1310,7 +1310,7 @@ object Parsers {
 
       // Make sure that even trees with parsing errors have an offset that is within the offset
       val errorOffset = offset min (in.lastOffset - 1)
-      if (tree.name == nme.ERROR && tree.span == NoSpan) tree.withSpan(Span(errorOffset, errorOffset))
+      if (tree.name == nme.ERROR && tree.span == NoSpan) tree.withSpan(Span(errorOffset))
       else atSpan(offset)(tree)
     }
 
@@ -1490,7 +1490,7 @@ object Parsers {
                     |the idiom, but this possibility might no longer be available in the future.""",
                 in.sourcePos(), MigrationVersion.Scala2to3)
               if MigrationVersion.Scala2to3.needsPatch then
-                patch(source, Span(in.offset, in.offset + 1), "Symbol(\"")
+                patch(source, SpanAfterStart(in.offset, 1), "Symbol(\"")
                 patch(source, Span(in.charOffset - 1), "\")")
             atSpan(in.skipToken()) { SymbolLit(in.strVal.nn) }
         else if in.token == INTERPOLATIONID then
@@ -2120,7 +2120,7 @@ object Parsers {
         if in.token == LBRACE || in.token == INDENT then
           t
         else
-          val withSpan = Span(withOffset, withOffset + 4)
+          val withSpan = SpanAfterStart(withOffset, 4)
           report.errorOrMigrationWarning(
             DeprecatedWithOperator(rewriteNotice(`3.4-migration`)),
             source.atSpan(withSpan),
@@ -2129,8 +2129,8 @@ object Parsers {
             patch(source, withSpan, "&")
           val rest = withType()
           if MigrationVersion.WithOperator.needsPatch && inPatternType then
-            patch(source, Span(t.span.start, t.span.start), "(")
-            patch(source, Span(rest.span.end, rest.span.end), ")")
+            patch(source, Span(t.span.start), "(")
+            patch(source, Span(rest.span.end), ")")
           atSpan(startOffset(t)) { makeAndType(t, rest) }
       else t
 
@@ -2246,7 +2246,7 @@ object Parsers {
                 if Chars.isOperatorPart(source(offset_? + 1)) then
                   patch(source, tbt.span, "?" + ctx.printer.toText(tbt).mkString())
                 else
-                  patch(source, Span(offset_?, offset_? + 1), "?")
+                  patch(source, SpanAfterStart(offset_?, 1), "?")
 
       // Allow symbols -_ and +_ through for compatibility with code written using kind-projector in Scala 3 underscore mode.
       // While these signify variant type parameters in Scala 2 + kind-projector, we ignore their variance markers since variance is inferred.
@@ -2686,12 +2686,12 @@ object Parsers {
           val cond = expr()
           inMigratedDoWhile = outerInMigratedDoWhile
           if MigrationVersion.Scala2to3.needsPatch then
-            patch(source, Span(start, start + 2), "while ({")
-            patch(source, Span(whileStart, whileStart + 5), ";")
+            patch(source, SpanAfterStart(start, 2), "while ({")
+            patch(source, SpanAfterStart(whileStart, 5), ";")
             cond match {
               case Parens(_) =>
-                patch(source, Span(cond.span.start, cond.span.start + 1), "")
-                patch(source, Span(cond.span.end - 1, cond.span.end), "")
+                patch(source, SpanAfterStart(cond.span.start, 1), "")
+                patch(source, SpanBeforeEnd(cond.span.end, 1), "")
               case _ =>
             }
             patch(source, cond.span.endPos, "}) ()")
@@ -3090,8 +3090,8 @@ object Parsers {
           if in.rewriteToIndent then
             app match
               case Apply(Apply(_, List(Block(_, _))), List(blk @ Block(_, _))) =>
-                unpatch(blk.srcPos.sourcePos.source, Span(blk.span.start, blk.span.start + 1))
-                unpatch(blk.srcPos.sourcePos.source, Span(blk.span.end, blk.span.end + 1))
+                unpatch(blk.srcPos.sourcePos.source, SpanAfterStart(blk.span.start, 1))
+                unpatch(blk.srcPos.sourcePos.source, SpanAfterStart(blk.span.end, 1))
               case _ =>
           simpleExprRest(app, location, canApply = true)
         case USCORE =>
@@ -4008,7 +4008,7 @@ object Parsers {
           val name = ident() match
             case nme.using if !in.isColon =>
               val msg = ExpectedTokenButFoundSoftKeyword(expected = COLONop, found = in.token, nme.using, paramModAdvice)
-              val span = Span(in.offset, in.offset + (if in.name != null then in.name.nn.show.length else 0))
+              val span = SpanAfterStart(in.offset, if in.name != null then in.name.nn.show.length else 0)
               val pickOne =
                 if in.token == IDENTIFIER then
                   while in.isSoftModifierInParamModifierPosition do ident() // skip to intended name, discard mods
@@ -4209,7 +4209,7 @@ object Parsers {
             in.sourcePos(),
             MigrationVersion.ImportWildcard)
           if MigrationVersion.ImportWildcard.needsPatch then
-            patch(source, Span(in.offset, in.offset + 1), "*")
+            patch(source, SpanAfterStart(in.offset, 1), "*")
         ImportSelector(atSpan(in.skipToken()) { Ident(nme.WILDCARD) })
 
       /** 'given [InfixType]' */
@@ -4229,7 +4229,7 @@ object Parsers {
               in.sourcePos(),
               MigrationVersion.ImportRename)
             if MigrationVersion.ImportRename.needsPatch then
-              patch(source, Span(in.offset, in.offset + 2),
+              patch(source, SpanAfterStart(in.offset, 2),
                   if testChar(in.offset - 1, ' ') && testChar(in.offset + 2, ' ') then "as"
                   else " as ")
           atSpan(startOffset(from), in.skipToken()) {
@@ -4352,7 +4352,7 @@ object Parsers {
                 in.sourcePos(rhsOffset),
                 MigrationVersion.UninitializedVars)
               if MigrationVersion.UninitializedVars.needsPatch then
-                patch(source, Span(rhsOffset, rhsOffset + 1), "scala.compiletime.uninitialized")
+                patch(source, SpanAfterStart(rhsOffset, 1), "scala.compiletime.uninitialized")
               placeholderParams = placeholderParams.tail
               atSpan(rhs0.span) { Ident(nme.WILDCARD) }
             case rhs0 => rhs0

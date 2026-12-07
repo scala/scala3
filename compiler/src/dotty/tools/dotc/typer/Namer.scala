@@ -180,7 +180,7 @@ class Namer { typer: Typer =>
     if conflictsDetected then name.freshened else name
   end checkNoConflict
 
-  def checkDefName(name: Name, tree: Tree, flags: FlagSet)(using Context): Unit =
+  def checkDefName(name: Name, tree: NameTree, flags: FlagSet)(using Context): Unit =
     val isModule = name.is(ModuleClassName)
     // nme.raw.DOLLAR or $$, avoiding toString and toSimpleName but incurring toTermName
     // also matches "a" since it cannot contain "$"
@@ -222,7 +222,7 @@ class Namer { typer: Typer =>
       val last = simple.lastIndexOf('$', start = max - 1)
       if last >= 0 then
         val start = tree.span.point
-        val errPos = tree.srcPos.sourcePos.withSpan(Span(start, start + max, start))
+        val errPos = tree.srcPos.sourcePos.withSpan(SpanAfterStart(start, max, 0))
         if MigrationVersion.IdentifierDollars.needsPatch then
           patch(errPos.sourcePos.source, errPos.span.startPos, "`")
           patch(errPos.sourcePos.source, errPos.span.endPos, "`")

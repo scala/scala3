@@ -293,20 +293,22 @@ object desugar {
       case ContextBounds(tbounds, ctxbounds) =>
         val isMember = evidenceFlags.isAllOf(DeferredGivenFlags)
         for bound <- ctxbounds do
-          val (evidenceName, spanPoint) = bound match
+          val (evidenceName, span) = bound match
+            // if there is an explicitly given name, use it.
             case ContextBoundTypeTree(_, _, ownName) if !ownName.isEmpty =>
               val realName = ownName.stripModuleClassSuffix.lastPart
-              (ownName, bound.span.end - realName.length) // if there is an explicitly given name, use it.
+              val point = bound.span.end - realName.length
+              (ownName, bound.span.withPoint(point))
             case _ =>
-              if Config.nameSingleContextBounds
+              val useTypeParamName = Config.nameSingleContextBounds
                 && !isMember
                 && ctxbounds.tail.isEmpty
                 && Feature.enabled(Feature.modularity)
-              then (tdef.name.toTermName, bound.span.point)
-              else (freshName(bound), bound.span.point)
+              val name = if useTypeParamName then tdef.name.toTermName else freshName(bound)
+              (name, bound.span)
           evidenceNames += evidenceName
           val evidenceParam =
-            ValDef(evidenceName, bound, EmptyTree).withFlags(evidenceFlags).withSpan(bound.span.withPoint(spanPoint))
+            ValDef(evidenceName, bound, EmptyTree).withFlags(evidenceFlags).withSpan(span)
           evidenceParam.pushAttachment(ContextBoundParam, ())
           evidenceBuf += evidenceParam
         tbounds

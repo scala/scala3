@@ -39,7 +39,7 @@ import java.util.regex.Matcher.quoteReplacement
 import cc.CaptureSet
 import cc.Capabilities.Capability
 import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
-import dotty.tools.dotc.util.Spans.Span
+import dotty.tools.dotc.util.Spans.{Span, SpanAfterStart}
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.config.SourceVersion
@@ -3769,7 +3769,7 @@ class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Contex
   override def explain(using Context) = ""
 
   private val nnSourcePosition =
-    sourcePosition.withSpan(Span(sourcePosition.span.end, sourcePosition.span.end + 3, sourcePosition.span.end))
+    sourcePosition.withSpan(SpanAfterStart(sourcePosition.span.end, 3, 0))
 
   override def actions(using Context) =
     List(

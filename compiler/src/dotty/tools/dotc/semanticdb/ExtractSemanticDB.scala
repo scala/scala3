@@ -14,7 +14,7 @@ import Names.Name
 import Types.*
 import StdNames.{nme, tpnme}
 import NameOps.*
-import util.Spans.{Span, NoSpan}
+import util.Spans.{Span, NoSpan, SpanAfterStart}
 import util.SourceFile
 
 import scala.collection.mutable
@@ -593,7 +593,7 @@ private[semanticdb] object ExtractSemanticDB:
       val contents = if treeSource.exists then treeSource.textContent() else ""
       val idx = contents.indexOf(sym.name.show, span.start)
       val start = if idx >= 0 then idx else span.start
-      Span(start, start + sym.name.show.length, start)
+      SpanAfterStart(start, sym.name.show.length, 0)
 
     extension (list: List[List[ValDef]])
       private  inline def isSingleArg = list match
