@@ -103,7 +103,8 @@ jobs:
           cache: 'sbt'
       - uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1.5.14
       - name: Build the launcher command
-        run: sbt "dist-win-x86_64/Universal/stage"
+        run: ./project/scripts/sbt "dist-win-x86_64/Universal/stage"
+        shell: bash
       - name: Run the launcher command tests
         run: './project/scripts/native-integration/winTests.bat'
         shell: cmd
@@ -129,7 +130,8 @@ jobs:
       # Build both launchers in a single sbt invocation: a second sbt run on this runner
       # intermittently fails to create its boot server pipe lock (Windows error 1336)
       - name: Build the launcher commands
-        run: sbt "dist/Universal/stage" "dist-win-x86_64/Universal/stage"
+        run: ./project/scripts/sbt "dist/Universal/stage; dist-win-x86_64/Universal/stage"
+        shell: bash
       - name: Run the launcher command tests
         run: './project/scripts/native-integration/winTests.bat'
         shell: cmd

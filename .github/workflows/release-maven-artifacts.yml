@@ -46,7 +46,10 @@ jobs:
           ! ./project/scripts/is-version-published.sh "$THISBUILD_VERSION"
       - name: Publish Artifacts to the Maven Repository
         if: "steps.not_yet_published.outcome == 'success'"
-        run : sbt scala3-bootstrapped/publishSigned
+        # Not via ./project/scripts/sbt, which makes sbt-pgp use BouncyCastle instead of the gpg key imported above
+        run : |
+          source ./project/scripts/userAgent.inc.sh
+          sbt "${USER_AGENT_OPTS[@]}" scala3-bootstrapped/publishSigned
         env:
           MAVEN_REPOSITORY_USER : ${{ secrets.MAVEN_REPOSITORY_USER }}
           MAVEN_REPOSITORY_TOKEN: ${{ secrets.MAVEN_REPOSITORY_TOKEN }}
