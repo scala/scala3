@@ -21,8 +21,8 @@ object JavaModules:
     if !root.isPresent then Lookup.NotFound
     else if root.get.nn.descriptor.nn.exports.nn.asScala.forall(_.isQualified) then Lookup.NotReadable
     else
-      val pkgs = mutable.HashSet.empty[String]
-      val seen = mutable.HashSet.empty[String]
+      val pkgs = mutable.Set.empty[String]
+      val seen = mutable.Set.empty[String]
 
       def visit(descr: ModuleDescriptor): Unit =
         if seen.add(descr.name.nn) then

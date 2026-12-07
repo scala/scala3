@@ -203,7 +203,7 @@ class PickleQuotes extends MacroTransform {
   */
   private def getPicklableHoleType(tpe: Type, isStagedClasses: Symbol => Boolean)(using Context) =
     new TypeOps.AvoidMap {
-      val processedTypeRefs = util.HashSet[Type]()
+      val processedTypeRefs = mutable.Set.empty[Type]
       def toAvoid(tp: NamedType) = !isStagedClasses(tp.typeSymbol) && !isStaticPrefix(tp)
       override def apply(tp: Type) = tp match
         case typeRef: TypeRef if toAvoid(typeRef) =>
