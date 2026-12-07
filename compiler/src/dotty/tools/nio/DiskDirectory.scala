@@ -16,7 +16,9 @@ private object DiskDirectory:
     val jpath = JPath.of(path).normalize()
     if !JFiles.isDirectory(jpath) then
       try JFiles.createDirectories(jpath)
-      catch case e: FileAlreadyExistsException => throw new IllegalArgumentException(s"$path exists but is not a directory")
+      catch case e: FileAlreadyExistsException =>
+        // could have been created in the meantime, so recheck
+        if !JFiles.isDirectory(jpath) then throw new IllegalArgumentException(s"$path exists but is not a directory")
     new DiskDirectory(jpath, null)
 
   def workingDirectory(): FileContainer =

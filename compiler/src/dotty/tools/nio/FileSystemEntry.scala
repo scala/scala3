@@ -27,7 +27,5 @@ abstract class FileSystemEntry:
     else thisPath
 
   /** Describes this file. Deliberately not `path` to catch misuse. */
-  final override def toString: String = {
-    new AssertionError("HERE " + path).printStackTrace()
+  final override def toString: String =
     assert(false, s"<file system entry at $path>")
-  }

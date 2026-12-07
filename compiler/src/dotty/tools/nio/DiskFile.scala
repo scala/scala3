@@ -18,7 +18,9 @@ private object DiskFile:
       val parent = jpath.getParent
       if parent != null then JFiles.createDirectories(parent)
       try JFiles.createFile(jpath)
-      catch case e: FileAlreadyExistsException => throw new IllegalArgumentException(s"$path exists but is not a file")
+      catch case e: FileAlreadyExistsException =>
+        // could have been created in the meantime, so recheck
+        if !JFiles.isRegularFile(jpath) then throw new IllegalArgumentException(s"$path exists but is not a file")
     new DiskFile(jpath, null)
 
   def createTemporary(nameHint: String): File =

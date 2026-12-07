@@ -109,5 +109,5 @@ class DualClasspathSourcepathSuite:
     val file = alpha.associatedFile
     assertTrue(
       s"Alpha should be loaded from TASTy on the classpath, not recompiled from sourcepath. Got: $file",
-      file != null && (file.ext.isTasty || file.ext.isClass),
+      file != null && (file.extension.isTasty || file.extension.isClass),
     )
