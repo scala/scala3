@@ -2630,7 +2630,12 @@ object Types extends TypeUtils, TypeApplications {
               val lower = rebase(pbounds.loBound)
               if hasCycleOrUnknown(pbounds.loBound) then TypeAlias(OrType.makeHk(arg.loBound, lower))
               else TypeAlias(arg.loBound | lower)
-            else arg safe_& rebase(pbounds)
+            // Only variant captures with recursive or unavailable declared bounds
+            // need to defer here too. Preserve the usual normalization for
+            // invariant captures and for ready, acyclic bounds.
+            else if v != 0 && hasCycleOrUnknown(pbounds) then
+              arg safe_& rebase(pbounds)
+            else arg recoverable_& rebase(pbounds)
           case arg => TypeAlias(arg)
         }
         param.derivedSingleDenotation(param, argInfo)
