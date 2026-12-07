@@ -129,10 +129,7 @@ object Comments {
     private def decomposeUseCase(body: String, span: Span, start: Int, end: Int)(using Context): UseCase = {
       def subPos(start: Int, end: Int) =
         if (span == NoSpan) NoSpan
-        else
-          val start1 = span.start + start
-          val end1 = span.end + end
-          span.withStart(start1).withPoint(start1).withEnd(end1)
+        else span.withPointAndExtended(0, -start, end)
 
       val codeStart = skipWhitespace(body, start + "@usecase".length)
       val codeEnd   = skipToEol(body, codeStart)

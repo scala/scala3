@@ -155,7 +155,7 @@ class Reporter/*<-_empty_::Reporter#*/(ec/*<-_empty_::Reporter#ec.*//*<-_empty_:
 }
 
 object Keywords/*<-_empty_::Keywords.*/ {
-  val `type/*<-_empty_::Keywords.type.*/`: Int/*->scala::Int#*/ = 1
+  val `type`/*<-_empty_::Keywords.type.*/: Int/*->scala::Int#*/ = 1
 }
 
 object KeywordExports/*<-_empty_::KeywordExports.*/ {

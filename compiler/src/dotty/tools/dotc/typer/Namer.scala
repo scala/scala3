@@ -180,7 +180,7 @@ class Namer { typer: Typer =>
     if conflictsDetected then name.freshened else name
   end checkNoConflict
 
-  def checkDefName(name: Name, tree: Tree, flags: FlagSet)(using Context): Unit =
+  def checkDefName(name: Name, tree: NameTree, flags: FlagSet)(using Context): Unit =
     val isModule = name.is(ModuleClassName)
     // nme.raw.DOLLAR or $$, avoiding toString and toSimpleName but incurring toTermName
     // also matches "a" since it cannot contain "$"
@@ -194,20 +194,14 @@ class Namer { typer: Typer =>
             simple.length == 2 && simple.endsWith(str.EXPAND_SEPARATOR)
           }
       }
-    // Desugaring of objects / enum cases can drop the Backquoted attachment, so also
-    // treat names that are already enclosed in backticks in the source as exempt.
-    // After atNameSpan, span.point is either on the opening backtick (e.g. comma enum
-    // cases) or just after it (most other defs).
+    // desugaring can drop the Backquoted attachment
     def alreadyBackquotedInSource: Boolean =
       val span = tree.span
       if !span.exists || span.isSynthetic then false
       else
         val content = tree.source.textContent()
         val point = span.point
-        content.length > point && (
-          content(point) == '`'
-          || point > 0 && content(point - 1) == '`'
-        )
+        point > 0 && point <= content.length && content(point - 1) == '`'
     def exempt =
          isBackquoted(tree)
       || alreadyBackquotedInSource
@@ -222,7 +216,7 @@ class Namer { typer: Typer =>
       val last = simple.lastIndexOf('$', start = max - 1)
       if last >= 0 then
         val start = tree.span.point
-        val errPos = tree.srcPos.sourcePos.withSpan(Span(start, start + max, start))
+        val errPos = tree.srcPos.sourcePos.withSpan(SpanAfterStart(start, max, 0))
         if MigrationVersion.IdentifierDollars.needsPatch then
           patch(errPos.sourcePos.source, errPos.span.startPos, "`")
           patch(errPos.sourcePos.source, errPos.span.endPos, "`")

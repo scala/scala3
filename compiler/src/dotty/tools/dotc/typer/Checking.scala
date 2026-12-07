@@ -1346,8 +1346,8 @@ trait Checking {
               tree.op.srcPos,
               MigrationVersion.AlphanumericInfix)
             if MigrationVersion.AlphanumericInfix.needsPatch then
-              patch(Span(tree.op.span.start, tree.op.span.start), "`")
-              patch(Span(tree.op.span.end, tree.op.span.end), "`")
+              patch(Span(tree.op.span.start), "`")
+              patch(Span(tree.op.span.end), "`")
           case _ =>
         }
     }

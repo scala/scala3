@@ -14,7 +14,7 @@ import Names.Name
 import Types.*
 import StdNames.{nme, tpnme}
 import NameOps.*
-import util.Spans.{Span, NoSpan}
+import util.Spans.{Span, NoSpan, SpanAfterStart}
 import util.SourceFile
 
 import scala.collection.mutable
@@ -354,7 +354,7 @@ private[semanticdb] object ExtractSemanticDB:
               val nameSpan =
                 if tree.symbol.is(Exported) then
                   exportedNameSpans.getOrElse(tree.span.coords, NoSpan)
-                else tree.nameSpan
+                else nameSpanInSource(tree.nameSpan, tree.source)
               registerDefinition(tree.symbol, nameSpan, symbolKinds(tree), tree.source)
               val privateWithin = tree.symbol.privateWithin
               if privateWithin.exists then
@@ -394,7 +394,7 @@ private[semanticdb] object ExtractSemanticDB:
               case tree @ NamedArg(name, arg) =>
                 traverse(localBodies.getOrElse(arg.symbol, arg))
                 genParamSymbol(name).foreach(
-                  registerUse(_, tree.span.startPos.withEnd(tree.span.start + name.length), tree.source)
+                  registerUse(_, nameSpan(tree), tree.source)
                 )
               case _ => traverse(arg)
         case tree: Assign =>
@@ -468,7 +468,7 @@ private[semanticdb] object ExtractSemanticDB:
 
       tree match
         case tree: WithEndMarker[t] =>
-          val endSpan = tree.endSpan
+          val endSpan = nameSpanInSource(tree.endSpan, tree.source)
           if endSpan.exists &&
             namePresentInSource(tree.symbol, endSpan, tree.source) then
             // non-symbol end marker shouldn't have Symbol Occurrence
@@ -476,6 +476,16 @@ private[semanticdb] object ExtractSemanticDB:
         case _ =>
 
     end traverse
+
+    /** The span of the name of `arg`, with its backquotes if the source writes them */
+    private def nameSpan(arg: NamedArg)(using Context): Span =
+      val span = arg.span
+      if span.exists then
+        val start = span.start
+        val content = arg.source.textContent()
+        val extra = if start < content.length && content(start) == '`' then 2 else 0
+        SpanAfterStart(start, arg.name.length + extra, 0)
+      else span
 
     private def extractRefinement(site: Type, memberName: String)(using Context): Option[Symbol] =
       def loop(site: Type, owner: Symbol): Option[Symbol] =
@@ -593,7 +603,7 @@ private[semanticdb] object ExtractSemanticDB:
       val contents = if treeSource.exists then treeSource.textContent() else ""
       val idx = contents.indexOf(sym.name.show, span.start)
       val start = if idx >= 0 then idx else span.start
-      Span(start, start + sym.name.show.length, start)
+      SpanAfterStart(start, sym.name.show.length, 0)
 
     extension (list: List[List[ValDef]])
       private  inline def isSingleArg = list match
@@ -690,7 +700,7 @@ private[semanticdb] object ExtractSemanticDB:
           // record the symbol; registerDefinition calls registerSymbol internally). The param
           // symbol `C#<init>().(x)` then shares the name range with the param-accessor
           // occurrence emitted from the template body.
-          registerDefinition(vparam.symbol, vparam.nameSpan, symkinds, vparam.source)
+          registerDefinition(vparam.symbol, nameSpanInSource(vparam.nameSpan, vparam.source), symkinds, vparam.source)
         traverse(vparam.tpt)
       tparams.foreach(tp => traverse(tp.rhs))
   end Extractor

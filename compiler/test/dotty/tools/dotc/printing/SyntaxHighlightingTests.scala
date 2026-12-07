@@ -177,4 +177,33 @@ class SyntaxHighlightingTests extends DottyTest {
   def hexPeriod = {
     test("val n = 0x.", "<K|val> <D|n> = <L|0x>.")
   }
+
+  @Test
+  def backquoted = {
+    test("xs.map(`aa` => aa)", "xs.map(`<D|aa>` => aa)")
+    test("xs.map((`bb`: Int) => bb)", "xs.map((`<D|bb>`: <L|Int>) => bb)")
+    test("xs.map(aa => aa)", "xs.map(<D|aa> => aa)")
+    test("xs.map(implicit `cc` => cc)", "xs.map(<K|implicit> `<D|cc>` => cc)")
+    test("xs.map(implicit (`dd`: Int) => dd)", "xs.map(<K|implicit> (`<D|dd>`: <L|Int>) => dd)")
+    test(
+      "type F = (`ee`: Int, `ff`: Int) => Int",
+      "<K|type> <D|F> = (`<D|ee>`: <L|Int>, `<D|ff>`: <L|Int>) => <L|Int>"
+    )
+    test(
+      """import scala.language.experimental.erasedDefinitions
+        |val f = (erased gg: Int) => 0
+        |type G = (erased hh: Int) => Int""".stripMargin,
+      """<K|import> scala.language.experimental.erasedDefinitions
+        |<K|val> <D|f> = (erased <D|gg>: <L|Int>) => <L|0>
+        |<K|type> <D|G> = (erased <D|hh>: <L|Int>) => <L|Int>""".stripMargin
+    )
+    test(
+      """def `cc` =
+        |  ()
+        |end `cc`""".stripMargin,
+      """<K|def> `<D|cc>` =
+        |  ()
+        |<K|end> `<D|cc>`""".stripMargin
+    )
+  }
 }

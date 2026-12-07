@@ -59,6 +59,9 @@ object Spans {
       if (poff == SyntheticPointDelta) start else start + poff
     }
 
+    def point(isBackquoted: Boolean): Int =
+      if (isBackquoted) start + 1 else point
+
     def pointMayBeIncorrect =
       pointDelta == 0 && end - start >= SyntheticPointDelta
 
@@ -127,6 +130,18 @@ object Spans {
       if (exists) fromOffsets(this.start, end, pointDelta)
       else this
 
+    /** `startDelta` subtracted from `start`, `endDelta` added to `end` */
+    def withExtended(startDelta: Int = 0, endDelta: Int = 0): Span =
+      if exists then
+        val newPointDelta = if isSynthetic then SyntheticPointDelta else pointDelta + startDelta
+        fromOffsets(this.start - startDelta, this.end + endDelta, newPointDelta)
+      else this
+
+    def withPointAndExtended(pointDelta: Int, startDelta: Int = 0, endDelta: Int = 0): Span =
+      if exists then
+        fromOffsets(this.start - startDelta, this.end + endDelta, pointDelta)
+      else this
+
     /** A copy of this span with a different point */
     def withPoint(point: Int): Span =
       if (exists) fromOffsets(this.start, this.end, point - this.start)
@@ -154,18 +169,32 @@ object Spans {
       ((end & StartEndMask).toLong << StartEndBits) |
       (pointDelta.toLong << (StartEndBits * 2)))
 
+  private def fromOffsetsTruncated(start: Int, end: Int, pointDelta: Int) =
+    val truncate = pointDelta >= SyntheticPointDelta || pointDelta < 0
+    fromOffsets(start, end, if truncate then 0 else pointDelta)
+
   /** A synthetic span with given start and end */
   def Span(start: Int, end: Int): Span =
     fromOffsets(start, end, SyntheticPointDelta)
 
   /** A source-derived span with given start, end, and point delta */
-  def Span(start: Int, end: Int, point: Int): Span = {
-    val pointDelta = (point - start) max 0
-    fromOffsets(start, end, if (pointDelta >= SyntheticPointDelta) 0 else pointDelta)
-  }
+  def Span(start: Int, end: Int, point: Int): Span =
+    fromOffsetsTruncated(start, end, point - start)
 
   /** A synthetic zero-extent span that starts and ends at given `start`. */
   def Span(start: Int): Span = Span(start, start)
+
+  def SpanAfterStart(start: Int, endDelta: Int): Span =
+    Span(start, start + endDelta)
+
+  def SpanAfterStart(start: Int, endDelta: Int, pointDelta: Int): Span =
+    fromOffsetsTruncated(start, start + endDelta, pointDelta)
+
+  def SpanBeforeEnd(end: Int, startDelta: Int): Span =
+    Span(end - startDelta, end)
+
+  def SpanBeforeEnd(end: Int, startDelta: Int, pointDelta: Int): Span =
+    fromOffsetsTruncated(end - startDelta, end, pointDelta)
 
   /** A sentinel for a non-existing span */
   val NoSpan: Span = Span(1, 0)

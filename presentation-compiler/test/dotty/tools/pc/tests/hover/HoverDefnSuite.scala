@@ -375,3 +375,107 @@ class HoverDefnSuite extends BaseHoverSuite:
          |""".stripMargin,
       "override def observe(bi: BigInt): DiscreteAccumulator".hover
     )
+
+  @Test def `backtick-lambda-param-open` =
+    check(
+      """object a {
+        |  List(1).map(@@`aa` => aa)
+        |}
+        |""".stripMargin,
+      ""
+    )
+
+  @Test def `backtick-lambda-param-close` =
+    check(
+      """object a {
+        |  List(1).map(<<`aa@@`>> => aa)
+        |}
+        |""".stripMargin,
+      """|```scala
+         |aa: Int
+         |```
+         |""".stripMargin
+    )
+
+  @Test def `backtick-binder-open` =
+    check(
+      """object a {
+        |  Option(1) match { case @@`aa` @ Some(_) => aa; case None => None }
+        |}
+        |""".stripMargin,
+      ""
+    )
+
+  @Test def `backtick-binder-close` =
+    check(
+      """object a {
+        |  Option(1) match { case `aa@@` @ Some(_) => aa; case None => None }
+        |}
+        |""".stripMargin,
+      "val aa: Some[Int]".hover
+    )
+
+  @Test def `backtick-context-bound-open` =
+    check(
+      """object a {
+        |  def cb[T: Ordering as `@@ord`](x: T) = ord.compare(x, x)
+        |}
+        |""".stripMargin,
+      "ord: Ordering[T]".hover
+    )
+
+  @Test def `backtick-context-bound-close` =
+    check(
+      """object a {
+        |  def cb[T: Ordering as `ord`@@](x: T) = ord.compare(x, x)
+        |}
+        |""".stripMargin,
+      ""
+    )
+
+  @Test def `erased-lambda-param-keyword` =
+    check(
+      """import scala.language.experimental.erasedDefinitions
+        |object a {
+        |  val f = (er@@ased ev: Int) => 0
+        |}
+        |""".stripMargin,
+      ""
+    )
+
+  @Test def `erased-lambda-param-name` =
+    check(
+      """import scala.language.experimental.erasedDefinitions
+        |object a {
+        |  val f = (<<erased e@@v: Int>>) => 0
+        |}
+        |""".stripMargin,
+      """|```scala
+         |ev: Int
+         |```
+         |""".stripMargin
+    )
+
+  @Test def `quote-type-binder-name` =
+    check(
+      """import scala.quoted.*
+        |object Main {
+        |  def q(e: Expr[Any])(using Quotes) = e match
+        |    case '{ type t@@t; List.empty[`tt`] } => 1
+        |    case _ => 0
+        |}
+        |""".stripMargin,
+      "tt: tt".hover
+    )
+
+  @Test def `quote-type-binder-keyword` =
+    check(
+      """import scala.quoted.*
+        |object Main {
+        |  def q(e: Expr[Any])(using Quotes) = e match
+        |    case '{ t@@ype tt; List.empty[`tt`] } => 1
+        |    case _ => 0
+        |}
+        |""".stripMargin,
+      ""
+    )
