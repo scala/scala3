@@ -1937,27 +1937,12 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 && leftr.isValueType
                 && leftr.member(tparam.name).exists
             then
-              // Tree checking must be able to recheck a comparison
-              // established through the wildcard without recomputing
-              // the recursive bounds of a fresh captured TypeRef.
-              def knownRecursiveWildcard: Boolean =
-                if v > 0 then
-                  val declared = tparam.info.bounds.hi
-                  (declared ne defn.AnyType) && hasRecursiveBound(declared, tparam)
-                  && knownSubType(arg1.hi, arg2)
-                else if v < 0 then
-                  val declared = tparam.info.bounds.lo
-                  (declared ne defn.NothingType) && hasRecursiveBound(declared, tparam)
-                  && knownSubType(arg2, arg1.lo)
-                else false
-              if ctx.isAfterTyper && knownRecursiveWildcard then true
-              else
-                val captured = TypeRef(leftr, tparam)
-                try isSubArg(captured, arg2)
-                catch case ex: TypeError =>
-                  // The captured reference could be illegal and cause a
-                  // TypeError to be thrown in argDenot
-                  false
+              val captured = TypeRef(leftr, tparam)
+              try isSubArg(captured, arg2)
+              catch case ex: TypeError =>
+                // The captured reference could be illegal and cause a
+                // TypeError to be thrown in argDenot
+                false
             // Use both bounds of the captured argument (#16018). The
             // default declared bound needs neither a recursive-bounds check
             // nor substitution, but still goes through normal glb/lub

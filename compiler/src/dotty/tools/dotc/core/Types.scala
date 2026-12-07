@@ -2593,13 +2593,44 @@ object Types extends TypeUtils, TypeApplications {
           case arg: TypeBounds =>
             val v = param.paramVarianceSign
             val pbounds = param.paramInfo
+            // Inspect only local parameter dependencies. A back edge or
+            // unavailable bound prevents eager normalization; it does not
+            // establish a subtype relation.
+            def hasCycleOrUnknown(bound: Type): Boolean =
+              var marks: java.util.IdentityHashMap[Symbol, java.lang.Boolean] | Null = null
+              def scan(tp: Type): Boolean =
+                tp.existsPart({
+                  case _: LazyRef => true
+                  case ref: TypeRef =>
+                    val sym = ref.symbol
+                    typeParams.exists(tp => tp eq sym) && visit(sym)
+                  case _ => false
+                }, forceLazy = false)
+              def visit(sym: Symbol): Boolean =
+                if marks == null then marks = new java.util.IdentityHashMap()
+                val visited = marks.nn
+                val mark = visited.get(sym)
+                if mark eq java.lang.Boolean.TRUE then true
+                else if mark eq java.lang.Boolean.FALSE then false
+                else
+                  visited.put(sym, java.lang.Boolean.TRUE)
+                  sym.infoOrCompleter match
+                    case bounds: TypeBounds if !scan(bounds) =>
+                      visited.put(sym, java.lang.Boolean.FALSE)
+                      false
+                    case _ => true
+              scan(bound)
             if (v > 0 && pbounds.loBound.dealiasKeepAnnots.isExactlyNothing
                 && !pbounds.hiBound.existsPart(_.isInstanceOf[LazyRef], forceLazy = false))
-              TypeAlias(arg.hiBound & rebase(pbounds.hiBound))
+              val upper = rebase(pbounds.hiBound)
+              if hasCycleOrUnknown(pbounds.hiBound) then TypeAlias(AndType.makeHk(arg.hiBound, upper))
+              else TypeAlias(arg.hiBound & upper)
             else if (v < 0 && pbounds.hiBound.dealiasKeepAnnots.isExactlyAny
                 && !pbounds.loBound.existsPart(_.isInstanceOf[LazyRef], forceLazy = false))
-              TypeAlias(arg.loBound | rebase(pbounds.loBound))
-            else arg recoverable_& rebase(pbounds)
+              val lower = rebase(pbounds.loBound)
+              if hasCycleOrUnknown(pbounds.loBound) then TypeAlias(OrType.makeHk(arg.loBound, lower))
+              else TypeAlias(arg.loBound | lower)
+            else arg safe_& rebase(pbounds)
           case arg => TypeAlias(arg)
         }
         param.derivedSingleDenotation(param, argInfo)
