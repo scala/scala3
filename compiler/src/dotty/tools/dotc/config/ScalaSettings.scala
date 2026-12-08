@@ -134,7 +134,7 @@ trait CommonScalaSettings extends SettingGroup:
         case Some(fc) => fc
         case None =>
           val manifest = List(Properties.ScalaCompilerVersion.toString -> Properties.versionNumberString).toMap
-          FileContainer.outputArchiveFromPath(argValue, javaOutputVersion.valueIn(state), XjarCompressionLevel.valueIn(state), manifest)
+          FileContainer.outputArchiveFromPath(argValue, XjarCompressionLevel.valueIn(state), manifest)
   protected def OutputFileContainerSetting(category: SettingCategory, name: String, allowsJar: Boolean, descr: String, default: FileContainer, aliases: List[SettingAlias] = Nil, preferPrevious: Boolean = false, deprecation: Option[Deprecation] = None, ignoreInvalidArgs: Boolean = false): Setting[FileContainer] =
     publish(Setting(category, prependName(name), descr, default, if allowsJar then "directory or .jar file" else "directory", aliases = aliases, preferPrevious = preferPrevious, deprecation = deprecation, ignoreInvalidArgs = ignoreInvalidArgs, lazyLoader = Some(OutputFileContainerLazyLoader)))
 

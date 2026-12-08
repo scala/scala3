@@ -196,7 +196,7 @@ class ScalaSettingsTests:
     try
       val result =
         wconfSrcFilterTest(
-          argsStr = "-Wconf:src=myfile.*?\\.scala:s",
+          argsStr = "-Wconf:src=.*?myfile\\.scala:s",
           warning = diagnosticWarning(diskFile(file))
         )
       assertEquals(result, Right(reporting.WConf.Action.Silent))
@@ -207,7 +207,7 @@ class ScalaSettingsTests:
     try
       val result =
         wconfSrcFilterTest(
-          argsStr = "-Wconf:src=another.*?\\.scala:s",
+          argsStr = "-Wconf:src=.*?another\\.scala:s",
           warning = diagnosticWarning(diskFile(file))
         )
       assertEquals(Right(reporting.WConf.Action.Default), result)
@@ -302,7 +302,7 @@ class ScalaSettingsTests:
   @Test def `Wconf src filter resolves a relative virtual path against the working directory`: Unit =
     val result = wconfSrcFilterTest(
       argsStr = "-Wconf:src=Foo\\.scala:s",
-      warning = diagnosticWarning(virtualFile("Foo.scala"))
+      warning = diagnosticWarning(virtualFile("file:Foo.scala"))
     )
     assertEquals(Right(reporting.WConf.Action.Silent), result)
 

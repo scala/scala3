@@ -766,7 +766,7 @@ class ReplDriver(settings: Array[String],
           try {
             val existingClass = jar.recursiveEntries.collect { case f: File if f.extension.isClass => f }.find(tryClassLoad(_).isDefined)
             if (existingClass.nonEmpty)
-              out.println(s"The path '$path' cannot be loaded, it contains a classfile that already exists on the classpath: ${existingClass.get}")
+              out.println(s"The path '$path' cannot be loaded, it contains a classfile that already exists on the classpath: ${existingClass.get.path}")
             else inContext(state.context):
               val jarClassPath = ClassPathFactory.newClassPath(jar)
 
@@ -902,7 +902,9 @@ class ReplDriver(settings: Array[String],
             case f: File => stageResourceFile(f)
             case fc: FileContainer => fc
           inContext(state.context):
-            rendering.addResource(root.path)
+            // ending with a separator to indicate it's a directory, per classpath conventions
+            val rootPath = root.path + FileSystemEntry.separator
+            rendering.addResource(rootPath)
           out.println(s"Added '$path' to classpath.")
         case None =>
           out.println(s"Cannot add '$path' to classpath, it does not exist.")

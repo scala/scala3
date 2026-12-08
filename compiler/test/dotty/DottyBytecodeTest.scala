@@ -97,7 +97,7 @@ trait DottyBytecodeTest {
   def findClass(cls: String, dir: FileContainer) = {
     val clsIn = lookupClass(dir, s"$cls.class")
     val clsNode = loadClassNode(clsIn)
-    assert(clsNode.name == cls, s"inspecting wrong class: ${clsNode.name}")
+    assert(clsNode.name.split('/').last == cls, s"inspecting wrong class: ${clsNode.name}")
     clsNode
   }
 

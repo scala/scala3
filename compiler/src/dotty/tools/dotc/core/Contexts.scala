@@ -262,7 +262,8 @@ object Contexts {
 
     /** SourceFile corresponding to given file, memoized */
     def getSource(file: File): SourceFile =
-      getSource(file.path)
+      util.Stats.record("Context.getSource")
+      base.sources.getOrElseUpdate(file.path, SourceFile(file, settings.sourceroot.value, Codec(settings.encoding.value)))
 
     /** SourceFile with given path, memoized */
     def getSource(path: String): SourceFile =

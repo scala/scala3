@@ -40,8 +40,8 @@ object FileContainer:
    * Returns a FileContainer that will be saved at the given path on disk, even if that path does not yet refer to a file.
    * Fails if the path refers to an existing disk directory.
    */
-  def outputArchiveFromPath(path: String, jarVersion: String, compressionLevel: Int, manifest: Map[String, String] = Map.empty): FileContainer =
-    ZipContainer.output(path, jarVersion, compressionLevel, manifest)
+  def outputArchiveFromPath(path: String, compressionLevel: Int, manifest: Map[String, String] = Map.empty): FileContainer =
+    ZipContainer.output(path, compressionLevel, manifest)
 
   /** Creates a temporary file container on disk. */
   def createTemporaryOnDisk(nameHint: String): FileContainer =

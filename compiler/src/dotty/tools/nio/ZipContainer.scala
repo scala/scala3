@@ -29,7 +29,7 @@ private object ZipContainer:
     case _ => throw new UnsupportedOperationException("Only on-disk archives are supported.")
 
   // Important: we do not want to create a JAR on disk until an entry is actually written (or later), see scala3 issue #27587
-  def output(path: String, version: String, compressionLevel: Int, manifest: Map[String, String]): FileContainer =
+  def output(path: String, compressionLevel: Int, manifest: Map[String, String]): FileContainer =
     new ZipContainer(path, None, compressionLevel, manifest)
 
   private def openArchive(path: String, version: String): Option[ZipFile] =

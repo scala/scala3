@@ -8,10 +8,10 @@ abstract class FileSystemEntry:
   /** Name of this entry, including any extension and separating period if it's a file. */
   def name: String
 
-  /** Full path of this entry. If the entry exists on disk, this path is usable as such. */
+  /** Full path of this entry. If the entry exists on disk, this path is usable as such. Unique across entries and file systems. */
   def path: String
 
-  /** Parent of this entry. The root container has itself as parent. */
+  /** Parent of this entry. Root containers have themselves as parent. */
   def parent: FileContainer
 
   /** If this entry is enclosed in an archive, returns that archive. Otherwise, returns None. */

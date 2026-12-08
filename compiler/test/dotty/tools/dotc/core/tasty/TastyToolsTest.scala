@@ -17,9 +17,9 @@ class TastyToolsTest:
 
   /** Compile `source` with `options` and return the output directory. */
   private def compile(name: String, source: String, options: String*): FileContainer =
-    val dirPath = s"out/testTastyTools/$name"
-    FileContainer.getOnDisk(dirPath).foreach(_.deleteRecursively())
-    val dir = FileContainer.getOrCreateOnDisk(dirPath)
+    val superDirPath = FileContainer.getOrCreateOnDisk("out").getOrCreateContainer("testTastyTools")
+    superDirPath.getContainer(name).foreach(_.deleteRecursively())
+    val dir = superDirPath.getOrCreateContainer(name)
     val classes = dir.getOrCreateContainer("classes")
     val src = dir.getOrCreateFile(s"$name.scala")
     src.writeText(source, Codec.UTF8)

@@ -70,7 +70,7 @@ class ZipTests:
     FileContainer.getFromFile(underlying, jarVersion = "", compressionLevel = compressionLevel).get
 
   protected def output(compressionLevel: Int = COMPRESSION): FileContainer =
-    FileContainer.outputArchiveFromPath(path, jarVersion = "", compressionLevel = compressionLevel)
+    FileContainer.outputArchiveFromPath(path, compressionLevel = compressionLevel)
 
   protected def manifestName(): Option[String] =
     None
