@@ -69,7 +69,7 @@ private final class ZipContainer private(val underlyingPath: String, version: St
     FileContainer.getOrCreateOnDisk(java.nio.file.Path.of(underlyingPath).getParent.toString)
 
   override def enclosing: Option[File] =
-    None
+    File.getOnDisk(underlyingPath)
 
   override def deleteRecursively(): Unit =
     archive.foreach(_.close())
@@ -138,7 +138,7 @@ private trait ZipEntryFileSystemEntry(container: ZipContainer) extends FileSyste
     else super.pathRelativeTo(other)
 
   override def enclosing: Option[File] =
-    File.getOnDisk(container.underlyingPath)
+    container.enclosing
 
 private trait ZipEntryContainerBase extends FileContainer:
   val subContainers = mutable.Map.empty[String, ZipEntryContainerBase] // keys do _not_ include the trailing '/'

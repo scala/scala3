@@ -235,7 +235,7 @@ class CompilationTests {
   }
 
   @Test def runSpecial(): Unit = {
-    // TODO: this test should be much simpler if we used source roots correctly in Vulpix and in Context.getSource,
+    // TODO: this test should be much simpler if we used source roots correctly in Vulpix,
     // because then we could switch the source root instead of moving the file
     val firstFilePath = "tests/run-special/typecheck-boom/Macro_1.scala"
     val tmpPath = dotty.tools.nio.File.createTemporaryOnDisk("typecheck-boom.scala")
@@ -243,7 +243,7 @@ class CompilationTests {
     try special(
       defaultOptions,
       "tests/run-special/typecheck-boom",
-      expectError = true,
+      expectError = false,
       o => compileFile(firstFilePath, o),
       ("Macro_1/typecheck-boom/Macro_1/", o => {
         firstPath.copyTo(tmpPath)

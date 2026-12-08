@@ -402,7 +402,7 @@ private [profile] object ConsoleProfileReporter extends ProfileReporter {
 
 private [profile] class StreamProfileReporter(out: BufferedWriter) extends ProfileReporter {
   override def header(profiler: RealProfiler): Unit = {
-    out.append(s"info, ${profiler.id}, version, 2, output, ${profiler.outDir}\n")
+    out.append(s"info, ${profiler.id}, version, 2, output, ${profiler.outDir.path}\n")
     out.append(s"header(main/background),startNs,endNs,runId,phaseId,phaseName,purpose,task-count,threadId,threadName,runNs,idleNs,cpuTimeNs,userTimeNs,allocatedByte,heapSize\n")
     out.append(s"header(GC),startNs,endNs,startMs,endMs,name,action,cause,threads\n")
   }

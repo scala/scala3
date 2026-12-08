@@ -99,10 +99,11 @@ class ExtractAPI extends Phase {
       // to be the system default, (even if in the actual jar file the entry always uses '/').
       // see https://github.com/sbt/zinc/blob/dcddc1f9cfe542d738582c43f4840e17c053ce81/internal/compiler-bridge/src/main/scala/xsbt/JarUtils.scala#L47
       val classFilePathForZinc =
-        if classFilePath.contains('!') then
-          outDir.path + "!" + classFile.pathRelativeTo(outDir).replace('/', FileSystemEntry.separator)
-        else
+        val sepIdx = classFilePath.indexOf('!')
+        if sepIdx == -1 then
           classFilePath
+        else
+          classFilePath.substring(0, sepIdx) + classFilePath.substring(sepIdx).replace('/', FileSystemEntry.separator)
 
       cb.generatedNonLocalClass(sourceFile, java.nio.file.Path.of(classFilePathForZinc), binaryClassName, fullClassName)
     end registerProductNames

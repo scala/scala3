@@ -7,6 +7,7 @@ import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.core.Contexts.FreshContext
 import dotty.tools.nio.*
 import java.util.Locale
+import scala.io.Codec
 
 class TraceNameManglingTest extends DottyTest {
 
@@ -105,13 +106,13 @@ class TraceNameManglingTest extends DottyTest {
     assert(!runCtx.reporter.hasErrors, "compilation failed")
     val outfile = ctx.settings.YprofileTrace.value
     checkEvents:
-      scala.io.Source
-        .fromFile(outfile)
-        .getLines()
+      File.getOnDisk(outfile).get
+        .readLines(Codec.UTF8)
+        .toList
         .collect:
           case s"""${_}"cat":"${category}","name":${name},"ph":${_}""" =>
             TraceEvent(category, name.stripPrefix("\"").stripSuffix("\""))
-        .distinct.toSeq
+        .distinct
   }
 
   private def checkTraceEvents(code: String, filename: String = "test")(expected: Set[TraceEvent]): Unit = {

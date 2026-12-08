@@ -256,18 +256,20 @@ final class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimiz
     dumpClassesLocation.foreach(l => l.getOrCreateFile(classNode.name, "class", separator = '/').writeBytes(serialized))
     metadata.serializedTasty.foreach(t => outputLocation.getOrCreateFile(classNode.name, "tasty", separator = '/').writeBytes(t))
 
-    // TODO?
     /*compilerCallback match
       case null => ()
-      case cb => cb.onClassGenerated(metadata.position.source, writtenClassFile, dotted(classNode.name))
+      case cb => cb.onClassGenerated(metadata.position.source, writtenClassFile, dotted(classNode.name))*/
 
+    def writtenClassFileJavaPath =
+      try java.nio.file.Path.of(writtenClassFile.path)
+      catch case _: Exception => null
     incrementalCallback match
       case null => ()
-      case cb if metadata.isLocal => cb.generatedLocalClass(metadata.position.source, writtenClassFile.jpath)
+      case cb if metadata.isLocal => cb.generatedLocalClass(metadata.position.source, writtenClassFileJavaPath)
       case cb if !cb.enabled() =>
         // callback is not enabled, so nonLocalClasses were not reported in ExtractAPI
-        cb.generatedNonLocalClass(metadata.position.source, writtenClassFile.jpath, dotted(classNode.name), metadata.fullName)
-      case cb => ()*/
+        cb.generatedNonLocalClass(metadata.position.source, writtenClassFileJavaPath, dotted(classNode.name), metadata.fullName)
+      case cb => ()
   }
 
   private def dotted(name: String): String =

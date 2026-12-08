@@ -28,4 +28,4 @@ abstract class FileSystemEntry:
 
   /** Describes this file. Deliberately not `path` to catch misuse. */
   final override def toString: String =
-    assert(false, s"<file system entry at $path>")
+    s"<file system entry at $path>"

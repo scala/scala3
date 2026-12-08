@@ -496,7 +496,7 @@ class ClassfileLoader(val classfile: File) extends SymbolLoader {
   def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(classfile)
 
 
-  def description(using Context): String = "class file " + classfile.toString
+  def description(using Context): String = "class file " + classfile.path
 
   override def doComplete(root: SymDenotation)(using Context): Unit =
     val (classRoot, moduleRoot) = rootDenots(root.asClass)

@@ -1600,13 +1600,13 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     ) extends JointCompilationSource(name, List(file), flags, bestEffortDir, fromTasty = FromBestEffortTasty) {
 
       override def buildInstructions(errors: Int, warnings: Int): String = {
-        val beTastyFilesString = bestEffortDir.recursiveEntries.collect { case f: File if f.extension.isBetasty => f }.mkString(" ")
+        val beTastyFilesString = bestEffortDir.recursiveEntries.collect { case f: File if f.extension.isBetasty => f.path }.mkString(" ")
         val sep = FileSystemEntry.separator
         s"""|
             |Test '$title' compiled with a compiler crash,
             |the test can be reproduced by running:
             |
-            |  sbt "scalac -Ybest-effort $file"
+            |  sbt "scalac -Ybest-effort ${file.path}"
             |  sbt "scalac --from-tasty -Ywith-best-effort-tasty $beTastyFilesString"
             |
             |These tests can be disabled by adding `${file.name}` to `compiler${sep}test${sep}dotc${sep}neg-best-effort-unpickling.excludelist`

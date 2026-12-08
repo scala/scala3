@@ -13,7 +13,10 @@ private final class FileContainerClassPath(root: FileContainer, isForSources: Bo
       case None => Iterable.empty
 
   override def searchLocations: Iterable[String] =
-    Iterable(root.path)
+    // classpath entries are either JARs or end with a slash to indicate they're directories
+    root.enclosing match
+      case Some(f) => Iterable(f.path)
+      case None => Iterable(root.path + "/")
 
   override def classes(inPackage: String): Iterable[BinaryFileEntry] =
     if isForSources then Iterable.empty

@@ -18,7 +18,7 @@ trait ClassPath {
   def sources(inPackage: String): Iterable[SourceFileEntry] = Seq.empty
 
   /**
-   * DO NOT UNLESS YOU KNOW WHAT YOU ARE DOING!
+   * DO NOT USE UNLESS YOU KNOW WHAT YOU ARE DOING!
    * Which paths are searched by this classpath.
    * Used to create a class loader from it.
    * This shouldn't be necessary.

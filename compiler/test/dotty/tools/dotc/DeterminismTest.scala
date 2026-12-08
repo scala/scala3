@@ -493,7 +493,7 @@ class DeterminismTester {
 
   private def assertDirectorySame(dir1: FileContainer, dir2: FileContainer, note: String): Unit = {
     // On failure the two directories are intentionally kept for inspection.
-    def kept = s"(outputs kept for inspection: reference=$dir1, recompile=$dir2)"
+    def kept = s"(outputs kept for inspection: reference=${dir1.path}, recompile=${dir2.path})"
     val files1 = relativeArtifacts(dir1)
     val files2 = relativeArtifacts(dir2)
     assertEquals(s"different file sets ($note)\n$kept", files1.keySet, files2.keySet)
