@@ -9,5 +9,6 @@ object TestRuntimeCompat  {
     // Failed only in optimized and heavily inlined
     scala.collection.immutable.test.ReadBlackTreeTests()
     OrderingTests()
+    MurmurHash3Tests.finalizeHashTest()
   }
 }
