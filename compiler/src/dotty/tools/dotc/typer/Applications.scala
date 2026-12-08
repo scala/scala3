@@ -1903,13 +1903,13 @@ trait Applications extends Compatibility {
       }
     }
 
-    // If `qual` denotes a Java record class, its class symbol, otherwise None
-    def javaRecordClass(qual: untpd.Tree): Option[ClassSymbol] = qual match
+    // If `qual` denotes a Java record class, return the typed reference and its class symbol.
+    def javaRecordClass(qual: untpd.Tree): Option[(Tree, ClassSymbol)] = qual match
       case qual: untpd.RefTree =>
         val nestedCtx = ctx.fresh.setNewTyperState()
         val typeTree = typedType(untpd.rename(qual, qual.name.toTypeName))(using nestedCtx)
         typeTree.tpe.classSymbol match
-          case cls: ClassSymbol if cls.isJavaRecord && !nestedCtx.reporter.hasErrors => Some(cls)
+          case cls: ClassSymbol if cls.isJavaRecord && !nestedCtx.reporter.hasErrors => Some((typeTree, cls))
           case _ => None
       case _ => None
 
@@ -1928,7 +1928,7 @@ trait Applications extends Compatibility {
      *  - Array.UnapplySeqWrapper[T]                  when n = 0
      *  - (T_1, ..., T_n, Array.UnapplySeqWrapper[T]) when n > 0
      */
-    def javaRecordUnapply(recCls: ClassSymbol): Tree =
+    def javaRecordUnapply(recCls: ClassSymbol, recordRef: Tree): Tree =
       val recType = recCls.typeRef
       val (isVararg, fields) = javaRecordFields(recType)
 
@@ -1978,13 +1978,14 @@ trait Applications extends Compatibility {
         List(unapplyDef)
       }
 
-      trySelectUnapply(untpd.TypedSplice(anon)):
+      val unapply = trySelectUnapply(untpd.TypedSplice(anon)):
         (sel, state) => reportErrors(sel, state)
+      unapply.withAttachment(Typer.AdaptedTree, recordRef)
     end javaRecordUnapply
 
     def tryJavaRecordUnapply(qual: untpd.Tree)(fallback: => Tree): Tree =
       javaRecordClass(qual) match
-        case Some(recCls) => javaRecordUnapply(recCls)
+        case Some((ref, recCls)) => javaRecordUnapply(recCls, ref)
         case None => fallback
 
     /** Produce a typed qual.unapply or qual.unapplySeq tree, or
