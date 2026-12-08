@@ -716,6 +716,47 @@ class DocumentHighlightSuite extends BaseDocumentHighlightSuite:
          |}""".stripMargin
     )
 
+  @Test def `prefix-extension` =
+    check(
+      """|object Main {
+         |  class Vec
+         |  extension (v: Vec) def <<unary_~>> : Vec = v
+         |  val a = <<@@~>>Vec()
+         |}""".stripMargin
+    )
+
+  @Test def `prefix-member` =
+    check(
+      """|object Main {
+         |  class User {
+         |    def <<unary_->> : User = this
+         |  }
+         |  val user = User()
+         |  val a = <<@@->>user
+         |}""".stripMargin
+    )
+
+  @Test def `prefix-parens` =
+    check(
+      """|object Main {
+         |  val x = 1
+         |  val a = <<!@@>>(x == 1) && <<!>>(x == 2)
+         |}""".stripMargin
+    )
+
+  @Test def `select-long-qualifier` =
+    check(
+      s"""|object Main {
+          |  class A {
+          |    def <<foo>> = 1
+          |  }
+          |  val a = {
+          |${("//" + "x" * 64 + "\n") * 64}
+          |    A()
+          |  }.<<fo@@o>>
+          |}""".stripMargin
+    )
+
   @Test def `trailling-comma` =
     check(
       """

@@ -491,3 +491,29 @@ class SemanticTokensSuite extends BaseSemanticTokensSuite:
          |}
          |""".stripMargin
     )
+
+  @Test def `prefix-member` =
+    check(
+      """|object <<Main>>/*class*/ {
+         |  class <<User>>/*class*/ {
+         |    def <<unary_->>/*method,definition*/ : <<User>>/*class*/ = this
+         |  }
+         |  val <<user>>/*variable,definition,readonly,static*/ = <<User>>/*class*/()
+         |  val <<a>>/*variable,definition,readonly,static*/ = <<->>/*method*/<<user>>/*variable,readonly,static*/
+         |}
+         |""".stripMargin
+    )
+
+  @Test def `select-long-qualifier` =
+    check(
+      s"""|object <<Main>>/*class*/ {
+          |  class <<A>>/*class*/ {
+          |    def <<foo>>/*method,definition*/ = 1
+          |  }
+          |  val <<a>>/*variable,definition,readonly,static*/ = {
+          |${("//" + "x" * 64 + "\n") * 64}
+          |    <<A>>/*class*/()
+          |  }.<<foo>>/*method*/
+          |}
+          |""".stripMargin
+    )

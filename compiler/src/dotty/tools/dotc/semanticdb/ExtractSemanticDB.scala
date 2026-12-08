@@ -629,8 +629,9 @@ private[semanticdb] object ExtractSemanticDB:
 
     private def selectSpan(tree: Select)(using Context) =
       val end = tree.span.end
-      val limit = tree.qualifier.span.end
-      if limit < end then
+      val qualSpan = tree.qualifier.span
+      val limit = qualSpan.end
+      if limit < end || tree.span.pointsBefore(qualSpan) then
         tree.nameSpan
       else Span(limit, end)
 
