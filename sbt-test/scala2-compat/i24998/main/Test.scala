@@ -10,5 +10,6 @@ object TestRuntimeCompat  {
     scala.collection.immutable.test.ReadBlackTreeTests()
     OrderingTests()
     MurmurHash3Tests.finalizeHashTest()
+    SortingTests()
   }
 }

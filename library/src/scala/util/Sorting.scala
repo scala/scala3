@@ -248,6 +248,18 @@ object Sorting {
     }
   }
 
+  // The names Scala 2 gave the specialized variants of `mergeSort` and `booleanSort`, called by Scala 2 code
+  // that inlined `stableSort` (which inlines `sort`), kept for binary compatibility
+  private[util] def `scala$util$Sorting$$mergeSort$mZc$sp`(a: Array[Boolean]^, i0: Int, iN: Int, ord: Ordering[Boolean], scratch: Array[Boolean] | Null, ct: ClassTag[Boolean]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$mergeSort$mBc$sp`(a: Array[Byte]^, i0: Int, iN: Int, ord: Ordering[Byte], scratch: Array[Byte] | Null, ct: ClassTag[Byte]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$mergeSort$mCc$sp`(a: Array[Char]^, i0: Int, iN: Int, ord: Ordering[Char], scratch: Array[Char] | Null, ct: ClassTag[Char]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$mergeSort$mDc$sp`(a: Array[Double]^, i0: Int, iN: Int, ord: Ordering[Double], scratch: Array[Double] | Null, ct: ClassTag[Double]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$mergeSort$mFc$sp`(a: Array[Float]^, i0: Int, iN: Int, ord: Ordering[Float], scratch: Array[Float] | Null, ct: ClassTag[Float]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$mergeSort$mIc$sp`(a: Array[Int]^, i0: Int, iN: Int, ord: Ordering[Int], scratch: Array[Int] | Null, ct: ClassTag[Int]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$mergeSort$mJc$sp`(a: Array[Long]^, i0: Int, iN: Int, ord: Ordering[Long], scratch: Array[Long] | Null, ct: ClassTag[Long]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$mergeSort$mSc$sp`(a: Array[Short]^, i0: Int, iN: Int, ord: Ordering[Short], scratch: Array[Short] | Null, ct: ClassTag[Short]): Unit = mergeSort(a, i0, iN, ord, scratch)(using ct)
+  private[util] def `scala$util$Sorting$$booleanSort`(a: Array[Boolean]^, from: Int, until: Int): Unit = booleanSort(a, from, until)
+
   // TODO: add upper bound: T <: AnyRef, propagate to callers below (not binary compatible)
   // Maybe also rename all these methods to `sort`.
   private def sort[T](a: Array[T], from: Int, until: Int, ord: Ordering[T]): Unit = (a: @unchecked) match {
