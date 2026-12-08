@@ -25,10 +25,7 @@ permissions:
 
 jobs:
   publish-sdkman:
-    runs-on: [self-hosted, Linux]
-    container:
-      image: lampepfl/dotty:2021-03-22
-      options: --cpu-shares 4096
+    runs-on: ubuntu-latest
 
     env:
       SDKMAN_KEY: ${{ secrets.SDKMAN_KEY }}
