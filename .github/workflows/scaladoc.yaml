@@ -183,7 +183,7 @@ jobs:
           echo "Would test snippets using Scala $version"
 
           # Publish locally minimal set of artifacts that would be required to test snippets
-          sbt "set every doc := new File(\"unused\");\
+          ./project/scripts/sbt "set every doc := new File(\"unused\");\
                scala3-bootstrapped/publishLocal
               "
       - name: Test error code snippets

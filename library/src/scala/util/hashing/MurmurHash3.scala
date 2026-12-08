@@ -539,6 +539,16 @@ object MurmurHash3 extends MurmurHash3 {
 
   class ArrayHashing[T] extends Hashing[Array[T]] {
     def hash(a: Array[T]) = arrayHash(a)
+    // Specialized variants of `hash` emitted by Scala 2 and called by Scala 2 code, kept for binary compatibility
+    private[hashing] def `hash$mcZ$sp`(a: Array[Boolean]): Int = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcB$sp`(a: Array[Byte]): Int    = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcC$sp`(a: Array[Char]): Int    = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcD$sp`(a: Array[Double]): Int  = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcF$sp`(a: Array[Float]): Int   = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcI$sp`(a: Array[Int]): Int     = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcJ$sp`(a: Array[Long]): Int    = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcS$sp`(a: Array[Short]): Int   = hash(a.asInstanceOf[Array[T]])
+    private[hashing] def `hash$mcV$sp`(a: Array[Unit]): Int    = hash(a.asInstanceOf[Array[T]])
   }
   def arrayHashing[T] = new ArrayHashing[T]
   // Manually specialized with names compatible with Scala 2 for binary compatibility
