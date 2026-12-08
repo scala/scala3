@@ -20,8 +20,8 @@ class JarTests extends ZipTests:
     val underlying = File.getOrCreateOnDisk(path)
     FileContainer.getFromFile(underlying, jarVersion = VERSION, compressionLevel = compressionLevel).get
 
-  override protected def manifestName(): Set[String] =
-    Set("META-INF/MANIFEST.MF")
+  override protected def manifestName(): Option[String] =
+    Some("META-INF/MANIFEST.MF")
 
   override protected def assertManifestContents(map: Map[String, String]): Unit =
     assertEquals("Manifest-Version: 1.0\r\n\r\n", map("META-INF/MANIFEST.MF"))

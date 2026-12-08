@@ -258,7 +258,7 @@ class SettingsTests:
     val dir = FileContainer.createTemporaryOnDisk("i13887")
     try
       object Settings extends CommonScalaSettings:
-        val option = FileContainerSetting(RootSetting, "option", false, "A file", FileContainer.createInMemory("fake"))
+        val option = InputFileContainerSetting(RootSetting, "option", false, "A file", FileContainer.createInMemory("fake"))
       val target = dir.getOrCreateContainer("x")
       val mistake = dir.getOrCreateContainer("y")
       val args = List("-option", target.path, "-option", mistake.path)
@@ -304,7 +304,7 @@ class SettingsTests:
     try
       object Settings extends CommonScalaSettings:
         val defaultDir = FileContainer.createInMemory("test")
-        val testOutput = FileContainerSetting(RootSetting, "testOutput", true, "", defaultDir)
+        val testOutput = OutputFileContainerSetting(RootSetting, "testOutput", true, "", defaultDir)
 
       import Settings.*
       file.writeText("test", Codec.UTF8)
@@ -322,7 +322,7 @@ class SettingsTests:
     try
       object Settings extends CommonScalaSettings:
         val defaultDir = FileContainer.createInMemory("test")
-        val testOutput = FileContainerSetting(RootSetting, "testOutput", true, "", defaultDir, preferPrevious = true)
+        val testOutput = OutputFileContainerSetting(RootSetting, "testOutput", true, "", defaultDir, preferPrevious = true)
 
       import Settings.*
 
@@ -349,7 +349,7 @@ class SettingsTests:
     try
       object Settings extends CommonScalaSettings:
         val defaultDir = FileContainer.createInMemory("test")
-        val testOutput = FileContainerSetting(RootSetting, "testOutput", true, "", defaultDir, preferPrevious = true, deprecation = Deprecation.renamed("XtestOutput"))
+        val testOutput = OutputFileContainerSetting(RootSetting, "testOutput", true, "", defaultDir, preferPrevious = true, deprecation = Deprecation.renamed("XtestOutput"))
 
       import Settings.*
 
@@ -373,7 +373,7 @@ class SettingsTests:
       val intSetting = IntSetting(RootSetting, "intSetting", "intSetting", 0)
       val intChoiceSetting = IntChoiceSetting(RootSetting, "intChoiceSetting", "int choice", "intChoiceSetting", List(1,2,3), 1)
       val multiStringSetting = MultiStringSetting(RootSetting, "multiStringSetting", "multiStringSetting", Help, default = List("a", "b"))
-      val outputSetting = FileContainerSetting(RootSetting, "outputSetting", true, Help, FileContainer.createInMemory("test"))
+      val outputSetting = OutputFileContainerSetting(RootSetting, "outputSetting", true, Help, FileContainer.createInMemory("test"))
       val pathSetting = PathSetting(RootSetting, "pathSetting", "pathSetting", ".")
       val phasesSetting = PhasesSetting(RootSetting, "phasesSetting", "phasesSetting", "all")
       val versionSetting= VersionSetting(RootSetting, "versionSetting", "versionSetting")
@@ -490,7 +490,7 @@ class SettingsTests:
     object Settings extends CommonScalaSettings:
       val foo = BooleanSetting(RootSetting, "foo", "foo", ignoreInvalidArgs = true, preferPrevious = true)
       val bar = BooleanSetting(RootSetting, "bar", "bar")
-      val baz = FileContainerSetting(RootSetting, "out", false, "A file", default = FileContainer.createInMemory("test"),
+      val baz = InputFileContainerSetting(RootSetting, "out", false, "A file", default = FileContainer.createInMemory("test"),
         ignoreInvalidArgs = true, preferPrevious = true)
     import Settings.*
     val dir = FileContainer.createTemporaryOnDisk("testDir")

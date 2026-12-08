@@ -72,8 +72,8 @@ class ZipTests:
   protected def output(compressionLevel: Int = COMPRESSION): FileContainer =
     FileContainer.outputArchiveFromPath(path, jarVersion = "", compressionLevel = compressionLevel)
 
-  protected def manifestName(): Set[String] =
-    Set.empty
+  protected def manifestName(): Option[String] =
+    None
 
   protected def assertManifestContents(map: Map[String, String]): Unit =
     ()
@@ -82,7 +82,13 @@ class ZipTests:
   def `Creating an empty archive`(): Unit =
     val archive = open()
     archive.close()
-    assertTrue(listFiles().isEmpty)
+    val files = listFiles()
+    manifestName() match
+      case Some(f) =>
+        assertEquals(1, files.size)
+        assertEquals("Manifest-Version: 1.0", files(f).trim())
+      case None =>
+        assertEquals(0, files.size)
 
   @Test
   def `Creating a non-empty archive`(): Unit =
@@ -93,7 +99,7 @@ class ZipTests:
     sub.writeText(" tasty!", Codec.UTF8, append = true)
     archive.close()
     val onDisk = listFiles()
-    assertEquals(manifestName() ++ Set("X.class", "D/Y.tasty"), onDisk.keys)
+    assertEquals(manifestName().toSet ++ Set("X.class", "D/Y.tasty"), onDisk.keys)
     assertManifestContents(onDisk)
     assertEquals("Hello, World!", onDisk("X.class"))
     assertEquals("I'm tasty!", onDisk("D/Y.tasty"))
@@ -105,7 +111,7 @@ class ZipTests:
     archive.getOrCreateContainer("X").getOrCreateFile("B.class").writeText("World!", Codec.UTF8)
     archive.close()
     val onDisk = listFiles()
-    assertEquals(manifestName() ++ Set("A.class", "X/B.class"), onDisk.keys)
+    assertEquals(manifestName().toSet ++ Set("A.class", "X/B.class"), onDisk.keys)
     assertManifestContents(onDisk)
     assertEquals("Hello", onDisk("A.class"))
     assertEquals("World!", onDisk("X/B.class"))
@@ -133,7 +139,7 @@ class ZipTests:
     archive.getContainer("X").get.getFile("B.tasty").get.writeText("R", Codec.UTF8)
     archive.close()
     val onDisk = listFiles()
-    assertEquals(manifestName() ++ Set("A.class", "X/B.tasty"), onDisk.keys)
+    assertEquals(manifestName().toSet ++ Set("A.class", "X/B.tasty"), onDisk.keys)
     assertManifestContents(onDisk)
     assertEquals("Hello World!", onDisk("A.class"))
     assertEquals("R", onDisk("X/B.tasty"))
@@ -146,7 +152,7 @@ class ZipTests:
     archive.getContainer("X").get.deleteRecursively()
     archive.close()
     val onDisk = listFiles()
-    assertEquals(manifestName() ++ Set("B.class"), onDisk.keys)
+    assertEquals(manifestName().toSet ++ Set("B.class"), onDisk.keys)
     assertEquals("World!", onDisk("B.class"))
 
   @Test
@@ -200,6 +206,6 @@ class ZipTests:
     archive.getOrCreateFile("X.class").writeText("Hello, World!", Codec.UTF8)
     archive.close()
     val onDisk = listFiles()
-    assertEquals(manifestName() ++ Set("X.class"), onDisk.keys)
+    assertEquals(manifestName().toSet ++ Set("X.class"), onDisk.keys)
     assertManifestContents(onDisk)
     assertEquals("Hello, World!", onDisk("X.class"))

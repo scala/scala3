@@ -53,12 +53,9 @@ object WrappedSourceFile:
           case None => NoHeader
     })
 
-class SourceFile (val file: File | Null, sourceRoot: FileContainer, codec: Codec) extends interfaces.SourceFile {
+class SourceFile private(val file: File | Null, sourceRoot: FileContainer, codec: Codec, val maybeIncomplete: Boolean, overridePath: String | Null) extends interfaces.SourceFile {
+  def this(file: File | Null, sourceRoot: FileContainer, codec: Codec) = this(file, sourceRoot, codec, false, null)
   private var myContent: String | Null = null
-
-  private var _maybeIncomplete: Boolean = false
-
-  def maybeIncomplete: Boolean = _maybeIncomplete
 
   private var cachedCharArrayContent: Array[Char] | Null = null
   @deprecated("Use `textContent` to not require a copy of the data.")
@@ -76,7 +73,10 @@ class SourceFile (val file: File | Null, sourceRoot: FileContainer, codec: Codec
   def ext: FileExtension =
     if file eq null then FileExtension.empty else file.extension
   override def path: String =
-    if file eq null then "" else file.path
+    if overridePath eq null then
+      if file eq null then "" else file.path
+    else overridePath
+
   @threadUnsafe lazy val pathRelativeToSourceRoot: String =
     if file eq null then
       // While this should not happen, it currently does due to known definitions being loaded without a source file
@@ -222,14 +222,12 @@ object SourceFile {
 
   implicit def fromContext(using Context): SourceFile = ctx.source
 
-  /** A source file with an underlying virtual file. The path is taken as a file system path
-   *  with the local separator converted to "/". The last element of the path will be the simple name of the file.
+  /** A source file with an underlying virtual file. The path will be the given name.
    */
   def virtual(name: String, content: String, maybeIncomplete: Boolean = false): SourceFile =
     val file = VirtualSourceRoot.getOrCreateFile(name)
     file.writeText(content, Codec.UTF8)
-    new SourceFile(file, VirtualSourceRoot, Codec.UTF8)
-      .tap(_._maybeIncomplete = maybeIncomplete)
+    new SourceFile(file, VirtualSourceRoot, Codec.UTF8, maybeIncomplete, overridePath = name)
 
   /** A helper method to create a virtual source file for given URI.
    */

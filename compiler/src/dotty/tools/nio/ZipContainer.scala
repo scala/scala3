@@ -23,19 +23,18 @@ private object ZipContainer:
   val separator = "/"
 
   def open(file: File, version: String, compressionLevel: Int, manifest: Map[String, String]): FileContainer = file match
-    case disk: DiskFile => new ZipContainer(disk.path, version, compressionLevel, manifest)
+    case disk: DiskFile =>
+      val archive = openArchive(disk.path, version)
+      new ZipContainer(disk.path, archive, compressionLevel, manifest)
     case _ => throw new UnsupportedOperationException("Only on-disk archives are supported.")
 
   // Important: we do not want to create a JAR on disk until an entry is actually written (or later), see scala3 issue #27587
   def output(path: String, version: String, compressionLevel: Int, manifest: Map[String, String]): FileContainer =
-    new ZipContainer(path, version, compressionLevel, manifest)
+    new ZipContainer(path, None, compressionLevel, manifest)
 
-  private def openArchive(path: String, version: String, rootContainer: ZipEntryContainerBase): Option[ZipFile] =
+  private def openArchive(path: String, version: String): Option[ZipFile] =
     val jFile = new java.io.File(path)
-    if jFile.isDirectory then
-      throw new IllegalArgumentException(s"Cannot open an archive at '$path' as it is a directory.")
-    // ZipFile refuses to open 0-length files, so we must only load it if there is a nonempty file
-    // java.io.File::length() is documented to return 0 for nonexistent files
+    // ZipFile refuses to open 0-length files, so we must only load it if the file is nonempty
     if jFile.length() > 0 then
       val archive =
         if path.endsWith(".jar") then
@@ -47,17 +46,17 @@ private object ZipContainer:
           )
         else
           new ZipFile(jFile)
-      val stream = archive match
-        case jar: JarFile => jar.versionedStream()
-        case _ => archive.stream()
-      stream.forEach(entry => if !entry.isDirectory && !entry.getName.startsWith("META-INF/") then rootContainer.addExistingFileEntry(entry, archive))
       Some(archive)
     else
       None
 
-private final class ZipContainer private(val underlyingPath: String, version: String, compressionLevel: Int, manifest: Map[String, String]) extends ZipEntryContainerBase:
-  val archive: Option[ZipFile] = ZipContainer.openArchive(underlyingPath, version, this: @unchecked)
-  var modified: Boolean = false
+private final class ZipContainer private(val underlyingPath: String, val archive: Option[ZipFile], compressionLevel: Int, manifest: Map[String, String]) extends ZipEntryContainerBase:
+  var modified: Boolean = archive.isEmpty // always write something if the archive didn't initially exist
+  // load entries eagerly
+  archive.map {
+    case jar: JarFile => jar.versionedStream()
+    case zip => zip.stream()
+  }.foreach(_.forEach(entry => if !entry.isDirectory && !entry.getName.startsWith("META-INF/") then (this: @unchecked).addExistingFileEntry(entry)))
 
   override def name: String =
     java.nio.file.Path.of(underlyingPath).getFileName.toString
@@ -217,11 +216,11 @@ private trait ZipEntryContainerBase extends FileContainer:
       val pathRest = fullPath.substring(sepIdx + 1)
       getOrCreateContainer(containerName).getOrCreateContainer(pathRest)
 
-  def addExistingFileEntry(entry: ZipEntry, archive: ZipFile): Unit =
-    addExistingFileEntry(entry.getName, entry, archive)
+  def addExistingFileEntry(entry: ZipEntry): Unit =
+    addExistingFileEntry(entry.getName, entry)
 
   @tailrec
-  private def addExistingFileEntry(path: String, entry: ZipEntry, archive: ZipFile): Unit =
+  private def addExistingFileEntry(path: String, entry: ZipEntry): Unit =
     val sepIdx = path.indexOf(FileSystemEntry.separator)
     if sepIdx == -1 then
       subFiles(path) = new ZipEntryFile(
@@ -234,7 +233,7 @@ private trait ZipEntryContainerBase extends FileContainer:
     else
       val containerName = path.substring(0, sepIdx)
       val pathRest = path.substring(sepIdx + 1)
-      getOrCreateContainer(containerName).addExistingFileEntry(pathRest, entry, archive)
+      getOrCreateContainer(containerName).addExistingFileEntry(pathRest, entry)
 
 private final class ZipEntryContainer(override val name: String,
                                       override val parent: ZipEntryContainerBase,
