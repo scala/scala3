@@ -94,7 +94,7 @@ object Plugin {
     val compilerLoader = classOf[Plugin].getClassLoader
 
     // we assume plugins don't use multi-release JARs
-    new AbstractFileClassLoader(locations, "", compilerLoader)
+    new FileContainerClassLoader(locations, "", compilerLoader)
   }
 
   type AnyClass = Class[?]

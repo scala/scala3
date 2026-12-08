@@ -48,7 +48,7 @@ object Properties {
   def compilerInterface: String = requireNonEmptyProperty("dotty.tests.classes.compilerInterface")
 
   /** scala-library jar */
-  def scalaLibrary: String = requireNonEmptyProperty("dotty.tests.classes.scalaLibrary")
+  def scalaLibrary: String = "/Users/solal/scala3/library/target/scala-library-nonbootstrapped/classes/"//requireNonEmptyProperty("dotty.tests.classes.scalaLibrary")
 
   // TODO: Remove this once we migrate the test suite
   def usingScalaLibraryCCTasty: Boolean = true

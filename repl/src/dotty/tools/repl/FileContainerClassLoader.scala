@@ -19,7 +19,7 @@ import nio.*
 import java.net.{URL, URLConnection, URLStreamHandler}
 import java.util.Collections
 import AbstractFileClassLoader.InterruptInstrumentation
-import dotty.tools.nio.AbstractFileClassLoader
+import dotty.tools.nio.FileContainerClassLoader
 
 
 object AbstractFileClassLoader:
@@ -40,7 +40,7 @@ object AbstractFileClassLoader:
     }
 
 class AbstractFileClassLoader(root: FileContainer, jarVersion: String, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
-  extends nio.AbstractFileClassLoader(root, jarVersion, parent):
+  extends nio.FileContainerClassLoader(root, jarVersion, parent):
   private val stopReplName = classOf[StopRepl].getName
 
   override protected def defineClass(name: String, bytes: Array[Byte]): Class[?] =
@@ -61,7 +61,7 @@ class AbstractFileClassLoader(root: FileContainer, jarVersion: String, parent: C
       // Load StopRepl bytecode from parent but ensure each classloader gets its own copy
       val classFileName = name.replace('.', '/') + ".class"
       val is = Option(getParent.getResourceAsStream(classFileName))
-        // Can't get as resource, use the classloader that loaded this AbstractFileClassLoader
+        // Can't get as resource, use the classloader that loaded this FileContainerClassLoader
         // class itself, which must have access to StopRepl
         .getOrElse(classOf[AbstractFileClassLoader].getClassLoader.getResourceAsStream(classFileName))
       try

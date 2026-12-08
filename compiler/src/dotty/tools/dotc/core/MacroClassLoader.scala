@@ -5,7 +5,7 @@ import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.util.Property
 import dotty.tools.dotc.reporting.trace
 import dotty.tools.dotc.classpath.ClassPath
-import dotty.tools.nio.AbstractFileClassLoader
+import dotty.tools.nio.FileContainerClassLoader
 
 object MacroClassLoader {
 
@@ -39,6 +39,6 @@ object MacroClassLoader {
       else
         settingsUrls
     val out = ctx.settings.outputDir.value // to find classes in case of suspended compilation
-    new AbstractFileClassLoader(dirs ++ Seq(out), ctx.settings.javaOutputVersion.value, getClass.getClassLoader)
+    new FileContainerClassLoader(dirs ++ Seq(out), ctx.settings.javaOutputVersion.value, getClass.getClassLoader)
   }
 }

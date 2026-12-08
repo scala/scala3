@@ -52,8 +52,15 @@ private final class DiskFile(private val underlying: JPath, namespace: String | 
   override def readBytes(): Array[Byte] =
     JFiles.readAllBytes(underlying)
 
-  override def readText(codec: Codec): String =
-    JFiles.readString(underlying, codec.charSet)
+  override def readText(codec: Codec): String = {
+    try
+      JFiles.readString(underlying, codec.charSet)
+    catch case e: Exception =>
+      val x = e.getMessage
+      val y = underlying
+      val bs = readBytes()
+      throw e
+  }
 
   override def readLines(codec: Codec): Iterable[String] =
     JFiles.readAllLines(underlying, codec.charSet).asScala

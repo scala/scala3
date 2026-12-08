@@ -260,6 +260,12 @@ object Contexts {
 
     def nestingLevel: Int = effectiveScope.nestingLevel
 
+    /** Gets the file at the given path relative to the context's sources. */
+    def getFile(path: String): Option[File] =
+      // Not memoized, this should never be called more than once per path
+      // TODO we should not need both sourceroot and absolute fetches
+      settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path))
+
     /** SourceFile corresponding to given file, memoized */
     def getSource(file: File): SourceFile =
       util.Stats.record("Context.getSource")
@@ -270,8 +276,7 @@ object Contexts {
       util.Stats.record("Context.getSource")
       base.sources.getOrElseUpdate(path, {
         try
-          // TODO we should not need both sourceroot and absolute fetches
-          settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path)) match
+          getFile(path) match
             case Some(f2) =>
               SourceFile(f2, settings.sourceroot.value, Codec(settings.encoding.value))
             case None =>

@@ -17,7 +17,7 @@ import java.net.{URL, URLConnection}
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.IteratorHasAsJava
 
-class AbstractFileClassLoader(entries: Seq[String | FileContainer], jarVersion: String, parent: ClassLoader) extends ClassLoader(parent):
+class FileContainerClassLoader(entries: Seq[String | FileContainer], jarVersion: String, parent: ClassLoader) extends ClassLoader(parent):
   def this(dir: String | FileContainer, jarVersion: String, parent: ClassLoader) = this(Seq(dir), jarVersion, parent)
 
   // Unlike in other places in the compiler, we explicitly support non-existent file containers,

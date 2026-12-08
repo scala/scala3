@@ -42,7 +42,7 @@ class AbstractFileClassLoaderTest:
       case stream => stream.bytes
 
   // A parent that resolves nothing from the application classpath, so these tests
-  // only ever see resources served by the AbstractFileClassLoader under test.
+  // only ever see resources served by the FileContainerClassLoader under test.
   // `fromURLsParallelCapable` defaults to the platform classloader on Java 9+.
   val noResourcesParent: ClassLoader = ScalaClassLoader.fromURLsParallelCapable(Nil)
 

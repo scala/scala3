@@ -5,7 +5,7 @@ package vulpix
 import scala.util.Properties.javaSpecVersion
 import dotty.tools.dotc.classpath.ClassPath
 import dotc.config.ScalaSettingsProperties.supportedReleaseVersions
-import dotty.tools.nio.File
+import dotty.tools.nio.*
 
 object TestConfiguration {
   /** Default target of the generated class files */
@@ -57,8 +57,10 @@ object TestConfiguration {
   ))
 
   def mkClasspath(classpaths: Iterable[String]): String =
-    classpaths.map(p => File.getOnDisk(p).getOrElse(throw new AssertionError(s"File $p couldn't be found.")).path)
-              .mkString(ClassPath.pathSeparator)
+    classpaths.map(p =>
+        val existing = if p.last == FileSystemEntry.separator then FileContainer.getOnDisk(p) else File.getOnDisk(p)
+        existing.getOrElse(throw new AssertionError(s"File $p couldn't be found.")).path
+      ).mkString(ClassPath.pathSeparator)
 
   val yCheckOptions = Array("-Ycheck:all")
 

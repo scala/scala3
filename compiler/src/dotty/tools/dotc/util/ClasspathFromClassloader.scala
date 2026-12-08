@@ -1,22 +1,22 @@
 package dotty.tools.dotc.util
 
-import dotty.tools.nio.AbstractFileClassLoader
+import dotty.tools.nio.FileContainerClassLoader
 import dotty.tools.dotc.classpath.ClassPath
 
 import java.net.URLClassLoader
 
 object ClasspathFromClassloader {
 
-  /** Is `cl` an `AbstractFileClassLoader`, possibly loaded by another classloader?
+  /** Is `cl` an `FileContainerClassLoader`, possibly loaded by another classloader?
    *  A type test is not enough in the REPL, where this class is loaded twice.
    */
   private def isAbstractFileClassLoader(cl: ClassLoader): Boolean =
-    val name = classOf[AbstractFileClassLoader].getName
+    val name = classOf[FileContainerClassLoader].getName
     var c: Class[?] | Null = cl.getClass
     while c != null && c.getName != name do c = c.getSuperclass
     c != null
 
-  /** `AbstractFileClassLoader#classpathEntries`, called reflectively. */
+  /** `FileContainerClassLoader#classpathEntries`, called reflectively. */
   private def abstractFileClassLoaderEntries(cl: ClassLoader): Array[String] =
     cl.getClass.getMethod("classpathEntries").nn.invoke(cl).asInstanceOf[Array[String]]
 
@@ -39,7 +39,7 @@ object ClasspathFromClassloader {
             // classpath.
             classpathBuff ++=
               cl.getURLs.iterator.map(url => java.nio.file.Path.of(url.toURI).toAbsolutePath.toString)
-          case af: AbstractFileClassLoader =>
+          case af: FileContainerClassLoader =>
             collectClassLoaderPaths(cl.getParent)
             classpathBuff ++= af.searchLocations
           case _ if isAbstractFileClassLoader(cl) =>

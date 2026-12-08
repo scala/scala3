@@ -44,7 +44,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
   // Used to notice when the output directory is changed within a REPL session
   var myClassLoaderRoot: FileContainer = uninitialized
 
-  private var myClasspathClassLoader: nio.AbstractFileClassLoader = uninitialized
+  private var myClasspathClassLoader: nio.FileContainerClassLoader = uninitialized
 
   // Temporary fix until `pprint` special-cases these.
   // (We cannot use, e.g., `isInstanceOf[LazyList]` because we're not in the same classloader)
@@ -189,7 +189,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
       // `value.isInstanceOf[scala.Product]` in this classloader fails (JDK AppClassLoader),
       // because repl classloader has two layers where it can redefine `scala.Product`:
       // - `new URLClassLoader` constructed with contents of the `-classpath` setting
-      // - `AbstractFileClassLoader` also might instrument the library code to support interrupt.
+      // - `FileContainerClassLoader` also might instrument the library code to support interrupt.
       // Due to the possible interruption instrumentation, it is unlikely that we can get
       // rid of reflection here.
       val cl = classLoader()
@@ -234,7 +234,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
     else {
       val parent = Option(myClassLoader).getOrElse {
         myClasspathClassLoader = parentClassLoader match
-          case Some(given_) => nio.AbstractFileClassLoader(Seq.empty, ctx.settings.javaOutputVersion.value, given_)
+          case Some(given_) => nio.FileContainerClassLoader(Seq.empty, ctx.settings.javaOutputVersion.value, given_)
           case None =>
             val compilerClasspath = ctx.platform.classPath(using ctx).searchLocations.toSeq
             // We can't use the system classloader as a parent because it would
@@ -244,7 +244,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
             // like `java.sql`, so we use the parent of the system classloader,
             // which should correspond to the platform classloader on Java 9+.
             val baseClassLoader = ClassLoader.getSystemClassLoader.getParent
-            nio.AbstractFileClassLoader(compilerClasspath, ctx.settings.javaOutputVersion.value, baseClassLoader)
+            nio.FileContainerClassLoader(compilerClasspath, ctx.settings.javaOutputVersion.value, baseClassLoader)
         myClasspathClassLoader
       }
 
