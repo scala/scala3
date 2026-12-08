@@ -18,7 +18,7 @@ import scala.io.Codec
 import dotty.tools.dotc.sbt.interfaces.ProgressCallback
 import dotty.tools.io.AbstractFile
 
-import ast.{Trees, tpd}
+import ast.{Trees, tpd, untpd}
 import config.*
 import core.*, core.Decorators.*
 import Contexts.*, Names.*, NameOps.*, Symbols.*, SymDenotations.*, Trees.*, Types.*
@@ -27,7 +27,10 @@ import classpath.*
 import reporting.*
 import util.*
 
-private class InteractiveContextBase(sourcePackage: CachedLogicalPackage) extends ContextBase {
+private class InteractiveContextBase(
+    sourcePackage: CachedLogicalPackage,
+    override val lateCompilation: LateCompilation
+) extends ContextBase {
 
   override protected def newPlatform(using Context): Platform = {
       if (settings.scalajs.value) new SJSPlatform(sourcePackage.value)
@@ -50,12 +53,20 @@ object CachedLogicalPackage:
 /** A Driver subclass designed to be used from IDEs */
 class InteractiveDriver(
     val settings: List[String],
-    logicalRootPackage: CachedLogicalPackage
+    logicalRootPackage: CachedLogicalPackage,
+    val lazySourcePath: Boolean = false,
+    transformLateTree: untpd.Tree => Context ?=> untpd.Tree = tree => tree
 ) extends Driver {
   import tpd.*
 
+  private val lateCompilation: LateCompilation = new LateCompilation:
+    def typeCheck(using Context): Boolean = !lazySourcePath
+    override def parsed(file: io.AbstractFile, tree: untpd.Tree)(using Context): untpd.Tree =
+      transformLateTree(tree)
+    override def completeInLaterRuns: Boolean = lazySourcePath
+
   override protected def initCtx: Context =
-    new InteractiveContextBase(logicalRootPackage).initialCtx
+    new InteractiveContextBase(logicalRootPackage, lateCompilation).initialCtx
 
   override def sourcesRequired: Boolean = false
 
