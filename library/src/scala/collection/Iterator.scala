@@ -1025,6 +1025,10 @@ object Iterator extends IterableFactory[Iterator] {
     override protected def sliceIterator(from: Int, until: Int): AbstractIterator[Nothing] = this
   }
 
+  // The name Scala 2 gave `_empty`, read by Scala 2 code that inlined `empty`, kept for binary compatibility.
+  // That code reads the static field, which `Scala2BinaryCompatPatches` in the build makes public.
+  private[collection] val `scala$collection$Iterator$$_empty`: Iterator[Nothing] = _empty
+
   /** Creates a target $coll from an existing source collection
    *
    *  @tparam A the type of the collection’s elements

@@ -11,5 +11,6 @@ object TestRuntimeCompat  {
     OrderingTests()
     MurmurHash3Tests.finalizeHashTest()
     SortingTests()
+    InliningTests()
   }
 }

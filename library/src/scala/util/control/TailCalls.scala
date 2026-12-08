@@ -13,7 +13,7 @@
 package scala.util.control
 
 import scala.language.`2.13`
-import annotation.tailrec
+import annotation.{static, tailrec}
 
 /** Methods exported by this object implement tail calls via trampolining.
  *
@@ -101,6 +101,15 @@ object TailCalls {
         case Cont(b, g) => b.flatMap(x => g(x).flatMap(f)).result
       }
     }
+  }
+
+  private[control] object TailRec {
+    // The lambda bodies Scala 2 emitted for `map` and `flatMap`, called by Scala 2 code that inlined them,
+    // kept for binary compatibility. Methods named like lambda bodies cannot have type parameters
+    @static private[control] def `$anonfun$map$1`(f: Any => Any, a: Any): Call[Any] = Call(() => Done(f(a)))
+    @static private[control] def `$anonfun$flatMap$1`(f: Any => TailRec[Any], a: Any): TailRec[Any] = f(a)
+    @static private[control] def `$anonfun$flatMap$2`(c: Cont[Any, Any], f: Any => TailRec[Any], x: Any): TailRec[Any] =
+      c.f(x).flatMap(f)
   }
 
   /** Internal class representing a tailcall.

@@ -16,8 +16,9 @@ package collection
 import scala.language.`2.13`
 import language.experimental.captureChecking
 
-import scala.annotation.nowarn
+import scala.annotation.{nowarn, static}
 import scala.annotation.unchecked.uncheckedVariance
+import scala.collection.mutable.Builder
 import scala.runtime.Statics
 
 /** Trait that overrides iterable operations to take advantage of strict builders.
@@ -289,4 +290,16 @@ transparent trait StrictOptimizedIterableOps[+A, +CC[_], +C]
     }
     b.result()
   }
+}
+
+private[collection] object StrictOptimizedIterableOps {
+  // The lambda bodies Scala 2 emitted for `partition` and `partitionMap`, called by Scala 2 code that inlined them,
+  // kept for binary compatibility. Methods named like lambda bodies cannot have type parameters
+  @static private[collection] def `$anonfun$partition$1`(p: Any => Boolean, l: Builder[Any, Any], r: Builder[Any, Any], x: Any): Builder[Any, Any] =
+    (if (p(x)) l else r) += x
+  @static private[collection] def `$anonfun$partitionMap$1`(f: Any => Either[Any, Any], l: Builder[Any, Any], r: Builder[Any, Any], x: Any): Builder[Any, Any] =
+    f(x) match {
+      case Left(x1) => l += x1
+      case Right(x2) => r += x2
+    }
 }

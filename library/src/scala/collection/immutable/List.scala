@@ -682,6 +682,10 @@ case object Nil extends List[Nothing] {
 object List extends StrictOptimizedSeqFactory[List] {
   private val TupleOfNil = (Nil, Nil)
 
+  // The name Scala 2 gave the accessor of `TupleOfNil`, called by Scala 2 code that inlined `partition`,
+  // kept for binary compatibility
+  private[immutable] def `scala$collection$immutable$List$$TupleOfNil`: (Nil.type, Nil.type) = TupleOfNil
+
   def from[B](coll: collection.IterableOnce[B]^): List[B] = Nil.prependedAll(coll)
 
   def newBuilder[A]: Builder[A, List[A]] = new ListBuffer()

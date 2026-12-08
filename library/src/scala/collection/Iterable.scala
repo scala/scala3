@@ -16,7 +16,7 @@ package collection
 import scala.language.`2.13`
 import language.experimental.captureChecking
 
-import scala.annotation.nowarn
+import scala.annotation.{nowarn, static}
 import scala.annotation.unchecked.uncheckedVariance
 import scala.collection.mutable.Builder
 import scala.collection.View.{LeftPartitionMapped, RightPartitionMapped}
@@ -887,6 +887,11 @@ transparent trait IterableOps[+A, +CC[_], +C] extends Any with IterableOnce[A] w
 }
 
 object IterableOps {
+
+  // The lambda body Scala 2 emitted for the default of `getOrElseUpdate` in `groupBy`, called by Scala 2 code that
+  // inlined `groupBy`, kept for binary compatibility. Methods named like lambda bodies cannot have type parameters
+  @static private[collection] def `$anonfun$groupBy$1`($this: IterableOps[Any, AnyConstr, Any]): Builder[Any, Any] =
+    $this.newSpecificBuilder
 
   /** Operations for comparing the size of a collection to a test value.
    *

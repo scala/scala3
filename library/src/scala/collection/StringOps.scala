@@ -31,6 +31,10 @@ object StringOps {
   private final val LF = 0x0A
   private final val CR = 0x0D
 
+  // The name Scala 2 gave the extension method of `toBooleanImpl`, called by Scala 2 code that inlined
+  // `toBoolean`, kept for binary compatibility
+  private[collection] def `toBooleanImpl$extension`(self: String, s: String): Boolean = new StringOps(self).toBooleanImpl(s)
+
   private class StringIterator(private val s: String) extends AbstractIterator[Char] {
     private var pos = 0
     def hasNext: Boolean = pos < s.length

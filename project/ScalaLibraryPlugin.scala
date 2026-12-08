@@ -98,6 +98,12 @@ object ScalaLibraryPlugin extends AutoPlugin {
         }
       }
 
+      // Patch the classfiles compiled by Scala 3 to keep members that Scala 2 code compiled with the inliner refers to
+      for (patched <- Scala2BinaryCompatPatches(classDir.toPath())) {
+        log.debug(s"Patched for Scala 2 binary compatibility: ${patched}")
+        stamps = stamps.markProduct(converter.toVirtualFile(patched), Stamper.forFarmHashP(patched))
+      }
+
       previous
         .withAnalysis(analysis.copy(stamps = stamps)) // update the analysis with the correct stamps
         .withHasModified(true)  // mark it as updated for sbt to update its caches

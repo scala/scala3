@@ -11,5 +11,9 @@ object OrderingTests {
     val orElseByOrd = byA.orElseBy[Int](_.b)
     assert(orElseByOrd.compare(Pair(1, 2), Pair(1, 3)) < 0)
     assert(orElseByOrd.compare(Pair(2, 0), Pair(1, 99)) > 0)
+
+    // Calls the constructor of the anonymous class of `Ordering.on`
+    val byLength = Ordering.Int.on[String](_.length)
+    assert(byLength.compare("a", "bb") < 0)
   }
 }
