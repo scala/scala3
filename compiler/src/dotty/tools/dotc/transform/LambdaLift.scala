@@ -70,19 +70,46 @@ object LambdaLift:
         }.freshened
       else sym.name.freshened
 
+    /** For each class, the implementations of the free variable accessors of
+     *  the traits it inherits, paired with the free variable they return.
+     */
+    private val accessorImpls = new HashMap[Symbol, List[(Symbol, Symbol)]]
+
+    /** Proxies of classes are fields. Proxies of traits are abstract accessors,
+     *  since LambdaLift runs after Mixin and cannot add fields to traits. They are
+     *  implemented in the classes that inherit the trait.
+     */
     private def generateProxies()(using Context): Unit =
       for owner <- deps.tracked do
         val fvs = deps.freeVars(owner).toList
-        val newFlags = Synthetic | (if (owner.isClass) PrivateParamAccessor else Param)
         report.debuglog(i"free var proxy of ${owner.showLocated}: $fvs%, %")
         val freeProxyPairs =
           for fv <- fvs yield
-            val proxyName = newName(fv)
+            val proxyName = newName(fv).asTermName
             val proxy =
-              newSymbol(owner, proxyName.asTermName, newFlags, fv.info, coord = fv.coord)
-                .enteredAfter(thisPhase)
-            (fv, proxy)
+              if owner.is(Trait) then
+                newSymbol(owner, proxyName, Synthetic | Method | Deferred, MethodType(Nil, fv.info), coord = fv.coord)
+              else
+                val newFlags = Synthetic | (if owner.isClass then PrivateParamAccessor else Param)
+                newSymbol(owner, proxyName, newFlags, fv.info, coord = fv.coord)
+            (fv, proxy.enteredAfter(thisPhase))
         proxyMap(owner) = freeProxyPairs.toMap
+      for (cls, traits) <- deps.implementedTraits do
+        val impls =
+          for
+            trt <- traits
+            fv <- deps.freeVars(trt).toList
+          yield
+            val accessor = proxyOf(trt, fv)
+            val impl = newSymbol(cls, accessor.name, Synthetic | Method | Override, accessor.info, coord = cls.coord)
+            (impl.enteredAfter(thisPhase), fv)
+        if impls.nonEmpty then accessorImpls(cls) = impls
+
+    /** Implementations of the free variable accessors of the traits inherited by `cls` */
+    def accessorImplDefs(cls: Symbol)(using Context): List[Tree] =
+      for (impl, fv) <- accessorImpls.getOrElse(cls, Nil) yield
+        thisPhase.transformFollowingDeep(
+          DefDef(impl.asTerm, proxyRef(fv)(using ctx.withOwner(impl))).withSpan(cls.span))
 
     private def liftedInfo(local: Symbol)(using Context): Type = local.info match {
       case MethodTpe(pnames, ptypes, restpe) =>
@@ -175,7 +202,8 @@ object LambdaLift:
 
     def proxyRef(sym: Symbol)(using Context): Tree = {
       val psym = atPhase(thisPhase)(proxy(sym))
-      thisPhase.transformFollowingDeep(if (psym.owner.isTerm) ref(psym) else memberRef(psym))
+      val pref = if (psym.owner.isTerm) ref(psym) else memberRef(psym)
+      thisPhase.transformFollowingDeep(if psym.is(Method) then pref.appliedToNone else pref)
     }
 
     def addFreeArgs(sym: Symbol, args: List[Tree])(using Context): List[Tree] =
@@ -186,8 +214,9 @@ object LambdaLift:
       case Nil => tree
       case proxies =>
         val sym = tree.symbol
-        val freeParamDefs = proxies.map(proxy =>
-          thisPhase.transformFollowingDeep(ValDef(proxy.asTerm).withSpan(tree.span)).asInstanceOf[ValDef])
+        def proxyDef(proxy: Symbol): Tree =
+          val pdef = if proxy.is(Method) then DefDef(proxy.asTerm) else ValDef(proxy.asTerm)
+          thisPhase.transformFollowingDeep(pdef.withSpan(tree.span))
         def proxyInit(field: Symbol, param: Symbol) =
           thisPhase.transformFollowingDeep(memberRef(field).becomes(ref(param)))
 
@@ -202,13 +231,15 @@ object LambdaLift:
 
         tree match {
           case tree: DefDef =>
+            // Accessor proxies (DefDefs) are only added to trait templates, never as parameters.
+            val freeParams = proxies.map(proxyDef(_).asInstanceOf[ValDef])
             cpy.DefDef(tree)(
-                paramss = tree.termParamss.map(freeParamDefs ++ _),
+                paramss = tree.termParamss.map(freeParams ++ _),
                 rhs =
                   if (sym.isPrimaryConstructor && !sym.owner.is(Trait)) copyParams(tree.rhs)
                   else tree.rhs)
           case tree: Template =>
-            cpy.Template(tree)(body = freeParamDefs ++ tree.body)
+            cpy.Template(tree)(body = proxies.map(proxyDef) ++ tree.body)
         }
     }
 
@@ -240,9 +271,11 @@ end LambdaLift
  *
  *  A particularly tricky case are local traits. These cannot store free variables
  *  as field proxies, because LambdaLift runs after Mixin, so the fields cannot be
- *  expanded anymore. Instead, methods of local traits get free variables of
- *  the trait as additional proxy parameters. The difference between local classes
- *  and local traits is illustrated by the two rewritings below.
+ *  expanded anymore. Instead, a local trait gets an abstract accessor for each of its
+ *  free variables, which is implemented by the classes inheriting the trait.
+ *  Trait method signatures are left unchanged, so overriding keeps working.
+ *  The difference between local classes and local traits is illustrated by the
+ *  two rewritings below.
  *
  *  ```
  *     def f(x: Int) = {           def f(x: Int) = new C(x).f2
@@ -252,13 +285,14 @@ end LambdaLift
  *       new C().f2
  *     }
  *
- *     def f(x: Int) = {           def f(x: Int) = new C().f2(x)
- *       trait T {          ==>    trait T
- *         def f2 = x                def f2(x$1: Int) = x$1
- *       }                         }
- *       class C extends T         class C extends T
- *       new C().f2
- *     }
+ *     def f(x: Int) = {           def f(x: Int) = new C(x).f2
+ *       trait T {          ==>    trait T {
+ *         def f2 = x                def x$1(): Int
+ *       }                           def f2 = x$1()
+ *       class C extends T         }
+ *       new C().f2                class C(x$2: Int) extends T {
+ *     }                             def x$1(): Int = x$2
+ *                                 }
  *  ```
  */
 class LambdaLift extends MiniPhase with IdentityDenotTransformer { thisPhase =>
@@ -271,6 +305,8 @@ class LambdaLift extends MiniPhase with IdentityDenotTransformer { thisPhase =>
 
   override def relaxedTypingInGroup: Boolean = true
     // Because it adds free vars as additional proxy parameters
+
+  override def changesMembers: Boolean = true // the phase adds free variable accessors to local traits
 
   override def runsAfterGroupsOf: Set[String] = Set(Constructors.name, HoistSuperArgs.name)
     // Constructors has to happen before LambdaLift because the lambda lift logic
@@ -344,7 +380,7 @@ class LambdaLift extends MiniPhase with IdentityDenotTransformer { thisPhase =>
     val cls = ctx.owner
     val lft = lifter
     val impl = lft.addFreeParams(tree, lft.proxies(cls)).asInstanceOf[Template]
-    cpy.Template(impl)(body = impl.body ++ lft.liftedDefs.remove(cls).get)
+    cpy.Template(impl)(body = impl.body ++ lft.accessorImplDefs(cls) ++ lft.liftedDefs.remove(cls).get)
   }
 
   override def transformTypeDef(tree: TypeDef)(using Context): Tree =
