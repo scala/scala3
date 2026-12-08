@@ -72,6 +72,10 @@ private[hashing] class MurmurHash3 {
     h
   }
 
+  // The name Scala 2 gave `avalanche`, called by Scala 2 code that inlined `finalizeHash`
+  // (e.g. scala-reflect), kept for binary compatibility
+  private[hashing] final def `scala$util$hashing$MurmurHash3$$avalanche`(hash: Int): Int = avalanche(hash)
+
   private[scala] def tuple2Hash(x: Int, y: Int, seed: Int): Int = {
     var h = seed
     h = mix(h, "Tuple2".hashCode)
