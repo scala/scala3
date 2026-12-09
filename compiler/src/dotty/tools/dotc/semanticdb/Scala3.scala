@@ -55,7 +55,11 @@ private[semanticdb] object Scala3:
             val target =
               if sym.isPackageObject then sym.owner
               else sym
-            nameInSource == target.name.stripModuleClassSuffix.lastPart.toString
+            val name = target.name.stripModuleClassSuffix.lastPart
+            // the source has no `_=` in an assignment `x.w = 1`, and no `unary_` in a prefix operator `-x`
+            nameInSource == name.toString
+            || name.isSetterName && nameInSource == name.getterName.toString
+            || name.startsWith(nme.UNARY_PREFIX.toString) && nameInSource == name.toString.drop(nme.UNARY_PREFIX.length)
         case name: Name =>
           // println(nameInSource)
           // println(name.mangledString)

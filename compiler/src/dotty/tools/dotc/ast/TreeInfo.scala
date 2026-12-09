@@ -993,7 +993,7 @@ trait TypedTreeInfo extends TreeInfo[Type] { self: Trees.Instance[Type] =>
   def getImplicitConverted(tree: Tree)(using Context): Tree = tree match
     case tree: TypeApply => getImplicitConverted(tree.fun)
     case Apply(fn: Apply, _) => getImplicitConverted(fn)
-    case Apply(fn, arg :: Nil) if fn.symbol.is(Implicit)
+    case Apply(fn, arg :: Nil) if fn.symbol.isOldStyleImplicitConversion()
         || fn.symbol.name == nme.apply && fn.symbol.owner.derivesFrom(defn.ConversionClass) => arg
     case _ => EmptyTree
 

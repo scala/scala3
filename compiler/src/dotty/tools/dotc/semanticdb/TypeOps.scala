@@ -8,7 +8,8 @@ import core.Types.*
 import core.Annotations.Annotation
 import core.Flags
 import core.Names.Name
-import core.StdNames.tpnme
+import core.StdNames.{nme, tpnme}
+import ast.tpd
 
 import collection.mutable
 
@@ -16,11 +17,12 @@ import dotty.tools.dotc.{semanticdb => s}
 import Scala3.{FakeSymbol, SemanticSymbol, WildcardTypeSymbol, TypeParamRefSymbol, TermParamRefSymbol, RefinementSymbol}
 import dotty.tools.dotc.util.chaining.*
 
-private[semanticdb] class TypeOps:
+private[semanticdb] class TypeOps(root: tpd.Tree):
   import SymbolScopeOps.*
   import Scala3.given
   private val paramRefSymtab = mutable.Map.empty[(LambdaType, Name), Symbol]
   private val refinementSymtab = mutable.Map.empty[(RefinedType, Name), Symbol]
+  private var myRefinementClasses: TypeOps.RefinementClasses | Null = null
 
   // save generated fake symbols so we can insert them into symbols section of SemanticDB.
   // Insertion ordered: their hash codes depend on identity hash codes of names, and the
@@ -66,8 +68,66 @@ private[semanticdb] class TypeOps:
   private def registerFakeSymbol(sym: FakeSymbol)(using Context, SemanticSymbolBuilder): Unit =
     fakeSymbols.add(sym)
 
+  /** The refinement member `name` in the tree of `sym`'s definition, or of its original */
+  private def refinementMemberInTree(sym: Symbol, name: Name)(using Context): Symbol =
+    if !sym.exists || sym.isClass || sym.source != root.source then NoSymbol
+    else
+      if myRefinementClasses == null then myRefinementClasses = TypeOps.RefinementClasses(root)
+      myRefinementClasses.nn.classesOf(sym).map(_.info.decl(name).symbol).find(_.exists).getOrElse(NoSymbol)
+
+  /** The refinement member `name` of a qualifier whose symbol is `qualSym` and whose widened type is `tp` */
+  def refinementMember(qualSym: Symbol, tp: Type, name: Name)(using Context): Symbol =
+    refinementMemberInTree(qualSym, name).orElse(abstractOrAliasMember(tp, name))
+
+  /** The member `name` that an abstract type or alias in `tp` declares */
+  private def abstractOrAliasMember(tp: Type, name: Name)(using Context): Symbol = tp match
+    case tp: TypeRef => abstractOrAliasMember(tp.symbol, name)
+    case tp: TypeParamRef => abstractOrAliasMember(paramRefSymtab.getOrElse((tp.binder, tp.paramName), NoSymbol), name)
+    case tp: AppliedType =>
+      abstractOrAliasMember(tp.tycon, name).orElse:
+        val dealiased = tp.dealias
+        if dealiased ne tp then abstractOrAliasMember(dealiased, name) else NoSymbol
+    case tp: RefinedType => abstractOrAliasMember(tp.parent, name)
+    case tp: RecType => abstractOrAliasMember(tp.parent, name)
+    case tp: AndType => abstractOrAliasMember(tp.tp2, name).orElse(abstractOrAliasMember(tp.tp1, name))
+    case tp: OrType => abstractOrAliasMember(tp.tp1, name)
+    case tp: TypeProxy => abstractOrAliasMember(tp.underlying, name)
+    case _ => NoSymbol
+
+  private def abstractOrAliasMember(sym: Symbol, name: Name)(using Context): Symbol =
+    if !sym.exists || sym.isClass then NoSymbol
+    else refinementMemberInTree(sym, name).orElse:
+      val rhs = sym.info.hiBound
+      val info = refinedInfoOf(rhs, name)
+      if !info.exists then abstractOrAliasMember(rhs, name)
+      else if sym.isGlobal then // a member that another document declares under a global named type
+        val flags = info match
+          case _: (ExprType | MethodOrPoly) => Flags.Method
+          case _ => Flags.EmptyFlags
+        newSymbol(sym, name, flags, info)
+      else NoSymbol
+
+  /** The `refinedInfo` of the refinement `name` in `tp` itself, not behind an abstract type or alias */
+  private def refinedInfoOf(tp: Type, name: Name)(using Context): Type = tp match
+    case tp: RefinedType => if tp.refinedName == name then tp.refinedInfo else refinedInfoOf(tp.parent, name)
+    case tp: RecType => refinedInfoOf(tp.parent, name)
+    case tp: HKTypeLambda => refinedInfoOf(tp.resType, name)
+    case tp: AndType => refinedInfoOf(tp.tp2, name).orElse(refinedInfoOf(tp.tp1, name))
+    case tp: OrType => refinedInfoOf(tp.tp1, name).orElse(refinedInfoOf(tp.tp2, name))
+    case _ => NoType
+
+  private def enterParamRefs(method: Symbol)(using Context): Unit =
+    def loop(tp: Type, paramss: List[List[Symbol]]): Unit = tp match
+      case lam: LambdaType => paramss match
+        case params :: rest =>
+          for param <- params do paramRefSymtab((lam, param.name)) = param
+          loop(lam.resType, rest)
+        case _ =>
+      case _ =>
+    loop(method.info, method.paramSymss)
+
   extension (tpe: Type)
-    def lookupSym(name: Name)(using Context): Option[Symbol] = {
+    private def lookupSym(name: Name)(using Context): Option[Symbol] = {
       def loop(ty: Type): Option[Symbol] = ty match
         case rt: RefinedType =>
           refinementSymtab.lookup(rt, name).orElse(
@@ -275,11 +335,15 @@ private[semanticdb] class TypeOps:
         // TypeRef for `foo.B` in `trait T[A] { val foo: { type B = A } = ???; def bar(b: foo.B) = () }` has NoSymbol
         case TypeRef(pre, name: Name) =>
           val spre = if tpe.hasTrivialPrefix then s.Type.Empty else loop(pre)
-          val maybeSym = pre.widen.dealias.lookupSym(name)
-          maybeSym match
-            case Some(sym) =>
-              s.TypeRef(spre, sym.symbolName, Seq.empty)
-            case None => s.Type.Empty
+          val selected = pre match
+            // another member of the same refinement, in a fake member's info
+            case _: RecThis => pre.widen.dealias.lookupSym(name).getOrElse(NoSymbol)
+            case pre: TermRef => refinementMember(pre.symbol, pre.widen, name)
+            case pre: TermParamRef =>
+              refinementMember(paramRefSymtab.getOrElse((pre.binder, pre.paramName), NoSymbol), pre.widen, name)
+            case _ => refinementMember(NoSymbol, pre.widen, name)
+          if selected.exists then s.TypeRef(spre, selected.symbolName, Seq.empty)
+          else s.Type.Empty
 
         case tr @ TermRef(pre, _) if tr.symbol != NoSymbol =>
           val spre = if(tpe.hasTrivialPrefix) s.Type.Empty else loop(pre)
@@ -408,7 +472,11 @@ private[semanticdb] class TypeOps:
           val stpe = s.IntersectionType(flattenParent(parent))
 
           val decls: List[SemanticSymbol] = refinedInfos.map { (name, info) =>
-            refinementSymtab.lookup(rt, name).getOrElse {
+            val decl = refinementMemberInTree(sym, name)
+            if decl.exists then
+              enterParamRefs(decl)
+              decl
+            else refinementSymtab.lookup(rt, name).getOrElse {
               RefinementSymbol(sym, name, info).tap(registerFakeSymbol)
             }
           }
@@ -541,6 +609,95 @@ private[semanticdb] class TypeOps:
           checkTrivialPrefix(pre, tr.symbol)
         case _ => false
       }
+
+private[semanticdb] object TypeOps:
+  /** The refinement classes in each definition's tree, and the original of each derived parameter */
+  private class RefinementClasses(root: tpd.Tree)(using Context) extends tpd.TreeTraverser:
+    import Scala3.given
+    private val inTreeOf = mutable.HashMap.empty[Symbol, List[Symbol]]
+    private val originalOf = mutable.HashMap.empty[Symbol, Symbol]
+    traverse(root)
+
+    def classesOf(sym: Symbol): Iterator[Symbol] =
+      inTreeOf.getOrElse(originalOf.getOrElse(sym, sym), Nil).iterator
+
+    override def traverse(tree: tpd.Tree)(using Context): Unit =
+      tree match
+        case tree: tpd.MemberDef =>
+          val sym = tree.symbol
+          if sym.exists then tree match
+            case tree: tpd.DefDef => enterDefDef(tree, sym)
+            case tree: tpd.ValDef =>
+              enterValOrDefDef(tree, sym)
+              if sym.is(Flags.ParamAccessor) then enterOriginal(sym, globalCtor(sym.owner), sym.name)
+            case tree: tpd.TypeDef => enterTypeDef(tree, sym)
+            case _ =>
+        case _ =>
+      traverseChildren(tree)
+
+    private def enterDefDef(tree: tpd.DefDef, sym: Symbol)(using Context): Unit =
+      enterValOrDefDef(tree, sym)
+      val original = // the method that the parameters of `sym` derive from
+        if sym.is(Flags.Exported) then tpd.funPart(tree.rhs).symbol
+        else if sym.is(Flags.Synthetic) then
+          val owner = sym.name match
+            case nme.apply => sym.owner.companionClass
+            case nme.copy => sym.owner
+            case _ => NoSymbol
+          if owner.is(Flags.Case) then globalCtor(owner) else NoSymbol
+        else NoSymbol
+      if original.exists then
+        for params <- tree.termParamss; param <- params do
+          enterOriginal(param.symbol, original, param.name)
+
+    private def enterValOrDefDef(tree: tpd.ValOrDefDef, sym: Symbol)(using Context): Unit =
+      enterClasses(sym, tree.tpt, anonymousClass(tree.rhs))
+
+    private def enterTypeDef(tree: tpd.TypeDef, sym: Symbol)(using Context): Unit =
+      if !tree.isClassDef then
+        enterClasses(sym, tree.rhs)
+        if sym.isTypeParam && sym.owner.isClass then
+          enterOriginal(sym, globalCtor(sym.owner), tree.name)
+
+    private def enterClasses(sym: Symbol, tree: tpd.Tree, anon: Symbol = NoSymbol): Unit =
+      val classes = refinementClassesIn(tree, if anon.exists then anon :: Nil else Nil)
+      if classes.nonEmpty then inTreeOf(sym) = classes
+
+    private def enterOriginal(derived: Symbol, method: Symbol, name: Name): Unit =
+      if method.exists then
+        val original = method.paramSymss.iterator.flatten.find(_.name == name).getOrElse(NoSymbol)
+        if original.exists then originalOf(derived) = original
+
+    private def globalCtor(cls: Symbol)(using Context): Symbol =
+      val ctor = cls.primaryConstructor
+      if ctor.isGlobal then ctor else NoSymbol
+
+    private def refinementClassesIn(tree: tpd.Tree, acc: List[Symbol])(using Context): List[Symbol] = tree match
+      case tree: tpd.RefinedTypeTree =>
+        val withRefinement = tree.refinements match
+          case member :: _ => member.symbol.owner :: acc
+          case Nil => acc
+        refinementClassesIn(tree.tpt, withRefinement)
+      case tree: tpd.AppliedTypeTree => tree.args.foldLeft(acc)((acc, arg) => refinementClassesIn(arg, acc))
+      case tree: tpd.LambdaTypeTree => refinementClassesIn(tree.body, acc)
+      case tree: tpd.TypeBoundsTree => refinementClassesIn(tree.hi, refinementClassesIn(tree.lo, acc))
+      case tree: tpd.Annotated => refinementClassesIn(tree.arg, acc)
+      case tree: tpd.ByNameTypeTree => refinementClassesIn(tree.result, acc)
+      case _ => acc
+
+    /** The `Selectable` anonymous class that `rhs` instantiates, if any */
+    private def anonymousClass(rhs: tpd.Tree)(using Context): Symbol = rhs match
+      case rhs: tpd.Block => anonymousClass(rhs.expr)
+      case rhs: tpd.Typed => anonymousClass(rhs.expr)
+      case tpd.TypeApply(tpd.Select(expr, _), _) if rhs.symbol == defn.Any_typeCast => anonymousClass(expr)
+      case rhs: tpd.Apply =>
+        val ctor = rhs.symbol
+        if !ctor.isConstructor then NoSymbol
+        else
+          val cls = ctor.owner
+          if cls.isAnonymousClass && cls.derivesFrom(defn.SelectableClass) then cls else NoSymbol
+      case _ => NoSymbol
+  end RefinementClasses
 
 private[semanticdb] object SymbolScopeOps:
   extension (syms: List[SemanticSymbol])
