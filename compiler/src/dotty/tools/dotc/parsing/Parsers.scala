@@ -388,9 +388,9 @@ object Parsers {
             if in.isOperator && Tokens.canStartExprTokens3.contains(in.lookahead.token) then
               " - did you intend to apply an infix operator? If so, wrap the right operand in parentheses or in a block."
             else ""
-          syntaxError(
+          syntaxError:
             if noPrevStat then IllegalStartOfStatement(what, isModifier, statFollows)
-            else em"end of $what expected but ${showToken(found)} found$extra")
+            else em"end of $what expected but ${showToken(found)} found$extra"
           if statFollows then
             stopping // it's a statement that might be legal in an outer context
           else
@@ -4778,6 +4778,10 @@ object Parsers {
             finally accept(ARROW)
           else Nil
         (tparams, newTermParamssAndParents(numLeadParams = 0))
+          .tap: _ =>
+            if in.token == ARROW then
+              syntaxError:
+                em"Bad arrow in given signature. Function types must be wrapped in parens."
 
       def moreConstrApps() =
         if newSyntaxAllowed && in.token == COMMA then
