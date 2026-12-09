@@ -20,7 +20,6 @@ import util.SourceFile
 import scala.collection.mutable
 import scala.annotation.{tailrec, threadUnsafe as tu}
 import scala.jdk.CollectionConverters.*
-import scala.PartialFunction.condOpt
 import typer.ImportInfo.withRootImports
 import dotty.tools.dotc.semanticdb as s
 import dotty.tools.io.AbstractFile
@@ -273,13 +272,13 @@ private[semanticdb] object ExtractSemanticDB:
       || sym.isOldStyleImplicitConversion(forImplicitClassOnly = true)
 
     /** Uses of this symbol where the reference has given span should be excluded from semanticdb */
-    private def excludeUse(qualifier: Option[Symbol], sym: Symbol)(using Context): Boolean =
+    private def excludeUse(qualifier: Symbol, sym: Symbol)(using Context): Boolean =
       !sym.exists
       || excludeDefOrUse(sym)
       || sym.isConstructor && sym.owner.isAnnotation
       || sym == defn.Any_typeCast
       || sym.owner == defn.OpsPackageClass
-      || qualifier.exists(excludeQual)
+      || qualifier.exists && excludeQual(qualifier)
 
     /** This block is created by lifting i.e. EtaExpansion */
     private def isProbablyLifted(block: Block)(using Context) =
@@ -359,7 +358,7 @@ private[semanticdb] object ExtractSemanticDB:
               registerDefinition(tree.symbol, nameSpan, symbolKinds(tree), tree.source)
               val privateWithin = tree.symbol.privateWithin
               if privateWithin.exists then
-                registerUseGuarded(None, privateWithin, spanOfSymbol(privateWithin, tree.span, tree.source), tree.source)
+                registerUseGuarded(privateWithin, spanOfSymbol(privateWithin, tree.span, tree.source), tree.source)
             else if !excludeSymbol(tree.symbol) then
               registerSymbol(tree.symbol, symbolKinds(tree))
         case tree: Template if tree.symbol != NoSymbol && tree.symbol.owner.is(Invisible) =>
@@ -395,11 +394,11 @@ private[semanticdb] object ExtractSemanticDB:
               case tree @ NamedArg(name, arg) =>
                 traverse(localBodies.getOrElse(arg.symbol, arg))
                 genParamSymbol(name).foreach(
-                  registerUse(_, nameSpan(tree), tree.source)
+                  registerUse(_, argNameSpan(tree), tree.source)
                 )
               case _ => traverse(arg)
         case tree: Assign =>
-          val qualSym = condOpt(tree.lhs) { case Select(qual, _) if qual.symbol.exists => qual.symbol }
+          val qualSym = tree.lhs match { case Select(qual, _) => qual.symbol; case _ => NoSymbol }
           if !excludeUse(qualSym, tree.lhs.symbol) then
             val lhs = tree.lhs.symbol
             val setter = lhs.matchingSetter.orElse(lhs)
@@ -411,7 +410,7 @@ private[semanticdb] object ExtractSemanticDB:
         case tree: Ident =>
           if tree.name != nme.WILDCARD then
             val sym = tree.symbol.adjustIfCtorTyparam
-            registerUseGuarded(None, sym, tree.span, tree.source)
+            registerUseGuarded(sym, tree.span, tree.source)
         case tree: Select =>
           val qual = tree.qualifier
           val qualSpan = qual.span
@@ -419,10 +418,10 @@ private[semanticdb] object ExtractSemanticDB:
           if qualSpan.exists && qualSpan.hasLength then
             traverse(qual)
           if (sym != NoSymbol)
-            registerUseGuarded(qual.symbol.ifExists, sym, selectSpan(tree), tree.source)
+            registerUseGuarded(sym, selectSpan(tree), tree.source, qual.symbol)
           else
             qual.symbol.info.lookupSym(tree.name).foreach(sym =>
-              registerUseGuarded(qual.symbol.ifExists, sym, selectSpan(tree), tree.source)
+              registerUseGuarded(sym, selectSpan(tree), tree.source, qual.symbol)
             )
         case tree: ImportOrExport =>
           if tree.span.exists && tree.span.hasLength then
@@ -435,7 +434,7 @@ private[semanticdb] object ExtractSemanticDB:
                 case _ =>
               else // `member` returns a symbol if either class or object exists, but doesn't check which one does
                 inline def registerImported(name: Name): Unit = for alt <- qualType.member(name).alternatives do
-                  if !alt.symbol.isAbsent() then registerUseGuarded(None, alt.symbol, sel.imported.span, tree.source)
+                  if !alt.symbol.isAbsent() then registerUseGuarded(alt.symbol, sel.imported.span, tree.source)
                 registerImported(sel.name)
                 registerImported(sel.name.toTypeName)
                 if tree.isInstanceOf[Export] && !sel.isUnimport then
@@ -454,7 +453,7 @@ private[semanticdb] object ExtractSemanticDB:
             // types that precent in source other than TypeRef are traversable and contain Ident tree nodes
             // (e.g. TypeBoundsTree, AppliedTypeTree)
             case Types.TypeRef(_, sym: Symbol) if namePresentInSource(sym, tree.span, tree.source) =>
-              registerUseGuarded(None, sym, tree.span, tree.source)
+              registerUseGuarded(sym, tree.span, tree.source)
             case _ => ()
 
         // If tree is lifted, ignore Synthetic status on all the definitions and traverse all childrens
@@ -473,13 +472,13 @@ private[semanticdb] object ExtractSemanticDB:
           if endSpan.exists &&
             namePresentInSource(tree.symbol, endSpan, tree.source) then
             // non-symbol end marker shouldn't have Symbol Occurrence
-            registerUseGuarded(None, tree.symbol, endSpan, tree.source)
+            registerUseGuarded(tree.symbol, endSpan, tree.source)
         case _ =>
 
     end traverse
 
     /** The span of the name of `arg`, with its backquotes if the source writes them */
-    private def nameSpan(arg: NamedArg)(using Context): Span =
+    private def argNameSpan(arg: NamedArg)(using Context): Span =
       val span = arg.span
       if span.exists then
         val start = span.start
@@ -568,7 +567,7 @@ private[semanticdb] object ExtractSemanticDB:
         occurrences += occ
         generated += occ
 
-    private def registerUseGuarded(qualSym: Option[Symbol], sym: Symbol, span: Span, treeSource: SourceFile)(using Context) =
+    private def registerUseGuarded(sym: Symbol, span: Span, treeSource: SourceFile, qualSym: Symbol = NoSymbol)(using Context) =
       if !excludeUse(qualSym, sym) && !span.isZeroExtent then
         registerUse(sym, span, treeSource)
 

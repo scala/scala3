@@ -444,27 +444,25 @@ private[semanticdb] class TypeOps:
           s.RepeatedType(stpe)
 
         case app @ AppliedType(tycon, args) =>
-          val targs = args.map { arg =>
-            arg match
-              // For wildcard type C[_ <: T], it's internal type representation will be
-              // `AppliedType(TypeBounds(lo = <Nothing>, hi = <T>))`.
-              //
-              // As scalameta for Scala2 does, we'll convert the wildcard type to
-              // `ExistentialType(TypeRef(NoPrefix, C, <local0>), Scope(hardlinks = List(<local0>)))`
-              // where `<local0>` has
-              // display_name: "_" and,
-              // signature: type_signature(..., lo = <Nothing>, hi = <T>)
-              case bounds: TypeBounds =>
-                val wildcardSym = WildcardTypeSymbol(sym, bounds)
-                // DO NOT register the wildcard symbol to symbol section here
-                // since it's not a symbol definition
-                // registerFakeSymbol(wildcardSym)
-                val ssym = wildcardSym.symbolName
-                (Some(wildcardSym), s.TypeRef(s.Type.Empty, ssym, Seq.empty))
-              case other =>
-                val sarg = loop(other)
-                (None, sarg)
-          }
+          val targs = args.map:
+            // For wildcard type C[_ <: T], it's internal type representation will be
+            // `AppliedType(TypeBounds(lo = <Nothing>, hi = <T>))`.
+            //
+            // As scalameta for Scala2 does, we'll convert the wildcard type to
+            // `ExistentialType(TypeRef(NoPrefix, C, <local0>), Scope(hardlinks = List(<local0>)))`
+            // where `<local0>` has
+            // display_name: "_" and,
+            // signature: type_signature(..., lo = <Nothing>, hi = <T>)
+            case bounds: TypeBounds =>
+              val wildcardSym = WildcardTypeSymbol(sym, bounds)
+              // DO NOT register the wildcard symbol to symbol section here
+              // since it's not a symbol definition
+              // registerFakeSymbol(wildcardSym)
+              val ssym = wildcardSym.symbolName
+              (Some(wildcardSym), s.TypeRef(s.Type.Empty, ssym, Seq.empty))
+            case other =>
+              val sarg = loop(other)
+              (None, sarg)
           val wildcardSyms = targs.flatMap(_._1)
           val sargs = targs.map(_._2)
 

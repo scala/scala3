@@ -234,18 +234,10 @@ private[semanticdb] object Scala3:
           case NameKinds.AnyNumberedName(nme.EMPTY, _) => true
           case _                                       => false
         }
-
-      def isDynamic(using Context): Boolean =
-        name == nme.applyDynamic ||
-        name == nme.selectDynamic ||
-        name == nme.updateDynamic ||
-        name == nme.applyDynamicNamed
   end NameOps
 
   given SymbolOps: AnyRef with
     extension (sym: Symbol)
-
-      def ifExists(using Context): Option[Symbol] = if sym.exists then Some(sym) else None
 
       def isScala2PackageObject(using Context): Boolean =
         sym.name.isScala2PackageObjectName && sym.owner.is(Package) && sym.is(Module)
