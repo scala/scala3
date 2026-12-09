@@ -7,8 +7,8 @@ class File:
 // to the closure, just like applying a monomorphic function does.
 
 def test(f: File^, pf: ([T] -> () -> Unit)^{f}, pc: ([C^] -> () -> Unit)^{f}, g: (() -> () -> Unit)^{f}): Unit =
-  val a: () -> Unit = () => pf[Int]()          // error
-  val b: () -> () -> Unit = () => pf.apply[Int] // error
-  val c: () -> Unit = () => pc[{}]()           // error
-  val d: () -> Unit = () => { val q = pf; q[Int]() } // error (was already rejected)
-  val e: () -> Unit = () => g()()              // error (was already rejected)
+  val a: () -> Unit = () => pf[Int]()          // error, was ok
+  val b: () -> () -> Unit = () => pf.apply[Int] // error, was ok
+  val c: () -> Unit = () => pc[{}]()           // error, was ok
+  val d: () -> Unit = () => { val q = pf; q[Int]() } // error
+  val e: () -> Unit = () => g()()              // error
