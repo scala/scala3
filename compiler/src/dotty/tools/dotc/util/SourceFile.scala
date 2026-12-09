@@ -2,29 +2,26 @@ package dotty.tools
 package dotc
 package util
 
-import Spans.*
-import core.Contexts.*
-import core.Decorators.*
-
-import scala.io.Codec
-import Chars.*
-
-import scala.annotation.internal.sharable
-import scala.collection.mutable.ArrayBuilder
-import scala.compiletime.uninitialized
-import dotty.tools.dotc.util.chaining.*
+import dotty.tools.dotc.core.Contexts.*
+import dotty.tools.dotc.core.Decorators.*
+import dotty.tools.dotc.util.Spans.*
 import dotty.tools.nio.*
 
 import scala.annotation.threadUnsafe
+import scala.annotation.internal.sharable
+import scala.collection.mutable
+import scala.compiletime.uninitialized
+import scala.io.Codec
 
 object WrappedSourceFile:
   enum MagicHeaderInfo:
     case HasHeader(offset: Int, originalFile: SourceFile)
     case NoHeader
+
   import MagicHeaderInfo.*
 
   /** Convert a (source, span) pair into a SourcePosition, remapping through the
-   *  magic offset header if applicable. */
+   * magic offset header if applicable. */
   def sourcePos(sourceFile: SourceFile, span: Span)(using Context): SourcePosition =
     lookupMagicHeader(sourceFile) match
       case HasHeader(offset, originalFile) if span.exists && span.start >= offset =>
@@ -44,8 +41,7 @@ object WrappedSourceFile:
             val sourceStartOffset = sourceFile.nextLine(m.start)
             val name = m.group(1).nn
             val src = ctx.getSource(name)
-            val file = src.file
-            if file != null then
+            if src.hasContent then
               HasHeader(sourceStartOffset, src)
             else
               report.warning(em"original source file not found: $name")
@@ -53,67 +49,49 @@ object WrappedSourceFile:
           case None => NoHeader
     })
 
-class SourceFile private(val file: File | Null, sourceRoot: FileContainer, codec: Codec, val maybeIncomplete: Boolean, overridePath: String | Null) extends interfaces.SourceFile {
-  def this(file: File | Null, sourceRoot: FileContainer, codec: Codec) = this(file, sourceRoot, codec, false, null)
-  private var myContent: String | Null = null
-
+abstract class SourceFile extends interfaces.SourceFile {
   private var cachedCharArrayContent: Array[Char] | Null = null
   @deprecated("Use `textContent` to not require a copy of the data.")
   override def content(): Array[Char] =
     initialize(cachedCharArrayContent, cachedCharArrayContent = _, textContent().toCharArray)
 
-  /** The contents of the original source file. Note that this can be empty, for example when
-   * the source is read from Tasty. */
-  override def textContent(): String =
-    if file == null then ""
-    else initialize(myContent, myContent = _, file.readText(codec))
-
-  override def name: String =
-    if file eq null then "" else file.name
-  def ext: FileExtension =
-    if file eq null then FileExtension.empty else file.extension
-  override def path: String =
-    if overridePath eq null then
-      if file eq null then "" else file.path
-    else overridePath
-
-  @threadUnsafe lazy val pathRelativeToSourceRoot: String =
-    if file eq null then
-      // While this should not happen, it currently does due to known definitions being loaded without a source file
-      ""
-    else
-      // Consistently use '/' as separator so any path loaded from anywhere
-      // is guaranteed to have the same separator, otherwise we'd see, e.g., "a\path",
-      // and wonder "is this a Windows 2-part path, or a non-Windows file name with a backslash in it?"
-      file.pathRelativeTo(sourceRoot).replace(FileSystemEntry.separator, '/')
-
   override def jfile: java.util.Optional[java.io.File] =
-    if file eq null then
-      java.util.Optional.empty()
-    else
-      try java.util.Optional.of(new java.io.File(path))
-      catch case _: Exception => java.util.Optional.empty()
+    try
+      val f = new java.io.File(path)
+      if f.exists() then java.util.Optional.of(f) else java.util.Optional.empty()
+    catch case _: Exception => java.util.Optional.empty()
 
-  override def equals(that: Any): Boolean =
-    (this `eq` that.asInstanceOf[AnyRef]) || {
-      that match {
-        case that : SourceFile => file == that.file
-        case _ => false
-      }
-    }
+  /** Whether this source file represents incomplete input, i.e., the user might type more. */
+  def maybeIncomplete: Boolean = false
 
-  override def hashCode: Int = if file eq null then 0 else file.hashCode
+  /** The name of this source file. */
+  def name: String
+
+  /** The extension of this source file. */
+  def extension: FileExtension
+
+  /** The path of this source file. */
+  def path: String
+
+  /** The path of this source file relative to the source root. */
+  def pathRelativeToSourceRoot: String
+
+  /** The textual content of this source file, or an empty string if this is not a textual source file. */
+  def textContent(): String
 
   def apply(idx: Int): Char = textContent().charAt(idx)
 
   /** length of the original source file
    * Note that when the source is from Tasty, textContent() could be empty even though length > 0.
-   * Use textContent().length to determine the length of content(). */
+   * Use textContent().length to determine the length of textContent(). */
   def length: Int =
-    if lineIndicesCache ne null then lineIndicesCache.last
+    if lineIndicesCache != null then lineIndicesCache.last
     else textContent().length
 
-  /** true for all source files except `NoSource` */
+  /** true for all source files when the compiler has access to the underlying file */
+  def hasContent: Boolean = true
+
+  /** true for all source files except `NoSourceFile` */
   def exists: Boolean = true
 
   def atSpan(span: Span): SourcePosition =
@@ -122,7 +100,7 @@ class SourceFile private(val file: File | Null, sourceRoot: FileContainer, codec
 
   private def calculateLineIndicesFromContents() = {
     val cs = textContent()
-    val buf = new ArrayBuilder.ofInt // unboxed, unlike ArrayBuffer[Int]
+    val buf = new mutable.ArrayBuilder.ofInt // unboxed, unlike ArrayBuffer[Int]
     buf.sizeHint(cs.length / 30 + 2) // guess a short average line length to avoid regrowing
     buf.addOne(0)
     var i = 0
@@ -130,8 +108,8 @@ class SourceFile private(val file: File | Null, sourceRoot: FileContainer, codec
       val isLineBreak =
         val ch = cs(i)
         // don't identify the CR in CR LF as a line break, since LF will do.
-        if ch == CR then i + 1 == cs.length || cs(i + 1) != LF
-        else isLineBreakChar(ch)
+        if ch == Chars.CR then i + 1 == cs.length || cs(i + 1) != Chars.LF
+        else Chars.isLineBreakChar(ch)
       if isLineBreak then buf.addOne(i + 1)
       i += 1
     buf.addOne(cs.length) // sentinel, so that findLine below works smoother
@@ -139,23 +117,21 @@ class SourceFile private(val file: File | Null, sourceRoot: FileContainer, codec
   }
 
   private var lineIndicesCache: Array[Int] = uninitialized
+
   private def lineIndices: Array[Int] =
-    if lineIndicesCache eq null then
-      lineIndicesCache = calculateLineIndicesFromContents()
-    lineIndicesCache
+    initialize(lineIndicesCache, lineIndicesCache = _, calculateLineIndicesFromContents())
 
-  def initialized: Boolean = lineIndicesCache != null
-
-  def setLineIndicesFromLineSizes(sizes: Array[Int]): Unit =
-    val lines = sizes.length
-    val indices = new Array[Int](lines + 1)
-    var i = 0
-    val penultimate = lines - 1
-    while i < penultimate do
-      indices(i + 1) = indices(i) + sizes(i) + 1 // `+1` for the '\n' at the end of the line
-      i += 1
-    indices(lines) = indices(penultimate) + sizes(penultimate) // last line does not end with '\n'
-    lineIndicesCache = indices
+  def setLineIndicesFromLineSizes(sizes: => Array[Int]): Unit =
+    if lineIndicesCache == null then
+      val lines = sizes.length
+      val indices = new Array[Int](lines + 1)
+      var i = 0
+      val penultimate = lines - 1
+      while i < penultimate do
+        indices(i + 1) = indices(i) + sizes(i) + 1 // `+1` for the '\n' at the end of the line
+        i += 1
+      indices(lines) = indices(penultimate) + sizes(penultimate) // last line does not end with '\n'
+      lineIndicesCache = indices
 
   /** Map line to offset of first character in line */
   def lineToOffset(index: Int): Int = lineIndices(index)
@@ -171,7 +147,7 @@ class SourceFile private(val file: File | Null, sourceRoot: FileContainer, codec
   private var lastLine = 0
 
   /** Convert offset to line in this source file
-   *  Lines are numbered from 0
+   * Lines are numbered from 0
    */
   def offsetToLine(offset: Int): Int = {
     lastLine = Util.bestFit(lineIndices, lineIndices.length, offset, lastLine)
@@ -214,28 +190,95 @@ class SourceFile private(val file: File | Null, sourceRoot: FileContainer, codec
     pad.result()
   }
 
-  override def toString: String = 
-    if file eq null then "<no file>" else file.path
+  override def toString: String = path
 }
-object SourceFile {
-  private[util] val VirtualSourceRoot = FileContainer.createInMemory("_root_")
 
+object SourceFile {
   implicit def fromContext(using Context): SourceFile = ctx.source
 
-  /** A source file with an underlying virtual file. The path will be the given name.
-   */
-  def virtual(name: String, content: String, maybeIncomplete: Boolean = false): SourceFile =
-    val file = VirtualSourceRoot.getOrCreateFile(name)
-    file.writeText(content, Codec.UTF8)
-    new SourceFile(file, VirtualSourceRoot, Codec.UTF8, maybeIncomplete, overridePath = name)
+  /** A source file with the given content. */
+  def virtual(path: String, content: String, maybeIncomplete: Boolean = false): SourceFile =
+    new VirtualSourceFile(path, content, maybeIncomplete)
 
-  /** A helper method to create a virtual source file for given URI.
-   */
-  def virtual(uri: java.net.URI, content: String): SourceFile =
-    virtual(java.nio.file.Path.of(uri).toString, content)
+  /** Source file based on a file the compiler has access to. */
+  private abstract class FileBasedSourceFile(val file: File, sourceRoot: FileContainer) extends SourceFile {
+    override def name: String =
+      file.name
+
+    override def extension: FileExtension =
+      file.extension
+
+    override def path: String =
+      file.path
+
+    @threadUnsafe override lazy val pathRelativeToSourceRoot: String =
+      // Consistently use '/' as separator so any path loaded from anywhere
+      // is guaranteed to have the same separator. Otherwise, we'd see, e.g., "a\path",
+      // and wonder "is this a Windows 2-part path, or a non-Windows file name with a backslash in it?"
+      file.pathRelativeTo(sourceRoot).replace(FileSystemEntry.separator, '/')
+
+    override def equals(obj: Any): Boolean = obj match
+      case other: ScalaSourceFile => file == other.file
+      case _ => false
+
+    override def hashCode(): Int =
+      file.hashCode()
+  }
+
+  /** Source file based on a path the compiler knows about but has no access to. */
+  private abstract class PathBasedSourceFile(val path: String) extends SourceFile {
+    @threadUnsafe override val name: String =
+      val idx = path.lastIndexOf(FileSystemEntry.separator)
+      if idx == -1 then path else path.substring(idx + 1)
+
+    override def extension: FileExtension =
+      FileExtension.fromPath(path)
+
+    override def pathRelativeToSourceRoot: String =
+      path
+
+    override def equals(obj: Any): Boolean = obj match
+      case other: VirtualSourceFile => path == other.path
+      case _ => false
+
+    override def hashCode(): Int =
+      path.hashCode()
+  }
+
+  /** A .scala file that the compiler can read. */
+  private final class ScalaSourceFile(file: File, sourceRoot: FileContainer, codec: Codec) extends FileBasedSourceFile(file, sourceRoot) {
+    private var cachedTextContent: String | Null = null
+
+    override def textContent(): String =
+      initialize(cachedTextContent, cachedTextContent = _, file.readText(codec))
+  }
+
+  /** A virtual source file, uniquely identified by a path. */
+  private final class VirtualSourceFile(path: String, override val textContent: String, override val maybeIncomplete: Boolean) extends PathBasedSourceFile(path) {
+  }
+
+  /** A .tasty or .betasty file that the compiler can read. */
+  private final class TastySourceFile(file: File, sourceRoot: FileContainer) extends FileBasedSourceFile(file, sourceRoot) {
+    override def hasContent: Boolean = false
+    override def textContent(): String = ""
+  }
+
+  /** A source file whose existence is implied by a position in TASTY, but that the compiler has no access to. */
+  private final class MissingSourceFile(path: String) extends PathBasedSourceFile(path) {
+    override def hasContent: Boolean = false
+    override def textContent(): String = ""
+  }
 }
 
-@sharable object NoSource extends SourceFile(null, SourceFile.VirtualSourceRoot, Codec.UTF8) {
+/** The lack of information about a source file, e.g., for synthetic definitions. */
+@sharable object NoSourceFile extends SourceFile {
+  override def textContent(): String = ""
+  override def name: String = "<no file>"
+  override def extension: FileExtension = FileExtension.empty
+  override def path: String = "<no file>"
+  override def pathRelativeToSourceRoot: String = "<no file>"
+  override def hasContent: Boolean = false
   override def exists: Boolean = false
   override def atSpan(span: Span): SourcePosition = NoSourcePosition
+  override def toString: String = "<no file>"
 }

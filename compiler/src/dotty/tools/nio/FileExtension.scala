@@ -46,5 +46,9 @@ class FileExtension private[nio](name: String) extends AnyVal {
 }
 
 object FileExtension {
-  val empty: FileExtension = new FileExtension("")
+  val empty: FileExtension =
+    new FileExtension("")
+
+  def fromPath(path: String): FileExtension =
+    new FileExtension(path)
 }
