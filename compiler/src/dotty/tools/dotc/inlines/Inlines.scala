@@ -33,6 +33,7 @@ import dotty.tools.dotc.typer.RefChecks.OverridingPairsChecker
 import dotty.tools.dotc.typer.ErrorReporting.err
 import dotty.tools.dotc.core.NameKinds.DefaultGetterName
 import dotty.tools.dotc.core.Phases.Phase
+import dotty.tools.dotc.core.Annotations.Annotation
 
 /** Support for querying inlineable methods and for inlining calls to such methods */
 object Inlines:
@@ -940,6 +941,7 @@ object Inlines:
 
     private val parentSym = symbolFromParent(parent)
     private val paramValues = ParamValueMap()
+    /** All members of the parent trait that were copied into the child, including those that keep their name. */
     private val inlinedSymbolMap: mutable.Map[Symbol, Symbol] = mutable.Map.empty
 
     private val child = ctx.owner
@@ -975,8 +977,8 @@ object Inlines:
             // inline receiver class.
             val thisTree = This(ctx.owner.asClass)
             inlinedSymbolMap.get(sel.symbol) match
-              case Some(renamed) => thisTree.select(renamed)
-              case None => Select(thisTree, name)
+              case Some(renamed) if renamed.name != name => thisTree.select(renamed)
+              case _ => Select(thisTree, name)
         case tree => tree
       })
       defs.map(ttmap(_))
@@ -1010,8 +1012,12 @@ object Inlines:
                                                    // potentially from a different file. Recreating it discards that info.
                                                    // See: inline-trait-multiple-stages-generic-defs.
             inlinedSymbolMap.get(sel.symbol) match {
-                case Some(renamed) => this(qual).select(renamed).withSpan(parent.span)
-                case None => cpy.Select(sel)(this(qual), name)
+              // Members that were renamed are always referenced through their copy. 
+              // Others are only retargeted when selected on `this` to avoid the ambiguity among overloads
+              case Some(copy) if copy.name != name || (sel.symbol.isTerm && qual.isInstanceOf[This]) =>
+                this(qual).select(copy).withSpan(parent.span)
+              case _ =>
+                cpy.Select(sel)(this(qual), name)
             }
           }
         case ident: Ident if ident.isType =>
@@ -1054,6 +1060,16 @@ object Inlines:
       assert(!sym.isClass)
       inlinedMemberSym(sym, overriddenDecls, withoutFlags)
 
+    private def hasNameConflict(sym: Symbol)(using Context): Boolean =
+      val thisType = childThisType
+      val mixins = 
+        ctx.owner.asClass.baseClasses.filter(_ ne parentSym).flatMap: cls =>
+          cls.info.decls.lookupAll(sym.name).filter: alt =>
+            (alt ne sym) && alt.isTerm && alt.signature == sym.signature
+      val info = thisType.memberInfo(sym)
+      val (overridden, clashing) = mixins.partition(alt => thisType.memberInfo(alt).matchesLoosely(info))
+      clashing.nonEmpty && !overridden.exists(_.owner != ctx.owner)
+
     private def inlinedMemberSym(sym: Symbol, overriddenDecls: Set[Symbol], withoutFlags: FlagSet = EmptyFlags)(using Context): Symbol =
       var name = sym.name
       
@@ -1077,9 +1093,15 @@ object Inlines:
         coord = spanCoord(parent.span)
       ).entered
       
-      if hasNewInlinedName then inlinedSymbolMap.put(sym, newSym)
+      inlinedSymbolMap.put(sym, newSym)
       
       newSym.annotations = sym.annotations
+      if !hasNewInlinedName && sym.isTerm && hasNameConflict(newSym) then
+        // The copy has the same erased signature as a member with a different type, give it a distinct target name.
+        val targetName = s"${name}${parentSym.name}"
+        // it should not override the member it clashes with
+        newSym.resetFlag(Override) 
+        newSym.addAnnotation(Annotation(defn.TargetNameAnnot, Literal(Constant(targetName)), parent.span))
         
       ctx.inlineTraitState.registerInlineOrigin(newSym, sym)
       newSym
