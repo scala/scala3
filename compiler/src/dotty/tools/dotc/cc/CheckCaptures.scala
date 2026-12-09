@@ -752,7 +752,9 @@ class CheckCaptures extends Recheck, SymTransformer:
      */
     private def markPathFree(ref: TermRef | ThisType, pt: Type, tree: Tree)(using Context): Unit = pt match
       case pt: PathSelectionProto
-      if ref.isTracked && !pt.selector.isOneOf(MethodOrLazyOrMutable) =>
+      if ref.isTracked
+          && pt.selector.exists // selector is NoSymbol for `apply` of a PolyFunction refinement
+          && !pt.selector.isOneOf(MethodOrLazyOrMutable) =>
         // if `ref` is not tracked then the selection could not give anything new
         // class SerializationProxy in stdlib-cc/../LazyListIterable.scala has an example where this matters.
         val sel = ref.select(pt.selector).asInstanceOf[TermRef]
