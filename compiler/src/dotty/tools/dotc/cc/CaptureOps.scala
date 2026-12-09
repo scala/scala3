@@ -484,9 +484,22 @@ extension (tp: Type)
     case _ =>
       tp
 
-  def inheritedClassifier(using Context): ClassSymbol =
-    if tp.isArrayUnderStrictMut then defn.Caps_Unscoped
-    else leastInheritedClassifier(tp.classSymbols.flatMap(_.classifierBases))
+  /** The classifier inherited by instances of `tp`. For a union type, this is the
+   *  least classifier that the classifiers of both alternatives extend, where
+   *  alternatives `Null` and `Nothing` are ignored since they carry no capabilities.
+   *  E.g. `A | Null` and `A | B` are classified as `Unscoped` if `A` and `B` are.
+   *  Unions need this special treatment since `classSymbols` of a union keeps only
+   *  the class symbols shared by both alternatives, so it would lose the classifier.
+   */
+  def inheritedClassifier(using Context): ClassSymbol = tp.dealias match
+    case OrType(tp1, tp2) =>
+      def isEmptyAlt(alt: Type) = alt.isNullType || alt.isNothingType
+      if isEmptyAlt(tp1) then tp2.inheritedClassifier
+      else if isEmptyAlt(tp2) then tp1.inheritedClassifier
+      else greatestClassifier(tp1.inheritedClassifier, tp2.inheritedClassifier)
+    case _ =>
+      if tp.isArrayUnderStrictMut then defn.Caps_Unscoped
+      else leastInheritedClassifier(tp.classSymbols.flatMap(_.classifierBases))
 
   /** The classifiers of all terminal capabilities in the span capture set of `tp` */
   def embeddedLocalCaps(using Context): List[Capability] =
