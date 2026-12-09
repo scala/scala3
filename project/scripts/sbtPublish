@@ -24,6 +24,9 @@ fi
 
 # Setup bouncycastle instead of gpg to do signing, because gpg explodes when
 # doing too many signing requests in parallel (https://github.com/sbt/sbt-pgp/issues/168)
+# sbt-pgp's BouncyCastle signer reads the secret key ring from ~/.sbt/gpg/secring.asc
+mkdir -p "$HOME/.sbt/gpg"
+(umask 077 && printf '%s\n' "$PGP_SECRET" > "$HOME/.sbt/gpg/secring.asc")
 
 # run sbt with the supplied arg
 SBT="$(cd "$(dirname "${BASH_SOURCE[0]}")" >& /dev/null && pwd)/sbt"
