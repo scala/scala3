@@ -40,7 +40,7 @@ import scala.reflect.ClassTag
 object Symbols extends SymUtils {
 
   implicit def eqSymbol: CanEqual[Symbol, Symbol] = CanEqual.derived
-  private def isScalaBinary(ext: FileExtension) = ext.isClass || ext.isTasty
+  private def isScalaBinary(ext: FileExtension) = ext.isClass || ext.isTasty || ext.isBetasty
 
   /** Tree attachment containing the identifiers in a tree as a sorted array */
   val Ids: Property.Key[Array[String]] = new Property.Key
