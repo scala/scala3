@@ -2063,7 +2063,7 @@ object Parsers {
                      && !(isIdent(nme.as) && sourceVersion.enablesNewGivens && inContextBound)
                      && nextCanFollowOperator(canStartInfixTypeTokens))
 
-    /** RefinedType   ::=  WithType {[nl] Refinement} [`^` CaptureSet]
+    /** RefinedType   ::=  WithType {[nl] Refinement} [`^` [CaptureSet]]
      */
     val refinedTypeFn: Location => Tree = _ => refinedType()
 
@@ -2071,7 +2071,7 @@ object Parsers {
       refinedTypeRest(withType(inPatternType))
 
     /** Disambiguation: a `^` is treated as a postfix operator meaning `^{any}`
-     *  if followed by `{`, `->`, or `?->`,
+     *  if followed by `{`, `->`, `?->`, `|`, or `&`,
      *  or followed by a new line (significant or not),
      *  or followed by a token that cannot start an infix type.
      *  Otherwise it is treated as an infix operator.
@@ -2081,6 +2081,8 @@ object Parsers {
       ahead.token == LBRACE
       || ahead.isIdent(nme.PUREARROW)
       || ahead.isIdent(nme.PURECTXARROW)
+      || ahead.isIdent(nme.raw.BAR)
+      || ahead.isIdent(nme.raw.AMP)
       || !canStartInfixTypeTokens.contains(ahead.token)
       || ahead.lineOffset > 0
 
