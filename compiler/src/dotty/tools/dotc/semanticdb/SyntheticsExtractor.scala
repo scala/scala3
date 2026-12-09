@@ -1,4 +1,5 @@
-package dotty.tools.dotc.semanticdb
+package dotty.tools.dotc
+package semanticdb
 
 import dotty.tools.dotc.ast.desugar
 import dotty.tools.dotc.ast.tpd.*
@@ -39,7 +40,7 @@ private[semanticdb] class SyntheticsExtractor:
             // there will be a synthesized default getter
             // in addition to the source derived one.
             case Select(_, name) if name.is(NameKinds.DefaultGetterName) => false
-            case Select(fun, _) if fun.symbol.name.isDynamic => false
+            case Select(fun, _) if typer.Dynamic.isDynamicMethod(fun.symbol.name) => false
             case fun => !isForSynthetic(fun)
           }) =>
         visited.add(tree)
@@ -142,7 +143,7 @@ private[semanticdb] class SyntheticsExtractor:
             if ok then app else EmptyTree
           if ref.symbol.is(ExtensionMethod) then
             val app = innermostApply(c, EmptyTree)
-            enumeratorApp(app, forEnumerated(app))
+            enumeratorApp(app, qualifierOf(app))
           else ref match
             case ref: Select => enumeratorApp(ref, ref.qualifier)
             case _ => EmptyTree
@@ -152,8 +153,10 @@ private[semanticdb] class SyntheticsExtractor:
   private def isForName(name: Name): Boolean =
     name == nme.map || name == nme.flatMap || name == nme.withFilter || name == nme.foreach
 
-  private def forEnumerated(app: Tree): Tree = app match
+  /** The qualifier of `app`, or the argument of a one-argument application, such as an extension method's */
+  @tailrec final def qualifierOf(app: Tree): Tree = app match
     case app: Select => app.qualifier
+    case app: TypeApply => qualifierOf(app.fun)
     case Apply(_, qual :: Nil) => qual
     case _ => EmptyTree
 
@@ -207,7 +210,7 @@ private[semanticdb] class SyntheticsExtractor:
           } =>
         claimForCall(c)
         rest.foreach(claimForCall)
-        forPartTree(forUnlifted(forEnumerated(app), lifted)).flatMap { qual =>
+        forPartTree(forUnlifted(qualifierOf(app), lifted)).flatMap { qual =>
           def loop(t: Tree): Option[s.Tree] = t match
             case t: Select if t eq app => Some(s.SelectTree(qual, Some(t.toSemanticId)))
             case t: Apply if t eq app => loop(t.fun).map(fun => s.ApplyTree(fun, List(qual)))

@@ -21,7 +21,7 @@ import reporting.*
 import inlines.Inlines
 
 object Dynamic {
-  private def isDynamicMethod(name: Name): Boolean =
+  private[dotc] def isDynamicMethod(name: Name): Boolean =
     name == nme.applyDynamic || name == nme.selectDynamic || name == nme.updateDynamic || name == nme.applyDynamicNamed
 
   /** Is `tree` a reference over `Dynamic` that should be expanded to a

@@ -25,7 +25,7 @@ class DropForMap extends MiniPhase:
 
   override def description: String = DropForMap.description
 
-  import DropForMap.{Converted, Unmapped}
+  import DropForMap.{Unmapped, withoutMap}
 
   /** r.map(x => x)(using y) --> r
    *       ^ TrailingForMap
@@ -47,16 +47,7 @@ class DropForMap extends MiniPhase:
             report.warning(msg, tree.srcPos)
       case _ =>
     tree match
-    case Unmapped(f0, sym, args) =>
-      val f =
-        if sym.is(Extension) then args.head
-        else f0
-      if f.tpe.widen =:= tree.tpe then // make sure that the type of the expression won't change
-        f // drop the map call
-      else
-        f match
-        case Converted(r) if r.tpe =:= tree.tpe => r // drop the map call and the conversion
-        case _ => tree
+    case Unmapped(f) => withoutMap(f, tree).orElse(f) // drop the map call
     case tree => tree
 
   /** If the map was inlined, fetch the binding for the receiver,
@@ -67,11 +58,8 @@ class DropForMap extends MiniPhase:
     case Inlined(call, bindings, expansion) if call.hasAttachment(TrailingForMap) =>
       val expansion1 =
         call match
-        case Unmapped(f0, sym, args) =>
-          val f =
-            if sym.is(Extension) then args.head
-            else f0
-          if f.tpe.widen =:= expansion.tpe then
+        case Unmapped(f) =>
+          withoutMap(f, expansion).orElse:
             bindings.collectFirst:
               case vd: ValDef if f.sameTree(vd.rhs) =>
                 expansion.find:
@@ -79,10 +67,6 @@ class DropForMap extends MiniPhase:
                   case _ => false
                 .getOrElse(expansion)
             .getOrElse(expansion)
-          else
-            f match
-            case Converted(r) if r.tpe =:= expansion.tpe => r // drop the map call and the conversion
-            case _ => expansion
         case _ => expansion
       if expansion1 ne expansion then
         cpy.Inlined(tree)(call, bindings, expansion1)
@@ -95,17 +79,17 @@ object DropForMap:
 
   /** If the tree represents the trailing or terminal `map` of a for comprehension,
    *  extracts a fun from a possibly nested Apply with lambda and arbitrary implicit args.
-   *  Specifically, an application `r.map(x => x)` is destructured into (r, map, args).
+   *  Specifically, an application `r.map(x => x)` yields r.
    *  If the receiver r was adapted, it is unwrapped.
    *  If `map` is an extension method, the nominal receiver is `args.head`.
    */
   private object Unmapped:
-    private def loop(tree: Tree)(using Context): Option[(Tree, Symbol, List[Tree])] = tree match
+    private def loop(tree: Tree)(using Context): Option[Tree] = tree match
       case Apply(fun, args @ Lambda(_ :: Nil, _) :: Nil) =>
         tree.removeAttachment(TrailingForMap) match
         case Some(_) =>
           fun match
-          case MapCall(f, sym, args) => Some((f, sym, args))
+          case MapCall(f, sym, args) => Some(if sym.is(Extension) then args.head else f)
           case _ => None
         case _ => None
       case Apply(fun, _) =>
@@ -115,10 +99,21 @@ object DropForMap:
       case TypeApply(fun, _) => loop(fun)
       case _ => None
     end loop
-    def unapply(tree: Apply)(using Context): Option[(Tree, Symbol, List[Tree])] =
+    def unapply(tree: Apply)(using Context): Option[Tree] =
       tree.tpe match
       case _: MethodOrPoly => None
       case _ => loop(tree)
+
+  /** The tree that replaces a `map` call whose qualifier is `f` and whose result is `default`:
+   *  `EmptyTree` if `f` has the type of `default`, so that the caller drops the call itself;
+   *  else `f` without its implicit conversion if that has the type; else `default`
+   */
+  private def withoutMap(f: Tree, default: Tree)(using Context): Tree =
+    val tpe = default.tpe
+    if f.tpe.widen =:= tpe then EmptyTree
+    else
+      val r = getImplicitConverted(f)
+      if r.tpe =:= tpe then r else default
 
   private object Lambda:
     def unapply(tree: Tree)(using Context): Option[(List[ValDef], Tree)] = tree match
@@ -137,13 +132,3 @@ object DropForMap:
         case TypeApply(fn, _) => loop(fn, args)
         case _ => None
       loop(tree, Nil)
-
-  private object Converted:
-    def unapply(tree: Tree)(using Context): Option[Tree] = tree match
-      case Apply(fn @ Apply(_, _), _) => unapply(fn)
-      case Apply(fn, r :: Nil)
-      if fn.symbol.is(Implicit)
-      || fn.symbol.name == nme.apply && fn.symbol.owner.derivesFrom(defn.ConversionClass)
-      => Some(r)
-      case TypeApply(fn, _) => unapply(fn)
-      case _ => None
