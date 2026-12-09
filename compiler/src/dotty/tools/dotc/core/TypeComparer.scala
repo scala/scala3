@@ -731,7 +731,10 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
             if defn.isFunctionType(tp2) then
               if tp2.derivesFrom(defn.PolyFunctionClass) then
-                return isSubInfo(tp1.member(nme.apply).info, tp2.refinedInfo)
+                // Compare with the parent first so that the capture set of `tp1` is
+                // checked; `isSubInfo` only compares the `apply` signatures.
+                return recur(tp1, tp2.parent)
+                  && isSubInfo(tp1.member(nme.apply).info, tp2.refinedInfo)
               else
                 tp1w.widenDealias match
                   case tp1: RefinedType =>
