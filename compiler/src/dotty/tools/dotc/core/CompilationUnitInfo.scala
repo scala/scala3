@@ -14,6 +14,10 @@ class CompilationUnitInfo(
 ) {
   private var cachedTastyInfo: Option[TastyInfo] | Null = null
 
+  /** Whether the associate file is definitely not a source file. */
+  def usesNonSourceFile: Boolean =
+    associatedFile != null && (associatedFile.ext.isTasty || associatedFile.ext.isBetasty)
+
   /** Information about the TASTy from which this class was loaded.
    *  [[None]] if not loaded from TASTy. */
   def tastyInfo: Option[TastyInfo] =

@@ -1698,8 +1698,8 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     val bestEffortFlag = "-Ybest-effort"
     val semanticDbFlag = "-Xsemanticdb"
     val withBetastyFlag = "-Ywith-best-effort-tasty"
-    val sourceDir = new JFile(f)
-    val dirs = sourceDir.listFiles.toList
+    val sourceDir = TestSources.getPath(f)
+    val dirs = sourceDir.toFile.listFiles.toList
     assert(dirs.forall(_.isDirectory), s"All files in $f have to be directories.")
 
     val (step1Targets, step2Targets, bestEffortDirs) = dirs.map { dir =>

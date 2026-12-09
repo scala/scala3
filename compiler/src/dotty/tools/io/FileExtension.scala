@@ -51,8 +51,8 @@ enum FileExtension(val toLowerCase: String):
   def isJarOrZip: Boolean = isJar || isZip
   /** represents `".scala"` or `".java"` */
   def isSourceExtension: Boolean = isScala || isJava
-  /** represents `".class"` or `".tasty"` */
-  def isScalaBinary: Boolean = isClass || isTasty
+  /** represents `".class"` or `".(be)tasty"` */
+  def isScalaBinary: Boolean = isClass || isTasty || isBetasty
 
 object FileExtension:
 
