@@ -103,15 +103,24 @@ class PcRenameSuite extends BasePcRenameSuite:
     )
 
   @Test def `colon-bad` =
-    check(
+    checkEdit(
       """|class User{
-         |  def <<:@@:>>(name : String) = name
+         |  def :@@:(name : String) = name
          |}
          |object Main{
          |  val user = new User()
-         |  "" <<::>> user
+         |  "" :: user
          |}
-         |""".stripMargin
+         |""".stripMargin,
+      """|class User{
+         |  def newName(name : String) = name
+         |}
+         |object Main{
+         |  val user = new User()
+         |  "" newName user
+         |}
+         |""".stripMargin,
+      newName = "newName"
     )
 
   @Test def `colon-good` =
@@ -588,12 +597,18 @@ class PcRenameSuite extends BasePcRenameSuite:
     )
 
   @Test def `prefix-member` =
-    check(
+    checkEdit(
       """|class User {
-         |  def <<unary_@@->> : User = this
+         |  def unary_@@- : User = this
          |}
          |val user = User()
-         |<<->>user
+         |-user
+         |""".stripMargin,
+      """|class User {
+         |  def unary_+ : User = this
+         |}
+         |val user = User()
+         |unary_+user
          |""".stripMargin,
       newName = "unary_+"
     )
@@ -608,4 +623,166 @@ class PcRenameSuite extends BasePcRenameSuite:
           |  A()
           |}.<<foo>>
           |""".stripMargin
+    )
+
+  @Test def `prefix-member-at-use` =
+    checkEdit(
+      """|class User {
+         |  def unary_- : User = this
+         |}
+         |val user = User()
+         |@@-user
+         |""".stripMargin,
+      """|class User {
+         |  def unary_+ : User = this
+         |}
+         |val user = User()
+         |unary_+user
+         |""".stripMargin,
+      newName = "unary_+"
+    )
+
+  @Test def `prefix-member-to-alphanumeric` =
+    checkEdit(
+      """|class User {
+         |  def unary_@@- : User = this
+         |}
+         |val user = User()
+         |-user
+         |""".stripMargin,
+      """|class User {
+         |  def neg : User = this
+         |}
+         |val user = User()
+         |neguser
+         |""".stripMargin,
+      newName = "neg"
+    )
+
+  @Test def `prefix-member-to-non-prefix-op` =
+    checkEdit(
+      """|class User {
+         |  def unary_@@- : User = this
+         |}
+         |val user = User()
+         |-user
+         |""".stripMargin,
+      """|class User {
+         |  def unary_* : User = this
+         |}
+         |val user = User()
+         |unary_*user
+         |""".stripMargin,
+      newName = "unary_*"
+    )
+
+  @Test def `prefix-member-selected` =
+    check(
+      """|class User {
+         |  def <<unary_@@->> : User = this
+         |}
+         |val user = User()
+         |user.<<unary_->>
+         |""".stripMargin,
+      newName = "unary_+"
+    )
+
+  @Test def `prefix-extension` =
+    checkEdit(
+      """|class Vec
+         |extension (v: Vec) def unary_@@~ : Vec = v
+         |val vec = Vec()
+         |~vec
+         |""".stripMargin,
+      """|class Vec
+         |extension (v: Vec) def unary_- : Vec = v
+         |val vec = Vec()
+         |unary_-vec
+         |""".stripMargin,
+      newName = "unary_-"
+    )
+
+  @Test def `alphanumeric-to-prefix-member` =
+    check(
+      """|class User {
+         |  def <<n@@eg>> = this
+         |}
+         |val user = User()
+         |user.<<neg>>
+         |""".stripMargin,
+      newName = "unary_-"
+    )
+
+  @Test def `right-assoc-to-alphanumeric` =
+    checkEdit(
+      """|class User {
+         |  def +@@:(n: Int): User = this
+         |}
+         |val user = User()
+         |1 +: user
+         |""".stripMargin,
+      """|class User {
+         |  def prepend(n: Int): User = this
+         |}
+         |val user = User()
+         |1 prepend user
+         |""".stripMargin,
+      newName = "prepend"
+    )
+
+  @Test def `right-assoc-to-right-assoc` =
+    check(
+      """|class User {
+         |  def <<+@@:>>(n: Int): User = this
+         |}
+         |val user = User()
+         |1 <<+:>> user
+         |""".stripMargin,
+      newName = "++:"
+    )
+
+  @Test def `right-assoc-selected-to-alphanumeric` =
+    check(
+      """|class User {
+         |  def <<+@@:>>(n: Int): User = this
+         |}
+         |val user = User()
+         |user.<<+:>>(1)
+         |""".stripMargin,
+      newName = "prepend"
+    )
+
+  @Test def `alphanumeric-infix-to-right-assoc` =
+    checkEdit(
+      """|class User {
+         |  def prep@@end(n: Int): User = this
+         |}
+         |val user = User()
+         |user prepend 1
+         |""".stripMargin,
+      """|class User {
+         |  def +:(n: Int): User = this
+         |}
+         |val user = User()
+         |user +: 1
+         |""".stripMargin,
+      newName = "+:"
+    )
+
+  @Test def `class-ending-in-colon-new` =
+    check(
+      """|class <<+@@:>>[T](h: T)
+         |val c = new <<+:>>(1)
+         |""".stripMargin,
+      newName = "Cons"
+    )
+
+  @Test def `alphanumeric-bare-call-to-right-assoc` =
+    check(
+      """|class User {
+         |  def <<prep@@end>>(n: Int): User = this
+         |  def twice: User = <<prepend>>(1)
+         |}
+         |""".stripMargin,
+      newName = "+:"
     )
