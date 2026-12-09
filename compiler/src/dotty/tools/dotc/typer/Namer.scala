@@ -427,7 +427,11 @@ class Namer { typer: Typer =>
     def invalidate(name: TypeName) =
       if (!(definedNames contains name)) {
         val member = pkg.info.decl(name).asSymDenotation
-        if (member.isClass && !(member.is(Package))) member.markAbsent()
+        // Don't invalidate the module that `SymbolLoaders.enterToplevelsFromSource` entered for a class of this
+        // sourcepath file. The synthetic companion is later fully resolved by its loader (see `SymbolLoader.complete`).
+        val enteredFromThisSourcepathSource =
+          lateCompile && !member.isCompleted && member.symbol.associatedFile == ctx.compilationUnit.source.file
+        if (member.isClass && !(member.is(Package)) && !enteredFromThisSourcepathSource) member.markAbsent()
       }
     xstats foreach {
       case stat: TypeDef if stat.isClassDef =>
