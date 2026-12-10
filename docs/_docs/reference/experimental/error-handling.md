@@ -52,9 +52,9 @@ like this:
 ```scala
   opaque type T? = T | Null | Valid
 ```
-`Valid` is an internal type in `scala.runtime` that can be represented by the following case class:
+`Valid` is an internal type in `scala.runtime` that can be represented by the following class:
 ```scala
-  case class Valid(elem: Any)
+  class Valid(val elem: Any)
 ```
 `Valid(x)` represents a "valid value", even if the element `x` happens to be `null`. Compared to `Option`, we have the following analogies:
 ```scala
@@ -153,9 +153,9 @@ Internally, the maybe type `T ? E` can be seen as a union of four possible types
 ```scala
   opaque type T ? E = T | Valid | Null | Fail[E]
 ```
-Here, `Fail` is the type of invalid (error) values. Like `Valid`, it is an internal type in package `scala.runtime`. It can be represented by the following case class:
+Here, `Fail` is the type of invalid (error) values. Like `Valid`, it is an internal type in package `scala.runtime`. It can be represented by the following class:
 ```scala
-  case class Fail[+E](elem: E)
+  class Fail[+E](val elem: E)
 ```
 
 The `Err` constructor produces `null` if it is given a `null` argument.

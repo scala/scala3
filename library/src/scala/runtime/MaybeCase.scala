@@ -8,8 +8,18 @@ sealed abstract class MaybeCase
 
 @experimental
 /** An internal runtime class used by the `Ok` constructor */
-case class Valid(elem: Any) extends MaybeCase
+class Valid(val elem: Any) extends MaybeCase:
+  override def equals(that: Any): Boolean = that match
+    case that: Valid => elem == that.elem
+    case _ => false
+  override def hashCode: Int = elem.## + 1
+  override def toString = s"Valid($elem)"
 
 @experimental
 /** An internal runtime class used by the `Err` constructor */
-case class Fail[+E](elem: E) extends MaybeCase
+class Fail[+E](val elem: E) extends MaybeCase:
+  override def equals(that: Any): Boolean = that match
+    case that: Fail[?] => elem == that.elem
+    case _ => false
+  override def hashCode: Int = elem.## + 2
+  override def toString = s"Fail($elem)"
