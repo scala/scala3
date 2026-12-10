@@ -103,7 +103,7 @@ object Scala2SpecializationForStdLib:
         case n: NamedType => n.name == tpr.paramName
         case _ => false
       })
-      case tpe => specialization.filter((t, _) => tpe.existsPart(_ == t))
+      case tpe => specialization.filter((t, _) => tpe.existsPart(_ =:= t))
     val sortedSpec = usedSpec.toList.sortBy(_._1.asInstanceOf[NamedType].name.toString)
     val specString = sortedSpec.map(e => ctx.definitions.typeTag(e._2)).mkString("")
     // We have to go through String because ++ on DerivedName appends before deriving (i.e., `original$appended$derived`)
@@ -133,8 +133,9 @@ object Scala2SpecializationForStdLib:
           tp match
             // Basic case: specialized type
             case tr: TypeRef =>
-              specialization.get(tr) match
-                case Some(replacement) => replacement
+              // We can't actually use the map as a map since, e.g., `scala.Tuple1.T1` might also be `<root>.scala.Tuple1.T1`
+              specialization.find((k, _) => k =:= tr) match
+                case Some(spec) => spec._2
                 case None =>
                   scopeForTypeMembers match
                     case Some(decls) if tr.prefix =:= superTypeSymbol.thisType =>
@@ -188,7 +189,7 @@ object Scala2SpecializationForStdLib:
             case _ =>
               mapOver(tp)
 
-      def replaceSelectionOnThis(qual: Name): Option[Tree] =
+      def replaceSelectionOnThis(qual: Name)(using Context): Option[Tree] =
         val onSup = superTypeSymbol.info.member(qual)
         val specQual = specializedName(qual, specialization, onSup.info)
         val onSub = subTypeSymbol.info.member(specQual)
@@ -264,15 +265,19 @@ object Scala2SpecializationForStdLib:
     override def transformInfo(tp: Type, sym: Symbol)(using Context): Type = tp match
       case ci: ClassInfo if sym.is(Scala2x) =>
         // First, add any needed symbols for supertype specialized members
+        var result = ci
         for spec <- getSpecializations(sym) do
           val specializer = new Specializer(spec, specializationsByType, sym)
-          sym.info.decls.filter(d => needsSpecializing(d, specializer)).foreach(d => specializedSymbolForSuperType(d, spec))
+          val newDecls = result.decls.cloneScope
+          sym.info.decls.filter(d => needsSpecializing(d, specializer)).foreach(d => specializedSymbolForSuperType(d, spec, scope = newDecls))
+          result = result.derivedClassInfo(decls = newDecls)
         // Second, update parents if needed
         specializedBaseClasses(tp) match
-          case Nil => ci
+          case Nil => ()
           // Replace the parent class if there is a more specialized one
-          case hd :: tl if !hd.typeSymbol.is(Trait) => ci.derivedClassInfo(declaredParents = hd :: ci.parents.tail ++ tl)
-          case traits => ci.derivedClassInfo(declaredParents = ci.parents ++ traits)
+          case hd :: tl if !hd.typeSymbol.is(Trait) => result = result.derivedClassInfo(declaredParents = hd :: result.parents.tail ++ tl)
+          case traits => result = result.derivedClassInfo(declaredParents = result.parents ++ traits)
+        result
       case _ =>
         tp
 
@@ -551,10 +556,11 @@ object Scala2SpecializationForStdLib:
       val specTp = specializer.specialize(tp, onlyArrays = true)
       !(tp =:= specTp)
 
-    private def specializedSymbolForSuperType(originalSym: Symbol, specialization: Specialization)(using Context): Option[Symbol] =
+    private def specializedSymbolForSuperType(originalSym: Symbol, specialization: Specialization, scope: MutableScope | Null = null)(using Context): Option[Symbol] =
       val originalOwner = originalSym.owner
       val name = specializedName(originalSym.name, specialization, originalSym.info)
-      if originalOwner.info.decl(name).exists then
+      val existing = originalOwner.info.member(name).orElse(if scope == null then NoSymbol else scope.lookup(name))
+      if existing.exists then
         // This can happen within a class when multiple specializations share a member,
         // e.g., `case class X[A, B](a: A, b: B)` will have a `copy$default$1` for `a`;
         // if `A` is specialized and `B` has more than one specialization,
@@ -576,13 +582,15 @@ object Scala2SpecializationForStdLib:
           if originalSym.is(Method)
           then specializer.specialize(originalSym.info)
           else ExprType(specializer.specialize(originalSym.info))
-        Some(
-          originalSym.copy(
-            name = name.asInstanceOf[originalSym.ThisName],
-            flags = flags,
-            info = info
-          ).entered
+        val newSym = originalSym.copy(
+          name = name.asInstanceOf[originalSym.ThisName],
+          flags = flags,
+          info = info
         )
+        println("   subsym " + newSym.name + " for " + originalOwner.name)
+        if scope == null then newSym.entered
+        else scope.enter(newSym)
+        Some(newSym)
 
     private def specializedForSuperType(originalSym: Symbol, specialization: Specialization)(using Context): Option[ValOrDefDef] =
       specializedSymbolForSuperType(originalSym, specialization).map(sym => {
@@ -672,7 +680,7 @@ object Scala2SpecializationForStdLib:
                                         superTypeSymbol: Symbol, subTypeSymbol: Symbol)(using Context): DefDef =
       val originalSym = vd.symbol
       val specName = specializedName(originalSym.name, specialization, originalSym.info)
-      val specSymbol = subTypeSymbol.info.member(specName).symbol
+      val specSymbol = subTypeSymbol.info.memberBasedOnFlags(specName, originalSym.flags).symbol
       val addedFlags = Method
       // Remove these for the same reason as specializedForSuperType above
       val removedFlags = Accessor | ParamAccessor | CaseAccessor
