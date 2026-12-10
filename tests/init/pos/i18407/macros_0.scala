@@ -1,6 +1,6 @@
 // macros_0.scala
 object source {
-  import scala.quoted._
+  import scala.quoted.*
 
   class Position()
 

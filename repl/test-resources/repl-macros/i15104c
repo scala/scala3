@@ -1,4 +1,4 @@
-scala> import scala.quoted._
+scala> import scala.quoted.*
 scala> def macroImpl(using Quotes) = Expr(1)
 def macroImpl(using x$1: Quotes): Expr[Int]
 scala> inline def foo = ${ macroImpl }

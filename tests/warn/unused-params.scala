@@ -1,7 +1,7 @@
 //> using options -Wunused:params
 //
 
-import Answers._
+import Answers.*
 
 trait InterFace {
   /** Call something. */

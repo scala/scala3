@@ -1,4 +1,4 @@
-import scala.quoted._
+import scala.quoted.*
 
 object macros {
   inline def mcr(x: => Any): Any = ${mcrImpl('x)}

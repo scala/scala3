@@ -3,7 +3,7 @@
    |                    ^^^^^^
    |                    no eligible member scanIt at this.scanUnit
 -- Error: tests/neg/exports.scala:22:29 --------------------------------------------------------------------------------
-22 |    export scanUnit.{scanAll => foo} // error: no eligible member
+22 |    export scanUnit.{scanAll as foo} // error: no eligible member
    |                     ^^^^^^^^^^^^^^
    |                     no eligible member scanAll at this.scanUnit
    |                     this.scanUnit.scanAll cannot be exported because it is not accessible
@@ -13,7 +13,7 @@
    |                     non-private getter bitmap in class Copier refers to private value printUnit
    |                     in its type signature => object Copier.this.printUnit.bitmap
 -- [E120] Naming Error: tests/neg/exports.scala:23:33 ------------------------------------------------------------------
-23 |    export printUnit.{stat => _, _} // error: double definition
+23 |    export printUnit.{stat as _, *} // error: double definition
    |                                 ^
    |                                 Conflicting definitions:
    |                                 def status: List[String] in class Copier at line 28 and
@@ -25,7 +25,7 @@
    |
    | longer explanation available when compiling with `-explain`
 -- [E120] Naming Error: tests/neg/exports.scala:24:20 ------------------------------------------------------------------
-24 |    export scanUnit._               // error: double definition
+24 |    export scanUnit.*               // error: double definition
    |                    ^
    |                    Conflicting definitions:
    |                    final def status: List[String] in class Copier at line 23 and
@@ -49,7 +49,7 @@
    |
    | longer explanation available when compiling with `-explain`
 -- Error: tests/neg/exports.scala:35:24 --------------------------------------------------------------------------------
-35 |    export this.{concat => ++}   // error: no eligible member
+35 |    export this.{concat as ++}   // error: no eligible member
    |                 ^^^^^^^^^^^^
    |                 no eligible member concat at this
    |                 this.concat cannot be exported because it is already a member of trait IterableOps
@@ -59,7 +59,7 @@
    |               no eligible member foo at this.foo
    |               this.foo.foo cannot be exported because it is already a member of class Foo
 -- [E120] Naming Error: tests/neg/exports.scala:46:15 ------------------------------------------------------------------
-46 |    export bar._  // error: double definition
+46 |    export bar.*  // error: double definition
    |               ^
    |               Conflicting definitions:
    |               val bar: Bar in class Baz at line 45 and
