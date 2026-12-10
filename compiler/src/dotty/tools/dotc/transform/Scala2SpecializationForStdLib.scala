@@ -192,7 +192,10 @@ object Scala2SpecializationForStdLib:
       def replaceSelectionOnThis(qual: Name)(using Context): Option[Tree] =
         val onSup = superTypeSymbol.info.member(qual)
         val specQual = specializedName(qual, specialization, onSup.info)
-        val onSub = subTypeSymbol.info.member(specQual)
+        val onSub =
+          if onSup.symbol.is(Method)
+          then subTypeSymbol.info.memberBasedOnFlags(specQual, required = Method)
+          else subTypeSymbol.info.memberBasedOnFlags(specQual, excluded = Method)
         if onSub.exists then
           Some(ref(onSub.symbol))
         else if onSup.exists then
