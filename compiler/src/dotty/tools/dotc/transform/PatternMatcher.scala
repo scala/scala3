@@ -887,6 +887,10 @@ object PatternMatcher {
     def dropOpposites(plan: Plan): Plan = {
 
       object Dropper extends PlanTransform {
+        // Is the scrutinee a maybe type with only null errors?
+        def errorsAreNull(scrut: Tree): Boolean = scrut.tpe.widenDealias match
+          case MaybeType(_, errTp) => errTp <:< defn.NullType
+          case _ => false
 
         def isTestFree(plan: Plan): Boolean = plan match
           case _: TestPlan => false
@@ -896,11 +900,11 @@ object PatternMatcher {
           case LabeledPlan(_, expr) => isTestFree(expr)
           case SeqPlan(hd, tl) => isTestFree(hd) && isTestFree(tl)
 
-        def isDual(test1: Test, test2: Test) = test1 match
+        def isDual(test1: Test, test2: Test, scrut: Tree) = test1 match
           case IsOkTest =>
             test2 match
               case IsErrTest => true
-              case EqualTest(tree) => tree.tpe.isRef(defn.NullClass)
+              case EqualTest(tree) => tree.tpe.isRef(defn.NullClass) && errorsAreNull(scrut)
               case _ => false
           case _ =>
             false
@@ -916,7 +920,7 @@ object PatternMatcher {
                     (scrut1, scrut2) match
                       case (_: Ident, _: Ident)
                       if scrut1.symbol == scrut2.symbol
-                          && (isDual(test1, test2) || isDual(test2, test1))
+                          && (isDual(test1, test2, scrut1) || isDual(test2, test1, scrut1))
                           && isTestFree(follow1) =>
                         follow2
                       case _ => plan
