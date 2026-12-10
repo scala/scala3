@@ -149,7 +149,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
       if (hdDefined) {
         hdDefined = false
         val res = hd
-        hd = null.asInstanceOf[A]
+        hd = nullForGC[A]
         res
       } else self.next()
   }
@@ -534,7 +534,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
       if (hasNext) {
         hdDefined = false
         val res = hd
-        hd = null.asInstanceOf[A]
+        hd = nullForGC[A]
         res
       }
       else Iterator.empty.next()
@@ -561,7 +561,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
     inline def Found = 1
     inline def Exhausted = -1
     // Little state machine to keep track of where we are
-    private var status = 0/*Seek*/
+    private var status = Seek
 
     def apply(value: A): B = Statics.pfMarker.asInstanceOf[B]
 
@@ -584,7 +584,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
       if (hasNext) {
         status = Seek
         val res = hd
-        hd = null.asInstanceOf[B]
+        hd = nullForGC[B]
         res
       }
       else Iterator.empty.next()
@@ -629,7 +629,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
       if (hasNext) {
         nextElementDefined = false
         val res = nextElement
-        nextElement = null.asInstanceOf[A]
+        nextElement = nullForGC[A]
         res
       } else {
         Iterator.empty.next()
@@ -707,7 +707,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
       if (hasNext) {
         hdDefined = false
         val res = hd
-        hd = null.asInstanceOf[A]
+        hd = nullForGC[A]
         res
       }
       else Iterator.empty.next()
@@ -743,7 +743,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
         else {
           status = Forwarding
           val res = fst
-          fst = null.asInstanceOf[A]
+          fst = nullForGC[A]
           res
         }
       }

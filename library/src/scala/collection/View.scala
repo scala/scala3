@@ -194,7 +194,7 @@ object View extends IterableFactory[View] {
         if (hasNext) {
           hdDefined = false
           val res = hd
-          hd = null.asInstanceOf[A1]
+          hd = nullForGC[A1]
           res
         } else Iterator.empty.next()
     }
@@ -221,7 +221,7 @@ object View extends IterableFactory[View] {
           if (hasNext) {
             hdDefined = false
             val res = hd
-            hd = null.asInstanceOf[A2]
+            hd = nullForGC[A2]
             res
           } else Iterator.empty.next()
       }
