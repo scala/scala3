@@ -265,7 +265,7 @@ trait PartialFunction[-A, +B] extends Function1[A, B] { self: PartialFunction[A,
 /** A few handy operations which leverage the extra bit of information
  *  available in partial functions.  Examples:
  *  ```
- *  import PartialFunction._
+ *  import PartialFunction.*
  *
  *  def strangeConditional(other: Any): Boolean = cond(other) {
  *    case x: String if x == "abc" || x == "def"  => true

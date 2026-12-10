@@ -549,7 +549,7 @@ class Regex private[matching](val pattern: Pattern, groupNames: String*) extends
    *  information can be obtained from the match. For example:
    *
    *  ```scala sc:compile
-   *  import scala.util.matching.Regex._
+   *  import scala.util.matching.Regex.*
    *
    *  val vars = Map("x" -> "a var", "y" -> """some \$ and \ signs""")
    *  val text = "A text with variables %x, %y and %z."
