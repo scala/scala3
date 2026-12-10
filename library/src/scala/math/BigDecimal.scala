@@ -631,7 +631,7 @@ extends ScalaNumber with ScalaNumericConversions with Serializable with Ordered[
    *
    *  @param that the `BigDecimal` to compare with
    */
-  def min (that: BigDecimal): BigDecimal = (this compare that) match {
+  infix def min (that: BigDecimal): BigDecimal = (this compare that) match {
     case x if x <= 0 => this
     case _           => that
   }
@@ -640,7 +640,7 @@ extends ScalaNumber with ScalaNumericConversions with Serializable with Ordered[
    *
    *  @param that the `BigDecimal` to compare with
    */
-  def max (that: BigDecimal): BigDecimal = (this compare that) match {
+  infix def max (that: BigDecimal): BigDecimal = (this compare that) match {
     case x if x >= 0 => this
     case _           => that
   }
@@ -821,7 +821,7 @@ extends ScalaNumber with ScalaNumericConversions with Serializable with Ordered[
    *  @param end    the end value of the range (exclusive)
    *  @return       the partially constructed NumericRange
    */
-  def until(end: BigDecimal): Range.Partial[BigDecimal, NumericRange.Exclusive[BigDecimal]] =
+  infix def until(end: BigDecimal): Range.Partial[BigDecimal, NumericRange.Exclusive[BigDecimal]] =
     new Range.Partial(until(end, _))
 
   /** Same as the one-argument `until`, but creates the range immediately.
@@ -837,7 +837,7 @@ extends ScalaNumber with ScalaNumericConversions with Serializable with Ordered[
    *  @param end the end value of the range (inclusive)
    *  @return the partially constructed inclusive `NumericRange` (supply `step` via `by` to complete it)
    */
-  def to(end: BigDecimal): Range.Partial[BigDecimal, NumericRange.Inclusive[BigDecimal]] =
+  infix def to(end: BigDecimal): Range.Partial[BigDecimal, NumericRange.Inclusive[BigDecimal]] =
     new Range.Partial(to(end, _))
 
   /** Like `until`, but inclusive of the end value.
