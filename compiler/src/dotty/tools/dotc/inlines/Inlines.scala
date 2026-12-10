@@ -777,8 +777,8 @@ object Inlines:
             return unitLiteral.withSpan(call.span)
           else if inlinedMethod == defn.Compiletime_codeOf then
             return Intrinsics.codeOf(arg, call.srcPos)
-          else if inlinedMethod == defn.Ok_unapply && arg.tpe.isNotNullNorMaybe then
-            return arg
+          else if inlinedMethod == defn.Ok_apply && arg.tpe.isNotNullNorMaybe then
+            return arg.cast(call.tpe).withSpan(call.span)
           else if inlinedMethod == defn.Err_apply then
             // `Err(e)` is `null` if `e` is `null` and `Fail(e)` otherwise. Decide
             // statically which case applies if the type of `e` tells us.
