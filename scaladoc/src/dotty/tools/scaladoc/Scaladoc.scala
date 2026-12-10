@@ -186,6 +186,9 @@ object Scaladoc:
 
       ss.unsupportedSettings.filter(s => !s.isDefault).foreach { s =>
         report.warning(s"Setting ${s.name} is currently not supported.")
+        // Reset it, so that e.g. compiler plugins are not loaded when reading TASTy:
+        // their phases may depend on phases that do not exist in a `-from-tasty` run.
+        ictx.setSetting(s, s.valueIn(ss.defaultState))
       }
       val destFile = ss.outputDir.valueSetByUser.fold(defaultDest())(_.file)
       val printableProjectName = ss.projectName.valueSetByUser.fold("")("for " + _ )
