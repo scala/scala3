@@ -562,10 +562,8 @@ object Implicits:
       priorityChangeWarnings.map(_.ambiguousNote).mkString
 
     /** A note shown if the expected type asks for a specific capture set.
-     *  Implicit search runs at typer, where capture sets are annotations that
-     *  subtyping ignores, so alternatives that differ only in their capture sets
-     *  are ambiguous. The universal capture set does not count, since it accepts
-     *  every alternative.
+     *  Implicit search runs at typer, where capturing information is unknown.
+     *  Therefore, alternatives that differ only in their capture sets are ambiguous.
      */
     def captureSetNote(using Context): String =
       def asksForCaptureSet = expectedType.existsPart:
