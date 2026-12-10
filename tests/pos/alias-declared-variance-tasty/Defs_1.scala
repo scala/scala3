@@ -19,3 +19,14 @@ object Defs:
 
   // several parameters, only some of them annotated
   type Fn[A, +B] = A => B
+
+object SourceTest:
+  def abstractMember(h: HasAbstract) = summon[h.F[Any] <:< h.F[Int]]
+
+  summon[Klass[Any] <:< Klass[Int]]
+  summon[Defs.Op[Any] <:< Defs.Op[Int]]
+
+  summon[Defs.Tr[Any] <:< Defs.Tr[Int]]
+  summon[Defs.Tr[Int] <:< Defs.Tr[Any]]
+
+  summon[Defs.Fn[Int, Int] <:< Defs.Fn[Int, Any]]

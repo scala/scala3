@@ -1,6 +1,6 @@
 package aliasvariance
 
-// Compiled in a separate run, so all of the definitions above are read from TASTy.
+// Subtyping checks against the definitions read from TASTy
 object Test:
   def abstractMember(h: HasAbstract) = summon[h.F[Any] <:< h.F[Int]]
 
