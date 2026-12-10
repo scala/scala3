@@ -1,0 +1,92 @@
+[[syntax trees at end of                     typer]] // tests/printing/i27766b.scala
+package <empty> {
+  import scala.compiletime.deferred
+  trait Show[A >: Nothing <: Any]() extends Object {
+    A
+  }
+  class C1() extends Object() {}
+  final lazy module val C1: C1 = new C1()
+  final module class C1() extends Object() { this: C1.type =>
+    final lazy module given val given_Show_C1: C1.given_Show_C1 =
+      new C1.given_Show_C1()
+    final module class given_Show_C1() extends Object(), Show[C1]() {
+      this: C1.given_Show_C1.type =>}
+  }
+  class C2() extends Object() {}
+  final lazy module val C2: C2 = new C2()
+  final module class C2() extends Object() { this: C2.type =>
+    final lazy module given val given_Show_C2: C2.given_Show_C2 =
+      new C2.given_Show_C2()
+    final module class given_Show_C2() extends Object(), Show[C2]() {
+      this: C2.given_Show_C2.type =>}
+  }
+  class C3() extends Object() {}
+  final lazy module val C3: C3 = new C3()
+  final module class C3() extends Object() { this: C3.type =>
+    final lazy module given val given_Show_C3: C3.given_Show_C3 =
+      new C3.given_Show_C3()
+    final module class given_Show_C3() extends Object(), Show[C3]() {
+      this: C3.given_Show_C3.type =>}
+  }
+  class C4() extends Object() {}
+  final lazy module val C4: C4 = new C4()
+  final module class C4() extends Object() { this: C4.type =>
+    final lazy module given val given_Show_C4: C4.given_Show_C4 =
+      new C4.given_Show_C4()
+    final module class given_Show_C4() extends Object(), Show[C4]() {
+      this: C4.given_Show_C4.type =>}
+  }
+  class C5() extends Object() {}
+  final lazy module val C5: C5 = new C5()
+  final module class C5() extends Object() { this: C5.type =>
+    final lazy module given val given_Show_C5: C5.given_Show_C5 =
+      new C5.given_Show_C5()
+    final module class given_Show_C5() extends Object(), Show[C5]() {
+      this: C5.given_Show_C5.type =>}
+  }
+  class C6() extends Object() {}
+  final lazy module val C6: C6 = new C6()
+  final module class C6() extends Object() { this: C6.type =>
+    final lazy module given val given_Show_C6: C6.given_Show_C6 =
+      new C6.given_Show_C6()
+    final module class given_Show_C6() extends Object(), Show[C6]() {
+      this: C6.given_Show_C6.type =>}
+  }
+  class C7() extends Object() {}
+  final lazy module val C7: C7 = new C7()
+  final module class C7() extends Object() { this: C7.type =>
+    final lazy module given val given_Show_C7: C7.given_Show_C7 =
+      new C7.given_Show_C7()
+    final module class given_Show_C7() extends Object(), Show[C7]() {
+      this: C7.given_Show_C7.type =>}
+  }
+  class C8() extends Object() {}
+  final lazy module val C8: C8 = new C8()
+  final module class C8() extends Object() { this: C8.type =>
+    final lazy module given val given_Show_C8: C8.given_Show_C8 =
+      new C8.given_Show_C8()
+    final module class given_Show_C8() extends Object(), Show[C8]() {
+      this: C8.given_Show_C8.type =>}
+  }
+  trait Needs() extends Object {
+    lazy given val s01: Show[C1]
+    lazy given val s02: Show[C2]
+    lazy given val s03: Show[C3]
+    lazy given val s04: Show[C4]
+    lazy given val s05: Show[C5]
+    lazy given val s06: Show[C6]
+    lazy given val s07: Show[C7]
+    lazy given val s08: Show[C8]
+  }
+  class Impl() extends Object(), Needs {
+    override final lazy given val s01: Show[C1] = C1.given_Show_C1
+    override final lazy given val s02: Show[C2] = C2.given_Show_C2
+    override final lazy given val s03: Show[C3] = C3.given_Show_C3
+    override final lazy given val s04: Show[C4] = C4.given_Show_C4
+    override final lazy given val s05: Show[C5] = C5.given_Show_C5
+    override final lazy given val s06: Show[C6] = C6.given_Show_C6
+    override final lazy given val s07: Show[C7] = C7.given_Show_C7
+    override final lazy given val s08: Show[C8] = C8.given_Show_C8
+  }
+}
+

@@ -3539,6 +3539,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             .filter(!willBeimplementedInParentClass(_)) // only implement the given in the topmost class
             //.showing(i"impl def filtered givens for $cls/$result")
             .filter(isGivenValue)
+            .sortBy[Name](_.name)
             .map(givenImpl)
         body ++ givenImpls
     end implementDeferredGivens

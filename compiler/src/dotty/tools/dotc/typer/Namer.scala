@@ -1521,7 +1521,12 @@ class Namer { typer: Typer =>
         val fromCaseClass = pathType.widen.classSymbols.exists(_.is(Case))
         def isCaseClassSynthesized(mbr: Symbol) =
           fromCaseClass && defn.caseClassSynthesized.contains(mbr)
-        for mbr <- pathType.membersBasedOnFlags(required = EmptyFlags, excluded = PrivateOrSynthetic) do
+        // `membersBasedOnFlags` follows the iteration order of a hash set of names,
+        // which can differ between compiler runs. Sort to make the order of the
+        // generated forwarders deterministic (#27766).
+        val mbrs = pathType.membersBasedOnFlags(required = EmptyFlags, excluded = PrivateOrSynthetic)
+          .sortBy(_.name)
+        for mbr <- mbrs do
           if !mbr.symbol.isSuperAccessor
               // Scala 2 superaccessors have neither Synthetic nor Artfact set, so we
               // need to filter them out here (by contrast, Scala 3 superaccessors are Artifacts)

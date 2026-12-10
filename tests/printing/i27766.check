@@ -1,0 +1,100 @@
+[[syntax trees at end of                     typer]] // tests/printing/i27766.scala
+package <empty> {
+  trait Api[A >: Nothing <: Any]() extends Object {
+    A
+    def m01: Api.this.A
+    def m02: Api.this.A
+    def m03: Api.this.A
+    def m04: Api.this.A
+    def m05: Api.this.A
+    def m06: Api.this.A
+    def m07: Api.this.A
+    def m08: Api.this.A
+  }
+  class W(underlying: Api[Int]) extends Object() {
+    private[this] val underlying: Api[Int]
+    export W.this.underlying.*
+    final def m01: Int = W.this.underlying.m01
+    final def m02: Int = W.this.underlying.m02
+    final def m03: Int = W.this.underlying.m03
+    final def m04: Int = W.this.underlying.m04
+    final def m05: Int = W.this.underlying.m05
+    final def m06: Int = W.this.underlying.m06
+    final def m07: Int = W.this.underlying.m07
+    final def m08: Int = W.this.underlying.m08
+  }
+  trait Plain() extends Object {
+    def m01: Int
+    def m02: Int
+    def m03: Int
+    def m04: Int
+    def m05: Int
+    def m06: Int
+    def m07: Int
+    def m08: Int
+  }
+  class P(underlying: Plain) extends Object() {
+    private[this] val underlying: Plain
+    export P.this.underlying.*
+    final def m01: Int = P.this.underlying.m01
+    final def m02: Int = P.this.underlying.m02
+    final def m03: Int = P.this.underlying.m03
+    final def m04: Int = P.this.underlying.m04
+    final def m05: Int = P.this.underlying.m05
+    final def m06: Int = P.this.underlying.m06
+    final def m07: Int = P.this.underlying.m07
+    final def m08: Int = P.this.underlying.m08
+  }
+  trait WithTypeMember() extends Object {
+    type T >: Nothing <: Any
+    def m01: Int
+    def m02: Int
+    def m03: Int
+    def m04: Int
+    def m05: Int
+    def m06: Int
+    def m07: Int
+    def m08: Int
+  }
+  class TM(underlying: WithTypeMember) extends Object() {
+    private[this] val underlying: WithTypeMember
+    export TM.this.underlying.{T as _, *}
+    final def m01: Int = TM.this.underlying.m01
+    final def m02: Int = TM.this.underlying.m02
+    final def m03: Int = TM.this.underlying.m03
+    final def m04: Int = TM.this.underlying.m04
+    final def m05: Int = TM.this.underlying.m05
+    final def m06: Int = TM.this.underlying.m06
+    final def m07: Int = TM.this.underlying.m07
+    final def m08: Int = TM.this.underlying.m08
+  }
+  trait OverloadsBase() extends Object {
+    def f(x: Long): Int
+    def g: Int
+  }
+  trait Overloads() extends Object, OverloadsBase {
+    def f(x: Int): Int
+    def f(x: String): Int
+    def g(x: Int): Int
+    def m01: Int
+    def m02: Int
+    def m03: Int
+    def m04: Int
+    def m05: Int
+  }
+  class O(underlying: Overloads) extends Object() {
+    private[this] val underlying: Overloads
+    export O.this.underlying.*
+    final def f(x: String): Int = O.this.underlying.f(x)
+    final def f(x: Int): Int = O.this.underlying.f(x)
+    final def f(x: Long): Int = O.this.underlying.f(x)
+    final def g(x: Int): Int = O.this.underlying.g(x)
+    final def g: Int = O.this.underlying.g
+    final def m01: Int = O.this.underlying.m01
+    final def m02: Int = O.this.underlying.m02
+    final def m03: Int = O.this.underlying.m03
+    final def m04: Int = O.this.underlying.m04
+    final def m05: Int = O.this.underlying.m05
+  }
+}
+

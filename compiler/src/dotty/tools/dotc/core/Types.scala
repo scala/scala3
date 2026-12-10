@@ -1041,8 +1041,9 @@ object Types extends TypeUtils, TypeApplications {
     /** The set of names of members of this type that pass the given name filter
      *  when seen as members of `pre`. More precisely, these are all
      *  of members `name` such that `keepOnly(pre, name)` is `true`.
-     *  @note: OK to use a Set[Name] here because Name hashcodes are replayable,
-     *         hence the Set will always give the same names in the same order.
+     *  @note: Names hash by identity, so the iteration order of the returned Set
+     *         can differ between compiler runs. Callers whose output depends on
+     *         the order of the names (e.g. generated code) must sort them first.
      */
     final def memberNames(keepOnly: NameFilter, pre: Type = this)(using Context): Set[Name] = this match {
       case tp: ClassInfo =>
