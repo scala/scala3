@@ -736,7 +736,9 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
         if (status == 1) self.next()
         else {
           status = 1
-          fst
+          val res = fst
+          fst = null.asInstanceOf[A]
+          res
         }
       }
       else Iterator.empty.next()
