@@ -676,7 +676,7 @@ object CheckUnused:
         )
         && !infos.nowarn(sym)
       then
-        if sym.is(Mutable) then
+        if sym.isMutableVarOrAccessor then // exclude update methods, include getters
           if isMutated(sym) then
             if !infos.hasRef(sym) then
               w = Some(UnusedSymbol.privateVars)
