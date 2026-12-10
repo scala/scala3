@@ -1122,7 +1122,6 @@ object Build {
       Compile / unmanagedResourceDirectories := Seq(baseDirectory.value / "resources"),
       Compile / compile / scalacOptions ++= Seq(
         "-opt", "-opt-inline:**,!java.**",
-        "-Ycompiling-stdlib",
         // Needed so that the library sources are visible when `dotty.tools.dotc.core.Definitions#init` is called
         "-sourcepath", (Compile / sourceDirectories).value.map(_.getCanonicalPath).distinct.mkString(File.pathSeparator),
       ),
@@ -1247,7 +1246,6 @@ object Build {
         }
       },
       Compile / compile / scalacOptions += "-Wconf:any:s",
-      Compile / compile / scalacOptions += "-Ycompiling-stdlib",
       // Packaging configuration of the stdlib
       Compile / publishArtifact := true,
       Test    / publishArtifact := false,
