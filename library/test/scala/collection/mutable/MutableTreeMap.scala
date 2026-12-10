@@ -8,12 +8,12 @@ import org.scalacheck.Prop.forAll
 
 import scala.collection.{BuildFrom, immutable, mutable}
 import scala.util.Try
-import scala.collection.mutable.{RedBlackTree => RB}
+import scala.collection.mutable.{RedBlackTree as RB}
 
 trait Generators {
 
   def genRedBlackTree[A: {Arbitrary, Ordering}, B: Arbitrary]: Gen[RB.Tree[A, B]] = {
-    import org.scalacheck.Gen._
+    import org.scalacheck.Gen.*
     for { entries <- listOf(arbitrary[(A, B)]) } yield {
       val tree = RB.Tree.empty[A, B]
       entries.foreach { case (k, v) => RB.insert(tree, k, v) }
@@ -24,7 +24,7 @@ trait Generators {
   // Note: in scalacheck 1.12.2 tree maps can be automatically generated without the need for custom
   // machinery
   def genTreeMap[A: {Arbitrary, Ordering}, B: Arbitrary]: Gen[mutable.TreeMap[A, B]] = {
-    import org.scalacheck.Gen._
+    import org.scalacheck.Gen.*
     for {
       keys <- listOf(arbitrary[A])
       values <- listOfN(keys.size, arbitrary[B])

@@ -1,14 +1,14 @@
 package dotty.tools.tasty
 
-import org.junit.Assert._
+import org.junit.Assert.*
 import org.junit.{Test, Ignore}
 
-import TastyFormat._
-import TastyBuffer._
+import TastyFormat.*
+import TastyBuffer.*
 
 class TastyVersionFormatTest {
 
-  import TastyVersionFormatTest._
+  import TastyVersionFormatTest.*
 
   /** aliases `TastyVersion.apply` */
   def compiler(major: Int, minor: Int, experimental: Experimental) = TastyVersion(major, minor, experimental)

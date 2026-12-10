@@ -7,8 +7,8 @@ import dotty.tools.ToolName
 import dotty.tools.readLines
 import dotty.tools.toolArgsFor
 
-import java.lang.System.{lineSeparator => EOL}
-import java.io.{ByteArrayOutputStream, File => JFile, PrintStream}
+import java.lang.System.{lineSeparator as EOL}
+import java.io.{ByteArrayOutputStream, File as JFile, PrintStream}
 import java.nio.charset.StandardCharsets
 
 import scala.io.Source
@@ -19,7 +19,7 @@ import scala.collection.mutable.ArrayBuffer
 import dotc.core.Contexts.Context
 import dotc.reporting.MessageRendering
 import org.junit.{After, Before}
-import org.junit.Assert._
+import org.junit.Assert.*
 
 class ReplTest(options: Array[String] = ReplTest.defaultOptions, out: ByteArrayOutputStream = new ByteArrayOutputStream)
 extends ReplDriver(options, new PrintStream(out, true, StandardCharsets.UTF_8.name)) with MessageRendering:

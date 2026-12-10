@@ -1,6 +1,6 @@
 package scala.collection.immutable
 
-import java.{util => ju}
+import java.{util as ju}
 
 import org.junit.Assert.{assertEquals, assertTrue}
 import org.junit.Test

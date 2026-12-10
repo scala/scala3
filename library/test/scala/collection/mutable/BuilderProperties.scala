@@ -31,7 +31,7 @@ class SeqBuilderStateProperties[A: Arbitrary, To <: Seq[A]](newBuilder: => mutab
   override def initialPreCondition(state: State) = state.isEmpty
 
   override def genCommand(state: State): Gen[Command] = {
-    import Gen._
+    import Gen.*
     Gen.oneOf(
       const(Clear),
       const(Result),

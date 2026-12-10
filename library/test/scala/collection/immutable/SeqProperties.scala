@@ -41,7 +41,7 @@ class SeqBuilderStateProperties[A: Arbitrary, To <: Seq[A]](newBuilder: => mutab
   override type State = Seq[A]
   override type Sut = mutable.Builder[A, To]
 
-  import Gen._
+  import Gen.*
   val commandGen = Gen.oneOf(
     const(Clear),
     const(Result),

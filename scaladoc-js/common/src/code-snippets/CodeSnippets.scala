@@ -1,13 +1,13 @@
 package dotty.tools.scaladoc
 
 import scala.scalajs.js
-import org.scalajs.dom._
-import org.scalajs.dom.ext._
+import org.scalajs.dom.*
+import org.scalajs.dom.ext.*
 
-import utils.HTML._
-import scala.util.chaining._
+import utils.HTML.*
+import scala.util.chaining.*
 
-import CodeSnippetsGlobals._
+import CodeSnippetsGlobals.*
 
 
 class CodeSnippets:

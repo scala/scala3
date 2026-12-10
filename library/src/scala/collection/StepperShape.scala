@@ -12,7 +12,7 @@
 
 package scala.collection
 
-import java.{lang => jl}
+import java.{lang as jl}
 
 import scala.language.`2.13`
 import language.experimental.captureChecking

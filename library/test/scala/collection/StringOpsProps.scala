@@ -6,7 +6,7 @@ import java.io.{BufferedReader, StringReader}
 import org.scalacheck.{Gen, Properties}, Gen.{oneOf, listOf}
 import org.scalacheck.Prop.*
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 object StringOpsProps extends Properties("StringOps") {
 

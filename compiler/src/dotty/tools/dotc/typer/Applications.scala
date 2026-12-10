@@ -544,7 +544,7 @@ trait Applications extends Compatibility {
   self: Typer & Dynamic =>
 
   import Applications.*
-  import tpd.{ cpy => _, _ }
+  import tpd.{ cpy as _, * }
   import untpd.cpy
 
   /** @tparam Arg       the type of arguments, could be tpd.Tree, untpd.Tree, or Type

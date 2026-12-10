@@ -3,7 +3,7 @@ package xsbt
 import xsbti.TestCallback.ExtractedClassDependencies
 
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 
 class DependencySpecification {

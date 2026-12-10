@@ -2,7 +2,7 @@ package dotty.tools.scaladoc
 package site
 
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 import dotty.tools.scaladoc.site.Sidebar
 import dotty.tools.scaladoc.site.Sidebar.RawInput
 import java.io.ByteArrayOutputStream

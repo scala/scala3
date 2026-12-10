@@ -99,8 +99,8 @@ abstract class MarkupConversion[T](val repr: Repr)(using dctx: DocContext) {
   } else owner.pos.get.asInstanceOf[dotty.tools.dotc.util.SrcPos]
 
   object SymOpsWithLinkCache extends SymOpsWithLinkCache
-  export SymOpsWithLinkCache._
-  import SymOps._
+  export SymOpsWithLinkCache.*
+  import SymOps.*
 
   def resolveLink(queryStr: String): DocLink =
     queryStr match
@@ -236,7 +236,7 @@ class MarkdownCommentParser(repr: Repr)(using dctx: DocContext)
     FlexmarkSnippetProcessor.processSnippets(root, Some(preparsed), snippetCheckingFunc(owner))
 
   def mergeLinkWithBody(link: DocLink, body: mdu.Node): mdu.Node = {
-    import dotty.tools.scaladoc.tasty.comments.markdown._
+    import dotty.tools.scaladoc.tasty.comments.markdown.*
     val str = link match
       case DocLink.ToURL(url) => url
       case DocLink.ToDRI(dri, name) => name

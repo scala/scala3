@@ -1,11 +1,11 @@
 package xsbt
 
 import xsbti.UseScope
-import xsbti.api._
+import xsbti.api.*
 import xsbt.api.SameAPI
 
 import org.junit.{ Test, Ignore }
-import org.junit.Assert._
+import org.junit.Assert.*
 
 class ExtractAPISpecification {
 

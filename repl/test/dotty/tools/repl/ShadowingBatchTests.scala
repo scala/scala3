@@ -5,9 +5,9 @@ import java.io.File
 import java.nio.file.Files
 
 import org.junit.{ After, AfterClass, BeforeClass, Test }
-import org.junit.Assert._
+import org.junit.Assert.*
 import dotty.tools.io.{ Directory, PlainDirectory }
-import dotc.core.Contexts._
+import dotc.core.Contexts.*
 import dotc.reporting.{ ErrorMessagesTest, StoreReporter }
 
 object ShadowingBatchTests:
@@ -17,7 +17,7 @@ object ShadowingBatchTests:
   @AfterClass  def suiteFinished: Unit = dir.deleteRecursively()
 
 class ShadowingBatchTests extends ErrorMessagesTest:
-  import ShadowingBatchTests._
+  import ShadowingBatchTests.*
 
   @After def testFinished: Unit = dir.list.foreach(_.deleteRecursively())
 
@@ -25,7 +25,7 @@ class ShadowingBatchTests extends ErrorMessagesTest:
 
   override def initializeCtx(ictx: FreshContext) = inContext(ictx) {
     super.initializeCtx(ictx)
-    val settings = ictx.settings; import settings._
+    val settings = ictx.settings; import settings.*
     ictx.setSetting(outputDir, new PlainDirectory(dir))
     ictx.setSetting(classpath, classpath.value + File.pathSeparator + dir.jpath.toAbsolutePath)
   }

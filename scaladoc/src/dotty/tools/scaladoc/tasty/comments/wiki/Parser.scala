@@ -4,7 +4,7 @@ package tasty.comments.wiki
 import scala.collection.mutable
 import scala.annotation.tailrec
 
-import dotty.tools.scaladoc.tasty.comments.Regexes._
+import dotty.tools.scaladoc.tasty.comments.Regexes.*
 import dotty.tools.scaladoc.tasty.comments.SafeHtml
 
 /** Original wikiparser from NSC
@@ -373,7 +373,7 @@ final class Parser(
     val centerAlignmentPattern = "^:-++:$".r
     val rightAlignmentPattern = "^-++:$".r
 
-    import ColumnOption._
+    import ColumnOption.*
     /* Encourage user to fix by defaulting to least ignorable fix. */
     val defaultColumnOption = ColumnOptionRight
     val columnOptions = constrainedDelimiterRow.cells.map {

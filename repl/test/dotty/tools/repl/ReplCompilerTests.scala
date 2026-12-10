@@ -4,12 +4,12 @@ package repl
 import java.util.regex.Pattern
 
 import org.junit.Assert.{assertEquals, assertFalse, assertTrue}
-import org.junit.Assert.{assertTrue => assert}
+import org.junit.Assert.{assertTrue as assert}
 import org.junit.Test
 import dotc.core.Contexts.Context
 
 class ReplCompilerTests extends ReplTest:
-  import ReplCompilerTests._
+  import ReplCompilerTests.*
 
   private def lines() =
     storedOutput().trim.linesIterator.toList

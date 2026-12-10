@@ -5,15 +5,15 @@ package dotc
 import org.junit.{ Test, BeforeClass, AfterClass }
 import org.junit.experimental.categories.Category
 
-import scala.concurrent.duration._
+import scala.concurrent.duration.*
 import reporting.TestReporter
 import vulpix.*, Status.Failure
 import org.junit.Ignore
 
 @Category(Array(classOf[ScalaJSCompilationTests]))
 class ScalaJSCompilationTests {
-  import ParallelTesting._
-  import TestConfiguration._
+  import ParallelTesting.*
+  import TestConfiguration.*
   import ScalaJSCompilationTests.{*, given}
   import CompilationTest.aggregateTests
 

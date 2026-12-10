@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 package renderers
 
-import util.HTML._
+import util.HTML.*
 
 class MarkdownRenderer(rootPackage: Member, members: Map[DRI, Member])(using ctx: DocContext)
   extends Renderer(rootPackage, members, extension = "md"):

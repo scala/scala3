@@ -1,11 +1,11 @@
 package dotty.tools.scaladoc.tasty
 
-import dotty.tools.scaladoc._
+import dotty.tools.scaladoc.*
 import dotty.tools.dotc.core.StdNames.nme.keywords
 import dotty.tools.dotc.core.Names.termName
 
-import scala.quoted._
-import SymOps._
+import scala.quoted.*
+import SymOps.*
 
 object NameNormalizer {
 

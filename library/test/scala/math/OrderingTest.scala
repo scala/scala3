@@ -3,7 +3,7 @@ package scala.math
 import org.junit.Assert.*
 import org.junit.Test
 
-import java.{lang => jl}
+import java.{lang as jl}
 
 import scala.collection.SortedSet
 import scala.math.Ordering.Double.TotalOrdering

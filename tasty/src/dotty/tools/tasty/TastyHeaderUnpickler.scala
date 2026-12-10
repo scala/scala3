@@ -77,8 +77,8 @@ object UnpicklerConfig {
 }
 
 class TastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader) {
-  import TastyHeaderUnpickler._
-  import reader._
+  import TastyHeaderUnpickler.*
+  import reader.*
 
   def this(config: UnpicklerConfig, bytes: Array[Byte]) = this(config, new TastyReader(bytes))
   def this(reader: TastyReader) = this(UnpicklerConfig.generic, reader)

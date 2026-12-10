@@ -1,11 +1,11 @@
 package dotty.tools.scaladoc
 package renderers
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import java.net.URI
-import dotty.tools.scaladoc.site._
+import dotty.tools.scaladoc.site.*
 import java.nio.file.Paths
-import dotty.tools.scaladoc.util.Escape._
+import dotty.tools.scaladoc.util.Escape.*
 
 val UnresolvedLocationLink = "#"
 
@@ -57,7 +57,7 @@ trait Locations(using ctx: DocContext):
       to.externalLink.fold(unknownPage(to))(l => l)
 
   def pathToRaw(from: Seq[String], to: Seq[String]): String =
-    import dotty.tools.scaladoc.util.Escape._
+    import dotty.tools.scaladoc.util.Escape.*
     val fromDir = from.dropRight(1)
     val commonPaths = to.zip(fromDir).takeWhile{ case (a, b) => a == b }.size
 

@@ -15,8 +15,8 @@ package scala.collection.immutable
 import org.scalacheck.*
 
 class WrappedStringProperties extends Properties("immutable.WrappedString") {
-  import Prop._
-  import WrappedStringProperties._
+  import Prop.*
+  import WrappedStringProperties.*
 
   property("indexOf") = forAll { (s: WrappedString, c: Char) =>
     s.indexOf(c) == s.toString.indexOf(c)

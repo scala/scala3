@@ -184,7 +184,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
                with SpecStrings {
 
   import Typer.*
-  import tpd.{cpy => _, *}
+  import tpd.{cpy as _, *}
   import untpd.cpy
 
   /** The scope of the typer.

@@ -1,12 +1,12 @@
 package dotty.tools.scaladoc
 package signatures
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import util.IO
 import org.junit.{Test, Assert}
-import Assert._
+import Assert.*
 
 object FeatureToggleTest:
   def htmlFiles(op: (String, Document) => Unit)(using DocContext): Unit =

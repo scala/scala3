@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 
 import java.nio.file.Path
-import dotty.tools.scaladoc.util.Escape._
+import dotty.tools.scaladoc.util.Escape.*
 
 val staticFileSymbolUUID = "___staticFile___"
 

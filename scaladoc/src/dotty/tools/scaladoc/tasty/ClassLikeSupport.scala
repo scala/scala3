@@ -13,11 +13,11 @@ import dotty.tools.dotc.core.NameKinds
 import scala.annotation.tailrec
 
 // Please use this only for things defined in the api.scala file
-import dotty.tools.{scaladoc => api}
+import dotty.tools.{scaladoc as api}
 
 trait ClassLikeSupport:
   self: TastyParser =>
-  import qctx.reflect._
+  import qctx.reflect.*
 
   private given qctx.type = qctx
 
@@ -33,7 +33,7 @@ trait ClassLikeSupport:
   }
 
   private def bareClasslikeKind(using Quotes)(symbol: reflect.Symbol): Kind =
-    import reflect._
+    import reflect.*
     if symbol.flags.is(Flags.Module) then Kind.Object
     else if symbol.flags.is(Flags.Trait) then  Kind.Trait(Nil, Nil)
     else if symbol.flags.is(Flags.Enum) then Kind.Enum(Nil, Nil)

@@ -1,8 +1,8 @@
 package dotty.tools.scaladoc
 
 import dotty.tools.scaladoc.tasty.ScaladocTastyInspector
-import scala.jdk.CollectionConverters._
-import transformers._
+import scala.jdk.CollectionConverters.*
+import transformers.*
 
 case class Module(rootPackage: Member, members: Map[DRI, Member])
 

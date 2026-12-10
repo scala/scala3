@@ -4,7 +4,7 @@ package dotc
 import core.*, Decorators.*, Symbols.*
 import printing.Texts.*
 
-import java.lang.System.{ lineSeparator => EOL }
+import java.lang.System.{ lineSeparator as EOL }
 import org.junit.Test
 
 class TupleShowTests extends DottyTest:

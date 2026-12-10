@@ -70,7 +70,7 @@ class MapBuilderStateProperties[K, V, ControlMap <: Map[K, V], M <: Map[K, V]](
   override def initialPreCondition(state: ControlMap) = state.isEmpty
 
   override def genCommand(state: State) = {
-    import Gen._
+    import Gen.*
     oneOf(
       const(Clear),
       const(Result),

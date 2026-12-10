@@ -8,8 +8,8 @@ import scala.util.control.NonFatal
 
 import dotty.tools.scaladoc.cc.*
 
-import NameNormalizer._
-import SyntheticsSupport._
+import NameNormalizer.*
+import SyntheticsSupport.*
 
 trait TypesSupport:
   self: TastyParser =>
@@ -19,7 +19,7 @@ trait TypesSupport:
   given TreeSyntax: AnyRef with
     extension (using Quotes)(tpeTree: reflect.Tree)
       def asSignature(elideThis: reflect.ClassDef, originalOwner: reflect.Symbol, skipThisTypePrefix: Boolean): SSignature =
-        import reflect._
+        import reflect.*
         tpeTree match
           case TypeBoundsTree(low, high) => typeBoundsTreeOfHigherKindedType(low.tpe, high.tpe, skipThisTypePrefix)(using elideThis, originalOwner, inCC = None)
           case tpeTree: TypeTree => topLevelProcess(tpeTree.tpe, skipThisTypePrefix)(using elideThis, originalOwner)
@@ -65,7 +65,7 @@ trait TypesSupport:
   extension (on: SignaturePart) def l: List[SignaturePart] = List(on)
 
   private def tpe(using Quotes)(symbol: reflect.Symbol)(using inCC: Option[Any]): SSignature =
-    import SymOps._
+    import SymOps.*
     val dri: Option[DRI] = Option(symbol).filterNot(_.isHiddenByVisibility).map(_.dri)
     if ccEnabled && inCC.isDefined then // we are in the context of a capture set
       capabilityPath(symbol, symbol.normalizedName)
@@ -77,7 +77,7 @@ trait TypesSupport:
    *  parameters, which have no documentation of their own, are rendered plainly.
    */
   private def capabilityPath(using Quotes)(symbol: reflect.Symbol, name: String): SSignature =
-    import SymOps._
+    import SymOps.*
     val documented =
       symbol.exists && !symbol.isTypeParam && !symbol.flags.is(reflect.Flags.Param)
       && (symbol.isClassDef || symbol.owner.isClassDef) && !symbol.isHiddenByVisibility
@@ -89,7 +89,7 @@ trait TypesSupport:
     case other => other.reduce((r, e) => r ++ plain(", ").l ++ e)
 
   private def isRepeatedAnnotation(using Quotes)(term: reflect.Term) =
-    import reflect._
+    import reflect.*
     term.tpe match
       case t: TypeRef => t.name == "Repeated" && t.qualifier.match
         case ThisType(tref: TypeRef) if tref.name == "internal" => true
@@ -97,7 +97,7 @@ trait TypesSupport:
       case _ => false
 
   private def isRepeated(using Quotes)(typeRepr: reflect.TypeRepr) =
-    import reflect._
+    import reflect.*
     typeRepr match
       case t: TypeRef => t.name == "<repeated>" && t.qualifier.match
         case ThisType(tref: TypeRef) if tref.name == "scala" => true
@@ -105,7 +105,7 @@ trait TypesSupport:
       case _ => false
 
   private def topLevelProcess(using Quotes)(tp: reflect.TypeRepr, skipThisTypePrefix: Boolean)(using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol): SSignature =
-    import reflect._
+    import reflect.*
     tp match
       case ThisType(tpe) =>
         val suffix = List(keyword("this"), plain("."), keyword("type"))
@@ -127,7 +127,7 @@ trait TypesSupport:
     // inCC means in capture-checking context. If defined, it carries the current capture-set contents.
     inCC: Option[List[reflect.TypeRepr]] = None,
   ): SSignature =
-    import reflect._
+    import reflect.*
     def noSupported(name: String): SSignature =
       report.warning(s"Unsupported type: $name: ${tp.show}")
       plain(s"Unsupported[$name]").l
@@ -450,7 +450,7 @@ trait TypesSupport:
     skipTypeSuffix: Boolean,
     inCC: Option[List[reflect.TypeRepr]],
   ): SSignature =
-    import reflect._
+    import reflect.*
     val arrow = plain(" ") :: (emitFunctionArrow(using qctx)(funTy, inCC, skipThisTypePrefix) ++ plain(" ").l)
     given Option[List[TypeRepr]] = None // do not propagate capture set beyond this point
     args match
@@ -466,7 +466,7 @@ trait TypesSupport:
         plain("(").l ++ commas(args.init.map(inner(_, skipThisTypePrefix))) ++ plain(")").l ++ arrow ++ inner(args.last, skipThisTypePrefix)
 
   private def typeBound(using Quotes)(t: reflect.TypeRepr, low: Boolean, skipThisTypePrefix: Boolean)(using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol) =
-    import reflect._
+    import reflect.*
     val ignore = low &&  (ccEnabled && t.isCapSetPure
                           || t.typeSymbol == defn.NothingClass)
               || !low && (ccEnabled && t.isCapSetCap
@@ -482,7 +482,7 @@ trait TypesSupport:
   private def typeBoundsTreeOfHigherKindedType(using Quotes)(low: reflect.TypeRepr, high: reflect.TypeRepr, skipThisTypePrefix: Boolean)(
     using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol, inCC: Option[List[reflect.TypeRepr]]
   ) =
-    import reflect._
+    import reflect.*
     def regularTypeBounds(low: TypeRepr, high: TypeRepr) =
       if low == high then keyword(" = ").l ++ inner(low, skipThisTypePrefix)(using elideThis, originalOwner, inCC = inCC)
       else typeBound(low, low = true, skipThisTypePrefix)(using elideThis, originalOwner) ++ typeBound(high, low = false, skipThisTypePrefix)(using elideThis, originalOwner)
@@ -501,7 +501,7 @@ trait TypesSupport:
     getSupertypes(c).find((s, t) => s == sym)
 
   private def skipPrefix(using Quotes)(tr: reflect.TypeRepr, elideThis: reflect.ClassDef, originalOwner: reflect.Symbol, skipThisTypePrefix: Boolean) =
-    import reflect._
+    import reflect.*
 
     def findClassOwner(s: Symbol): Symbol =
       if s.isClassDef then s
@@ -519,7 +519,7 @@ trait TypesSupport:
         flags.is(Flags.Module) || flags.is(Flags.Package)
 
   private def shouldWrapInParens(using Quotes)(inner: reflect.TypeRepr, outer: reflect.TypeRepr, isLeft: Boolean) =
-    import reflect._
+    import reflect.*
 
     (inner, outer) match
       case (_: AndType, _: TypeRef) => true
@@ -544,7 +544,7 @@ trait TypesSupport:
 
   private def isInfix(using Quotes)(at: reflect.AppliedType) =
     import dotty.tools.dotc.util.Chars.isIdentifierPart
-    import reflect._
+    import reflect.*
 
     def infixAnnot =
       at.tycon.typeSymbol.getAnnotation(Symbol.requiredClass("scala.annotation.showAsInfix")) match
@@ -576,7 +576,7 @@ trait TypesSupport:
       case other => other
 
   private def emitCapability(using Quotes)(ref: reflect.TypeRepr, skipThisTypePrefix: Boolean)(using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol): SSignature =
-    import reflect._
+    import reflect.*
     ref match
       case ReadOnlyCapability(c)  => emitCapability(c, skipThisTypePrefix) :+ Keyword(".rd")
       case OnlyCapability(c, cls) => emitCapability(c, skipThisTypePrefix) ++ List(Plain("."), Keyword("only"), Plain("[")) ++ inner(cls.typeRef, skipThisTypePrefix) :+ Plain("]")
@@ -604,7 +604,7 @@ trait TypesSupport:
           .reduce((left, right) => left ++ (Plain(", ") :: right))
 
   private def emitCaptureSet(using Quotes)(refs: List[reflect.TypeRepr], skipThisTypePrefix: Boolean, omitCap: Boolean = true)(using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol): SSignature =
-    import reflect._
+    import reflect.*
     refs match
       case List(ref) if omitCap && ref.isCaptureRoot => Nil
       case refs =>
@@ -620,7 +620,7 @@ trait TypesSupport:
   // recursing into the underlying capability, and always render root capabilities
   // (`cap`/`any`) and `fresh`.
   private def isCapturedInContext(using Quotes)(ref: reflect.TypeRepr)(using elideThis: reflect.ClassDef): Boolean =
-    import reflect._
+    import reflect.*
     ref match
       case t if t.isCaptureRoot   => true
       case t if t.isFreshCap      => true
@@ -635,7 +635,7 @@ trait TypesSupport:
       case t                      => !t.isPureClass(elideThis)
 
   private def emitCapturing(using Quotes)(base: reflect.TypeRepr, refs: List[reflect.TypeRepr], skipThisTypePrefix: Boolean)(using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol): SSignature =
-    import reflect._
+    import reflect.*
     val refs0 = refs.filter(isCapturedInContext)
     if refs0.nonEmpty then Keyword("^") :: emitCaptureSet(refs0, skipThisTypePrefix)
     // `C` means `C^` for a capability class `C`, so an empty capture set has to be shown
@@ -643,7 +643,7 @@ trait TypesSupport:
     else Nil
 
   private def emitFunctionArrow(using Quotes)(funTy: reflect.TypeRepr, captures: Option[List[reflect.TypeRepr]], skipThisTypePrefix: Boolean, byName: Boolean = false)(using elideThis: reflect.ClassDef, originalOwner: reflect.Symbol): SSignature =
-    import reflect._
+    import reflect.*
     val funSym = funTy.typeSymbol
     val isContextFun = CaptureDefs.isContextFunctionClass(funSym)
     val prefix = if isContextFun then "?" else ""

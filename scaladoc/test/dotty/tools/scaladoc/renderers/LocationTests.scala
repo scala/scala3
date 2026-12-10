@@ -3,7 +3,7 @@ package renderers
 
 import org.junit.{Test, Rule}
 import org.junit.Assert.{assertSame, assertTrue, assertEquals}
-import dotty.tools.scaladoc.util.HTML._
+import dotty.tools.scaladoc.util.HTML.*
 
 class LocationTests:
   given DocContext = testDocContext()

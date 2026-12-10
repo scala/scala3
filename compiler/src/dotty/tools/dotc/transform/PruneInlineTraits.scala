@@ -1,19 +1,19 @@
 package dotty.tools.dotc
 package transform
 
-import core._
-import Contexts._
+import core.*
+import Contexts.*
 import DenotTransformers.SymTransformer
-import Flags._
-import SymDenotations._
-import Symbols._
+import Flags.*
+import SymDenotations.*
+import Symbols.*
 import MegaPhase.MiniPhase
 import ast.tpd
 import dotty.tools.dotc.core.StdNames.str
 
 class PruneInlineTraits extends MiniPhase with SymTransformer { thisTransform =>
-  import tpd._
-  import PruneInlineTraits._
+  import tpd.*
+  import PruneInlineTraits.*
 
   override def phaseName: String = PruneInlineTraits.name
 
@@ -58,7 +58,7 @@ class PruneInlineTraits extends MiniPhase with SymTransformer { thisTransform =>
 }
 
 object PruneInlineTraits {
-  import tpd._
+  import tpd.*
 
   val name: String = "pruneInlineTraits"
   val description: String = "drop rhs definitions in inline traits"

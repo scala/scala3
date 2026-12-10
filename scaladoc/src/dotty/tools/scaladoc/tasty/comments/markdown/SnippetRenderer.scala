@@ -1,10 +1,10 @@
 package dotty.tools.scaladoc
 package tasty.comments.markdown
 
-import com.vladsch.flexmark.html._
-import util.HTML._
+import com.vladsch.flexmark.html.*
+import util.HTML.*
 
-import dotty.tools.scaladoc.snippets._
+import dotty.tools.scaladoc.snippets.*
 
 case class SnippetLine(content: String, lineNo: Int, classes: Set[String] = Set.empty, messages: Seq[String] = Seq.empty, attributes: Map[String, String] = Map.empty):
   def withClass(cls: String) = this.copy(classes = classes + cls)

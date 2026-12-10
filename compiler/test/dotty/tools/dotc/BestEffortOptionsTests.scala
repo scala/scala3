@@ -7,7 +7,7 @@ import reporting.TestReporter
 
 import scala.concurrent.duration.*
 
-import java.io.{File => JFile}
+import java.io.{File as JFile}
 import org.junit.{AfterClass, Test}
 
 class BestEffortOptionsTests {
