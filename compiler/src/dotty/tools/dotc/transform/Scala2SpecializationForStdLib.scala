@@ -264,8 +264,8 @@ object Scala2SpecializationForStdLib:
 
     override def transformInfo(tp: Type, sym: Symbol)(using Context): Type = tp match
       case ci: ClassInfo if sym.is(Scala2x) =>
-        // First, add any needed symbols for supertype specialized members
         var result = ci
+        // First, add any needed symbols for supertype specialized members
         for spec <- getSpecializations(sym) do
           val specializer = new Specializer(spec, specializationsByType, sym)
           val newDecls = result.decls.cloneScope
@@ -587,7 +587,6 @@ object Scala2SpecializationForStdLib:
           flags = flags,
           info = info
         )
-        println("   subsym " + newSym.name + " for " + originalOwner.name)
         if scope == null then newSym.entered
         else scope.enter(newSym)
         Some(newSym)
