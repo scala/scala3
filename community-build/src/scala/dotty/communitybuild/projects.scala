@@ -121,7 +121,10 @@ final case class SbtCommunityProject(
     val sbtProps = Option(System.getProperty("sbt.ivy.home")) match
       case Some(ivyHome) => List(s"-Dsbt.ivy.home=$ivyHome")
       case _ => Nil
-    extraSbtArgs ++ sbtProps ++ SbtCommunityProject.userAgentProps ++ List(s"-Dsbt.version=$sbtVersion", "-Dsbt.supershell=false", s"--addPluginSbtFile=$sbtPluginFilePath")
+    // sbt 2.x defaults to the native thin client (sbtn), which joins its arguments into a single command line,
+    // so `-D` options with spaces in their value (like the user agent) get split. Run the server in the foreground instead.
+    val serverArgs = if sbtVersion.startsWith("2.") then List("--server") else Nil
+    extraSbtArgs ++ serverArgs ++ sbtProps ++ SbtCommunityProject.userAgentProps ++ List(s"-Dsbt.version=$sbtVersion", "-Dsbt.supershell=false", s"--addPluginSbtFile=$sbtPluginFilePath")
 
 object SbtCommunityProject:
   /** The user agent the nested sbt instances identify themselves with to Maven Central:
