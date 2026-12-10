@@ -1,0 +1,95 @@
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:14:5 ----------------------------
+14 |  foo  // error
+   |     ^
+   |     Ambiguous given instances: both parameter b and parameter a match type C^{a} of parameter x$1 of method foo
+   |
+   |     Implementation restriction: capture sets are not considered when resolving given instances,
+   |     so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:17:15 ---------------------------
+17 |  summon[C^{a}]  // error
+   |               ^
+   |Ambiguous given instances: both parameter b and parameter a match type C^{a} of parameter x of method summon in object Predef
+   |
+   |Implementation restriction: capture sets are not considered when resolving given instances,
+   |so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:21:7 ----------------------------
+21 |  new K  // error
+   |       ^
+   |Ambiguous given instances: both parameter b and parameter a match type C^{a} of parameter x$1 of constructor K in class K
+   |
+   |Implementation restriction: capture sets are not considered when resolving given instances,
+   |so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:26:15 ---------------------------
+26 |  summon[C^{a}]  // error
+   |               ^
+   |Ambiguous given instances: both given instance g2 and given instance g1 match type C^{a} of parameter x of method summon in object Predef
+   |
+   |Implementation restriction: capture sets are not considered when resolving given instances,
+   |so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:29:18 ---------------------------
+29 |  summon[C^{a, b}]  // error
+   |                  ^
+   |Ambiguous given instances: both parameter y and parameter x match type C^{a, b} of parameter x of method summon in object Predef
+   |
+   |Implementation restriction: capture sets are not considered when resolving given instances,
+   |so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:32:15 ---------------------------
+32 |  summon[C^{X}]  // error
+   |               ^
+   |Ambiguous given instances: both parameter b and parameter a match type C^{X} of parameter x of method summon in object Predef
+   |
+   |Implementation restriction: capture sets are not considered when resolving given instances,
+   |so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:35:18 ---------------------------
+35 |  summon[T[C^{a}]]  // error
+   |                  ^
+   |Ambiguous given instances: both parameter y and parameter x match type T[C^{a}] of parameter x of method summon in object Predef
+   |
+   |Implementation restriction: capture sets are not considered when resolving given instances,
+   |so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:38:23 ---------------------------
+38 |  summon[Int ->{c} Int]  // error
+   |                       ^
+   |Ambiguous given instances: both parameter g and parameter f match type Int ->{c} Int of parameter x of method summon in object Predef
+   |
+   |Implementation restriction: capture sets are not considered when resolving given instances,
+   |so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:42:11 ---------------------------
+42 |  summon[D]  // error
+   |           ^
+   |           No best given instance of type D was found for parameter x of method summon in object Predef.
+   |           I found:
+   |
+   |               d(using /* ambiguous: both parameter y and parameter x match type C^{a} */summon[C^{a}])
+   |
+   |           But both parameter y and parameter x match type C^{a}.
+   |
+   |           Implementation restriction: capture sets are not considered when resolving given instances,
+   |           so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:48:18 ---------------------------
+48 |  summon[T[C^{a}]]  // error
+   |                  ^
+   |                  custom message
+   |
+   |                  Implementation restriction: capture sets are not considered when resolving given instances,
+   |                  so alternatives that differ only in their capture sets are ambiguous.
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:53:12 ---------------------------
+53 |  summon[C^]  // error
+   |            ^
+   |Ambiguous given instances: both parameter b and parameter a match type C^ of parameter x of method summon in object Predef
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:56:22 ---------------------------
+56 |  summon[C^{caps.any}]  // error
+   |                      ^
+   |Ambiguous given instances: both parameter b and parameter a match type C^ of parameter x of method summon in object Predef
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:59:20 ---------------------------
+59 |  summon[Int => Int]  // error
+   |                    ^
+   |Ambiguous given instances: both parameter g and parameter f match type Int => Int of parameter x of method summon in object Predef
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:62:11 ---------------------------
+62 |  summon[C]  // error
+   |           ^
+   |Ambiguous given instances: both parameter b and parameter a match type C of parameter x of method summon in object Predef
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set.scala:65:16 ---------------------------
+65 |  summon[T[Int]]  // error
+   |                ^
+   |Ambiguous given instances: both parameter b and parameter a match type T[Int] of parameter x of method summon in object Predef
