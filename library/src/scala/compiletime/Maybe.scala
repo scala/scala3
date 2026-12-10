@@ -17,6 +17,18 @@ sealed trait Maybe[+T, +E] extends Any, Matchable {
 
 @experimental
 object Maybe {
+
+  /** A value of type `T` can be compared with a value of a maybe type `U ? E`
+   *  if `T` can be compared with `U`. This is needed since `T` is not a subtype
+   *  of `T ? E`; values of `T` are instead adapted to `T ? E` when needed.
+   */
+  given canEqualMaybeRight[T, U, E](using eq: CanEqual[T, U]): CanEqual[T, Maybe[U, E]] = CanEqual.derived
+
+  /** A value of a maybe type `T ? E` can be compared with a value of type `U`
+   *  if `T` can be compared with `U`.
+   */
+  given canEqualMaybeLeft[T, U, E](using eq: CanEqual[T, U]): CanEqual[Maybe[T, E], U] = CanEqual.derived
+
   extension [A, E](x: Maybe[A, E])
     inline def ? (using maybe.CanErr[E]): A =
       x.runtimeChecked match  // runtime checked needed for non-bootstrapped compilation

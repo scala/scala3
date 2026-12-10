@@ -5179,7 +5179,6 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         checkStatementPurity(tree1)(tree, ctx.owner, isUnitExpr = true)
         checkValueDiscard(tree)
         return tpd.Block(tree1 :: Nil, unitLiteral)
-      end if
 
       // convert function literal to SAM closure
       tree match {
@@ -5223,9 +5222,33 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           if tree1 ne tree then readapt(tree1)
           else err.typeMismatch(tree, pt, cmpNotes ++ failure.notes)
 
+      def adaptToMaybe(pt1: Type, err: Type) =
+        // Widening casts:
+        //  - T to T ? E, if T is disjoint from Null and Fail
+        //  - T | Null to T ? E, if in addition E admits Null. Here, null represents
+        //    Err(null), which is the empty value if E is Null.
+        // The cast keeps the precise type T of the adapted tree, which matters
+        // for instance for the result types of transparent inline methods.
+        val nullable = !wtp.isNotNullNorMaybe
+        val pt2 = if nullable then OrNull(pt1) else pt1
+        val nestedCtx = ctx.fresh.setNewTyperState()
+        val tree1 = adapt(tree, pt2, locked)(using nestedCtx)
+        val tp1 = if nullable then tree1.tpe.stripNull()(using nestedCtx) else tree1.tpe
+        // If adapt inserted a conversion, tp1 might be nullable or a maybe type.
+        // A cast to tp1 ? E would then not be a widening.
+        if nestedCtx.reporter.hasErrors || !tp1.isNotNullNorMaybe(using nestedCtx) then
+          // Report a mismatch against `pt`, not against `pt2`
+          recover(NoMatchingImplicits)
+        else
+          nestedCtx.typerState.commit()
+          tree1.cast(MaybeType(tp1, err)) // conforms to pt = pt1 ? err since tp1 <: pt1
+
       pt match
         case _: SelectionProto =>
           tree // adaptations for selections are handled in typedSelect
+        case MaybeType.Exact(pt1, err)
+        if wtp.isNotNullNorMaybe || wtp.stripNull().isNotNullNorMaybe && err.admitsNull =>
+          adaptToMaybe(pt1, err)
         case _ if ctx.mode.is(Mode.ImplicitsEnabled) && tree.tpe.isValueType =>
           if tree.tpe.isNamedTupleType && pt.derivesFrom(defn.TupleClass) then
             readapt(typed(untpd.Select(untpd.TypedSplice(tree), nme.toTuple)))

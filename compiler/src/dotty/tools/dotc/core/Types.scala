@@ -5829,6 +5829,16 @@ object Types extends TypeUtils, TypeApplications {
         for (r1, e1) <- unapply(tp1); (r2, e2) <- unapply(tp2) yield (r1 | r2, e1 | e2)
       case _ =>
         None
+
+    /** An extractor that matches only `R ? E` types (possibly behind aliases),
+     *  but not their subtypes.
+     */
+    object Exact:
+      def unapply(tp: Type)(using Context): Option[(Type, Type)] = tp.dealias match
+        case AppliedType(tycon, resArg :: errArg :: Nil) if tycon.isRef(defn.MaybeClass) =>
+          Some((resArg, errArg))
+        case _ =>
+          None
   }
 
   // ----- Annotated and Import types -----------------------------------------------

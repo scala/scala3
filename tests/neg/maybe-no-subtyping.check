@@ -1,0 +1,14 @@
+-- [E007] Type Mismatch Error: tests/neg/maybe-no-subtyping.scala:12:19 ------------------------------------------------
+12 |  val _: String? = z1  // error
+   |                   ^^
+   |                   Found:    (z1 : String? | String)
+   |                   Required: String?
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg/maybe-no-subtyping.scala:19:19 ------------------------------------------------
+19 |  val _: String? = z3  // error
+   |                   ^^
+   |                   Found:    (z3 : String? | String)
+   |                   Required: String?
+   |
+   | longer explanation available when compiling with `-explain`
