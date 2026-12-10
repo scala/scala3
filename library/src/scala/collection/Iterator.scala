@@ -604,7 +604,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
    */
   def distinctBy[B](f: A -> B): Iterator[A]^{this} = new AbstractIterator[A] {
 
-    private var traversedValues = mutable.HashSet.empty[B]
+    private var traversedValues: mutable.Set[B] | Null = mutable.HashSet.empty[B]
     private var nextElementDefined: Boolean = false
     private var nextElement: A = compiletime.uninitialized
 
@@ -616,7 +616,7 @@ trait Iterator[+A] extends IterableOnce[A] with IterableOnceOps[A, Iterator, Ite
           more
         }) {
           val a = self.next()
-          if (traversedValues.add(f(a))) {
+          if (traversedValues.nn.add(f(a))) {
             nextElement = a
             nextElementDefined = true
           }
