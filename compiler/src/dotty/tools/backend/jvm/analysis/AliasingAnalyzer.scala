@@ -430,7 +430,7 @@ abstract class IntIterator extends AbstractIterator[Int] {
  * @param size The size of the set, useful for performance of certain operations
  */
 class AliasSet(var set: Object | Null/*SmallBitSet | Array[Long]*/, var size: Int) {
-  import AliasSet._
+  import AliasSet.*
 
   override def toString: String = iterator.toSet.mkString("<", ",", ">")
 

@@ -333,7 +333,7 @@ object Expr {
    *  this additional search will NOT exclude the symbols from the `ignored` list.
    */
   def summonIgnoring[T](using Type[T])(using quotes: Quotes)(ignored: quotes.reflect.Symbol*): Option[Expr[T]] = {
-    import quotes.reflect._
+    import quotes.reflect.*
     Implicits.searchIgnoring(TypeRepr.of[T])(ignored*) match {
       case iss: ImplicitSearchSuccess => Some(iss.tree.asExpr.asInstanceOf[Expr[T]])
       case isf: ImplicitSearchFailure => None

@@ -1,9 +1,9 @@
 package dotty.tools.scaladoc
 package renderers
 
-import util.HTML._
+import util.HTML.*
 import collection.mutable.ListBuffer
-import dotty.tools.scaladoc.site._
+import dotty.tools.scaladoc.site.*
 import java.nio.file.Paths
 import java.nio.file.Path
 import java.nio.file.Files

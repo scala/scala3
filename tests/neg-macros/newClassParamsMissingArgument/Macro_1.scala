@@ -1,4 +1,4 @@
-import scala.quoted._
+import scala.quoted.*
 
 inline def makeClass(inline name: String): Object = ${ makeClassExpr('name) }
 private def makeClassExpr(nameExpr: Expr[String])(using Quotes): Expr[Object] = {

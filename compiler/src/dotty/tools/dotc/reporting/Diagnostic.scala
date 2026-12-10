@@ -9,7 +9,7 @@ import dotty.tools.dotc.util.{NoSourcePosition, SourcePosition}
 import dotty.tools.dotc.util.SourcePosition.inlinePosStack
 import dotty.tools.dotc.util.chaining.*
 
-import java.util.{Collections, Optional, List => JList}
+import java.util.{Collections, Optional, List as JList}
 import scala.jdk.CollectionConverters.*
 import core.Decorators.toMessage
 

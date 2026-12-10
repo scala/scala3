@@ -1,6 +1,6 @@
 package dotty.tools.scaladoc
 
-import dotty.tools.scaladoc.util._
+import dotty.tools.scaladoc.util.*
 
 object Inkuire {
 

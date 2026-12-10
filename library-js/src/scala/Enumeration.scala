@@ -45,7 +45,7 @@ import scala.util.matching.Regex
  *   type WeekDay = Value
  *   val Mon, Tue, Wed, Thu, Fri, Sat, Sun = Value
  *  }
- *  import WeekDay._
+ *  import WeekDay.*
  *
  *  def isWorkingDay(d: WeekDay) = ! (d == Sat || d == Sun)
  *

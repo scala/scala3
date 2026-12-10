@@ -935,7 +935,7 @@ object Inlines:
   end InlineCall
 
   private class InlineParentTrait(parent: tpd.Tree)(using Context) extends Inliner(parent):
-    import tpd._
+    import tpd.*
     import Inlines.*
 
     private val parentSym = symbolFromParent(parent)

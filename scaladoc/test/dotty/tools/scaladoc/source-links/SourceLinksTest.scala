@@ -1,8 +1,8 @@
 package dotty.tools.scaladoc
 package sourcelinks
 
-import java.nio.file._
-import org.junit.Assert._
+import java.nio.file.*
+import org.junit.Assert.*
 import org.junit.Test
 
 class SourceLinkTest:

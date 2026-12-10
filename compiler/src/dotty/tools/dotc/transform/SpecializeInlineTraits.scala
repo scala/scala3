@@ -2,13 +2,13 @@ package dotty.tools.dotc
 package transform
 
 
-import core._
-import Flags._
-import Contexts._
-import Symbols._
+import core.*
+import Flags.*
+import Contexts.*
+import Symbols.*
 import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.Trees._
-import dotty.tools.dotc.quoted._
+import dotty.tools.dotc.ast.Trees.*
+import dotty.tools.dotc.quoted.*
 import dotty.tools.dotc.inlines.Inlines
 import dotty.tools.dotc.ast.TreeMapWithImplicits
 import dotty.tools.dotc.core.DenotTransformers.SymTransformer
@@ -27,7 +27,7 @@ import scala.util.chaining.*
 
 class SpecializeInlineTraits extends MiniPhase {
 
-  import tpd._
+  import tpd.*
 
   override def phaseName: String = SpecializeInlineTraits.name
 

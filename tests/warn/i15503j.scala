@@ -8,7 +8,7 @@ package foo.unused.strict.test:
     def f: Int = 3
   package b:
     import a.given // warn
-    import a._ // warn
+    import a.* // warn
     import a.* // warn
     import a.x // warn
     import a.y // warn

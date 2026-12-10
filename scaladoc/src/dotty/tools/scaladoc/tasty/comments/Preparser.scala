@@ -6,7 +6,7 @@ import scala.collection.immutable.SortedMap
 import scala.util.matching.Regex
 
 object Preparser {
-  import Regexes._
+  import Regexes.*
 
   /** Parses a raw comment string into a `Comment` object. */
   def preparse(

@@ -12,31 +12,31 @@ object Three:
     def wow: Unit = println(i)
 
 object Fails:
-  import One._
+  import One.*
   def test: Unit =
-    import Two._
+    import Two.*
     5.wow
     "five".wow // error
 
 object AlsoFails:
   extension (s: Boolean)
     def wow = println(s)
-  import One._
-  import Two._
+  import One.*
+  import Two.*
   def test: Unit =
     5.wow // error
     "five".wow // error
 
 object Fails2:
-  import One._
-  import Two._
-  import Three._
+  import One.*
+  import Two.*
+  import Three.*
   def test: Unit =
     5.wow // error
     "five".wow // ok
 
 object Fails3:
-  import One._
+  import One.*
   import Two.wow
   def test: Unit =
     5.wow // ok
@@ -44,7 +44,7 @@ object Fails3:
 
 object Fails4:
   import Two.wow
-  import One._
+  import One.*
   def test: Unit =
     5.wow // ok
     "five".wow // error

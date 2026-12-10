@@ -1,7 +1,7 @@
 package scala.collection.convert
 
-import java.util.{concurrent => juc}
-import java.{lang => jl, util => ju}
+import java.util.{concurrent as juc}
+import java.{lang as jl, util as ju}
 
 import org.junit.Test
 import org.junit.Assert.assertNull

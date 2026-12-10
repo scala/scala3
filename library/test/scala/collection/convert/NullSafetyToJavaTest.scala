@@ -1,6 +1,6 @@
 package scala.collection.convert
 
-import java.{lang => jl}
+import java.{lang as jl}
 
 import org.junit.Test
 import org.junit.Assert.assertNull

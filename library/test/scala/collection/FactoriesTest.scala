@@ -5,7 +5,7 @@ import org.junit.Test
 
 import scala.collection.mutable.ArrayBuffer
 
-import scala.collection.{immutable => im}
+import scala.collection.{immutable as im}
 
 @annotation.nowarn("cat=deprecation&origin=scala.collection.mutable.AnyRefMap")
 class FactoriesTest {

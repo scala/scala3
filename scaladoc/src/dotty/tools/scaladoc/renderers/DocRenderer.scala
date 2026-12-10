@@ -1,10 +1,10 @@
 package dotty.tools.scaladoc
 package renderers
 
-import dotty.tools.scaladoc.tasty.comments.wiki._
+import dotty.tools.scaladoc.tasty.comments.wiki.*
 import dotty.tools.scaladoc.tasty.comments.markdown.SnippetRenderer
-import util.HTML._
-import com.vladsch.flexmark.util.ast.{Node => MdNode}
+import util.HTML.*
+import com.vladsch.flexmark.util.ast.{Node as MdNode}
 import dotty.tools.scaladoc.tasty.comments.wiki.WikiDocElement
 import dotty.tools.scaladoc.tasty.comments.markdown.DocFlexmarkRenderer
 

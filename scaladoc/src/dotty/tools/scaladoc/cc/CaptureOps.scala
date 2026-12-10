@@ -2,13 +2,13 @@ package dotty.tools.scaladoc
 
 package cc
 
-import scala.quoted._
+import scala.quoted.*
 
 import dotty.tools.dotc.core.{Contexts, Symbols, Types}
 import dotty.tools.dotc.core.Symbols.defn
 import dotty.tools.dotc.core.NameOps.*
 import dotty.tools.dotc.cc.RetainingAnnotation
-import dotty.tools.dotc.{cc => dcc}
+import dotty.tools.dotc.{cc as dcc}
 
 // Scaladoc inspects TASTy with the compiler's implementation of the reflect API,
 // so its types and symbols are the compiler's own. The capture checking support

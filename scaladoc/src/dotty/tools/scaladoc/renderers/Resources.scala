@@ -1,14 +1,14 @@
 package dotty.tools.scaladoc
 package renderers
 
-import util.HTML._
+import util.HTML.*
 import java.net.{URI, URL}
 import java.nio.file.Paths
 import java.nio.file.Path
 import java.nio.file.Files
 import dotty.tools.scaladoc.translators.FilterAttributes
-import util._
-import translators._
+import util.*
+import translators.*
 
 enum Resource(val path: String):
   case Text(override val path: String, content: String) extends Resource(path)
@@ -154,7 +154,7 @@ trait Resources(using ctx: DocContext) extends Locations, Writer:
         case _ => ""
 
     def docPartRenderPlain(d: DocPart): String =
-      import dotty.tools.scaladoc.tasty.comments.wiki._
+      import dotty.tools.scaladoc.tasty.comments.wiki.*
       def renderPlain(wd: WikiDocElement): String =
         wd match
           case Paragraph(text) => renderPlain(text)

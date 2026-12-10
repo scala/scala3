@@ -3,7 +3,7 @@ import scala.language.implicitConversions
 class Clue[+T](val value: T)
 
 object Clue {
-  import scala.quoted._
+  import scala.quoted.*
 
   inline implicit def generate[T](value: T): Clue[T] = ${ clueImpl('value) }
 

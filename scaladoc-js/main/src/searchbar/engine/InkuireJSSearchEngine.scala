@@ -2,11 +2,11 @@ package dotty.tools.scaladoc
 
 import scala.io.Source
 import dotty.tools.scaladoc.PageEntry
-import org.scalajs.dom._
+import org.scalajs.dom.*
 import scala.scalajs.js.{ JSON, Dynamic }
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.js
-import scala.scalajs.js.timers._
+import scala.scalajs.js.timers.*
 import org.scalajs.dom.ext.Ajax
 import scala.scalajs.js.URIUtils
 

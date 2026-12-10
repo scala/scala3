@@ -2,7 +2,7 @@ package scala.math
 
 import org.junit.Test
 import org.junit.Assert.{assertEquals, assertNotEquals, assertNull, assertTrue}
-import java.math.{BigDecimal => BD, MathContext => MC}
+import java.math.{BigDecimal as BD, MathContext as MC}
 import tools.AssertUtil.{assertEqualsAny, assertNotEqualsAny}
 
 class BigDecimalTest {

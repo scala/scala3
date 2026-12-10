@@ -1,9 +1,9 @@
 package scala.collection.immutable
 
-import collection.immutable.{RedBlackTree => RB}
-import org.scalacheck._
-import Prop._
-import Gen._
+import collection.immutable.{RedBlackTree as RB}
+import org.scalacheck.*
+import Prop.*
+import Gen.*
 
 /*
 Properties of a Red & Black Tree:
@@ -21,7 +21,7 @@ abstract class RedBlackTreeTest(tname: String) extends Properties(tname) with Re
   def minimumSize = 0
   def maximumSize = 5
 
-  import RB._
+  import RB.*
 
   def nodeAt[A](tree: Tree[String, A] | Null, n: Int): Option[(String, A)] = if (n < iterator(tree).size && n >= 0)
     Some(iterator(tree).drop(n).next())
@@ -75,7 +75,7 @@ abstract class RedBlackTreeTest(tname: String) extends Properties(tname) with Re
 trait RedBlackTreeInvariants[K, V] {
   self: Properties =>
 
-  import RB._
+  import RB.*
 
   object RedTree {
     def unapply[A, B](t: Tree[A, B] | Null) = if ((t ne null) && t.isRed) Some((t.key, t.value, t.left, t.right)) else None
@@ -130,7 +130,7 @@ trait RedBlackTreeInvariants[K, V] {
 }
 
 object TestInsert extends RedBlackTreeTest("RedBlackTree.insert") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, iterator(tree).size + 1)
@@ -150,7 +150,7 @@ object TestInsert extends RedBlackTreeTest("RedBlackTree.insert") {
 }
 
 object TestModify extends RedBlackTreeTest("RedBlackTree.modify") {
-  import RB._
+  import RB.*
 
   def newValue = 1
   override def minimumSize = 1
@@ -168,7 +168,7 @@ object TestModify extends RedBlackTreeTest("RedBlackTree.modify") {
 }
 
 object TestDelete extends RedBlackTreeTest("RedBlackTree.delete") {
-  import RB._
+  import RB.*
 
   override def minimumSize = 1
   override type ModifyParm = Int
@@ -185,7 +185,7 @@ object TestDelete extends RedBlackTreeTest("RedBlackTree.delete") {
 }
 
 object TestRange extends RedBlackTreeTest("RedBlackTree.range") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = (Option[Int], Option[Int])
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = for {
@@ -220,7 +220,7 @@ object TestRange extends RedBlackTreeTest("RedBlackTree.range") {
 }
 
 object TestDrop extends RedBlackTreeTest("RedBlackTree.drop") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, iterator(tree).size)
@@ -232,7 +232,7 @@ object TestDrop extends RedBlackTreeTest("RedBlackTree.drop") {
 }
 
 object TestTail extends RedBlackTreeTest("RedBlackTree.tail") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, 0)
@@ -245,7 +245,7 @@ object TestTail extends RedBlackTreeTest("RedBlackTree.tail") {
 }
 
 object TestInit extends RedBlackTreeTest("RedBlackTree.init") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, 0)
@@ -258,7 +258,7 @@ object TestInit extends RedBlackTreeTest("RedBlackTree.init") {
 }
 
 object TestTake extends RedBlackTreeTest("RedBlackTree.take") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, iterator(tree).size)
@@ -280,7 +280,7 @@ object TestTake extends RedBlackTreeTest("RedBlackTree.take") {
 }
 
 object TestSlice extends RedBlackTreeTest("RedBlackTree.slice") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = (Int, Int)
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = for {
@@ -295,7 +295,7 @@ object TestSlice extends RedBlackTreeTest("RedBlackTree.slice") {
 }
 
 object TestFromOrderedKeys extends Properties("RedBlackTree.fromOrderedKeys") with RedBlackTreeInvariants[Int, Null] {
-  import RB._
+  import RB.*
 
   def modify(s: Set[Int]): Tree[Int, Null] | Null = {
     val xs = s.toIndexedSeq.sorted
@@ -314,7 +314,7 @@ object TestFromOrderedKeys extends Properties("RedBlackTree.fromOrderedKeys") wi
 }
 
 object TestFromOrderedEntries extends Properties("RedBlackTree.fromOrderedEntries") with RedBlackTreeInvariants[Int, String] {
-  import RB._
+  import RB.*
 
   def modify(s: Set[Int]): Tree[Int, String] | Null = {
     val xs = s.toIndexedSeq.sorted.map(i => (i, i.toString))
@@ -333,7 +333,7 @@ object TestFromOrderedEntries extends Properties("RedBlackTree.fromOrderedEntrie
 }
 
 abstract class BulkTest(pName: String) extends RedBlackTreeTest(pName) {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Tree[String, Int] | Null
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = genTree
@@ -366,25 +366,25 @@ abstract class BulkTest(pName: String) extends RedBlackTreeTest(pName) {
 }
 
 object TestUnion extends BulkTest("RedBlackTree.union") {
-  import RB._
+  import RB.*
   def treeOp(t1: Tree[String, Int] | Null, t2: Tree[String, Int] | Null): Tree[String, Int] | Null = union(t1, t2)
   def setOp(s1: Set[(String, Int)], s2: Set[(String, Int)]): Set[(String, Int)] = s1.union(s2)
 }
 
 object TestIntersect extends BulkTest("RedBlackTree.intersect") {
-  import RB._
+  import RB.*
   def treeOp(t1: Tree[String, Int] | Null, t2: Tree[String, Int] | Null): Tree[String, Int] | Null = intersect(t1, t2)
   def setOp(s1: Set[(String, Int)], s2: Set[(String, Int)]): Set[(String, Int)] = s1.intersect(s2)
 }
 
 object TestDifference extends BulkTest("RedBlackTree.difference") {
-  import RB._
+  import RB.*
   def treeOp(t1: Tree[String, Int] | Null, t2: Tree[String, Int] | Null): Tree[String, Int] | Null = difference(t1, t2)
   def setOp(s1: Set[(String, Int)], s2: Set[(String, Int)]): Set[(String, Int)] = s1.diff(s2)
 }
 
 object TestFilter extends RedBlackTreeTest("RedBlackTree.filterEntries") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, 0)
@@ -397,7 +397,7 @@ object TestFilter extends RedBlackTreeTest("RedBlackTree.filterEntries") {
 }
 
 object TestPartitionLeft extends RedBlackTreeTest("RedBlackTree.partitionKeysLeft") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, 0)
@@ -410,7 +410,7 @@ object TestPartitionLeft extends RedBlackTreeTest("RedBlackTree.partitionKeysLef
 }
 
 object TestPartitionRight extends RedBlackTreeTest("RedBlackTree.partitionKeysRight") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, 0)
@@ -423,7 +423,7 @@ object TestPartitionRight extends RedBlackTreeTest("RedBlackTree.partitionKeysRi
 }
 
 object TestTransform extends RedBlackTreeTest("RedBlackTree.transform") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, count(tree))

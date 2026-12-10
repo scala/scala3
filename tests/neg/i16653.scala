@@ -1,3 +1,3 @@
-import demo.implicits._ // error
-import demo._
+import demo.implicits.* // error
+import demo.*
 object Demo {}

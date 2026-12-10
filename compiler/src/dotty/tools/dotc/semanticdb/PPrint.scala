@@ -1,6 +1,6 @@
 package dotty.tools.dotc.semanticdb
 
-import dotty.tools.dotc.{semanticdb => s}
+import dotty.tools.dotc.{semanticdb as s}
 
 import scala.collection.mutable
 import dotty.tools.dotc.semanticdb.Scala3.given

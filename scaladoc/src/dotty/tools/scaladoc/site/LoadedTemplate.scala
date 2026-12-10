@@ -6,7 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Paths
 
 import org.jsoup.Jsoup
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import scala.util.control.NonFatal
 
 case class LazyEntry(getKey: String, value: () => String) extends JMapEntry[String, Object]:

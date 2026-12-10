@@ -7,7 +7,7 @@ trait TPrintLowPri{
 
 object TPrintLowPri{
 
-  import scala.quoted._
+  import scala.quoted.*
 
   sealed trait WrapType
   object WrapType{
@@ -21,8 +21,8 @@ object TPrintLowPri{
 
   def typePrintImpl[T](using Quotes, Type[T]): Expr[TPrint[T]] = {
 
-    import quotes.reflect._
-    import util._
+    import quotes.reflect.*
+    import util.*
 
     def literalColor(s: fansi.Str): fansi.Str = {
       fansi.Color.Green(s)

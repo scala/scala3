@@ -1,13 +1,13 @@
 package dotty.tools.scaladoc
 package snippets
 
-import scala.quoted._
-import dotty.tools.scaladoc.tasty.SymOps._
-import dotty.tools.dotc.core._
-import dotty.tools.dotc.util.{ SourceFile => CSourceFile, NoSource }
+import scala.quoted.*
+import dotty.tools.scaladoc.tasty.SymOps.*
+import dotty.tools.dotc.core.*
+import dotty.tools.dotc.util.{ SourceFile as CSourceFile, NoSource }
 
 class SnippetCompilerDataCollector[Q <: Quotes](val qctx: Q):
-  import qctx.reflect._
+  import qctx.reflect.*
   given qctx.type = qctx
 
   def getSourceFile(sym: Symbol): CSourceFile =

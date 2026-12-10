@@ -2,7 +2,7 @@ package dotty.tools.scaladoc
 package tasty
 package comments
 
-import scala.quoted._
+import scala.quoted.*
 
 trait MemberLookup {
 
@@ -23,7 +23,7 @@ trait MemberLookup {
     ownerOpt: Option[reflect.Symbol]
   ): Option[(reflect.Symbol, String, Option[reflect.Symbol])] =
     try
-      import reflect._
+      import reflect.*
 
       def nearestClass(sym: Symbol): Symbol =
         if sym.isClassDef then sym else nearestClass(sym.owner)
@@ -93,7 +93,7 @@ trait MemberLookup {
         None
 
   private def hackMembersOf(using Quotes)(rsym: reflect.Symbol) = {
-    import reflect._
+    import reflect.*
     import dotty.tools.dotc
     given dotc.core.Contexts.Context = quotes.asInstanceOf[scala.quoted.runtime.impl.QuotesImpl].ctx
     val sym = rsym.asInstanceOf[dotc.core.Symbols.Symbol]
@@ -119,7 +119,7 @@ trait MemberLookup {
     sel: MemberLookup.Selector,
     owner: reflect.Symbol
   ): Iterator[reflect.Symbol] = {
-    import reflect._
+    import reflect.*
 
     def findMatch(syms: Iterator[Symbol]): Iterator[Symbol] = {
       def matches(s: Symbol): Boolean =
@@ -174,7 +174,7 @@ trait MemberLookup {
   private def downwardLookup(using Quotes)(
     query: List[String], owner: reflect.Symbol, neverForce: Boolean = false
   ): Option[(reflect.Symbol, Option[reflect.Symbol])] = {
-    import reflect._
+    import reflect.*
     val result = query match {
       case Nil => None
       case q :: Nil =>
@@ -329,7 +329,7 @@ trait MemberLookup {
    * have edge cases with same-named types in different packages
    */
   private def matchesParameterTypes(using Quotes)(sym: reflect.Symbol, queryParamTypes: List[String]): Boolean = {
-    import reflect._
+    import reflect.*
 
     def getMethodParamTypes(tpe: TypeRepr): Option[List[String]] = tpe match {
       case MethodType(_, paramTypes, _) =>

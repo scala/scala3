@@ -145,7 +145,7 @@ object Signature {
     /** The parameter and result type signatures are equivalent. */
     case FullMatch
   }
-  export MatchDegree._
+  export MatchDegree.*
 
   /** The signature of everything that's not a method, i.e. that has
    *  a type different from PolyType or MethodType.

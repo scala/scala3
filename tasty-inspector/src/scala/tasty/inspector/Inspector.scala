@@ -1,6 +1,6 @@
 package scala.tasty.inspector
 
-import scala.quoted._
+import scala.quoted.*
 import scala.quoted.runtime.impl.QuotesImpl
 
 import dotty.tools.dotc.Compiler
@@ -9,7 +9,7 @@ import dotty.tools.dotc.Run
 import dotty.tools.dotc.core.Contexts.Context
 import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.Phases.Phase
-import dotty.tools.dotc.fromtasty._
+import dotty.tools.dotc.fromtasty.*
 import dotty.tools.dotc.util.ClasspathFromClassloader
 import dotty.tools.dotc.CompilationUnit
 import dotty.tools.unsupported

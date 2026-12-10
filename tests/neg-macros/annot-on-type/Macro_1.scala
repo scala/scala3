@@ -1,5 +1,5 @@
 import scala.annotation.{experimental, MacroAnnotation}
-import scala.quoted._
+import scala.quoted.*
 
 @experimental
 class voidAnnot extends MacroAnnotation {

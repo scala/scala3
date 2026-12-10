@@ -34,7 +34,7 @@ object TastyBuffer {
   /** An address referring to a serialized name */
   case class NameRef(index: Int) extends AnyVal
 }
-import TastyBuffer._
+import TastyBuffer.*
 
 /** A byte array buffer that can be filled with bytes or natural numbers in TASTY format,
  *  and that supports reading and patching addresses represented as natural numbers.

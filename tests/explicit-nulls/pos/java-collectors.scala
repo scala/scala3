@@ -1,4 +1,4 @@
-import java.util.stream._
+import java.util.stream.*
 
 def test =
   val seqStream: Stream[String] = ???

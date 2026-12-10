@@ -6,7 +6,7 @@ import org.junit.Assert.{assertSame, assertTrue, assertEquals}
 
 class QueryParserTests {
   @Test def test() = {
-    import Query._
+    import Query.*
 
     def l2q(shorthand: ((String | Qual), Char)*)(last: String): QuerySegment = {
       if shorthand.isEmpty then Query.Id(last) else {

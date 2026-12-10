@@ -1,7 +1,7 @@
 package xsbt
 
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 
 /**
  * End-to-end recompilation-decision tests for the pattern-matching

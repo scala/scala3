@@ -45,7 +45,7 @@ class SetBuilderStateProperties[A, To <: Set[A]](newBuilder: => mutable.Builder[
 
   override def initialPreCondition(state: State) = state.isEmpty
 
-  import Gen._
+  import Gen.*
   lazy val _genCommand = Gen.oneOf(
     const(Clear),
     const(Result),

@@ -1,5 +1,5 @@
-scala> import scala.quoted._
-scala> import quoted.staging.{Compiler => StagingCompiler, _}
+scala> import scala.quoted.*
+scala> import quoted.staging.{Compiler as StagingCompiler, *}
 scala> implicit def compiler: StagingCompiler = StagingCompiler.make(getClass.getClassLoader)
 def compiler: StagingCompiler
 scala> def v(using Quotes) = '{ (if true then Some(1) else None).map(v => v+1) }

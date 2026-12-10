@@ -9,10 +9,10 @@ import dotty.tools.dotc.quoted.QuotesCache
 import dotty.tools.io
 import dotty.tools.io.{AbstractFile, Directory, PlainDirectory}
 import dotty.tools.io.AbstractFileClassLoader
-import dotty.tools.dotc.reporting._
+import dotty.tools.dotc.reporting.*
 import dotty.tools.dotc.config.Settings.Setting.value
 import dotty.tools.dotc.util.ClasspathFromClassloader
-import scala.quoted._
+import scala.quoted.*
 import scala.quoted.staging.Compiler
 import java.io.File
 import scala.annotation.tailrec
@@ -22,7 +22,7 @@ import scala.annotation.tailrec
  * @param appClassloader classloader of the application that generated the quotes
  */
 private class QuoteDriver(appClassloader: ClassLoader) extends Driver:
-  import tpd._
+  import tpd.*
 
   private var contextBase: ContextBase = new ContextBase
 

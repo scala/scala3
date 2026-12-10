@@ -2,8 +2,8 @@ package scala.collection
 
 import org.junit.Test
 
-import scala.{collection => c}
-import scala.collection.{immutable => i, mutable => m}
+import scala.{collection as c}
+import scala.collection.{immutable as i, mutable as m}
 
 class UnsortedTest {
   @Test

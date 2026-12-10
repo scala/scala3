@@ -2,7 +2,7 @@ package dotty.tools
 package dotc
 package reporting
 
-import java.lang.System.{lineSeparator => EOL}
+import java.lang.System.{lineSeparator as EOL}
 
 import core.Contexts.*
 import core.Decorators.*

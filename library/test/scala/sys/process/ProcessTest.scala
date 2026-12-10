@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.util.concurrent.{CountDownLatch, TimeUnit}
 import java.util.concurrent.atomic.AtomicBoolean
 
-import scala.io.{Source => IOSource}
+import scala.io.{Source as IOSource}
 import scala.jdk.CollectionConverters.*
 import scala.sys.process.* // test from outside the package to ensure implicits work
 import scala.util.Try

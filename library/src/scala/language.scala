@@ -23,7 +23,7 @@ import scala.annotation.compileTimeOnly
  *
  *  Each of these features has to be explicitly imported into the current scope to become available:
  *  ```
- *     import language.postfixOps // or language._
+ *     import language.postfixOps // or language.*
  *     List(1, 2, 3) reverse
  *  ```
  *

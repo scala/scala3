@@ -6,7 +6,7 @@ package object a {
   }
 }
 
-import p.a._
+import p.a.*
 
 object A:
   val f = b // p.a(ObjectRef(p.a)).b

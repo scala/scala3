@@ -57,7 +57,7 @@ class TreeSetTest extends AllocationTest {
 
   @Test
   def t11637(): Unit = {
-    import scala.collection.immutable.{RedBlackTree => RB}
+    import scala.collection.immutable.{RedBlackTree as RB}
     val instrs = List[RB.Tree[Int, Null] | Null => RB.Tree[Int, Null] | Null](
       RB.update(_, 18, null, overwrite = false),
       RB.update(_, 0, null, overwrite = false),

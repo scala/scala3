@@ -3,7 +3,7 @@ package xsbt
 import xsbti.UseScope
 
 import org.junit.{ Test, Ignore }
-import org.junit.Assert._
+import org.junit.Assert.*
 
 class ExtractUsedNamesSpecification {
 

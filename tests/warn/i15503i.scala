@@ -1,10 +1,10 @@
 //> using options -Wunused:all -Wconf:name=InlinedAnonClassWarning:s
 
-import collection.mutable.{Map => MutMap} // warn
+import collection.mutable.{Map as MutMap} // warn
 import collection.mutable.Set // warn
 
 class A {
-  import collection.mutable.{Map => MutMap} // OK
+  import collection.mutable.{Map as MutMap} // OK
   private val a = 1 // warn
   val b = 2 // OK
 

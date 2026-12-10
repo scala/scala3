@@ -14,7 +14,7 @@ import dotty.tools.dotc.core.Symbols.newClassSymbol
 import scala.Function.const
 import dotty.tools.dotc.core.Names.TypeName
 import dotty.tools.dotc.core.Symbols.TypeSymbol
-import dotty.tools.dotc.core.Symbols._
+import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.ast.untpd
 import dotty.tools.dotc.core.Symbols.defn
 import dotty.tools.dotc.core.Flags.EmptyFlags
@@ -22,7 +22,7 @@ import dotty.tools.dotc.ast.TreeTypeMap
 import dotty.tools.dotc.core.Scopes.EmptyScope
 import dotty.tools.dotc.core.StdNames.str.SPECIALIZED_TRAIT_SUFFIX
 import dotty.tools.dotc.core.Names.Name
-import tpd._
+import tpd.*
 import scala.collection.mutable
 import scala.annotation.unspecialized
 import dotty.tools.dotc.typer.Synthesizer

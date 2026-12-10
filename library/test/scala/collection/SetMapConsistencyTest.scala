@@ -1,7 +1,7 @@
 package scala.collection
 
 import org.junit.Test
-import scala.collection.{mutable => cm, immutable => ci}
+import scala.collection.{mutable as cm, immutable as ci}
 import scala.jdk.CollectionConverters.*
 
 @deprecated("Tests deprecated API", since="2.13")

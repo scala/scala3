@@ -11,7 +11,7 @@ import org.jsoup.Jsoup
 import translators.*
 
 class MemberRenderer(signatureRenderer: SignatureRenderer)(using DocContext) extends DocRender(signatureRenderer):
-  import signatureRenderer._
+  import signatureRenderer.*
 
   val signatureProvider: ScalaSignatureProvider = ScalaSignatureProvider()
 

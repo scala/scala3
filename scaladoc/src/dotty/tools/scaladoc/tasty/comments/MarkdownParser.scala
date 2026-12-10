@@ -2,9 +2,9 @@ package dotty.tools.scaladoc
 package tasty.comments
 
 import java.util.{ Arrays }
-import Regexes._
+import Regexes.*
 
-import com.vladsch.flexmark.util.{ast => mdu}
+import com.vladsch.flexmark.util.{ast as mdu}
 import com.vladsch.flexmark.formatter.Formatter
 import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.util.sequence.CharSubSequence
@@ -18,7 +18,7 @@ import com.vladsch.flexmark.ext.anchorlink.AnchorLinkExtension
 import com.vladsch.flexmark.ext.yaml.front.matter.YamlFrontMatterExtension
 import com.vladsch.flexmark.ext.wikilink.WikiLinkExtension
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import com.vladsch.flexmark.util.misc.Extension
 import com.vladsch.flexmark.ext.tables.TablesExtension
 import com.vladsch.flexmark.util.data.MutableDataSet

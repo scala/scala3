@@ -228,8 +228,8 @@ private [profile] class RealProfiler(reporter : ProfileReporter)(using Context) 
 
 
   override def handleNotification(notification: Notification, handback: scala.Any): Unit = {
-    import java.lang.{Long => jLong}
-    import java.lang.{Integer => jInt}
+    import java.lang.{Long as jLong}
+    import java.lang.{Integer as jInt}
     val reportNs = System.nanoTime()
     val data = notification.getUserData
     val tpe = notification.getType
