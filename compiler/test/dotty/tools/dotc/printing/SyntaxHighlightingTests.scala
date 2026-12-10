@@ -1,6 +1,7 @@
 package dotty.tools.dotc.printing
 
 import dotty.tools.DottyTest
+import dotty.tools.dotc.core.Contexts.Context
 import org.junit.Assert.*
 import org.junit.{Ignore, Test}
 
@@ -9,8 +10,8 @@ import org.junit.{Ignore, Test}
 class SyntaxHighlightingTests extends DottyTest {
   import SyntaxHighlighting.*
 
-  private def test(source: String, expected: String): Unit = {
-    val highlighted = SyntaxHighlighting.highlight(source)(using ctx.withColors)
+  private def test(source: String, expected: String)(using testCtx: Context = ctx): Unit = {
+    val highlighted = SyntaxHighlighting.highlight(source)(using testCtx.withColors)
       .replace(NoColor,         ">")
       .replace(CommentColor,    "<C|")
       .replace(KeywordColor,    "<K|")
@@ -171,6 +172,107 @@ class SyntaxHighlightingTests extends DottyTest {
         |  ()
         |<K|end> <D|foo>""".stripMargin
     )
+
+    // extension
+    test(
+      """extension [T](t: T)
+        |  def hello: String = s"hello, I am $t"""".stripMargin,
+      """<K|extension> [<D|T>](<D|t>: <L|T>)
+        |  <K|def> <D|hello>: <L|String> = <L|s"hello, I am >$t<L|">""".stripMargin
+    )
+    test("extension [T](t: T)", "<K|extension> [<D|T>](<D|t>: <L|T>)")
+    test(
+      """extension (x: Int)
+        |  def double = x * 2
+        |end extension""".stripMargin,
+      """<K|extension> (<D|x>: <L|Int>)
+        |  <K|def> <D|double> = x * <L|2>
+        |<K|end> <K|extension>""".stripMargin
+    )
+    test("val extension = 1", "<K|val> <D|extension> = <L|1>")
+    test("def extension(x: Int) = x", "<K|def> <D|extension>(<D|x>: <L|Int>) = x")
+    test("extension + 1", "extension + <L|1>")
+    test("extension (x: Int) def foo = extension", "<K|extension> (<D|x>: <L|Int>) <K|def> <D|foo> = extension")
+
+    // using
+    test("def foo(using x: Int) = x", "<K|def> <D|foo>(<K|using> <D|x>: <L|Int>) = x")
+    test("def foo(using ", "<K|def> <D|foo>(<K|using> ")
+    test("def foo(using Int) = 1", "<K|def> <D|foo>(<K|using> <L|Int>) = <L|1>")
+    test("def foo(using Int, String) = 1", "<K|def> <D|foo>(<K|using> <L|Int>, <L|String>) = <L|1>")
+    test("class Foo(using Int)", "<K|class> <D|Foo>(<K|using> <L|Int>)")
+    test("class Foo(using x: Int)", "<K|class> <D|Foo>(<K|using> <D|x>: <L|Int>)")
+    test("foo(using x)", "foo(<K|using> x)")
+    test("foo(using ", "foo(<K|using> ")
+    test(
+      "extension [T](using Ord[T])(x: T) def bar = x",
+      "<K|extension> [<D|T>](<K|using> <L|Ord>[<L|T>])(<D|x>: <L|T>) <K|def> <D|bar> = x"
+    )
+    test("val using = 1", "<K|val> <D|using> = <L|1>")
+
+    // derives
+    test("class Foo derives Eq, Show", "<K|class> <D|Foo> <K|derives> <L|Eq>, <L|Show>")
+    test("class Foo derives ", "<K|class> <D|Foo> <K|derives> ")
+    test("val derives = 1", "<K|val> <D|derives> = <L|1>")
+
+    // as
+    test("import foo.{Bar as Baz}", "<K|import> foo.{<K|Bar> <K|as> <K|Baz>}")
+    test("import foo.Bar as Baz", "<K|import> foo.<K|Bar> <K|as> <K|Baz>")
+    test("import foo.Bar as _", "<K|import> foo.<K|Bar> <K|as> _")
+    test("import foo.{as as bar}", "<K|import> foo.{as <K|as> bar}")
+    test("import foo.as", "<K|import> foo.as")
+    test(
+      "object O { export foo.{Bar as Baz} }",
+      "<K|object> <D|O> { <K|export> foo.{<K|Bar> <K|as> <K|Baz>} }"
+    )
+    test("def f[A: Show as s]: Unit = ()", "<K|def> <D|f>[<D|A>: <L|Show> <K|as> s]: <L|Unit> = ()")
+    test("def f[A: Show as as]: Unit = ()", "<K|def> <D|f>[<D|A>: <L|Show> <K|as> as]: <L|Unit> = ()")
+    test("val as = 1", "<K|val> <D|as> = <L|1>")
+
+    // inline in expressions and parameters
+    test("inline if true then 1 else 2", "<K|inline> <K|if> <L|true> <K|then> <L|1> <K|else> <L|2>")
+    test("inline x match { case 1 => 2 }", "<K|inline> x <K|match> { <K|case> <L|1> => <L|2> }")
+    test("def foo(inline x: Int) = x", "<K|def> <D|foo>(<K|inline> <D|x>: <L|Int>) = x")
+    test("def foo(inline ", "<K|def> <D|foo>(<K|inline> ")
+    test("class Foo(inline x: Int)", "<K|class> <D|Foo>(<K|inline> <D|x>: <L|Int>)")
+    test("inline val (a, b) = (1, 2)", "<K|inline> <K|val> (a, b) = (<L|1>, <L|2>)")
+    test("val x = inline", "<K|val> <D|x> = inline")
+
+    // other soft modifiers
+    test("open class Foo", "<K|open> <K|class> <D|Foo>")
+    test("transparent inline def foo = 1", "<K|transparent> <K|inline> <K|def> <D|foo> = <L|1>")
+    test("infix def foo(x: Int) = x", "<K|infix> <K|def> <D|foo>(<D|x>: <L|Int>) = x")
+    test("into class Foo", "<K|into> <K|class> <D|Foo>")
+    test("object O { opaque type Foo = Int }", "<K|object> <D|O> { <K|opaque> <K|type> <D|Foo> = <L|Int> }")
+
+    // erased / tracked
+    test(
+      """import language.experimental.erasedDefinitions
+        |def foo(erased x: Int) = 1
+        |def baz(using erased x: Int) = 1
+        |def bar(erased: Int) = 1""".stripMargin,
+      """<K|import> language.experimental.erasedDefinitions
+        |<K|def> <D|foo>(<K|erased> <D|x>: <L|Int>) = <L|1>
+        |<K|def> <D|baz>(<K|using> <K|erased> <D|x>: <L|Int>) = <L|1>
+        |<K|def> <D|bar>(<D|erased>: <L|Int>) = <L|1>""".stripMargin
+    )
+    test(
+      """import language.experimental.modularity
+        |class Foo(tracked val x: Int)
+        |class Bar(tracked x: Int)""".stripMargin,
+      """<K|import> language.experimental.modularity
+        |<K|class> <D|Foo>(<K|tracked> <K|val> <D|x>: <L|Int>)
+        |<K|class> <D|Bar>(<K|tracked> <D|x>: <L|Int>)""".stripMargin
+    )
+
+    // capture-checking soft keywords (consume, update, uses, initially)
+    val ccCtx = ctx.fresh.setSetting(ctx.settings.language, List("experimental.captureChecking").asInstanceOf)
+    test("def foo(consume x: Object^): Unit = ()", "<K|def> <D|foo>(<K|consume> <D|x>: <L|Object>^): <L|Unit> = ()")(using ccCtx)
+    test("def foo(consume ", "<K|def> <D|foo>(<K|consume> ")(using ccCtx)
+    test("class Foo { consume def bar(): Unit = () }", "<K|class> <D|Foo> { <K|consume> <K|def> <D|bar>(): <L|Unit> = () }")(using ccCtx)
+    test("class Foo { @consume def bar(): Unit = () }", "<K|class> <D|Foo> { <L|@consume> <K|def> <D|bar>(): <L|Unit> = () }")(using ccCtx)
+    test("class Foo { update def bar(): Unit = () }", "<K|class> <D|Foo> { <K|update> <K|def> <D|bar>(): <L|Unit> = () }")(using ccCtx)
+    test("class Foo(x: Object^) uses x initially", "<K|class> <D|Foo>(<D|x>: <L|Object>^) <K|uses> x <K|initially>")(using ccCtx)
+    test("class Foo(x: Object) uses x initially", "<K|class> <D|Foo>(<D|x>: <L|Object>) uses x initially")
   }
 
   @Test
@@ -194,8 +296,8 @@ class SyntaxHighlightingTests extends DottyTest {
         |val f = (erased gg: Int) => 0
         |type G = (erased hh: Int) => Int""".stripMargin,
       """<K|import> scala.language.experimental.erasedDefinitions
-        |<K|val> <D|f> = (erased <D|gg>: <L|Int>) => <L|0>
-        |<K|type> <D|G> = (erased <D|hh>: <L|Int>) => <L|Int>""".stripMargin
+        |<K|val> <D|f> = (<K|erased> <D|gg>: <L|Int>) => <L|0>
+        |<K|type> <D|G> = (<K|erased> <D|hh>: <L|Int>) => <L|Int>""".stripMargin
     )
     test(
       """def `cc` =
