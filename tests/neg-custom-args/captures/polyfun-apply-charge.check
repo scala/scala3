@@ -1,0 +1,45 @@
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/polyfun-apply-charge.scala:10:22 -------------------------
+10 |  val a: () -> Unit = () => pf[Int]()          // error, was ok
+   |                      ^^^^^^^^^^^^^^^
+   |                      Found:    () ->{pf} Unit
+   |                      Required: () -> Unit
+   |
+   |                      Note that capability `pf` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/polyfun-apply-charge.scala:11:28 -------------------------
+11 |  val b: () -> () -> Unit = () => pf.apply[Int] // error, was ok
+   |                            ^^^^^^^^^^^^^^^^^^^
+   |                            Found:    () ->{pf} () -> Unit
+   |                            Required: () -> () -> Unit
+   |
+   |                            Note that capability `pf` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/polyfun-apply-charge.scala:12:22 -------------------------
+12 |  val c: () -> Unit = () => pc[{}]()           // error, was ok
+   |                      ^^^^^^^^^^^^^^
+   |                      Found:    () ->{pc} Unit
+   |                      Required: () -> Unit
+   |
+   |                      Note that capability `pc` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/polyfun-apply-charge.scala:13:22 -------------------------
+13 |  val d: () -> Unit = () => { val q = pf; q[Int]() } // error
+   |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                      Found:    () ->{pf} Unit
+   |                      Required: () -> Unit
+   |
+   |                      Note that capability `pf` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/polyfun-apply-charge.scala:14:22 -------------------------
+14 |  val e: () -> Unit = () => g()()              // error
+   |                      ^^^^^^^^^^^
+   |                      Found:    () ->{g} Unit
+   |                      Required: () -> Unit
+   |
+   |                      Note that capability `g` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
