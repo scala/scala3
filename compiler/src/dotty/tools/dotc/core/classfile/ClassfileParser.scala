@@ -358,7 +358,6 @@ final class ClassfileParser(
     val jflags       = in.nextChar
     val isAnnotation = hasAnnotation(jflags)
     val sflags       = classTranslation.flags(jflags)
-    val isEnum       = (jflags & JAVA_ACC_ENUM) != 0
     val nameIdx      = in.nextChar
     currentClassName = pool.getClassName(nameIdx).name
 
@@ -1319,8 +1318,7 @@ final class ClassfileParser(
       }
 
       if scan(tpnme.ScalaATTR) && !scalaUnpickleAllowlist.contains(classRoot.name)
-        && !(classRoot.name.startsWith("Tuple") && classRoot.name.endsWith("$sp"))
-        && !(classRoot.name.startsWith("Product") && classRoot.name.endsWith("$sp"))
+        && !classRoot.name.endsWith("$sp")
       then
         // To understand the situation, it's helpful to know that:
         // - Scalac emits the `ScalaSig` attribute for classfiles with pickled information
