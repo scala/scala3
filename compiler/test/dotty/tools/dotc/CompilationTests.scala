@@ -28,6 +28,7 @@ class CompilationTests {
         compileFile("tests/pos-special/sourcepath/outer/nested/Test4.scala", defaultOptions.and("-sourcepath", "tests/pos-special/sourcepath")),
         compileFile("tests/pos-special/i27714/Test.scala", defaultOptions.and("-sourcepath", "tests/pos-special/i27714/sourcepath")),
         compileFile("tests/pos-special/i27714b/Test.scala", defaultOptions.and("-sourcepath", "tests/pos-special/i27714b/sourcepath")),
+        compileFile("tests/pos-special/i27778/Test.scala", defaultOptions.and("-sourcepath", "tests/pos-special/i27778/sourcepath")),
         compileFilesInDir("tests/pos-scala2", defaultOptions.and("-source", "3.0-migration")),
         compileFilesInDir("tests/pos-custom-args/captures", defaultOptions.and("-language:experimental.captureChecking", "-language:experimental.separationChecking")),
         compileFile("tests/pos-special/utf8encoded.scala", defaultOptions.and("-encoding", "UTF8")),
