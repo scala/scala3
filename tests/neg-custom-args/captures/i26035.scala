@@ -7,7 +7,7 @@ def usingFile[A](f: File^ => A): A = ???
 
 case class Foo(f: [A] => () => Unit)
 def leak = {
-  usingFile(f =>    // error
-    Foo([A] => () => f.write(""))
+  usingFile(f =>
+    Foo([A] => () => f.write("")) // error
   ).f[Nothing]()
 }
