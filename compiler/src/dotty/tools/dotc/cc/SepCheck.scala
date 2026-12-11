@@ -340,6 +340,20 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
    */
   private var previousDefs: List[DefInfo] = Nil
 
+  /** Info about a block or template body enclosing the current traversal node.
+   *  @param defIndex     maps the symbols of vals and defs defined in the block
+   *                      to the indices of their definitions in the statements
+   *  @param currentIndex the index of the statement that encloses the current
+   *                      traversal node
+   *  @param preceding    the value of `previousDefs` at the start of that statement
+   */
+  private case class StatsInfo(defIndex: Map[Symbol, Int], currentIndex: Int, preceding: List[DefInfo])
+
+  /** Infos about the blocks or template bodies enclosing the current traversal node,
+   *  innermost first.
+   */
+  private var enclosingStats: List[StatsInfo] = Nil
+
   /** The set of references that were consumed so far in the current method */
   private var consumed: MutConsumedSet = MutConsumedSet()
 
@@ -645,21 +659,36 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
 
         val rootSym = pathRoot(tree).symbol
 
-        def findClashing(prevDefs: List[DefInfo]): Option[DefInfo] = prevDefs match
-          case prevDef :: prevDefs1 =>
-            if prevDef.symbol == rootSym then Some(prevDef)
-            else if !prevDef.hiddenPeaks.sharedPeaks(usedPeaks).isEmpty then Some(prevDef)
-            else findClashing(prevDefs1)
-          case Nil =>
-            None
+        // Let S be the statement of an enclosing block or template body that contains
+        // `tree`. If `rootSym` is defined in that same statement list, either by S itself
+        // (`tree` is a recursive call) or by a later statement (`tree` is a forward
+        // reference), then `defsPrecedingRoot` is the value of `previousDefs` at the
+        // start of S. These definitions precede S and hence also the definition of
+        // `rootSym`, which is not (yet) in `previousDefs`.
+        // Otherwise, `defsPrecedingRoot` is null, and all of `previousDefs` is checked.
+        val defsPrecedingRoot: List[DefInfo] | Null =
+          enclosingStats.collectFirst:
+            case StatsInfo(defIndex, currentIndex, preceding)
+            if defIndex.get(rootSym).exists(_ >= currentIndex) => preceding
+          .orNull
 
-        findClashing(previousDefs) match
-          case Some(clashing) =>
-            //println(i"check use $tree, $used, $rootSym, ${clashing.symbol}")
-            if clashing.symbol != rootSym then
-              sepUseError(tree, clashing.tree, used, clashing.hidden)
-          case None =>
-            sepUseError(tree, null, used, defsShadow)
+        /** Report an error for the first definition in `prevDefs` that hides some
+         *  of the used capabilities. Stop without error once `rootSym` or the
+         *  definitions preceding it are reached: accesses to these definitions from
+         *  the definition of `rootSym` have already been checked, so they don't clash
+         *  with accesses via `rootSym`.
+         */
+        def checkPrevious(prevDefs: List[DefInfo]): Unit =
+          if prevDefs ne defsPrecedingRoot then prevDefs match
+            case prevDef :: prevDefs1 =>
+              if prevDef.symbol == rootSym then ()
+              else if !prevDef.hiddenPeaks.sharedPeaks(usedPeaks).isEmpty then
+                sepUseError(tree, prevDef.tree, used, prevDef.hidden)
+              else checkPrevious(prevDefs1)
+            case Nil =>
+              sepUseError(tree, null, used, defsShadow)
+
+        checkPrevious(previousDefs)
       end if
 
       for ref <- used do
@@ -1052,7 +1081,15 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
       previousDefs = savedPreviousDefs
       defsShadow = savedDefsShadow
 
-  def traverseSection[T](tree: Tree)(using Context) = inSection(traverseChildren(tree))
+  /** Traverse the statements of a block or template body, maintaining `enclosingStats` */
+  def traverseStats(stats: List[Tree])(using Context): Unit =
+    val defIndex = stats.zipWithIndex.collect { case (stat: ValOrDefDef, idx) => (stat.symbol, idx) }.toMap
+    val saved = enclosingStats
+    try
+      for (stat, idx) <- stats.zipWithIndex do
+        enclosingStats = StatsInfo(defIndex, idx, previousDefs) :: saved
+        traverse(stat)
+    finally enclosingStats = saved
 
   /** Should separatiion checking be disabled for the body of this method?
    */
@@ -1089,8 +1126,16 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         case tree: Assign =>
           traverseChildren(tree)
           checkAssign(tree)
-        case _: Block | _: Template =>
-          traverseSection(tree)
+        case tree: Block =>
+          inSection:
+            traverseStats(tree.stats)
+            traverse(tree.expr)
+        case tree: Template =>
+          inSection:
+            traverse(tree.constr)
+            traverse(tree.parents)
+            traverse(tree.self)
+            traverseStats(tree.body)
         case tree: ValDef =>
           traverseChildren(tree)
           if !tree.name.is(WildcardParamName) then
