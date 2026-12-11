@@ -74,6 +74,7 @@ class Compiler {
          new ElimRepeated,           // Rewrite vararg parameters and arguments
          new RefChecks,              // Various checks mostly related to abstract members and overriding
          new DropForMap) ::          // Drop unused trailing map calls in for comprehensions
+    List(new Scala2SpecializationForStdLib.PostPickler()) :: // Scala2 specialization for the stdlib, part 1
     List(new init.Checker) ::        // Check initialization of objects
     List(new ProtectedAccessors,     // Add accessors for protected members
          new ExtensionMethods,       // Expand methods of value classes with extension methods
@@ -82,7 +83,6 @@ class Compiler {
          new ElimByName,             // Map by-name parameters to functions
          new HoistSuperArgs,         // Hoist complex arguments of supercalls to enclosing scope
          new ForwardDepChecks,       // Check that there are no forward references to local vals
-         new SpecializeApplyMethods, // Adds specialized methods to FunctionN
          new TryCatchPatterns,       // Compile cases in try/catch
          new PatternMatcher,         // Compile pattern matches
          new PruneInlineTraits) ::   // Remove right-hand side of definitions in inline traits
@@ -115,7 +115,8 @@ class Compiler {
          new TupleOptimizations,     // Optimize generic operations on tuples
          new LetOverApply,           // Lift blocks from receivers of applications
          new ArrayConstructors,      // Intercept creation of (non-generic) arrays and intrinsify.
-         new SimplifySynchronized) ::// Simplify `synchronized` blocks when they surround a method body
+         new SimplifySynchronized,   // Simplify `synchronized` blocks when they surround a method body
+         new Scala2SpecializationForStdLib.PreErasure()) :: // Scala2 specialization for the stdlib, part 2
     List(new Erasure) ::             // Rewrite types to JVM model, erasing all type parameters, abstract types and refinements.
     List(new ElimErasedValueType,    // Expand erased value types to their underlying implementation types
          new PureStats,              // Remove pure stats from blocks
