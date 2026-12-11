@@ -1399,6 +1399,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                     || tycon1sym.byGadtBounds(b => isSubTypeWhenFrozen(b.hi, tycon2))
                     || tycon2sym.byGadtBounds(b => isSubTypeWhenFrozen(tycon1, b.lo))
                     || byGadtOrdering
+                    || bindQuotePatternHole(tycon2, tycon1) && { gadtIsInstantiated = true; true }
+                    || bindQuotePatternHole(tycon1, tycon2) && { gadtIsInstantiated = true; true }
                   ) && {
                     // There are two cases in which we can assume injectivity.
                     // First we check if either sym is a class.
@@ -1408,17 +1410,26 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                     // 2) if we touched GADTs, then the _other_ symbol (class syms
                     //    cannot have GADT constraints), the one w/ GADT cstrs,
                     //    must be instantiated, making the two tycons equal
+                    // A quote pattern hole that is instantiated is equal to the other
+                    // constructor, which is then compared with itself.
                     val tyconIsInjective =
-                      (tycon1sym.isClass || tycon2sym.isClass)
+                      (tycon1sym.isClass || tycon2sym.isClass || tycon1sym.isQuotePatternHole || tycon2sym.isQuotePatternHole)
                       && (!touchedGADTs || gadtIsInstantiated)
+
+                    // Once a quote pattern hole is bound to `tycon1`, the arguments are compared
+                    // using the variances of `tycon1`, not the ones the hole was declared with.
+                    val argTparams =
+                      if tycon2sym.isQuotePatternHole && touchedGADTs && gadtIsInstantiated
+                         && tycon1.typeParams.hasSameLengthAs(tparams) then tycon1.typeParams
+                      else tparams
 
                     inFrozenGadtIf(!tyconIsInjective) {
                       if tycon1sym == tycon2sym && tycon1sym.isAliasType then
                         val preConstraint = constraint
-                        isSubArgs(args1, args2, tp1, tparams)
+                        isSubArgs(args1, args2, tp1, argTparams)
                         && tryAlso(preConstraint, recur(tp1.superTypeNormalized, tp2.superTypeNormalized))
                       else
-                        isSubArgs(args1, args2, tp1, tparams)
+                        isSubArgs(args1, args2, tp1, argTparams)
                     }
                   }
                   res && recordGadtUsageIf(touchedGADTs)
@@ -2047,7 +2058,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
   protected def either(op1: => Boolean, op2: => Boolean): Boolean =
     Stats.record("TypeComparer.either")
     if necessaryConstraintsOnly then
-      necessaryEither(op1, op2)
+      if ctx.gadt.symbols.exists(_.isQuotePatternHole) then firstEither(op1, op2)
+      else necessaryEither(op1, op2)
     else
       sufficientEither(op1, op2)
 
@@ -2196,6 +2208,19 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
       true
     else op2
   end necessaryEither
+
+  /** Like `necessaryEither`, but keeps the constraints of `op1` if it succeeds.
+   *  Used when matching a quote pattern, where any branch of `T1 & T2 <:< T3` or `T1 <:< T2 | T3`
+   *  is enough to bind the pattern type variables instead of leaving them unconstrained.
+   */
+  private def firstEither(op1: => Boolean, op2: => Boolean): Boolean =
+    val preConstraint = constraint
+    val preGadt = ctx.gadt
+    op1 || {
+      constraint = preConstraint
+      ctx.gadtState.restore(preGadt)
+      op2
+    }
 
   /** Finds the necessary (the weakest) GADT constraint among a list of them.
    * It returns the one being subsumed by all others if exists, and `None` otherwise.
@@ -2417,6 +2442,20 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         ctx.gadtState.rollbackGadtUnless(gadtAddBound(tparam, bound, isUpper))
     }
   }
+
+  extension (sym: Symbol) private def isQuotePatternHole: Boolean =
+    sym.hasAnnotation(defn.QuotedRuntimePatterns_patternTypeAnnot)
+
+  /** If `hole` is a quote pattern type variable, bind it to the type constructor `tycon`
+   *  by narrowing both of its GADT bounds, so that using it at two different constructors fails
+   *  instead of widening its lower bound to a union. The GADT state is restored if either bound fails.
+   *  The approximation state is ignored, so that an abstract type `A <: Option[Int]` is matched as `Option[Int]`.
+   */
+  private def bindQuotePatternHole(hole: TypeRef, tycon: TypeRef): Boolean =
+    hole.symbol.isQuotePatternHole
+    && ctx.gadtState.rollbackGadtUnless(
+      narrowGADTBounds(hole, tycon, ApproxState.None, isUpper = false)
+      && narrowGADTBounds(hole, tycon, ApproxState.None, isUpper = true))
 
   // Tests around `matches`
 

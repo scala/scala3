@@ -1,0 +1,35 @@
+== bounds
+-- upper
+Iterable-like x=scala.Int
+Iterable-like x=java.lang.String
+no match
+Iterable-like x=scala.Boolean
+-- lower
+f[x <: Number] x=java.lang.Integer
+no match
+-- both
+ok x=scala.Int
+no match
+no match
+-- depBound
+Seq-like x=scala.Int
+Seq-like x=scala.Int
+no match
+== param-bounds
+-- selfBound
+Option-like x=scala.Int
+Option-like x=scala.Int
+no match
+-- paramBound
+f[_ <: Int] x=scala.Int
+f[_ <: Int] x=scala.Int
+f[_ <: Int] x=scala.Int
+no match
+-- paramBoundArg
+f[Int]
+f[Int]
+no match
+-- paramLower
+f[_ >: Int] x=scala.Int
+f[_ >: Int] x=scala.Int
+f[_ >: Int] x=scala.Int | java.lang.String

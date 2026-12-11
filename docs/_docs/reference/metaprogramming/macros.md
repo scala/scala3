@@ -548,6 +548,19 @@ def empty[K <: AnyKind : Type](using Quotes): Type[?] =
     case '[type k <: AnyKind; k ] => Type.of[k]
 ```
 
+A higher-kinded type variable can also be applied to type arguments, to extract a type constructor and its arguments at once.
+The type variable must be declared explicitly, so that its kind is known.
+```scala
+def argument[T: Type](using Quotes): Type[?] =
+  Type.of[T] match
+    case '[type f[_]; f[x]] => Type.of[x]                     // Option[Int] gives Int
+    case '[type f[_, _]; f[x, y]] => Type.of[(x, y)]          // Map[Int, String] gives (Int, String)
+    case '[type f[X] <: Iterable[X]; f[x]] => Type.of[x]      // only matches subtypes of Iterable
+```
+A type variable stands for a single type constructor: `'[type f[_]; (f[Int], f[String])]` matches `(Option[Int], Option[String])` but not `(Option[Int], List[String])`.
+The variance of the type parameters of the type variable has to be compatible with the matched constructor, so `type f[+X]` matches `List` but not the invariant `Set`.
+Type variables of a higher-kinded type cannot be defined implicitly: `case '[f[x]] =>` is an error, use `case '[type f[_]; f[x]] =>`.
+
 #### Type testing and casting
 It is important to note that instance checks and casts on `Expr`, such as `isInstanceOf[Expr[T]]` and `asInstanceOf[Expr[T]]`, will only check if the instance is of the class `Expr` but will not be able to check the `T` argument.
 These cases will issue a warning at compile-time, but if they are ignored, they can result in unexpected behavior.

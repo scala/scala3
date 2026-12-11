@@ -1,0 +1,112 @@
+== risk
+-- wildcard arguments
+x=scala.Int
+x=scala.Any
+x=scala.Any
+x=scala.Int
+no match
+-- bounded abstract scrutinee
+x=scala.Int
+x=scala.Int
+x=scala.Int
+x=scala.Int
+x=scala.Int
+-- repeated variable
+f[x, x] x=scala.Int
+f[x, x] x=scala.Int | java.lang.String
+f[x, x] x=java.lang.String
+(f[x], f[x]) x=scala.Int
+(f[x], f[x]) x=scala.Int | java.lang.String
+no match
+-- generated code
+2
+-1
+-1
+0
+0
+-1
+== special
+-- opaque
+unary x=scala.Int
+unary x=scala.Int
+-- match types
+no match
+unary x=java.lang.String
+-- refinements
+unary x=scala.Int
+unary x=scala.Int
+unary x=scala.Int
+binary x=scala.Int y=java.lang.String
+-- java types
+unary x=java.lang.String
+unary x=scala.Int
+binary x=java.lang.String y=scala.Int
+unary x=java.util.List[_ >: scala.Nothing <: scala.Any].E
+unary x=scala.Int
+-- tuples
+no match
+binary x=scala.Int y=java.lang.String
+no match
+no match
+no match
+no match
+no match
+no match
+tupleLike x=scala.Int y=scala.*:[scala.Predef.String, scala.Tuple$package.EmptyTuple]
+tupleLike x=scala.Int y=scala.Tuple$package.EmptyTuple.type
+no match
+-- arrays
+unary x=scala.Int
+unary x=java.lang.String
+== misc
+-- annotated
+unary x=scala.Int
+unary x=scala.Int
+-- projection
+unary x=scala.Int
+-- singleton and literal
+unary x=1
+unary x="a"
+unary x=s.type
+-- top types
+no match
+no match
+-- function types
+no match
+no match
+no match
+-- union and intersection of applied
+unary x=scala.Int | java.lang.String
+unary x=java.lang.String
+-- deep
+f[g[h[x]]] x=scala.Int
+no match
+-- patterns with refinement and intersection
+refined x=scala.Int
+no match
+f[x] & Serializable x=scala.Int
+f[x] & Serializable x=scala.Int
+-- arity
+arity 4 scala.Int scala.Long
+no match
+-- lambda pattern
+eta f[Int]=scala.Option[scala.Int]
+-- shadowing
+shadow x=scala.Int
+-- context and poly function in pattern
+context x=java.lang.String
+no match
+== either
+-- intersection in the scrutinee
+f[x] x=scala.Int
+f[x] x=scala.Int
+f[x] x=scala.Int
+no match
+List[x] x=scala.Int
+-- union in the pattern
+f[x] | g[y] x=scala.Int y=scala.Nothing
+f[x] | g[y] x=java.lang.String y=scala.Nothing
+f[x] | g[y] x=scala.Int y=java.lang.String
+no match
+Option[x] | List[y] x=scala.Int y=scala.Nothing
+Option[x] | List[y] x=scala.Int y=java.lang.String
