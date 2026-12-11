@@ -451,11 +451,6 @@ object Scala2SpecializationForStdLib:
       case _ =>
         Nil
 
-    private def castTo(arg: Tree, specializedType: Type)(using Context): Tree =
-      // not handling arrays here, not needed for the stdlib
-      if specializedType == defn.UnitType then Block(List(arg), unitLiteral)
-      else TypeApply(Select(arg, nme.asInstanceOf_), List(TypeTree(specializedType)))
-
     private def getSpecializations(sym: Symbol)(using Context): List[Specialization] =
       // Find which types the type params are specialized for.
       val specializedTypeParams =
@@ -641,10 +636,10 @@ object Scala2SpecializationForStdLib:
           val call = remainingParamss.zip(originalSym.info.paramInfoss).foldLeft(base) {
             case (fn, (args, infos)) =>
               // box to the generic parameter which is the argument type of the callee
-              fn.appliedToArgs(args.zip(infos).map((a, i) => castTo(a, fixup(i, paramss))))
+              fn.appliedToArgs(args.zip(infos).map((a, i) => a.ensureConforms(fixup(i, paramss))))
           }
           // unbox to the specialized type which is the result type of the caller
-          castTo(call, fixup(sym.info.finalResultType, paramss))
+          call.ensureConforms(fixup(sym.info.finalResultType, paramss))
         )
       })
 
