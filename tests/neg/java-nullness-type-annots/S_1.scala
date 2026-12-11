@@ -1,3 +1,4 @@
+//> using options -Yno-explicit-nulls
 // Without explicit nulls, the nullness type annotations read from class files
 // are not kept in the types, where they could be inferred and pickled.
 
