@@ -127,6 +127,29 @@ object Scala2SpecializationForStdLib:
     def withExtraMemberSubst(unspecialized: Symbol, specialized: Symbol): Specializer =
       Specializer(specialization, specializationsByType, superTypeSymbol, subTypeSymbol, unspecialized :: unspecializedSymbols, specialized :: specializedSymbols)
 
+    def needsSpecializing(sym: Symbol)(using Context): Boolean =
+      // Same special cases as `getSpecializations`
+      if sym.name == tpnme.PartialFunction then return false
+      if sym.name == ourNames.Function1 then return true
+      // Unlike final classes which can be specialized, final members cannot.
+      // Also we don't need any specialized `var`s for the stdlib so let's not do vars/setters
+      // (which cause problems later due to specialization name mangling making them not look like setters).
+      // Type params also never need specializing by themselves, but could cause cyclic errors if we end up looking at their annotations,
+      // because we look at their owner, and their owner could be something that needs specialization.
+      val optOut = sym.isOneOf(Final | Mutable | TypeParam) || sym.isSetter || sym.annotations.iterator.exists { a => a.tree match
+        case Apply(Select(New(Select(Ident(ourNames.annotation), ourNames.unspecialized)), nme.CONSTRUCTOR), Nil) => true
+        case _ => false
+      }
+      // to check if a member needs specializing, we check if its type under specialization would change
+      // except that only arrays are specialized as applied types, e.g., `def x: Iterable[T]` is not specialized for a specialized `T`
+      // (whereas `def x: Array[T]` and `def x: T` are)
+      !optOut && changesUnderSpecialization(sym)
+
+    private def changesUnderSpecialization(sym: Symbol)(using Context): Boolean =
+      val tp = sym.info
+      val specTp = specialize(tp, onlyArrays = true)
+      !(tp =:= specTp)
+
     private def specializeCore(item: Tree | Type, topLevelPolyType: Boolean = false, scopeForTypeMembers: Option[MutableScope] = None, onlyArrays: Boolean = false)(using Context): Tree | Type =
       val paramRefsSpecialization = mutable.Map.empty[TypeParamRef, Type]
       val paramRefsReplacement = mutable.Map.empty[TypeParamRef, Type]
@@ -193,13 +216,15 @@ object Scala2SpecializationForStdLib:
 
       def replaceSelectionOnThis(qual: Name)(using Context): Option[Tree] =
         val onSup = superTypeSymbol.info.member(qual)
-        val specQual = specializedName(qual, specialization, onSup.info)
         val onSub =
-          if onSup.symbol.is(Method)
-          then subTypeSymbol.info.memberBasedOnFlags(specQual, required = Method)
-          else subTypeSymbol.info.memberBasedOnFlags(specQual, excluded = Method)
+          if needsSpecializing(onSup.symbol) then
+            val specQual = specializedName(qual, specialization, onSup.info)
+            if onSup.symbol.is(Method)
+            then subTypeSymbol.info.memberBasedOnFlags(specQual, required = Method).symbol
+            else subTypeSymbol.info.memberBasedOnFlags(specQual, excluded = Method).symbol
+          else NoSymbol
         if onSub.exists then
-          Some(ref(onSub.symbol))
+          Some(ref(onSub))
         else if onSup.exists then
           Some(Super(This(subTypeSymbol.asClass), tpnme.EMPTY).select(qual))
         else
@@ -274,7 +299,7 @@ object Scala2SpecializationForStdLib:
         for spec <- getSpecializations(sym) do
           val specializer = new Specializer(spec, specializationsByType, sym)
           val newDecls = result.decls.cloneScope
-          sym.info.decls.filter(d => needsSpecializing(d, specializer)).foreach(d => specializedSymbolForSuperType(d, spec, scope = newDecls))
+          sym.info.decls.filter(specializer.needsSpecializing).foreach(d => specializedSymbolForSuperType(d, spec, scope = newDecls))
           result = result.derivedClassInfo(decls = newDecls)
         // Second, update parents if needed
         specializedBaseClasses(tp) match
@@ -329,7 +354,7 @@ object Scala2SpecializationForStdLib:
           if specializations.isEmpty then Nil
           else
             val testSpecializer = Specializer(specializations.head, specializationsByType, superTypeSymbol)
-            t.body.collect { case m: ValOrDefDef if needsSpecializing(m.symbol, testSpecializer) => m }
+            t.body.collect { case m: ValOrDefDef if testSpecializer.needsSpecializing(m.symbol) => m }
         // Use the specialization maps to create the specialized members in the supertype,
         val superTypeSpecializedMethods = membersNeedingSpecialization.flatMap(m => specializations.flatMap(sp => specializedForSuperType(m.symbol, sp)))
         // and handle nested typedefs.
@@ -553,29 +578,6 @@ object Scala2SpecializationForStdLib:
           case nme.Unit => defn.UnitType
         }
       case _ => throw new AssertionError("Unexpected @specialized argument: " + annots)
-
-    private def needsSpecializing(sym: Symbol, specializer: Specializer)(using Context): Boolean =
-      // Same special cases as `getSpecializations`
-      if sym.name == tpnme.PartialFunction then return false
-      if sym.name == ourNames.Function1 then return true
-      // Unlike final classes which can be specialized, final members cannot.
-      // Also we don't need any specialized `var`s for the stdlib so let's not do vars/setters
-      // (which cause problems later due to specialization name mangling making them not look like setters).
-      // Type params also never need specializing by themselves, but could cause cyclic errors if we end up looking at their annotations,
-      // because we look at their owner, and their owner could be something that needs specialization.
-      val optOut = sym.isOneOf(Final | Mutable | TypeParam) || sym.isSetter || sym.annotations.iterator.exists { a => a.tree match
-        case Apply(Select(New(Select(Ident(ourNames.annotation), ourNames.unspecialized)), nme.CONSTRUCTOR), Nil) => true
-        case _ => false
-      }
-      // to check if a member needs specializing, we check if its type under specialization would change
-      // except that only arrays are specialized as applied types, e.g., `def x: Iterable[T]` is not specialized for a specialized `T`
-      // (whereas `def x: Array[T]` and `def x: T` are)
-      !optOut && changesUnderSpecialization(sym, specializer)
-
-    private def changesUnderSpecialization(sym: Symbol, specializer: Specializer)(using Context): Boolean =
-      val tp = sym.info
-      val specTp = specializer.specialize(tp, onlyArrays = true)
-      !(tp =:= specTp)
 
     private def specializedSymbolForSuperType(originalSym: Symbol, specialization: Specialization, scope: MutableScope | Null = null)(using Context): Option[Symbol] =
       val originalOwner = originalSym.owner
