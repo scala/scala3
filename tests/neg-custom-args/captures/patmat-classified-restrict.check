@@ -1,0 +1,38 @@
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/patmat-classified-restrict.scala:11:18 -------------------
+11 |  case b: Chan => b // error: b only keeps xs' SharedCapabilities since Chan is classified as a SharedCapability
+   |                  ^
+   |                  Found:    Chan^{b}
+   |                  Required: Chan^{xs.only[Unscoped]}
+   |
+   |                  Note that capability `b` cannot flow into capture set {xs.only[Unscoped]}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/patmat-classified-restrict.scala:16:20 -------------------
+16 |  case b: Object => b // error: b keeps all the capabilities of xs
+   |                    ^
+   |                    Found:    Object^{b}
+   |                    Required: Object^{xs.only[Unscoped]}
+   |
+   |                    Note that capability `b` cannot flow into capture set {xs.only[Unscoped]}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/patmat-classified-restrict.scala:19:58 -------------------
+19 |def noTypeTest(xs: AnyRef^): AnyRef^{xs.only[Unscoped]} = xs // error
+   |                                                          ^^
+   |                                     Found:    (xs : AnyRef^)
+   |                                     Required: Object^{xs.only[Unscoped]}
+   |
+   |                                     Note that capability `xs` cannot flow into capture set {xs.only[Unscoped]}.
+   |
+   |                                     where:    ^ refers to a root capability in the type of parameter xs
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/patmat-classified-restrict.scala:23:17 -------------------
+23 |  case b: Buf => () => b.add(1) // error
+   |                 ^^^^^^^^^^^^^^
+   |                 Found:    () ->{b} Unit
+   |                 Required: () -> Unit
+   |
+   |                 Note that capability `b` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`

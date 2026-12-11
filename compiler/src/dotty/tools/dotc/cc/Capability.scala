@@ -771,7 +771,6 @@ object Capabilities:
      */
     def tryClassifyAs(cls: ClassSymbol)(using Context): Boolean =
       cls.isTopClassifier
-      || ccState.ignoreClassifiers
       || this.match
         case self: LocalCap =>
           if self.isClassified then self.hiddenSet.classifier.derivesFrom(cls)
