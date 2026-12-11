@@ -227,7 +227,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                   AnnotatedType(sym.info, RetainingAnnotation.fromAnnotation(ann))
                 case None => sym.info
             else if sym.isByNameParam then Recheck.mapExprType(sym.info)
-            else withSelfType(sym.info)
+            else sym.info
           toResultInReturnType(sym):
             transformExplicitType(oldInfo, sym)(using symCtx)
       if Synthetics.needsTransform(symd) then
@@ -253,15 +253,6 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       else symd
     else symd
   end transformSym
-
-  /** If `info` is a class info with a self symbol, the same class info with the
-   *  declared type of that symbol as self type. Otherwise `info` itself.
-   *  We need the self type as a type so that it gets transformed together
-   *  with the rest of the class info.
-   */
-  private def withSelfType(info: Type)(using Context): Type = info match
-    case info: ClassInfo => info.derivedClassInfo(selfInfo = info.cls.givenSelfType)
-    case _ => info
 
   /** Apply toResult to the return types of def methods, so that local `any` capabilties
    *  are mapped to `fresh` in the return type of the resulting methodic types.
