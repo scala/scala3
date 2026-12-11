@@ -35,7 +35,7 @@ object FirstTransform {
  *   - eliminates some kinds of trees: Imports other than language imports,
  *     Exports, NamedArgs, type trees other than TypeTree
  *   - stubs out native methods
- *   - eliminates self tree in Template and self symbol in ClassInfo
+ *   - eliminates self symbol in ClassInfo
  *   - collapses all type trees to trees of class TypeTree
  *   - converts idempotent expressions with constant types
  *   - drops branches of ifs using the rules
@@ -50,16 +50,9 @@ class FirstTransform extends MiniPhase with SymTransformer { thisPhase =>
 
   override def description: String = FirstTransform.description
 
-  /** eliminate self symbol in ClassInfo, reset Deferred for @native methods */
+  /** reset Deferred for @native methods */
   override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
-    if sym.isClass then
-      sym.info match
-        case tp @ ClassInfo(_, _, _, _, self: Symbol) =>
-          val info1 = tp.derivedClassInfo(selfInfo = self.info)
-          sym.copySymDenotation(info = info1).copyCaches(sym, ctx.phase.next)
-        case _ =>
-          sym
-    else if sym.isAllOf(DeferredMethod) && sym.hasAnnotation(defn.NativeAnnot) then
+    if sym.isAllOf(DeferredMethod) && sym.hasAnnotation(defn.NativeAnnot) then
       sym.copySymDenotation(initFlags = sym.flags &~ Deferred)
     else
       sym

@@ -12,7 +12,7 @@ import typer.ErrorReporting.errorTree
 import Types.*, Contexts.*, Names.*, Flags.*, DenotTransformers.*, Phases.*
 import SymDenotations.*, StdNames.*, Annotations.*, Trees.*, Scopes.*
 import Decorators.*
-import Symbols.*, NameOps.*
+import Denotations.*, Symbols.*, NameOps.*
 import ContextFunctionResults.annotateContextResults
 import config.Printers.typr
 import config.Feature
@@ -62,6 +62,8 @@ object PostTyper {
  *  (11) Minimizes `call` fields of `Inlined` nodes to just point to the toplevel
  *       class from which code was inlined.
  *
+ *  (12) eliminate self symbol in ClassInfo
+ *
  *  The reason for making this a macro transform is that some functions (in particular
  *  super and protected accessors and instantiation checks) are naturally top-down and
  *  don't lend themselves to the bottom-up approach of a mini phase. The other two functions
@@ -69,7 +71,7 @@ object PostTyper {
  *  mini-phase or subfunction of a macro phase equally well. But taken by themselves
  *  they do not warrant their own group of miniphases before pickling.
  */
-class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
+class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
   import tpd.*
 
   override def phaseName: String = PostTyper.name
@@ -877,13 +879,15 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
         ExperimentalAnnotation.copy(sym.companionClass).foreach(sym.addAnnotation)
   }
 
-  protected override def infoMayChange(sym: Symbol)(using Context): Boolean =
-    // This is a lie, superAcc and synthMbr make changes, but if this is `true` the compiler crashes.
-    false
-
-  def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
-    // The actual change is done by superAcc and synthMbr
-    tp
+  /** eliminate self symbol in ClassInfo */
+  def transform(ref: SingleDenotation)(using Context): SingleDenotation = ref match
+    case ref: ClassDenotation =>
+      ref.infoOrCompleter match
+        case cinfo @ ClassInfo(_, _, _, _, self: Symbol) =>
+          ref.copySymDenotation(info = cinfo.derivedClassInfo(selfInfo = self.info))
+            .copyCaches(ref, ctx.phase.next)
+        case _ => ref
+    case _ => ref
 
   private def argTypeOfCaseClassThatNeedsAbstractFunction1(sym: Symbol)(using Context): Option[List[Type]] =
     val companionClass = sym.companionClass
