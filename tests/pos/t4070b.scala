@@ -10,7 +10,7 @@ package a {
   }
 
   object Test {
-    def f(x: DeliteOp[_]) = x match {
+    def f(x: DeliteOp[?]) = x match {
       case map: DeliteOpMap[_,_,_] => map.alloc.Type
     }
   }
@@ -18,7 +18,7 @@ package a {
 
 package b {
   object Test {
-    def f(x: DeliteOp[_]) = x match {
+    def f(x: DeliteOp[?]) = x match {
       case map: DeliteOpMap[_,_,_] => map.alloc.Type
     }
   }

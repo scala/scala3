@@ -7,7 +7,7 @@ object Main {
 
     // ---- ---- ---- ----
 
-    trait HasThisType[PThis <: HasThisType[_ <: PThis]] {
+    trait HasThisType[PThis <: HasThisType[? <: PThis]] {
       this: PThis =>
       type This = PThis
 
@@ -18,22 +18,22 @@ object Main {
     // ---- ---- ---- ----
 
     def testHasThisType(): Unit = {
-      def testSelf[PThis <: HasThisType[_ <: PThis]](that: HasThisType[PThis]): Unit = {
+      def testSelf[PThis <: HasThisType[? <: PThis]](that: HasThisType[PThis]): Unit = {
         val thatSelf = that.self()
         // that.self().type <: that.This
         assert(implicitly[thatSelf.type <:< that.This] != null)
       }
-      val that: HasThisType[_] = Foo() // null.asInstanceOf
+      val that: HasThisType[?] = Foo() // null.asInstanceOf
       testSelf(that) // error: recursion limit exceeded
     }
 
     // ---- ---- ---- ----
 
     // `HasThisType` instantiation/sub-classing
-    trait FooLike[PThis <: FooLike[_ <: PThis]] extends HasThisType[PThis] {
+    trait FooLike[PThis <: FooLike[? <: PThis]] extends HasThisType[PThis] {
       this: PThis =>
     }
     case class Foo(payload: Any = "dummy") extends FooLike[Foo]
-    case class Bar(dummy: Any = "payload") extends FooLike[FooLike[_]]
+    case class Bar(dummy: Any = "payload") extends FooLike[FooLike[?]]
 
   }

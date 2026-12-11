@@ -9,7 +9,7 @@ object Test {
     val receiver: ReflectSel = ???
     receiver.selectDynamic("foo") // OK
     receiver.applyDynamic("foo")() // OK
-    receiver.applyDynamic("foo", classOf[String], classOf[List[_]])("bar", Nil) // OK
+    receiver.applyDynamic("foo", classOf[String], classOf[List[?]])("bar", Nil) // OK
   }
 
   def nonLiteralMethodName(): Unit = {
@@ -22,18 +22,18 @@ object Test {
   def nonLiteralClassOf(): Unit = {
     val receiver: ReflectSel = ???
     val myClassOf: Class[String] = classOf[String]
-    receiver.applyDynamic("foo", myClassOf, classOf[List[_]])("bar", Nil) // error
+    receiver.applyDynamic("foo", myClassOf, classOf[List[?]])("bar", Nil) // error
   }
 
   def classOfVarArgs(): Unit = {
     val receiver: ReflectSel = ???
-    val classOfs: List[Class[_]] = List(classOf[String], classOf[List[_]])
+    val classOfs: List[Class[?]] = List(classOf[String], classOf[List[?]])
     receiver.applyDynamic("foo", classOfs*)("bar", Nil) // error
   }
 
   def argsVarArgs(): Unit = {
     val receiver: ReflectSel = ???
     val args: List[Any] = List("bar", Nil)
-    receiver.applyDynamic("foo", classOf[String], classOf[List[_]])(args*) // error
+    receiver.applyDynamic("foo", classOf[String], classOf[List[?]])(args*) // error
   }
 }

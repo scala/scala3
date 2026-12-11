@@ -2037,7 +2037,7 @@ object Build {
           val mtagsSharedSources = (targetDir ** "*.scala").get().toSet
           mtagsSharedSources.foreach(f => {
             val lines = IO.readLines(f)
-            val substitutions = (Shading.replaceProtobuf(_)) andThen (Shading.insertUnsafeNullsImport(_))
+            val substitutions = (Shading.replaceProtobuf(_)) andThen (Shading.insertUnsafeNullsImport(_)) andThen (Shading.insertSourceVersionImport(_))
             IO.writeLines(f, substitutions(lines))
           })
           mtagsSharedSources

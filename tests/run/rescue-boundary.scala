@@ -13,7 +13,7 @@ object lib:
     catch
       case ex: E =>
         // user should never match `ReturnThrowable`, which breaks semantics of non-local return
-        if fallback.isDefinedAt(ex) && !ex.isInstanceOf[boundary.Break[_]] then fallback(ex) else throw ex
+        if fallback.isDefinedAt(ex) && !ex.isInstanceOf[boundary.Break[?]] then fallback(ex) else throw ex
 end lib
 
 import lib.*
