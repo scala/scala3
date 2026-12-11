@@ -1,6 +1,6 @@
 //> using options -Werror
 // (we want to check that both errors and warnings are emitted)
-
+import scala.language.unsafeNulls
 case class A(a: Int)
 case class B(b: Int)
 case class C(c: Int)

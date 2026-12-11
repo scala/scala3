@@ -1,3 +1,5 @@
+//> using options -Yno-explicit-nulls
+
 import scala.deriving.Mirror
 
 trait B[T]

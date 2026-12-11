@@ -156,7 +156,7 @@ class WorksheetSessionTest extends WorksheetTest:
     )
 
     checkDiagnostics(result)
-    assertEquals("held: String = \"EvaluatedWorksheet\"", result.statements.last.details)
+    assertEquals("held: (String)? = \"EvaluatedWorksheet\"", result.statements.last.details)
     assertEquals(List(jar), result.classpath)
 
   @Test def reportsAJarThatDoesNotExist(): Unit =
