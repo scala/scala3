@@ -311,7 +311,7 @@ private[reflect] object ReflectionUtil {
       applyDynamic(name)()
     }
 
-    def applyDynamic(name: String, @unused paramTypes: Class[_]*)(args: Any*): Any = {
+    def applyDynamic(name: String, @unused paramTypes: Class[?]*)(args: Any*): Any = {
       val cls = selectable.getClass
       val method = {
         if (args.isEmpty) {

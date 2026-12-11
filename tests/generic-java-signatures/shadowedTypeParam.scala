@@ -23,23 +23,23 @@ abstract class C[T]:
 abstract class JavaPartialFunction[A, B] extends PartialFunction[A, B]
 
 @main def Test(): Unit =
-  val fooMethods = classOf[Foo[_]].getDeclaredMethods()
+  val fooMethods = classOf[Foo[?]].getDeclaredMethods()
   printMethodSig(fooMethods, "bar")
   printMethodSig(fooMethods, "baz")
   printMethodSig(fooMethods, "qux")
   printMethodSig(fooMethods, "quux")
 
-  val barMethods = classOf[Bar[_]].getDeclaredMethods()
+  val barMethods = classOf[Bar[?]].getDeclaredMethods()
   printMethodSig(barMethods, "copy")
   // copy$default$1 have `<T1> T Bar.copy$default$1` rather than `<T> T Bar.copy$default$1`
   // as reported in https://github.com/scala/scala3/issues/24671
   // The type parameter rename occurs because the return type T refers the enclosing class's type param T.
   printMethodSig(barMethods, "copy$default$1")
 
-  val cMethods = classOf[C[_]].getDeclaredMethods()
+  val cMethods = classOf[C[?]].getDeclaredMethods()
   printMethodSig(cMethods, "m")
 
-  val jpfMethods = classOf[JavaPartialFunction[_, _]].getDeclaredMethods()
+  val jpfMethods = classOf[JavaPartialFunction[?, ?]].getDeclaredMethods()
   printMethodSigs(jpfMethods, "compose")
 
 def printMethodSig(methods: Array[java.lang.reflect.Method], name: String): Unit =
