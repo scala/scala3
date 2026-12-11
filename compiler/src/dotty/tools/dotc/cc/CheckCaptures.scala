@@ -1010,13 +1010,12 @@ class CheckCaptures extends Recheck, SymTransformer:
         checkConforms(recheckCase(cdef, selType, pt), expected, cdef.body)
       matchType
 
-    /** The type of a case is the type of its body, where the variables bound in the
-     *  pattern and the variables created for the matched values are avoided.
+    /** The variables to avoid in the type of a case: pattern-bound variables and
+     *  the temporary variables created by `stablePrefix` for matched values.
      */
-    override def recheckCase(tree: CaseDef, selType: Type, pt: Type)(using Context): Type =
-      val tp = super.recheckCase(tree, selType, pt)
+    override protected def caseLocals(tree: CaseDef)(using Context): List[Symbol] =
       val unapplyTemps = tree.pat.collectSubTrees { case pat: UnApply => pat.patternTemps }
-      avoidLocals(tp, tree.patternTemps ++ unapplyTemps.flatten)
+      super.caseLocals(tree) ++ tree.patternTemps ++ unapplyTemps.flatten
 
     /** If the match succeeds, the pattern-bound variable is an alias of the scrutinee:
      *  The type of the scrutinee has to conform to the type of the variable, which
@@ -1059,11 +1058,7 @@ class CheckCaptures extends Recheck, SymTransformer:
           globalCapToLocal(castType, Origin.TypeArg(castType))
       if formal.hasAnnotation(defn.ConsumeAnnot) then
         markFree(argType.deepCaptureSet, tree)
-      def hasLeadingArgs(fn: Tree): Boolean = fn match
-        case _: Apply => true
-        case TypeApply(fn1, _) => hasLeadingArgs(fn1)
-        case _ => false
-      if formal.containsGlobalAny || tree.implicits.nonEmpty || hasLeadingArgs(tree.fun) then
+      if formal.containsGlobalAny || tree.implicits.nonEmpty || termArgss(tree.fun).nonEmpty then
         val arg = TypeTree(selType).withSpan(tree.span)
         if formal.containsGlobalAny then
           sepCheckFormals(arg) = instantiatedFormal

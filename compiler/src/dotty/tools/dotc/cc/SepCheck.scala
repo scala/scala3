@@ -1009,11 +1009,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
       checkApply(fn, argss.flatten, app, deps, resultPeaks)
 
   private def traverseApply(app: Tree)(using Context): Unit =
-    def recur(tree: Tree, argss: List[List[Tree]]): Unit = tree match
-      case Apply(fn, args) => recur(fn, args :: argss)
-      case TypeApply(fn, args) => recur(fn, argss) // skip type arguments
-      case _ => checkCall(tree, argss, app)
-    recur(app, Nil)
+    checkCall(funPart(app), termArgss(app), app)
 
   /** Separation check an extractor call `pat.fun(scrutinee)(using implicits...)`
    *  via `checkApply`, mirroring `traverseApply`.
@@ -1021,11 +1017,8 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
   private def traverseUnApplyCall(pat: UnApply)(using Context): Unit =
     val arg = pat.unapplyArg
     if !arg.isEmpty then
-      def peel(tree: Tree, argss: List[List[Tree]]): (Tree, List[List[Tree]]) = tree match
-        case Apply(fn, args) => peel(fn, args :: argss)
-        case TypeApply(fn, _) => peel(fn, argss)
-        case _ => (tree, argss)
-      val (fn, leadingArgss) = peel(pat.fun, Nil)
+      val fn = funPart(pat.fun)
+      val leadingArgss = termArgss(pat.fun)
       val mtps = collectMethodTypes(fnMethodType(fn))
       def splitImplicits(mtps: List[TermLambda], imps: List[Tree]): List[List[Tree]] = mtps match
         case mt :: mtps1 if imps.nonEmpty =>

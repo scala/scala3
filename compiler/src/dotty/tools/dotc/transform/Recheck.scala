@@ -461,6 +461,10 @@ abstract class Recheck extends Phase, SymTransformer:
       val casesTypes = tree.cases.map(recheckCase(_, selectorType, pt))
       TypeComparer.lub(casesTypes)
 
+    /** Local variables bound by case `tree` to avoid in its result type. */
+    protected def caseLocals(tree: CaseDef)(using Context): List[Symbol] =
+      patVars(tree.pat).filterConserve(_.isTerm)
+
     /** Recheck a case of a match or try with a scrutinee of type `selType`.
      *  The type of the case is the type of its body, where the variables
      *  bound in the pattern are avoided.
@@ -468,7 +472,7 @@ abstract class Recheck extends Phase, SymTransformer:
     def recheckCase(tree: CaseDef, selType: Type, pt: Type)(using Context): Type =
       recheckPattern(tree.pat, stablePrefix(selType, tree))
       recheck(tree.guard, defn.BooleanType)
-      avoidLocals(recheck(tree.body, pt), patVars(tree.pat).filterConserve(_.isTerm))
+      avoidLocals(recheck(tree.body, pt), caseLocals(tree))
 
     // ---- Rechecking patterns -------------------------------------------------
 
