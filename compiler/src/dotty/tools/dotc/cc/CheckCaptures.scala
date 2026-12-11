@@ -370,7 +370,6 @@ class CheckCaptures extends Recheck, SymTransformer:
       needAnotherRun = false
       resetNuTypes()
       patternTempsOf.clear(resetToInitial = false)
-      castTypes.clear(resetToInitial = false)
       byNameArgTypes.clear(resetToInitial = false)
       unapplyArgs.clear(resetToInitial = false)
       unapplyResultTypes.clear(resetToInitial = false)
@@ -1031,33 +1030,19 @@ class CheckCaptures extends Recheck, SymTransformer:
         // If the scrutinee does not conform to the type of the variable, PatternMatcher
         // casts it to that type. Like other casts, this is not checked.
         if withMode(Mode.IgnoreCaptures)(isCompatible(matchedType, declared)) then
-          ignoringClassifiersOfCast(matchedType):
-            checkConformsExpr(matchedType, declared, pat.body)
+          checkConformsExpr(matchedType, declared, pat.body)
         interpolate(declared, sym)
         anchorCaps(sym).traverse(declared)
       matchedType
 
-    /** The types of scrutinees after their cast to the type of a typed pattern, as
-     *  far as they have a capture set. These are fresh types, so such a scrutinee
-     *  is recognized by the identity of its type.
+    /** A scrutinee that is cast to the type of a typed pattern keeps its capture set,
+     *  restricted to the classifier of the pattern type. If the type test succeeds,
+     *  the scrutinee is an instance of that type, so only those of its capabilities
+     *  that are classified accordingly can be retained. E.g. matching `xs` against
+     *  `case xs: ArrayBuffer[B]` gives `ArrayBuffer[B]^{xs.only[Unscoped]}`.
      */
-    private val castTypes = util.EqHashSet[Type]()
-
-    /** A scrutinee that is cast to the type of a typed pattern keeps its capture set */
     override protected def typedPatternType(tptType: Type, selType: Type)(using Context): Type =
-      val castType = tptType.capturing(selType.captureSet)
-      if castType ne tptType then castTypes += castType
-      castType
-
-    /** Run `op`, ignoring classifiers if `selType` is the type of a scrutinee that
-     *  was cast to the type of a typed pattern. As with other casts, we assume
-     *  that the capabilities of the scrutinee are classified according to the
-     *  type it is cast to.
-     */
-    private def ignoringClassifiersOfCast[T](selType: Type)(op: => T)(using Context): T =
-      val saved = ccState.ignoreClassifiers
-      if castTypes.contains(selType) then ccState.ignoreClassifiers = true
-      try op finally ccState.ignoreClassifiers = saved
+      tptType.capturing(selType.captureSet.restrict(tptType.inheritedClassifier))
 
     /** Check the scrutinee like other arguments: Toplevel `any` occurrences in
      *  `formal` are replaced by LocalCap instances.
@@ -1066,8 +1051,7 @@ class CheckCaptures extends Recheck, SymTransformer:
       lazy val instantiatedFormal = globalCapToLocal(formal, Origin.UnapplyInstance(funType))
       val argType =
         if withMode(Mode.IgnoreCaptures)(isCompatible(selType, formal)) then
-          ignoringClassifiersOfCast(selType):
-            checkConformsExpr(selType, instantiatedFormal, tree)
+          checkConformsExpr(selType, instantiatedFormal, tree)
         else
           // PatternMatcher casts the scrutinee to the declared parameter type.
           // Like other casts, this is not checked.
