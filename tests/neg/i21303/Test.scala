@@ -22,7 +22,7 @@ trait TSTypeMacros {
     ???
   }
 
-  private inline def summonAll[T <: Tuple]: List[TSType[_]] = {
+  private inline def summonAll[T <: Tuple]: List[TSType[?]] = {
     inline erasedValue[T] match {
       case _: EmptyTuple => Nil
       case _: (t *: ts)  => summonInline[TSType[t]] :: summonAll[ts]

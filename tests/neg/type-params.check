@@ -92,13 +92,13 @@
    |
    | longer explanation available when compiling with `-explain`
 -- [E140] Cyclic Error: tests/neg/type-params.scala:35:8 ---------------------------------------------------------------
-35 |  def f[C[X] <: C[X]](l: C[_]) = l.x // error // error
+35 |  def f[C[X] <: C[X]](l: C[?]) = l.x // error // error
    |        ^
    |        illegal cyclic type reference: upper bound ... of type C refers back to the type itself
    |
    |         Run with -explain-cyclic for more details.
 -- [E053] Type Error: tests/neg/type-params.scala:35:25 ----------------------------------------------------------------
-35 |  def f[C[X] <: C[X]](l: C[_]) = l.x // error // error
+35 |  def f[C[X] <: C[X]](l: C[?]) = l.x // error // error
    |                         ^^^^
    |                         C does not take type parameters
    |

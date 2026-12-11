@@ -34,7 +34,7 @@ object SymDenotations {
   /** A sym-denotation represents the contents of a definition
    *  during a period.
    */
-  class SymDenotation private[SymDenotations] (
+  into class SymDenotation private[SymDenotations] (
     symbol: Symbol,
     final val maybeOwner: Symbol,
     final val name: Name,
@@ -1131,10 +1131,6 @@ object SymDenotations {
     /** Is this a Scala 2 macro defined */
     final def isScala2MacroInScala3(using Context): Boolean =
       is(Macro, butNot = Inline) && flagsUNSAFE.is(Erased) // flag is set initially for macros - we check if it's a scala 2 macro before completing the type constructor so do not force the info to check the flag
-      // Consider the macros of StringContext as plain Scala 2 macros when
-      // compiling the standard library with Dotty.
-      // This should be removed on Scala 3.x
-      && owner.ne(defn.StringContextClass)
 
     /** An erased value or an erased inline method or field */
     def isErased(using Context): Boolean =
@@ -1489,11 +1485,17 @@ object SymDenotations {
      *
      *                   site: Subtype of both inClass and C
      */
-    final def matchingDecl(inClass: Symbol, site: Type, name: Name = this.name)(using Context): Symbol = {
+    final def matchingDecl(inClass: Symbol, site: Type, name: Name = this.name)(using Context): Symbol =
+      matchingDeclAlternatives(inClass, site, name).checkUnique.symbol
+
+    /** The non-private declarations of `inClass` named `name` whose type, seen from `site`,
+     *  matches this symbol's: a MultiDenotation if several match.
+     */
+    final def matchingDeclAlternatives(inClass: Symbol, site: Type, name: Name = this.name)(using Context): Denotation = {
       var denot = inClass.info.nonPrivateDecl(name)
       if (denot.isTerm) // types of the same name always match
-        denot = denot.matchingDenotation(site, site.memberInfo(symbol), symbol.targetName)
-      denot.symbol
+        denot = denot.matchingAlternatives(site, site.memberInfo(symbol), symbol.targetName)
+      denot
     }
 
     /** The non-private member of `site` whose name and type matches the type of this symbol
@@ -1517,10 +1519,12 @@ object SymDenotations {
     final def memberCanMatchInheritedSymbols(using Context): Boolean =
       !isConstructor && !is(Private)
 
-    /** The symbol, in class `inClass`, that is overridden by this denotation in class `siteClass`.*/
-    final def overriddenSymbol(inClass: ClassSymbol, siteClass: ClassSymbol = owner.asClass)(using Context): Symbol =
-      if (!canMatchInheritedSymbols && (owner ne inClass)) NoSymbol
-      else matchingDecl(inClass, siteClass.thisType)
+    /** Does this symbol, seen from its owner, override `other`? */
+    final def overrides(other: Symbol)(using Context): Boolean =
+      canMatchInheritedSymbols
+      && (matchingDeclAlternatives(other.owner, owner.thisType) match
+        case d: SingleDenotation => d.symbol == other // no closure on the common path
+        case ds => ds.hasAltWith(_.symbol == other))
 
     /** All symbols overridden by this denotation. */
     final def allOverriddenSymbols(using Context): Iterator[Symbol] =
@@ -1543,7 +1547,14 @@ object SymDenotations {
 
     private def overriddenFromType(tp: Type)(using Context): Iterator[Symbol] =
       tp.baseClasses match {
-        case _ :: inherited => inherited.iterator.map(overriddenSymbol(_)).filter(_.exists)
+        case _ :: inherited =>
+          val site = owner.thisType
+          inherited.iterator.flatMap { bc =>
+            matchingDeclAlternatives(bc, site) match
+              case denot: SingleDenotation =>
+                if denot.exists then Iterator.single(denot.symbol) else Iterator.empty
+              case denot => denot.alternatives.iterator.map(_.symbol)
+          }
         case Nil => Iterator.empty
       }
 
@@ -1924,7 +1935,7 @@ object SymDenotations {
 
   /** The contents of a class definition during a period
    */
-  class ClassDenotation private[SymDenotations] (
+  into class ClassDenotation private[SymDenotations] (
     symbol: Symbol,
     maybeOwner: Symbol,
     name: Name,

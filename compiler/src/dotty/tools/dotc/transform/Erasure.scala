@@ -21,7 +21,7 @@ import core.Constants.*
 import core.Definitions.*
 import core.Annotations.BodyAnnotation
 import core.MissingType
-import typer.NoChecking
+import typer.Checking.NoChecking
 import inlines.Inlines
 import typer.ProtoTypes.*
 import typer.ErrorReporting.errorTree
@@ -845,7 +845,9 @@ object Erasure {
         inContext(preErasureCtx) {
           Specialization.unapply(anon.typeTree.tpe, anon.typeTree.span).flatMap(spec => {
             anon.parentCalls match {
-              case (obj :: parentsOfSpecTrait) if (spec.isSpecialized || spec.isFullySpecializedToTopClassesOrNothing) && (obj.symbol.owner == ctx.definitions.ObjectClass) && (parentsOfSpecTrait.forall(x => spec.symbol.asClass.baseClasses.exists(p => p == x.symbol.owner))) =>
+              case (obj :: parentsOfSpecTrait) if 
+                (spec.isSpecialized || spec.isFullySpecializedToTopClassesOrNothing) && anon.isSimple(spec) =>
+                
                 val app: Tree = parentsOfSpecTrait.find(p => p.symbol.owner == spec.symbol).get
                 assert(app.isInstanceOf[Apply]) // At the very least we pass the Specialized instance.
                 val targetImplName = spec.newImplementationClassName
@@ -1204,21 +1206,24 @@ object Erasure {
           if !sym.exists then
             assert(false, i"illegal state - $stat retainer doesn't have a corresponding method")
           else
-            val newSym = helperSym.asTerm.copy(
-              owner = cls,
-              name = origName,
-              flags = (helperSym.flags &~ Flags.Private) | Flags.Override | (sym.flags & Flags.Protected),
-              info = sym.info.asSeenFrom(cls.thisType, sym.owner),
-              privateWithin = sym.privateWithin,
-              coord = cls.coord
-            ).asTerm.entered
-            Some(DefDef(newSym, prefss =>
-              val mapBody = TreeTypeMap(
-                oldOwners = helperSym :: Nil,
-                newOwners = newSym :: Nil,
-                substFrom = untpd.allParamSyms(stat),
-                substTo   = prefss.flatten.map(_.symbol))
-              mapBody.transform(stat.rhs)))
+            val overrideDef = inContext(preErasureCtx):
+              val newSym = helperSym.asTerm.copy(
+                owner = cls,
+                name = origName,
+                flags = (helperSym.flags &~ Flags.Private) | Flags.Override | (sym.flags & Flags.Protected),
+                info = sym.info.asSeenFrom(cls.thisType, sym.owner),
+                privateWithin = sym.privateWithin,
+                coord = cls.coord
+              ).asTerm
+              DefDef(newSym, prefss =>
+                TreeTypeMap(
+                  oldOwners = helperSym :: Nil,
+                  newOwners = newSym :: Nil,
+                  substFrom = untpd.allParamSyms(stat),
+                  substTo   = prefss.flatten.map(_.symbol)
+                ).transform(stat.rhs))
+            overrideDef.symbol.entered
+            Some(overrideDef)
       }.flatten
       stats ++ newOverrides
 

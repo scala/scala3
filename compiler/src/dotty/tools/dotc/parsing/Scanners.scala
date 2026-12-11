@@ -184,7 +184,7 @@ object Scanners {
         errorButContinue(em"trailing separator is not allowed", offset + litBuf.length - 1)
   }
 
-  class Scanner(source: SourceFile, override val startFrom: Offset = 0, limit: Offset = -1, profile: Profile = NoProfile, allowIndent: Boolean = true)(using Context)
+  class Scanner(source: SourceFile, override val startFrom: Offset = 0, limit: Offset = -1, profile: Profile = Profile.None, allowIndent: Boolean = true)(using Context)
       extends ScannerCommon(source, limit) {
     val keepComments = !ctx.settings.XdropComments.value
 

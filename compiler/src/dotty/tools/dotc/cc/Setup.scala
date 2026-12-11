@@ -338,8 +338,6 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         tp.derivedAppliedType(tycon, args.mapConserve(_.boxDeeply))
       case tp: RealTypeBounds =>
         tp.derivedTypeBounds(tp.lo, tp.hi.boxDeeply)
-      case tp: LazyRef =>
-        normalizeCaptures(tp.ref)
       case _ =>
         tp
 
@@ -591,10 +589,12 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                   isContextual = defn.isContextFunctionClass(tycon.classSymbol)),
                 t.dealiasKeepAnnots))
               .showing(i"convert dep $t to $result", capt)
-          case t: (LazyRef | TypeVar) =>
+          case t: LazyRef =>
+            mapOver(t)
+          case t: TypeVar =>
             mapConserveSuper(t)
           case t =>
-            val t1 = normalizeCaptures(mapFollowingAliases(mapOver(t)))
+            val t1 = normalizeCaptures(mapFollowingAliases(t))
             if t.derivesFromCapability
                 && t.typeParams.isEmpty
                 && !t.isSingleton
@@ -959,7 +959,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
    */
   private def instanceCanBeImpure(tp: Type)(using Context): Boolean = {
     tp.dealiasKeepAnnots match
-      case CapturingOrRetainsType(_, refs) =>
+      case CapturingType.OrRetains(_, refs) =>
         !refs.isAlwaysEmpty
       case tp: (TypeRef | AppliedType) =>
         val sym = tp.typeSymbol
@@ -1001,7 +1001,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         needsVariable(tp.tp1) && needsVariable(tp.tp2)
       case tp: OrType =>
         needsVariable(tp.tp1) || needsVariable(tp.tp2)
-      case CapturingOrRetainsType(parent, refs) =>
+      case CapturingType.OrRetains(parent, refs) =>
         needsVariable(parent)
         && refs.isConst       // if refs is a variable, no need to add another
         && !refs.isUniversal  // if refs is {caps.any}, an added variable would not change anything

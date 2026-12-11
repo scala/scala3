@@ -37,11 +37,12 @@ trait SignatureRenderer:
       renderLink(name, dri, attrs*)
     case Type(name, None) => span(Attr("t") := "t")(name)
     case Keyword(name) => span(Attr("t") := "k")(name)
-    case Plain(name) => raw(name)
+    // Quotes stay unescaped. Jsoup reads U+FFFF after an entity as the end of the page, and `Char.MaxValue` has type `'\uFFFF'`.
+    case Plain(name) => raw(name.escapeText)
     case Toggleable(feature, on, off, hint) =>
       // Both variants are emitted; CSS shows exactly one of them, depending on
       // whether the feature is toggled on (default) or off in the browser.
-      val onAttrs = Seq(cls := "feature-on") ++ Option.when(hint.nonEmpty)(titleAttr := hint.escapeReservedTokens)
+      val onAttrs = Seq(cls := "feature-on") ++ Option.when(hint.nonEmpty)(titleAttr := hint)
       span(cls := feature.wrapperClass)(
         span(onAttrs*)(on.map(renderElement(_))) +:
           (if off.isEmpty then Nil else Seq(span(cls := "feature-off")(off.map(renderElement(_)))))

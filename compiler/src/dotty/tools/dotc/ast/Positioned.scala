@@ -100,7 +100,7 @@ abstract class Positioned(implicit @constructorOnly src: SourceFile) extends Src
             span
           }
           else // No span available to assign yet, signal this by returning a span with MaxOffset end
-            Span(MaxOffset, MaxOffset)
+            Span(MaxOffset)
         case m: untpd.Modifiers =>
           include(include(span, m.mods), m.annotations)
         case y :: ys =>

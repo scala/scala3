@@ -116,8 +116,8 @@ object TypeLevel {
 
   // substitute for erasedValue that allows precise matching
   final abstract class Type[-A, +B]
-  type Subtype[t] = Type[_, t]
-  type Supertype[t] = Type[t, _]
+  type Subtype[t] = Type[?, t]
+  type Supertype[t] = Type[t, ?]
   type Exactly[t] = Type[t, t]
   inline def typeOf[T]: Type[T, T] = compiletime.erasedValue
 }

@@ -268,6 +268,7 @@ extension (tp: Type)
       case _ => tp
     tp match
       case tp: MethodOrPoly => tp // don't box results of methods outside refinements
+      case tp: LazyRef => LazyRef.of(tp.ref.boxDeeply)
       case _ => recur(tp)
 
   /** Is this type boxed (i.e its outmost capturing type is boxed,
@@ -440,7 +441,7 @@ extension (tp: Type)
         else if variance <= 0 then false
         else if directly && defn.isFunctionSymbol(t.typeSymbol) then false
         else t match
-          case CapturingOrRetainsType(_, refs) if refs.elems.exists(_.core == c) =>
+          case CapturingType.OrRetains(_, refs) if refs.elems.exists(_.core == c) =>
             true
           case t @ AnnotatedType(parent, ann) =>
             // Don't traverse annotations, which includes capture sets
@@ -483,9 +484,22 @@ extension (tp: Type)
     case _ =>
       tp
 
-  def inheritedClassifier(using Context): ClassSymbol =
-    if tp.isArrayUnderStrictMut then defn.Caps_Unscoped
-    else leastInheritedClassifier(tp.classSymbols.flatMap(_.classifierBases))
+  /** The classifier inherited by instances of `tp`. For a union type, this is the
+   *  least classifier that the classifiers of both alternatives extend, where
+   *  alternatives `Null` and `Nothing` are ignored since they carry no capabilities.
+   *  E.g. `A | Null` and `A | B` are classified as `Unscoped` if `A` and `B` are.
+   *  Unions need this special treatment since `classSymbols` of a union keeps only
+   *  the class symbols shared by both alternatives, so it would lose the classifier.
+   */
+  def inheritedClassifier(using Context): ClassSymbol = tp.dealias match
+    case OrType(tp1, tp2) =>
+      def isEmptyAlt(alt: Type) = alt.isNullType || alt.isNothingType
+      if isEmptyAlt(tp1) then tp2.inheritedClassifier
+      else if isEmptyAlt(tp2) then tp1.inheritedClassifier
+      else greatestClassifier(tp1.inheritedClassifier, tp2.inheritedClassifier)
+    case _ =>
+      if tp.isArrayUnderStrictMut then defn.Caps_Unscoped
+      else leastInheritedClassifier(tp.classSymbols.flatMap(_.classifierBases))
 
   /** The classifiers of all terminal capabilities in the span capture set of `tp` */
   def embeddedLocalCaps(using Context): List[Capability] =
@@ -551,11 +565,12 @@ extension (cls: ClassSymbol) {
       defn.pureBaseClasses.contains(bc)
       || bc.is(CaptureChecked)
           && bc.givenSelfType.dealiasKeepAnnots.match
-            case CapturingOrRetainsType(_, refs) => refs.isAlwaysEmpty
+            case CapturingType.OrRetains(_, refs) => refs.isAlwaysEmpty
             case selfType =>
-              isCaptureChecking  // At Setup we have not processed self types yet, so
-                                 // unless a self type is explicitly given, we can't tell
-                                 // and err on the side of impure.
+              (isCaptureChecking || !bc.isDefinedInCurrentRun)
+              // For classes in the current run, Setup has not processed self types yet, so
+              // unless a self type is explicitly given, we can't tell
+              // and err on the side of impure.
               && selfType.exists && selfType.captureSet.isAlwaysEmpty
 
   def baseClassHasExplicitNonUniversalSelfType(using Context): Boolean =

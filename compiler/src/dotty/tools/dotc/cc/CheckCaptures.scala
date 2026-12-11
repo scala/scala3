@@ -10,7 +10,7 @@ import config.Printers.{capt, recheckr, noPrinter}
 import config.{Config, Feature}
 import ast.{tpd, untpd, Trees}
 import Trees.*
-import typer.ForceDegree
+import typer.Inferencing.ForceDegree
 import typer.Inferencing.isFullyDefined
 import typer.RefChecks.{checkAllOverrides, checkSelfAgainstParents, OverridingPairsChecker}
 import typer.Checking.{checkBounds, checkAppliedTypesIn}
@@ -752,7 +752,9 @@ class CheckCaptures extends Recheck, SymTransformer:
      */
     private def markPathFree(ref: TermRef | ThisType, pt: Type, tree: Tree)(using Context): Unit = pt match
       case pt: PathSelectionProto
-      if ref.isTracked && !pt.selector.isOneOf(MethodOrLazyOrMutable) =>
+      if ref.isTracked
+          && pt.selector.exists // selector is NoSymbol for `apply` of a PolyFunction refinement
+          && !pt.selector.isOneOf(MethodOrLazyOrMutable) =>
         // if `ref` is not tracked then the selection could not give anything new
         // class SerializationProxy in stdlib-cc/../LazyListIterable.scala has an example where this matters.
         val sel = ref.select(pt.selector).asInstanceOf[TermRef]
@@ -2614,6 +2616,9 @@ class CheckCaptures extends Recheck, SymTransformer:
           def traverse(t: Tree)(using Context) = t match
             case tree: InferredTypeTree =>
             case tree: New =>
+            case TypeApply(fun, args) if fun.symbol == defn.Any_typeTest || fun.symbol == defn.Any_typeCast =>
+              traverse(fun)
+              withMode(Mode.Pattern)(args.foreach(traverse))
             case tree: TypeTree =>
               withCollapsedLocalCaps:
                 checkAppliedTypesIn(tree.withType(tree.nuType))

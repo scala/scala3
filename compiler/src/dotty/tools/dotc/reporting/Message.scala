@@ -4,7 +4,7 @@ package reporting
 
 import core.*
 import Contexts.*, Decorators.*, Symbols.*, Types.*, Flags.*
-import printing.{RefinedPrinter, MessageLimiter, ErrorMessageLimiter}
+import printing.{RefinedPrinter, MessageLimiter}
 import printing.Texts.{Text, Str}
 import printing.Formatting.hl
 import config.SourceVersion
@@ -433,7 +433,7 @@ abstract class Message(val errorId: ErrorMessageID)(using Context) { self =>
           val seen = Seen(disambiguate)
           val ctx1 = ctx.fresh.setPrinterFn(Message.Printer(seen, this, _))
           if !ctx1.property(MessageLimiter).isDefined then
-            ctx1.setProperty(MessageLimiter, ErrorMessageLimiter())
+            ctx1.setProperty(MessageLimiter, MessageLimiter.Error())
           ctx1
       op(using msgContext)
 
@@ -517,15 +517,3 @@ object NoExplanation {
     if (m.explanation == "") Some(m)
     else None
 }
-
-final class InferUnionWarning(tp: Type)(using Context)
-  extends Message(ErrorMessageID.InferUnionWarningID):
-
-  def kind: MessageKind = MessageKind.Type
-
-  def msg(using Context): String =
-    i"""A type argument was inferred to be union type $tp
-       |This may indicate a programming error.
-       |"""
-
-  def explain(using Context): String = ""

@@ -115,16 +115,21 @@ class Bar extends Foo[Int](10): // Type parameter does of course not need to be 
 object Baz extends Foo(12)
 val myBar = Bar()
 ```
- - Instantiation of an anonymous class instance directly from the Specialized trait: `new A[Ts](ps1)...(psN) {}`  where `A` is a specialized trait and the type parameters `Ts` and term parameters `ps1, ,,, psN` can also be absent. This has a special meaning, as it desugars to instantiating a _specialized instance class_ (`$impl$` class, see Expansion of Specialized Traits). This comes with the twin advantages that:
-    - there is no need for the boilerplate of manually defining an object/class to extend the specialized trait
-    - this specialized instance class is reused every time such an instance is created (there is no proliferation of anonymous classes).
-  
-    However, to facilitate this reuse, we must impose the following restrictions. Anonymous class instances acting as instances of Specialized traits:
-    - can extend only a single specialized trait [0],
-    - cannot mix in further classes or traits, and
-    - cannot contain member definitions.
+ - Instantiation of a _simple_ specialized anonymous class instance has special benefits, 
+   these instantiations erase to a _specialized instance class_ (`$impl$` class, see Expansion of Specialized Traits).
+ 
+  We define a simple specialized anonymous class as follows:
+    1. extends only a single specialized trait
+    2. does not mix in others classes or traits
+    3. does not contain member definitions
     
-    Should these restrictions be undesirable, the user can always create their own named `object` or `class` extending from a specialized trait (i.e. the first case for creation of a specialized object just above), which does not induce these restrictions.
+    Simple specialized anonymous classes comes with the following benefits:
+      - No need for the boilerplate of manually defining an object/class to extend the specialized trait.
+      - A specialized instance class is shared between every simple specialized anonymous class extending the same type.
+
+  An anonymous class that does not satisfy these conditions is treated just like a named `class` extending the specialized trait. 
+  It still implements the specialized interface, so member accesses through that interface avoid boxing, 
+  but it does not reuse a shared specialized class so each use site will generate its own class.
 
 [0] Note that because the specialized traits take evidence parameters for the `Specialized` typeclass, `new Foo[Int] {}` where `Foo` extends some other specialized trait `Bar` desugars in the compiler to `new Bar[Int] with Foo[Int] {}`, which means we can't distinguish these two cases. Therefore we allow 
 e.g. `new Bar[Int] with Foo[Int] {}` although there is no reason to use this in source code because it's exactly the same as writing `new Foo[Int] {}`.
@@ -525,20 +530,15 @@ avoid confusion. A user extending `T1[List[S]]` would likely expect some degree 
 is not possible if `S` is not marked as `Specialized`. In practice `specType(List[_])` is `Any` however.
 
 ## Specialized Traits in the Compiler
-We introduce a new phase `desugarSpecializedTraits` responsible for detecting specializations, generating the necessary `$sp$` and `$impl$` 
+The phase `specializeInlineTraits` is responsible for inlining inline traits.
+We extend the phase to detect specializations, generating the necessary `$sp$` and `$impl$`
 classes for these specializations, and inlining into them.
 
 The replacement of references to e.g. `Vec[Int]` with `Vec$sp$Int` and `new Vec[Int] {}` with `Vec$impl$Int()` is done at erasure, because we cannot change signatures before then, and doing it afterwards would not prevent the boxing that we seek to avoid. 
 
-Specialized traits rely on the semantics and implementation of inline traits, so it may seem logical that `desugarSpecializedTraits` would merely generate
-the prototypes for the classes, and allow `specializeInlineTraits` to inline the bodies. We *do not* do this. Rather, the phase `desugarSpecializedTraits` directly performs inlining of the parent traits (`Vec[Int]` in the above example) into the
-generated `$sp$` traits and `$impl$` classes, sharing the relevant code with the `specializeInlineTraits` phase through
-the `Inlines.scala` file. 
 
-This is done because while we want to keep the two phases separate and avoid coupling where possible (thus allowing e.g. specialized traits to be disabled 
-while maintaining inline traits), implementing specialized traits requires being able to alternate
- between the inlining and specializing steps in some cases. Consider the following
-example:
+The implementation of specialized traits requires being able to alternate between the trait inlining and trait specializing steps in some cases. 
+Consider the following example:
 
 ```scala
 inline trait D[R: Specialized]
@@ -571,14 +571,14 @@ Inlining the body of `C` into this trait will create a reference to `D[Char]`, w
 it is possible to create arbitrarily long chains requiring alternating between specialized trait generation and inline trait inlining. We note that 
 this problem arises not only with the `$sp$` traits, but also the `$impl$` classes (see `specialized-trait-inlining-causes-implementation-required.scala`).
 
-To resolve this problem without alternating between and looping the `specializeInlineTraits` and `desugarSpecializedTraits` phases in an inconvenient way, we opt to make:
-- `specializeInlineTraits` responsible for inlining inline traits written directly in user code:
-   - If a specialized trait creates an inline trait inlining opportunity which is not `specialized`, this is dealt with by `specializeInlineTraits`. 
-   - Further if a user writes `class Bar extends Foo[Int]` where Foo is declared Specialized, `specializeInlineTraits` will do the inlining. 
-- `desugarSpecializedTraits` responsible for finding specializations and generating the required `$sp$` traits and `$impl$` classes, inlining the parent specialized traits into these traits/classes, and repeating until no more inlining can be performed and no more `$sp$` traits and `$impl$` classes are needed.
+This broken down into two steps:
+- First it traverses the compilation unit and inlines traits in user code:
+   - If a specialized trait creates an inline trait inlining opportunity which is not `specialized`, this is dealt with by this step.
+   - Further if a user writes `class Bar extends Foo[Int]` where Foo is declared Specialized, this step will do the inlining.
+- Then it finds specializations and generates the required `$sp$` traits and `$impl$` classes, inlining the parent specialized traits into these traits/classes, and repeating until no more inlining can be performed and no more `$sp$` traits and `$impl$` classes are needed. 
+Inlining is also applied to the generated classes, since they are not part of the initial traversal.
 
-This decouples the responsibilities of the two phases, but given that `desugarSpecializedTraits` could produce a reference that requires inline trait inlining
-in the child class (e.g. `tests/run/specialized-trait-requires-inline-trait-inlining.scala`) we need to run `desugarSpecializedTraits` first.
+The inlining step must come first, because the specialization step can only see specializations (e.g. `T1[Int]` in `tests/run/specialized-trait-inline-trait-ordering-edge-case.scala`) once inline traits have been inlined into the child class.
 
 We also need to introduce a miniphase `pruneSpecializedMethods` which removes specialized methods. These methods are inline so they would be removed later anyway, but we need to remove them before `pruneInlineTraits` to avoid potentially creating dangling references.
 

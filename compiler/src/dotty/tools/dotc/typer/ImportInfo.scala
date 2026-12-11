@@ -47,11 +47,14 @@ object ImportInfo {
  *                         Defined for all explicit imports from ident or select nodes.
  *  @param   isRootImport  true if this is one of the implicit imports of scala, java.lang,
  *                         scala.Predef in the start context, false otherwise.
+ *  @param   isJavaModuleImport  true if this is one of the imports a Java `import module M;`
+ *                               expands to.
  */
 class ImportInfo(symf: Context ?=> Symbol,
                  val selectors: List[untpd.ImportSelector],
                  val qualifier: untpd.Tree,
-                 val isRootImport: Boolean = false) extends Showable {
+                 val isRootImport: Boolean = false,
+                 val isJavaModuleImport: Boolean = false) extends Showable {
 
   private def symNameOpt = qualifier match {
     case ref: untpd.RefTree => Some(ref.name.asTermName)

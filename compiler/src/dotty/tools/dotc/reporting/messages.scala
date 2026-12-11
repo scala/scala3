@@ -28,7 +28,7 @@ import config.{Feature, MigrationVersion, ScalaVersion}
 import transform.patmat.Space
 import transform.patmat.SpaceEngine
 import typer.ErrorReporting.{err, matchReductionAddendum, substitutableTypeSymbolsInScope}
-import typer.ProtoTypes.{FunProto, ViewProto}
+import typer.ProtoTypes.{FunProto, ViewProto, ApplyingProto}
 import typer.Implicits.*
 import typer.Inferencing
 import StdNames.nme
@@ -39,7 +39,7 @@ import java.util.regex.Matcher.quoteReplacement
 import cc.CaptureSet
 import cc.Capabilities.Capability
 import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
-import dotty.tools.dotc.util.Spans.Span
+import dotty.tools.dotc.util.Spans.{Span, SpanAfterStart}
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.config.SourceVersion
@@ -292,8 +292,16 @@ extends NotFoundMsg(MissingIdentID) {
       if name.isTypeName then
         val extra = if wrongKind.exists(_._2.sym.denot.is(Module)) then f" - did you mean $name.type?" else ""
         i"Expected a type, but found a term: $name$extra"
-      else
-        i"Expected a term, but found a type: $name"
+      else wrongKind.find(_._2.sym.isClass) match
+        case Some((_, binding)) =>
+          val cls = binding.sym
+          proto match
+            case _: ApplyingProto if cls.isOneOf(AbstractOrTrait) =>
+              i"$cls is abstract, cannot be instantiated"
+            case _ =>
+              i"$cls does not have a companion object"
+        case _ =>
+          i"Expected a term, but found a type: $name"
     else
       val candidates = inScopeCandidates(name.isTypeName, isApplied = proto.isInstanceOf[FunProto], rootImportOK = true).closestTo(missing)
       val addendum = didYouMean(candidates, proto, "")
@@ -1492,7 +1500,7 @@ class AmbiguousReference(
       case BindingPrec.Definition => "defined"
       case BindingPrec.Inheritance => "inherited"
       case BindingPrec.NamedImport => "imported by name"
-      case BindingPrec.WildImport => "imported"
+      case BindingPrec.WildImport | BindingPrec.ModuleImport => "imported"
       case BindingPrec.PackageClause => "found"
       case BindingPrec.NothingBound => assert(false)
     }
@@ -2555,8 +2563,8 @@ extends NamingMsg(DoubleDefinitionID):
         |
         |In your code the two declarations
         |
-        |  ${atPhase(typerPhase)(previousDecl.showDcl)}
-        |  ${atPhase(typerPhase)(decl.showDcl)}
+        |  ${atPhase[String](typerPhase)(previousDecl.showDcl)}
+        |  ${atPhase[String](typerPhase)(decl.showDcl)}
         |
         |erase to the identical signature
         |
@@ -2571,7 +2579,7 @@ extends NamingMsg(DoubleDefinitionID):
         |   bytecode-level name via `@targetName`; for example:
         |
         |      @targetName("${decl.name.show}_2")
-        |      ${atPhase(typerPhase)(decl.showDcl)}
+        |      ${atPhase[String](typerPhase)(decl.showDcl)}
         |
         |Choose the `@targetName` argument carefully: it is the name that will be used
         |when calling the method externally, so it should be unique and descriptive.
@@ -2694,12 +2702,13 @@ class SynchronizedCallOnValueClass(stat: tpd.Tree)(using Context)
         |you intended."""
 }
 
-class ExtensionNullifiedByMember(method: Symbol, target: Symbol)(using Context)
+class ExtensionNullifiedByMember(method: Symbol, receiver: Symbol, target: Type)(using Context)
   extends Message(ExtensionNullifiedByMemberID):
   def kind = MessageKind.PotentialIssue
   def msg(using Context) =
-    val targetName = hl(target.name.toString)
-    i"""Extension method ${hl(method.name.toString)} will never be selected from type $targetName
+    val receiverName = hl(receiver.name.toString)
+    val targetName = if target == NoType then receiverName else hl(target.typeSymbol.name.toString)
+    i"""Extension method ${hl(method.name.toString)} will never be selected from type $receiverName
        |because $targetName already has a member with the same name and compatible parameter types."""
   def explain(using Context) =
     i"""Although extensions can be overloaded, they do not overload existing member methods.
@@ -3281,8 +3290,8 @@ class MissingImplicitArgument(
 
   override def msgPostscript(using Context) =
     arg.tpe match
-      case _: AmbiguousImplicits =>
-        ""  // show no disambiguation
+      case ambi: AmbiguousImplicits =>
+        ambi.captureSetNote  // show no disambiguation
       case _: TooUnspecific =>
         super.msgPostscript // show just disambiguation and match type trace
       case _ =>
@@ -3761,7 +3770,7 @@ class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Contex
   override def explain(using Context) = ""
 
   private val nnSourcePosition =
-    sourcePosition.withSpan(Span(sourcePosition.span.end, sourcePosition.span.end + 3, sourcePosition.span.end))
+    sourcePosition.withSpan(SpanAfterStart(sourcePosition.span.end, 3, 0))
 
   override def actions(using Context) =
     List(
@@ -4062,3 +4071,15 @@ class UnreasonableCatch(tpe: Option[Type])(using Context)
        |try to catch" ${hl("Error")}s, and on some platforms such as Scala.js,
        |such errors will immediately terminate the application and cannot be caught."""
 }
+
+final class InferUnionWarning(tp: Type)(using Context)
+  extends Message(ErrorMessageID.InferUnionWarningID):
+
+  def kind: MessageKind = MessageKind.Type
+
+  def msg(using Context): String =
+    i"""A type argument was inferred to be union type $tp
+       |This may indicate a programming error.
+       |"""
+
+  def explain(using Context): String = ""

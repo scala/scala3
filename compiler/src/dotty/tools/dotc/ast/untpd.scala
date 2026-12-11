@@ -120,6 +120,11 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
   case class ContextBoundTypeTree(tycon: Tree, paramName: TypeName, ownName: TermName)(implicit @constructorOnly src: SourceFile) extends Tree
   case class MacroTree(expr: Tree)(implicit @constructorOnly src: SourceFile) extends Tree
 
+  /** `import module <module>;` in a Java source file (JEP 511)
+   *  Expanded by `JavaParsers.expandModuleImports` into one wildcard `Import` per package the module exports
+   */
+  case class JavaModuleImport(module: Tree)(implicit @constructorOnly src: SourceFile) extends Tree
+
   case class ImportSelector(imported: Ident, renamed: Tree = EmptyTree, bound: Tree = EmptyTree)(implicit @constructorOnly src: SourceFile) extends Tree {
     // TODO: Make bound a typed tree?
 
@@ -400,6 +405,9 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
 
   /** Property key for storing method name in Apply trees for end marker matching */
   val MethodName: Property.StickyKey[Name] = Property.StickyKey()
+
+  /** Property key for the imports created after expanding `import module M;` in Java sourcefiles */
+  val FromJavaModuleImport: Property.StickyKey[Unit] = Property.StickyKey()
 
   // ------ Creation methods for untyped only -----------------
 
@@ -770,6 +778,10 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
       case tree: MacroTree if expr `eq` tree.expr => tree
       case _ => finalize(tree, untpd.MacroTree(expr)(using tree.source))
     }
+    def JavaModuleImport(tree: Tree)(module: Tree)(using Context): Tree = tree match {
+      case tree: JavaModuleImport if module `eq` tree.module => tree
+      case _ => finalize(tree, untpd.JavaModuleImport(module)(using tree.source))
+    }
   }
 
   abstract class UntypedTreeMap(cpy: UntypedTreeCopier = untpd.cpy) extends TreeMap(cpy) {
@@ -823,6 +835,8 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
         tree
       case MacroTree(expr) =>
         cpy.MacroTree(tree)(transform(expr))
+      case JavaModuleImport(module) =>
+        cpy.JavaModuleImport(tree)(transform(module))
       case CapturesAndResult(refs, parent) =>
         cpy.CapturesAndResult(tree)(transform(refs), transform(parent))
       case UseRef(ref, initially) =>
@@ -884,6 +898,8 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
         this(x, splice)
       case MacroTree(expr) =>
         this(x, expr)
+      case JavaModuleImport(module) =>
+        this(x, module)
       case CapturesAndResult(refs, parent) =>
         this(this(x, refs), parent)
       case UseRef(ref, _) =>

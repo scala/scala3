@@ -130,7 +130,8 @@ class HtmlRenderer(rootPackage: Member, members: Map[DRI, Member])(using ctx: Do
       script(raw(s"""var pathToRoot = "${pathToRoot(page.link.dri)}";""")),
       ctx.args.versionsDictionaryUrl match
         case Some(url) => script(raw(s"""var versionsDictionaryUrl = "$url";"""))
-        case None => ""
+        // Declared anyway, so that an element with this id cannot stand in for it.
+        case None => script(raw("var versionsDictionaryUrl;"))
     )
 
   private def buildNavigation(pageLink: Link): (Option[(Boolean, Seq[AppliedTag])], Option[(Boolean, Seq[AppliedTag])]) =

@@ -21,6 +21,7 @@ import StdNames.*
 import reporting.*
 import dotty.tools.dotc.util.SourceFile
 import util.Spans.*
+import classpath.JavaModules
 
 import scala.collection.mutable.{ListBuffer, LinkedHashMap}
 
@@ -48,8 +49,10 @@ object JavaParsers {
     def parse(): Tree = {
       val t = compilationUnit()
       accept(EOF)
-      t
+      if expandsModuleImports then expandModuleImports(t) else t
     }
+
+    protected def expandsModuleImports: Boolean = true
 
     // -------- error handling ---------------------------------------
 
@@ -798,6 +801,15 @@ object JavaParsers {
     def importDecl(): List[Tree] = {
       val start = in.offset
       accept(IMPORT)
+
+      // JEP 511: `import module M;`. `module` is a contextual keyword (JLS 3.9)
+      // `import module.foo.Bar;` must still parse as an ordinary import
+      if in.token == IDENTIFIER && in.name.nn == jnme.MODULEid && in.lookaheadToken != DOT then
+        in.nextToken()
+        val module = qualId()
+        accept(SEMI)
+        return atSpan(start) { JavaModuleImport(module) } :: Nil
+
       val buf = new ListBuffer[Name]
       def collectIdents() : Int =
         if (in.token == ASTERISK) {
@@ -1175,12 +1187,45 @@ object JavaParsers {
   }
 
 
+  /** Replace every `JavaModuleImport` among the top-level statements of a Java compilation
+   *  unit with one wildcard import per package the named module exports.
+   */
+  def expandModuleImports(tree: Tree)(using Context): Tree = tree match
+    case pkg @ PackageDef(pid, stats) =>
+      cpy.PackageDef(pkg)(pid, stats.flatMap(expandModuleImport))
+    case _ => tree
+
+  private def expandModuleImport(stat: Tree)(using Context): List[Tree] = stat match
+    case mi @ JavaModuleImport(module) =>
+      given SourceFile = mi.source
+      val name = dottedName(module)
+      JavaModules.exportedPackages(name) match
+        case JavaModules.Lookup.NotFound =>
+          report.error(em"imported module not found: $name", module.srcPos)
+          Nil
+        case JavaModules.Lookup.NotReadable =>
+          report.error(em"unnamed module does not read: $name", module.srcPos)
+          Nil
+        case JavaModules.Lookup.Packages(pkgs) =>
+          pkgs.map: pkg =>
+            val qual = pkg.split('.').foldLeft(Ident(nme.ROOTPKG): Tree): (pre, segment) =>
+              Select(pre, termName(segment))
+            Import(qual, ImportSelector(Ident(nme.WILDCARD)) :: Nil)
+              .withSpan(mi.span)
+              .withAttachment(FromJavaModuleImport, ())
+    case _ => stat :: Nil
+
+  private def dottedName(tree: Tree): String = tree match
+    case Select(qual, name) => s"${dottedName(qual)}.$name"
+    case Ident(name) => name.toString
+
   /** OutlineJavaParser parses top-level declarations in `source` to find declared classes, ignoring their bodies (which
    *  must only have balanced braces). This is used to map class names to defining sources.
    *  This is necessary even for Java, because the filename defining a non-public classes cannot be determined from the
    *  classname alone.
    */
   class OutlineJavaParser(source: SourceFile)(using Context) extends JavaParser(source) with OutlineParserCommon {
+    override protected def expandsModuleImports: Boolean = false
     override def skipBracesHook(): Option[Tree] = None
     override def typeBody(leadingToken: Int, parentName: Name): (List[Tree], List[Tree]) = {
       skipBraces()

@@ -142,7 +142,7 @@ trait PcCollector[T]:
               !sel.isForComprehensionMethod =>
           occurrences + collect(
             sel,
-            pos.withSpan(selectNameSpan(sel))
+            pos.withSpan(sel.nameSpan)
           )
         /* all definitions:
          *  ```

@@ -17,8 +17,9 @@ import Phases.{unfusedPhases, Phase}
 import sbt.interfaces.ProgressCallback
 
 import util.*
-import reporting.{Suppression, Action, Profile, ActiveProfile, MessageFilter, NoProfile, WConf}
+import reporting.WConf, WConf.{Suppression, Action, MessageFilter}
 import reporting.Diagnostic, Diagnostic.Warning
+import reporting.Profile
 import rewrites.Rewrites
 import profile.Profiler
 import quoted.QuotesCache
@@ -209,6 +210,9 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
   /** The source files of all late entered symbols, as a set */
   private val lateFiles = mutable.Set.empty[AbstractFile]
 
+  /** Contexts of earlier runs, and their copies in this run. See `LateCompilation.rebaseContextRun`. */
+  private[dotc] val rebasedContexts = util.EqHashMap[Context, Context]()
+
   /** A cache for static references to packages and classes */
   val staticRefs = util.EqHashMap[Name, Denotation](initialCapacity = 1024)
 
@@ -316,7 +320,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
    *  a pureFunctions language import.
    */
   var pureFunsImportEncountered = false
-  
+
   /** Will be set to true if any of the compiled compilation units contains
    *  an inlineTraits language import.
    */
@@ -362,7 +366,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
     compileUnits()(using ctx)
   }
 
-  var profile: Profile = NoProfile
+  var profile: Profile = Profile.None
 
   private def compileUnits()(using Context) = Stats.maybeMonitored {
     if (!ctx.mode.is(Mode.Interactive)) // IDEs might have multi-threaded access, accesses are synchronized
@@ -376,8 +380,8 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
       if ctx.settings.Vprofile.value
         || !ctx.settings.VprofileSortedBy.value.isEmpty
         || ctx.settings.VprofileDetails.value != 0
-      then ActiveProfile(ctx.settings.VprofileDetails.value.max(0).min(1000))
-      else NoProfile
+      then Profile.Active(ctx.settings.VprofileDetails.value.max(0).min(1000))
+      else Profile.None
 
     // If testing pickler, make sure to stop after pickling phase:
     val stopAfter =
@@ -502,6 +506,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
       lateFiles += file
 
       val unit = CompilationUnit(ctx.getSource(file))
+      unit.isLateCompiled = true
       val unitCtx = runContext.fresh
         .setCompilationUnit(unit)
         .withRootImports

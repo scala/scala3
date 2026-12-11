@@ -14,9 +14,8 @@ import reporting.trace
 import config.Printers.typr
 import config.Feature
 import typer.ProtoTypes.*
-import typer.ForceDegree
+import typer.Inferencing.{ForceDegree, IfBottom}
 import typer.Inferencing.*
-import typer.IfBottom
 import Annotations.Annotation
 import cc.{CapturingType, derivedCapturingType, CaptureSet, captureSet, isBoxed}
 import CaptureSet.{IdentityCaptRefMap, VarState}
@@ -999,10 +998,10 @@ object TypeOps:
   class StripTypeVarsMap(using Context) extends TypeMap:
     def apply(tp: Type) = mapOver(tp).stripTypeVar
 
-  /** Map no-flip covariant occurrences of `into[T]` to `T @$into` */
+  /** Map covariant and invariant occurrences of `into[T]` to `T @$into` */
   def suppressInto(using Context) = new FollowAliasesMap:
     def apply(t: Type): Type = t match
-      case AppliedType(tycon: TypeRef, arg :: Nil) if variance >= 0 && defn.isInto(tycon.symbol) =>
+      case AppliedType(tycon: TypeRef, arg :: Nil) if variance >= 0 && t.isInto =>
         AnnotatedType(arg, Annotation(defn.SilentIntoAnnot, util.Spans.NoSpan))
       case _: MatchType | _: LazyRef =>
         t
@@ -1011,7 +1010,7 @@ object TypeOps:
       case _ =>
         mapFollowingAliases(t)
 
-  /** Map no-flip covariant occurrences of `T @$into` to `into[T]` */
+  /** Map covariant and invariant occurrences of `T @$into` to `into[T]` */
   def revealInto(using Context) = new FollowAliasesMap:
     def apply(t: Type): Type = t match
       case AnnotatedType(t1, ann) if variance >= 0 && ann.symbol == defn.SilentIntoAnnot =>

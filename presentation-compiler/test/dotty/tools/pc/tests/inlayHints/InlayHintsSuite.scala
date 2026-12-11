@@ -1808,4 +1808,45 @@ class InlayHintsSuite extends BaseInlayHintsSuite {
          |""".stripMargin,
       closingLabels = true
     )
+
+  @Test def `backtick-lambda-param` =
+    check(
+      """|object Main {
+         |  val xs = List(1).map(`aa` => aa)
+         |}
+         |""".stripMargin,
+      """|object Main {
+         |  val xs/*: List<<scala/collection/immutable/List#>>[Int<<scala/Int#>>]*/ = List/*[Int<<scala/Int#>>]*/(/*elems = */1).map/*[Int<<scala/Int#>>]*/(`aa`/*: Int<<scala/Int#>>*/ => aa)
+         |}
+         |""".stripMargin,
+      hintsInPatternMatch = true
+    )
+
+  @Test def `backtick-binder` =
+    check(
+      """|object Main {
+         |  Option(1) match { case Some(`aa` @ _) => aa; case None => 0 }
+         |}
+         |""".stripMargin,
+      """|object Main {
+         |  Option/*[Int<<scala/Int#>>]*/(/*x = */1) match { case Some(`aa`/*: Int<<scala/Int#>>*/ @ _) => aa; case None => 0 }
+         |}
+         |""".stripMargin,
+      hintsInPatternMatch = true
+    )
+
+  @Test def `erased-lambda-param` =
+    check(
+      """|import scala.language.experimental.erasedDefinitions
+         |object Main {
+         |  val f: (erased ev: Int) => Int = (erased ev) => 0
+         |}
+         |""".stripMargin,
+      """|import scala.language.experimental.erasedDefinitions
+         |object Main {
+         |  val f: (erased ev: Int) => Int = (erased ev/*: Int<<scala/Int#>>*/) => 0
+         |}
+         |""".stripMargin,
+      hintsInPatternMatch = true
+    )
 }

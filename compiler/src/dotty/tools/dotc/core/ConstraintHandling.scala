@@ -752,8 +752,27 @@ trait ConstraintHandling {
       else
         widened
     else
-      approx
+      stripInto(param, approx)
   }
+
+  /** `inst` with covariant occurrences of `into[T]` replaced by `T`, provided
+   *  the result is still above the lower bound of `param`. Otherwise `inst` itself.
+   *  `into[T]` is a marker for parameter types that should not be inferred
+   *  as the instance of a type variable. In particular, the type of a parameter
+   *  that depends on the instance would contain `into[T]`, whereas the type of
+   *  the same parameter in Tasty would have `into[T]` suppressed.
+   *  Since `T <: into[T]`, the result still conforms to the upper bound of `param`.
+   *  See also: NamerOps.suppressInto.
+   */
+  private def stripInto(param: TypeParamRef, inst: Type)(using Context): Type =
+    val stripped = new TypeMap:
+      def apply(tp: Type): Type = tp match
+        case AppliedType(_, arg :: Nil) if variance > 0 && tp.isInto => apply(arg)
+        case _: MatchType | _: LazyRef => tp
+        case _ => mapOver(tp)
+    .apply(inst)
+    if (stripped ne inst) && isSubTypeWhenFrozen(fullLowerBound(param), stripped) then stripped
+    else inst
 
   /** Constraint `c1` subsumes constraint `c2`, if under `c2` as constraint we have
    *  for all poly params `p` defined in `c2` as `p >: L2 <: U2`:

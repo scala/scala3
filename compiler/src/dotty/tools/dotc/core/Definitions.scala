@@ -1606,7 +1606,7 @@ class Definitions {
   /** Non-inheritable lasses that are assumed to be pure for the purposes of capture checking,
    */
   @tu lazy val pureSimpleClasses =
-    Set(StringClass, NothingClass, NullClass) ++ ScalaValueClasses()
+    Set(StringClass, NothingClass, NullClass)
 
   @tu lazy val assumedSafePackages: Set[Symbol] =
     SafeRefs.assumedSafePackages

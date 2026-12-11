@@ -24,6 +24,8 @@ import scala.collection.immutable.NumericRange
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Char private extends AnyVal {
+  this: Char =>
+
   def toByte: Byte
   def toShort: Short
   def toChar: Char

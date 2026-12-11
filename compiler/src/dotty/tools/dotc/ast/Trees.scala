@@ -327,11 +327,10 @@ object Trees {
     /** The span of the name in the end marker, or `NoSpan` if none.
      */
     final def endSpan(using Context): Span =
-      if hasEndMarker then
-        val realName = srcName.stripModuleClassSuffix.lastPart
-        span.withStart(span.end - realName.length)
-      else
-        NoSpan
+      endMarker match
+        case Some(backquoted) if span.exists =>
+          SpanBeforeEnd(span.end - (if backquoted then 1 else 0), srcName.stripModuleClassSuffix.lastPart.length)
+        case _ => NoSpan
 
     /** The name in source code that represents this construct,
      *  and is the name that the user must write to create a valid
@@ -341,26 +340,25 @@ object Trees {
      */
     protected def srcName(using Context): Name
 
-    final def withEndMarker(): self.type =
-      self.withAttachment(HasEndMarker, ())
+    final def withEndMarker(backquoted: Boolean): self.type =
+      self.withAttachment(HasEndMarker, backquoted)
 
     final def withEndMarker(copyFrom: WithEndMarker[?]): self.type =
-      if copyFrom.hasEndMarker then
-        this.withEndMarker()
-      else
-        this
+      copyFrom.endMarker match
+        case Some(backquoted) => withEndMarker(backquoted)
+        case None => this
 
     final def dropEndMarker(): self.type =
       self.removeAttachment(HasEndMarker)
       this
 
-    protected def hasEndMarker: Boolean = self.hasAttachment(HasEndMarker)
+    protected def endMarker: Option[Boolean] = self.getAttachment(HasEndMarker)
 
   object WithEndMarker:
     /** Property key that signals the tree was terminated
      *  with an `end` marker in the source code
      */
-    private val HasEndMarker: Property.StickyKey[Unit] = Property.StickyKey()
+    private val HasEndMarker: Property.StickyKey[Boolean] = Property.StickyKey()
 
   end WithEndMarker
 
@@ -389,7 +387,7 @@ object Trees {
           Span(point)
         else {
           val realName = srcName.stripModuleClassSuffix.lastPart
-          Span(point, point + realName.length, point)
+          SpanAfterStart(point, realName.length, 0)
         }
       }
       else span
@@ -467,13 +465,14 @@ object Trees {
         val point = span.point
         if name.toTermName == nme.ERROR then
           Span(point)
-        else if qualifier.span.exists && qualifier.span.start > span.point then // right associative
+        else if span.pointsBefore(qualifier.span) then // e.g. right associative
           val realName = name.stripModuleClassSuffix.lastPart
-          Span(span.start, span.start + realName.length, point)
+          // the source writes a prefix operator without `unary_`
+          val extra = if realName.startsWith(nme.UNARY_PREFIX.toString) then nme.UNARY_PREFIX.length else 0
+          SpanAfterStart(span.start, realName.length - extra, point - span.start)
         else if span.pointMayBeIncorrect then
           val realName = name.stripModuleClassSuffix.lastPart
-          val probablyPoint = span.end - realName.length
-          Span(probablyPoint, span.end, probablyPoint)
+          SpanBeforeEnd(span.end, realName.length, 0)
         else Span(point, span.end, point)
       else span
   }
@@ -914,7 +913,7 @@ object Trees {
     override def isTerm: Boolean = name.isTermName
 
     override def nameSpan(using Context): Span =
-      if span.exists then Span(span.start, span.start + name.length) else span
+      if span.exists then SpanAfterStart(span.point, name.length) else span
   }
 
   /** tree_1 | ... | tree_n */
@@ -1936,7 +1935,7 @@ object Trees {
         receiver: tpd.Tree, method: TermName, args: List[Tree], targs: List[Type],
         expectedType: Type)(using parentCtx: Context): tpd.Tree = {
       given ctx: Context = parentCtx.retractMode(Mode.ImplicitsEnabled)
-      import dotty.tools.dotc.ast.tpd.TreeOps
+      import dotty.tools.dotc.ast.tpd.{select, appliedToTypes}
 
       val typer = ctx.typer
       val proto = FunProto(args, expectedType)

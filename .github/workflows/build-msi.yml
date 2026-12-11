@@ -31,7 +31,7 @@ jobs:
       version: ${{ steps.extract-version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'corretto'
           check-latest: true
@@ -41,11 +41,12 @@ jobs:
         id: extract-version
         shell: bash
         run: |
-          version=$(sbt -no-colors "print scala3-compiler-bootstrapped/version" | tr -d '\r' | tail -n1)
+          version=$(./project/scripts/sbt "print scala3-compiler-bootstrapped/version" | tr -d '\r' | tail -n1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Extracted Scala version: $version"
       - name: Build MSI package
-        run: sbt 'dist-win-x86_64/Windows/packageBin'
+        run: ./project/scripts/sbt 'dist-win-x86_64/Windows/packageBin'
+        shell: bash
       - name: Upload MSI Artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

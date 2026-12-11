@@ -14,7 +14,6 @@ import unpickleScala2.Scala2Erasure
 import Decorators.*
 import Definitions.MaxImplementedFunctionArity
 import scala.annotation.tailrec
-import dotty.tools.dotc.transform.DesugarSpecializedTraits
 import dotty.tools.dotc.util.Property
 
 /** The language in which the definition being erased was written. */
@@ -1102,7 +1101,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
   private def nonClassEqUnit(tp: Type)(using Context): Boolean = tp.stripTypeVar match
     case tref: TypeRef if tref.symbol.isClass => false
     case AnnotatedType(tp1, _) => nonClassEqUnit(tp1)
-    case _ => tp =:= defn.UnitType
+    case _ => tp frozen_=:= defn.UnitType
 
   /** The name of the type as it is used in `Signature`s.
    *

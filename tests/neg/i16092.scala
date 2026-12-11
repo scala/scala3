@@ -1,4 +1,4 @@
-//> using options -source future -deprecation -Werror
+//> using options -deprecation -Werror
 
 trait X {
   type T

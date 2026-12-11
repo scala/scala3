@@ -48,7 +48,7 @@ import scala.annotation.internal.sharable
 import scala.annotation.threadUnsafe
 import scala.util.control.NonFatal
 
-object Types extends TypeUtils {
+object Types extends TypeUtils, TypeApplications {
 
   @sharable private var nextId = 0
 
@@ -1041,8 +1041,9 @@ object Types extends TypeUtils {
     /** The set of names of members of this type that pass the given name filter
      *  when seen as members of `pre`. More precisely, these are all
      *  of members `name` such that `keepOnly(pre, name)` is `true`.
-     *  @note: OK to use a Set[Name] here because Name hashcodes are replayable,
-     *         hence the Set will always give the same names in the same order.
+     *  @note: Names hash by identity, so the iteration order of the returned Set
+     *         can differ between compiler runs. Callers whose output depends on
+     *         the order of the names (e.g. generated code) must sort them first.
      */
     final def memberNames(keepOnly: NameFilter, pre: Type = this)(using Context): Set[Name] = this match {
       case tp: ClassInfo =>
@@ -2593,8 +2594,12 @@ object Types extends TypeUtils {
           case arg: TypeBounds =>
             val v = param.paramVarianceSign
             val pbounds = param.paramInfo
-            if (v > 0 && pbounds.loBound.dealiasKeepAnnots.isExactlyNothing) TypeAlias(arg.hiBound & rebase(pbounds.hiBound))
-            else if (v < 0 && pbounds.hiBound.dealiasKeepAnnots.isExactlyAny) TypeAlias(arg.loBound | rebase(pbounds.loBound))
+            if (v > 0 && pbounds.loBound.dealiasKeepAnnots.isExactlyNothing
+                && !pbounds.hiBound.existsPart(_.isInstanceOf[LazyRef], forceLazy = false))
+              TypeAlias(arg.hiBound & rebase(pbounds.hiBound))
+            else if (v < 0 && pbounds.hiBound.dealiasKeepAnnots.isExactlyAny
+                && !pbounds.loBound.existsPart(_.isInstanceOf[LazyRef], forceLazy = false))
+              TypeAlias(arg.loBound | rebase(pbounds.loBound))
             else arg recoverable_& rebase(pbounds)
           case arg => TypeAlias(arg)
         }
@@ -4096,6 +4101,9 @@ object Types extends TypeUtils {
                 if tp.annot.refersToParamOf(thisLambdaType) then TrueDeps
                 else compute(status, tp.parent, theAcc)
           case _: ThisType | _: BoundType | NoPrefix => status
+          case tp: LambdaType =>
+            val status1 = tp.paramInfos.foldLeft(status)(compute(_, _, theAcc))
+            compute(status1, tp.resType, theAcc)
           case t: LazyRef =>
             if t.completed then compute(status, t.ref, theAcc)
             else Unknown
@@ -6174,13 +6182,15 @@ object Types extends TypeUtils {
    *  results if there is a change.
    */
   trait FollowAliasesMap(using Context) extends TypeMap:
-    def mapFollowingAliases(t: Type): Type =
-      val t1 = t.dealiasKeepAnnotsAndOpaques
-      if t1 ne t then
-        val t2 = apply(t1)
-        if t2 ne t1 then t2
-        else t
-      else mapOver(t)
+    def mapFollowingAliases(t: Type): Type = t match
+      case t: LazyRef => mapOver(t)
+      case _ =>
+        val t1 = t.dealiasKeepAnnotsAndOpaques
+        if t1 ne t then
+          val t2 = apply(t1)
+          if t2 ne t1 then t2
+          else t
+        else mapOver(t)
 
   abstract class TypeMap(implicit protected var mapCtx: Context)
   extends VariantTraversal with (Type => Type) { thisMap =>
@@ -7194,8 +7204,6 @@ object Types extends TypeUtils {
   }
 
   // ----- Helpers and Decorator implicits --------------------------------------
-
-  implicit def decorateTypeApplications(tpe: Type): TypeApplications = new TypeApplications(tpe)
 
   extension (tps1: List[Type]) {
     @tailrec def hashIsStable: Boolean =
