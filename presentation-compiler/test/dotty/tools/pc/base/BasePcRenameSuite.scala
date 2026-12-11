@@ -16,20 +16,25 @@ class BasePcRenameSuite extends BasePCSuite with RangeReplace:
       filename: String = "A.scala",
       wrap: Boolean = true
   ): Unit =
-    val original =
-      if !wrap then methodBody
-      else
-        s"""|object Main {
-            |def method() = {
-            |$methodBody
-            |}
-            |}
-            |""".stripMargin
-
+    val original = if wrap then wrapped(methodBody) else methodBody
     val edit = original.replaceAll("(<<|>>)", "")
     val expected =
       original.replaceAll("@@", "").replaceAll("\\<\\<\\S*\\>\\>", newName)
-    val base = original.replaceAll("(<<|>>|@@)", "")
+    assertNoDiff(expected, renamed(edit, newName, filename))
+
+  /** Checks that a rename at `@@` in `methodBody` turns the source into `expected`. */
+  def checkEdit(methodBody: String, expected: String, newName: String): Unit =
+    assertNoDiff(wrapped(expected), renamed(wrapped(methodBody), newName))
+
+  private def wrapped(methodBody: String): String =
+    s"""|object Main {
+        |def method() = {
+        |$methodBody
+        |}
+        |}
+        |""".stripMargin
+
+  private def renamed(edit: String, newName: String, filename: String = "A.scala"): String =
     val (code, offset) = params(edit)
     val renames = presentationCompiler
       .rename(
@@ -44,10 +49,7 @@ class BasePcRenameSuite extends BasePCSuite with RangeReplace:
       .get()
       .asScala
       .toList
-
-    val obtained = TextEdits.applyEdits(base, renames)
-
-    assertNoDiff(expected, obtained)
+    TextEdits.applyEdits(code, renames)
 
   def prepare(
       input: String,

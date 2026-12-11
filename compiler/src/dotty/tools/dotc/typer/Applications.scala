@@ -309,35 +309,42 @@ object Applications {
         case argType :: Nil
         if args.lengthCompare(1) > 0
             && Feature.autoTuplingEnabled
-            && defn.isTupleNType(argType.normalizedTupleType) =>
+            && {
+              val tt = argType.normalizedTupleType
+              defn.isTupleNType(tt)
+              && tt.argInfos.lengthCompare(args) == 0
+            } =>
           untpd.Tuple(args) :: Nil
         case _ =>
           args
       val varArgs = alignedArgs.filter(untpd.isWildcardStarArg)
-      val isProductSeqMatch = argTypes.length > 1 && argTypes.last.derivesFrom(defn.SeqClass)
-      val hasInvalidSeqWildcard =
-        if varArgs.nonEmpty && unapplyName != nme.unapplySeq && !isProductSeqMatch then
-          report.error(em"Sequence wildcard pattern is not allowed for ${unapplyName}, only unapplySeq is allowed", varArgs.head.srcPos)
-          true
-        else if varArgs.nonEmpty && unapplyName == nme.unapplySeq then
-          val sym = unapplyFn.symbol
-          // if the extractor also defines unapply
-          if sym.exists && sym.owner.info.member(nme.unapply).exists then
-            report.error(em"Sequence wildcard pattern is not allowed when the extractor also defines unapply, only unapplySeq is allowed", varArgs.head.srcPos)
-            true
-          else false
-        else false
+      val hasInvalidSeqWildcard = varArgs.nonEmpty && unapplyName == nme.unapply && {
+        val sym = unapplyFn.symbol
+        def hasExtractorMethod(name: Name): Boolean =
+          unapplyFn match
+          case Select(qual, _) if qual.tpe.exists => qual.tpe.member(name).exists
+          case _ => sym.exists && sym.owner.info.member(name).exists
+        val thing =
+          if sym.exists && sym.is(Synthetic) && sym.owner.companionClass.is(CaseClass) then "case class "
+          else ""
+        val instead = if hasExtractorMethod(nme.unapplySeq) then "only" else "instead"
+        report.error(em"Sequence wildcard pattern is not allowed for $thing`$unapplyName`; it requires `unapplySeq` $instead", varArgs.head.srcPos)
+        true
+      }
 
       val alignedArgTypes =
         if argTypes.length == alignedArgs.length then
           argTypes
-        else if hasInvalidSeqWildcard then
-          alignedArgs.map(_ => WildcardType)
         else
-          report.error(UnapplyInvalidNumberOfArguments(qual, argTypes), pos)
-          argTypes.take(args.length) ++
-            List.fill(argTypes.length - args.length)(WildcardType)
-
+          val ats =
+            if hasInvalidSeqWildcard then
+              argTypes.zip(args).map: (at, a) =>
+                if untpd.isWildcardStarArg(a) then WildcardType
+                else at
+            else
+              report.error(UnapplyInvalidNumberOfArguments(qual, argTypes), pos)
+              argTypes.take(args.length)
+          ats ++ List.fill(argTypes.length - args.length)(WildcardType)
 
       if varArgs.length >= 2 then
         report.error(em"Only one spread pattern allowed in sequence", varArgs(1).srcPos)
@@ -821,7 +828,7 @@ trait Applications extends Compatibility {
 
 
     /** Is `sym` a constructor of an annotation class, and are we in an
-     *  annotation? If so, we don't lift arguments. See [[Mode.InAnnotation]].
+     *  annotation? If so, we don't lift arguments. See `Mode.InAnnotation`.
      */
     protected final def isAnnotConstr(sym: Symbol): Boolean =
       ctx.mode.is(Mode.InAnnotation) && sym.isConstructor && sym.owner.isAnnotation
@@ -1484,7 +1491,13 @@ trait Applications extends Compatibility {
             // an inline function that it should expand only if there are no enclosing
             // applications of inline functions.
             tree.args match {
-              case (arg @ Match(EmptyTree, cases)) :: Nil =>
+              case (arg @ Match(EmptyTree, cases0)) :: Nil =>
+                // Drop parentheses around patterns such as `case (x: T) => ...`
+                def stripParens(pat: untpd.Tree): untpd.Tree = pat match
+                  case untpd.Parens(pat1) => stripParens(pat1)
+                  case _ => pat
+                val cases = cases0.mapConserve: cdef =>
+                  untpd.cpy.CaseDef(cdef)(pat = stripParens(cdef.pat))
                 cases.foreach {
                   case CaseDef(Typed(_: untpd.Ident, _), _, _) => // OK
                   case CaseDef(Bind(_, Typed(_: untpd.Ident, _)), _, _) => // OK
@@ -1570,7 +1583,7 @@ trait Applications extends Compatibility {
           case Apply(fn @ Select(left, _), right :: Nil) if fn.hasType =>
             val op = fn.symbol
             if (op == defn.Any_== || op == defn.Any_!=)
-              checkCanEqual(left, right.tpe.widen, app.span)
+              checkCanEqual(left, right, app.span)
           case _ =>
         }
         app
@@ -1670,12 +1683,14 @@ trait Applications extends Compatibility {
 
   /** Is `tp` a unary function type or an overloaded type with only unary function
    *  types as alternatives?
-   *  If `skipImplicit` is true, leading implicit parameter sections are
-   *  skipped first.
+   *  If `skipImplicit` is true, leading `using` parameter sections are
+   *  skipped first, since explicit arguments cannot fill them. Old-style
+   *  `implicit` sections are not skipped: they can be filled by explicit
+   *  arguments (see `matchingApply`), so their arity counts.
    */
   def isUnary(tp: Type, skipImplicit: Boolean)(using Context): Boolean = tp.stripPoly match
     case mt: MethodType =>
-      if skipImplicit && mt.isImplicitMethod then
+      if skipImplicit && mt.isContextualMethod then
         isUnary(tp.resultType, skipImplicit)
       else
         mt.paramInfos match
@@ -1888,13 +1903,13 @@ trait Applications extends Compatibility {
       }
     }
 
-    // If `qual` denotes a Java record class, its class symbol, otherwise None
-    def javaRecordClass(qual: untpd.Tree): Option[ClassSymbol] = qual match
+    // If `qual` denotes a Java record class, return the typed reference and its class symbol.
+    def javaRecordClass(qual: untpd.Tree): Option[(Tree, ClassSymbol)] = qual match
       case qual: untpd.RefTree =>
         val nestedCtx = ctx.fresh.setNewTyperState()
         val typeTree = typedType(untpd.rename(qual, qual.name.toTypeName))(using nestedCtx)
         typeTree.tpe.classSymbol match
-          case cls: ClassSymbol if cls.isJavaRecord && !nestedCtx.reporter.hasErrors => Some(cls)
+          case cls: ClassSymbol if cls.isJavaRecord && !nestedCtx.reporter.hasErrors => Some((typeTree, cls))
           case _ => None
       case _ => None
 
@@ -1913,7 +1928,7 @@ trait Applications extends Compatibility {
      *  - Array.UnapplySeqWrapper[T]                  when n = 0
      *  - (T_1, ..., T_n, Array.UnapplySeqWrapper[T]) when n > 0
      */
-    def javaRecordUnapply(recCls: ClassSymbol): Tree =
+    def javaRecordUnapply(recCls: ClassSymbol, recordRef: Tree): Tree =
       val recType = recCls.typeRef
       val (isVararg, fields) = javaRecordFields(recType)
 
@@ -1963,13 +1978,14 @@ trait Applications extends Compatibility {
         List(unapplyDef)
       }
 
-      trySelectUnapply(untpd.TypedSplice(anon)):
+      val unapply = trySelectUnapply(untpd.TypedSplice(anon)):
         (sel, state) => reportErrors(sel, state)
+      unapply.withAttachment(Typer.AdaptedTree, recordRef)
     end javaRecordUnapply
 
     def tryJavaRecordUnapply(qual: untpd.Tree)(fallback: => Tree): Tree =
       javaRecordClass(qual) match
-        case Some(recCls) => javaRecordUnapply(recCls)
+        case Some((ref, recCls)) => javaRecordUnapply(recCls, ref)
         case None => fallback
 
     /** Produce a typed qual.unapply or qual.unapplySeq tree, or
@@ -2001,7 +2017,7 @@ trait Applications extends Compatibility {
     def inlinedUnapplyFnAndApp(dummyArg: Tree, unapplyAppCall: Tree): (Tree, Tree) =
       def rec(unapp: Tree): (Tree, Tree) =
         unapp match
-          case DynamicUnapply(_) =>
+          case Dynamic.Unapply(_) =>
             report.error(em"Structural unapply is not supported", unapplyFn.srcPos)
             (unapplyFn, unapplyAppCall)
           case Apply(fn, `dummyArg` :: Nil) =>
@@ -2022,7 +2038,7 @@ trait Applications extends Compatibility {
         case Apply(Apply(unapply, `dummyArg` :: Nil), args2) => assert(args2.nonEmpty); res ++= args2
         case Apply(unapply, `dummyArg` :: Nil) =>
         case Inlined(u, _, _) => loop(u)
-        case DynamicUnapply(_) => report.error(em"Structural unapply is not supported", unapplyFn.srcPos)
+        case Dynamic.Unapply(_) => report.error(em"Structural unapply is not supported", unapplyFn.srcPos)
         case Apply(fn, args) => assert(args.nonEmpty); loop(fn); res ++= args
         case _ => ().assertingErrorsReported
 

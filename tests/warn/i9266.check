@@ -10,4 +10,4 @@
 7 |def test2 = { implicit x: Int => x + x } // warn // warn
   |                       ^
   |                       This syntax is no longer supported; parameter needs to be enclosed in (...)
-  |                       This construct can be rewritten automatically under -rewrite -source future-migration.
+  |                       This construct can be rewritten automatically under -rewrite -source 3.11-migration.

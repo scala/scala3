@@ -246,7 +246,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
         myClassLoaderRoot,
         ctx.settings.javaOutputVersion.value,
         parent,
-        AbstractFileClassLoader.InterruptInstrumentation.fromString(ctx.settings.XreplInterruptInstrumentation.value)
+        AbstractFileClassLoader.InterruptInstrumentation.fromString(ReplSettings.XreplInterruptInstrumentation.value)
       )
       myClassLoader
     }
@@ -267,7 +267,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
     val res = pprintRender(
       value,
       width = ctx.settings.pageWidth.value,
-      height = ctx.settings.XreplPrintHeight.value,
+      height = ReplSettings.XreplPrintHeight.value,
       initialOffset = prefixLength
     )
     if (ctx.settings.color.value == "never") fansi.Str(res).plainText else res
@@ -277,7 +277,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
    *
    *  Calling this method evaluates the expression using reflection
    */
-  private def valueOf(sym: Symbol, prefixLength: Int)(using Context): Option[fansi.Str] =
+  private[repl] def valueOf(sym: Symbol, prefixLength: Int)(using Context): Option[fansi.Str] =
     val objectName = sym.owner.fullName.encode.toString.stripSuffix("$")
     val resObj: Class[?] = Class.forName(objectName, true, classLoader())
     val symValue = resObj

@@ -21,6 +21,7 @@ enum SourceVersion:
   case `3.9-migration`, `3.9`
   case `3.10-migration`, `3.10`
   case `3.11-migration`, `3.11`
+  case `3.12-migration`, `3.12`
   // Add 3.x-migration and 3.x here
   // !!! Keep in sync with scala.language !!!
   case `2.13`
@@ -50,6 +51,10 @@ enum SourceVersion:
   /** See PR #23441 and tests/neg/i23435-min */
   def enablesDistributeAnd = !isAtLeast(`future`)
   def enablesCompactAnnotation = isAtLeast(`3.9`) && this != `2.13`
+  /** `_` is a type parameter placeholder instead of a wildcard type.
+   *  Not under `2.13`, where `_` keeps its Scala 2 meaning as a wildcard.
+   */
+  def enablesUnderscoreTypeLambdas = isAtLeast(`3.12`) && !isScala2
 
   def requiresNewSyntax = isAtLeast(future)
 
@@ -59,7 +64,7 @@ enum SourceVersion:
 object SourceVersion extends Property.Key[SourceVersion]:
 
   /* The default source version used by the built compiler */
-  val defaultSourceVersion = `3.10`
+  val defaultSourceVersion = `3.11`
 
   /* Illegal source versions that may not appear in the settings `-source:<...>` */
   val illegalInSettings = List(`2.13`, `3.1-migration`, `never`)

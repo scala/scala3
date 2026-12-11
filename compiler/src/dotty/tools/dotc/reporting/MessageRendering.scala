@@ -17,6 +17,7 @@ import scala.annotation.switch
 import scala.collection.mutable.StringBuilder
 
 trait MessageRendering {
+  import MessageRendering.*
   import Highlight.*
   import Offsets.*
 
@@ -349,25 +350,28 @@ trait MessageRendering {
 
 }
 
-private object Highlight {
-  opaque type Level = Int
-  extension (level: Level) def value: Int = level
-  object Level:
-    def apply(level: Int): Level = level
-}
+object MessageRendering {
 
-/** Size of the left offset added by the box
- *
- *  ```
- *  -- Error: ... ------------
- *  4 |  foo
- *    |  ^^^
- *  ^^^ // size of this offset
- *  ```
- */
-private object Offsets {
-  opaque type Offset = Int
-  def offset(using o: Offset): Int = o
-  object Offset:
-    def apply(level: Int): Offset = level
+  private object Highlight {
+    opaque type Level = Int
+    extension (level: Level) def value: Int = level
+    object Level:
+      def apply(level: Int): Level = level
+  }
+
+  /** Size of the left offset added by the box
+   *
+   *  ```
+   *  -- Error: ... ------------
+   *  4 |  foo
+   *    |  ^^^
+   *  ^^^ // size of this offset
+   *  ```
+   */
+  private object Offsets {
+    opaque type Offset = Int
+    def offset(using o: Offset): Int = o
+    object Offset:
+      def apply(level: Int): Offset = level
+  }
 }

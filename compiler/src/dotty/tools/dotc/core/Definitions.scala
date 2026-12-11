@@ -1214,7 +1214,7 @@ class Definitions {
   @tu lazy val JdkInternalValueBasedAnnot: Symbol = getClassIfDefined("jdk.internal.ValueBased").orElse {
     val pkg = getPackageClassIfDefined("jdk.internal")
     if pkg.exists then
-      val flags = JavaDefined | JavaAnnotation | PureInterfaceCreationFlags | Abstract
+      val flags = JavaDefined | JavaAnnotation | PureInterfaceCreationFlags | Abstract | Permanent
       completeClass(newCompleteClassSymbol(pkg, "ValueBased".toTypeName, flags, List(ObjectType, JavaAnnotationClass.typeRef), newScope))
     else NoSymbol
   }
@@ -1606,7 +1606,7 @@ class Definitions {
   /** Non-inheritable lasses that are assumed to be pure for the purposes of capture checking,
    */
   @tu lazy val pureSimpleClasses =
-    Set(StringClass, NothingClass, NullClass) ++ ScalaValueClasses()
+    Set(StringClass, NothingClass, NullClass)
 
   @tu lazy val assumedSafePackages: Set[Symbol] =
     SafeRefs.assumedSafePackages

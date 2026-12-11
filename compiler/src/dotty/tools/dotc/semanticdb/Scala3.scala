@@ -61,6 +61,16 @@ private[semanticdb] object Scala3:
           // println(name.mangledString)
           nameInSource == name.mangledString
 
+  /** The span of the name at `nameSpan`, with the backquotes around it if the source writes them */
+  def nameSpanInSource(nameSpan: Span, source: SourceFile): Span =
+    if !nameSpan.exists || nameSpan.isZeroExtent then nameSpan
+    else
+      val content = source.textContent()
+      val start = nameSpan.start
+      val end = nameSpan.end
+      val inBq = start > 0 && end < content.length && content(start - 1) == '`' && content(end) == '`'
+      if inBq then nameSpan.withExtended(1, 1) else nameSpan
+
   sealed trait FakeSymbol {
     private[Scala3] var sname: Option[String] = None
   }
@@ -340,7 +350,7 @@ private[semanticdb] object Scala3:
           props |= SymbolInformation.Property.COVARIANT.value
         if sym.is(Contravariant) then
           props |= SymbolInformation.Property.CONTRAVARIANT.value
-        if sym.isAllOf(DefaultMethod | JavaDefined) || sym.is(Accessor) && sym.name.is(NameKinds.DefaultGetterName) then
+        if sym.isAllOf(JavaDefaultMethod | JavaDefined) || sym.is(Accessor) && sym.name.is(NameKinds.DefaultGetterName) then
           props |= SymbolInformation.Property.DEFAULT.value
         if symkinds.exists(_.isVal) then
           props |= SymbolInformation.Property.VAL.value

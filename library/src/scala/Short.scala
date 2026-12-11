@@ -22,6 +22,8 @@ import scala.language.`2.13`
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Short private extends AnyVal {
+  this: Short =>
+
   def toByte: Byte
   def toShort: Short
   def toChar: Char
@@ -651,8 +653,8 @@ object Short extends AnyValCompanion {
   implicit def short2double(x: Short): Double = x.toDouble
 
   extension (self: Short) {
-    /** Returns `'''true'''` if this number has no decimal component.
-      * Always `'''true'''` for `Short`.
+    /** Returns `true` if this number has no decimal component.
+      * Always `true` for `Short`.
       */
     @deprecated("isWhole on Short is always true", "2.12.15")
     def isWhole: Boolean = true

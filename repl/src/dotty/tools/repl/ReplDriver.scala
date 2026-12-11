@@ -16,7 +16,6 @@ import dotc.config.Properties.{javaVersion, javaVmName, simpleVersionString}
 import dotc.core.Contexts.*
 import dotc.core.Decorators.*
 import dotc.core.Phases.{unfusedPhases, typerPhase, checkCapturesPhase}
-import dotc.core.Denotations.Denotation
 import dotc.core.Flags.*
 import dotc.core.Mode
 import dotc.core.NameKinds.SimpleNameKind
@@ -24,7 +23,7 @@ import dotc.core.NameKinds.DefaultGetterName
 import dotc.core.NameOps.*
 import dotc.core.Names.Name
 import dotc.core.StdNames.*
-import dotc.core.Symbols.{Symbol, defn}
+import dotc.core.Symbols.*
 import dotc.core.SymbolLoaders
 import dotc.interfaces
 import dotc.interactive.Completion
@@ -104,6 +103,8 @@ class ReplDriver(settings: Array[String],
    */
   override def sourcesRequired: Boolean = false
 
+  override protected def initCtx: Context = ContextBase(ReplSettings).initialCtx
+
   /** Create a fresh and initialized context with IDE mode enabled */
   private def initialCtx(settings: List[String]) = {
     val rootCtx = initCtx.fresh.addMode(Mode.ReadPositions | Mode.Interactive)
@@ -150,7 +151,7 @@ class ReplDriver(settings: Array[String],
   /** the initial, empty state of the REPL session */
   final def initialState: State =
     val emptyState = State(0, 0, Map.empty, Set.empty, false, rootCtx)
-    val initScript = rootCtx.settings.replInitScript.value(using rootCtx)
+    val initScript = ReplSettings.replInitScript.value(using rootCtx)
     val combinedScript = initScript.trim() match
       case "" => extraPredef
       case script => s"$extraPredef\n$script"
@@ -171,6 +172,15 @@ class ReplDriver(settings: Array[String],
     rendering = new Rendering(classLoader)
   }
 
+  private[repl] def replRootContext: Context = rootCtx
+
+  private[repl] def replShouldStart: Boolean = shouldStart
+
+  private[repl] def replRendering: Rendering = rendering
+
+  private[repl] def replRenderingClassLoader: Option[ClassLoader] =
+    Option(rendering).flatMap(loaded => Option(loaded.myClassLoader))
+
   private var rootCtx: Context = uninitialized
   private var shouldStart: Boolean = uninitialized
   private var compiler: ReplCompiler = uninitialized
@@ -187,7 +197,7 @@ class ReplDriver(settings: Array[String],
    *  Possible reason for unsuccessful run are raised flags in CLI like --help or --version
    */
   final def tryRunning = if shouldStart then
-    if rootCtx.settings.replQuitAfterInit.value(using rootCtx) then initialState
+    if ReplSettings.replQuitAfterInit.value(using rootCtx) then initialState
     else runUntilQuit()
 
   /** Run REPL with `state` until `:quit` command found
@@ -348,7 +358,7 @@ class ReplDriver(settings: Array[String],
   /** Detect global language imports in parsed trees and enable them in rootCtx
    *  so subsequent parses and compilations see them (i16250).
    */
-  private def propagateLanguageImports(trees: List[untpd.Tree]): Unit =
+  private[repl] def propagateLanguageImports(trees: List[untpd.Tree]): Unit =
     import dotc.core.NameKinds.QualifiedName
     for case untpd.Import(expr, selectors) <- trees do
       untpd.languageImport(expr) match
@@ -373,11 +383,33 @@ class ReplDriver(settings: Array[String],
     cursor: Int,
     expr: String,
     state0: State,
-    displayLoadingErrors: String => Unit
+    displayError: String => Unit
   ): List[Completion] =
+    completionsWithOffset(cursor, expr, state0, displayError, includeUniversal = true)._2
+
+  /** Like [[completions]], but also returns the offset in `expr` where the completed
+   *  word starts. Unless `includeUniversal` is set, [[withoutUniversalMembers]] is
+   *  applied when nothing has been typed after the qualifier (`xs.`, not `xs.toS`).
+   */
+  protected final def completionsWithOffset(
+    cursor: Int,
+    expr: String,
+    state0: State,
+    includeUniversal: Boolean = true
+  ): (Int, List[Completion]) =
+    completionsWithOffset(cursor, expr, state0, out.println(_), includeUniversal)
+
+  private def completionsWithOffset(
+    cursor: Int,
+    expr: String,
+    state0: State,
+    displayError: String => Unit,
+    includeUniversal: Boolean
+  ): (Int, List[Completion]) =
     if expr.startsWith(":") then
-      ReplCommands.names.collect:
+      val comps = ReplCommands.names.collect:
         case command if command.startsWith(expr) => Completion(command, "", List())
+      (0, comps)
     else
       val typecheckReporter = newStoreReporter
       given state: State = newRun(state0)
@@ -391,21 +423,45 @@ class ReplDriver(settings: Array[String],
           given Context = state.context.fresh.setCompilationUnit(unit)
           val srcPos = SourcePosition(file, Span(cursor))
           try
-            Completion.completions(srcPos)._2
+            val (offset, comps) = Completion.completions(srcPos)
+            val typedPrefix = expr.substring(offset, cursor)
+            if includeUniversal || typedPrefix.nonEmpty then (offset, comps)
+            else (offset, withoutUniversalMembers(comps))
           catch case NonFatal(_) =>
-            List(Completion("<Error while fetching completions. Please report it to the Scala 3 maintainers at https://github.com/scala/scala3/issues>", "", Nil))
+            displayError("Error while fetching completions. Please report it to the Scala 3 maintainers at https://github.com/scala/scala3/issues")
+            (cursor, Nil)
         }
-        .getOrElse(Nil)
+        .getOrElse((cursor, Nil))
       // Candidate discovery can load symbols unrelated to the qualifier. Discard its
       // diagnostics; failed loads are retained and reported if the symbol is requested later.
-      state.context.reporter.removeBufferedMessages(using state.context)
-      val loadingErrors = typecheckReporter.removeBufferedMessages(using state.context).collect:
+      state.context.reporter.removeBufferedMessages
+      val loadingErrors = typecheckReporter.removeBufferedMessages.collect:
         case error: Diagnostic.LoadingError => error
       if loadingErrors.nonEmpty then
         given Context = state.context
-        displayLoadingErrors(loadingErrors.map(ReplConsoleReporter.messageAndPos).mkString("\n"))
+        displayError(loadingErrors.map(ReplConsoleReporter.messageAndPos).mkString("\n"))
       result
-  end completions
+  end completionsWithOffset
+
+  /** `completions` without the members every value has: those of `Any`/`AnyRef` and
+   *  those `Predef` adds to every type. Scala 2 detects the latter generically
+   *  (`isMemberUniversal`), but `Completion` doesn't record how a member was added,
+   *  so they are listed by hand and must be kept in sync with `Predef`.
+   */
+  private def withoutUniversalMembers(completions: List[Completion])(using Context): List[Completion] =
+    val universalOwners: Set[Symbol] =
+      Set(defn.AnyClass, defn.ObjectClass) ++
+        List("Ensuring", "StringFormat")
+          .map(name => getClassIfDefined(s"scala.Predef.$name"))
+          .filter(_.exists)
+    val universalMethods: Set[Symbol] =
+      List(nme.nn, nme.runtimeChecked, "->".toTermName)
+        .flatMap(name => defn.ScalaPredefModule.info.member(name).alternatives)
+        .map(_.symbol).toSet
+    def isUniversal(completion: Completion): Boolean =
+      completion.symbols.nonEmpty && completion.symbols.forall: sym =>
+        universalOwners.contains(sym.owner) || universalMethods.contains(sym)
+    completions.filterNot(isUniversal)
 
   protected def interpret(res: ParseResult)(using state: State): State = {
     res match {
@@ -413,9 +469,9 @@ class ReplDriver(settings: Array[String],
         for diag <- parsed.directiveDiagnostics do
           out.println(s"[warn] ${diag.message}")
         val src = parsed.source.textContent()
-        val classified = ReplDirectives.classify(src)
-        if classified.hasDirectives then
-          val stateAfterDirectives = interpretDirectives(classified)
+        val declared = ReplDirectives.read(src)
+        if declared.nonEmpty then
+          val stateAfterDirectives = interpretDirectives(declared)
           if parsed.trees.nonEmpty then
             propagateLanguageImports(parsed.trees)
             compile(parsed, stateAfterDirectives)
@@ -494,12 +550,11 @@ class ReplDriver(settings: Array[String],
             context = contextWithNewImports(newState.context, newImports)
           )
 
-          val warnings = newState.context.reporter
-            .removeBufferedMessages(using newState.context)
+          val warnings = newState.context.reporter.removeBufferedMessages
 
           inContext(newState.context):
             val (updatedState, definitions) =
-              if (!ctx.settings.XreplDisableEvaluation.value)
+              if (!ReplSettings.XreplDisableEvaluation.value)
                 renderDefinitions(unit.tpdTree, newestWrapper)(using newStateWithImports)
               else
                 (newStateWithImports, Seq.empty)
@@ -522,17 +577,6 @@ class ReplDriver(settings: Array[String],
   private def renderDefinitions(tree: tpd.Tree, newestWrapper: Name)(using state: State): (State, Seq[Diagnostic]) = {
     given Context = state.context
 
-    def resAndUnit(denot: Denotation)(using Context) = {
-      import scala.util.{Success, Try}
-      val sym = denot.symbol
-      val name = sym.name.show
-      val hasValidNumber = Try(name.drop(3).toInt) match {
-        case Success(num) => num < state.valIndex
-        case _ => false
-      }
-      name.startsWith(str.REPL_RES_PREFIX) && hasValidNumber && sym.info == defn.UnitType
-    }
-
     def extractAndFormatMembers(symbol: Symbol)(using Context): (State, Seq[Diagnostic]) = if (tree.symbol.info.exists) {
       val info = symbol.info
       val defs =
@@ -549,7 +593,7 @@ class ReplDriver(settings: Array[String],
           .filter(_.symbol.name.is(SimpleNameKind))
 
       val typeAliases =
-        info.bounds.hi.typeMembers.filter(_.symbol.info.isTypeAlias)
+        info.bounds.hi.typeMembers.filter(d => d.symbol.info.isTypeAlias && !d.symbol.is(Synthetic))
 
       // The wrapper object may fail to initialize if the rhs of a ValDef throws.
       // In that case, don't attempt to render any subsequent vals, and mark this
@@ -577,10 +621,7 @@ class ReplDriver(settings: Array[String],
           ++ defs.map(rendering.renderMethod)
           ++ renderedVals
         val diagnostics = if formattedMembers.isEmpty then rendering.forceModule(symbol) else formattedMembers
-        val reclaimed = vals.toList.reverse
-          .filter(_.symbol.name.show.startsWith(str.REPL_RES_PREFIX))
-          .takeWhile(resAndUnit)
-          .length
+        val reclaimed = ReplCompiler.reclaimableResults(vals, state.valIndex)
         (state.copy(valIndex = state.valIndex - reclaimed), diagnostics)
     }
     else (state, Seq.empty)
@@ -791,6 +832,14 @@ class ReplDriver(settings: Array[String],
             out.println(s"Error: ${ex.getMessage}")
           queryState
 
+    case Completions(rawExpr) =>
+      val expr = rawExpr.stripTrailing()
+      val (offset, comps) = completionsWithOffset(expr.length, expr, state, includeUniversal = false)
+      val lines = comps.map(c => s"[completions] ${expr.take(offset)}${c.label}").distinct.sorted
+      // A single `println`, so editors capturing one command's output get it in one chunk.
+      if lines.nonEmpty then out.println(lines.mkString("\n"))
+      state
+
     case Sh(expr) =>
       out.println(s"""The :sh command is deprecated. Use `import scala.sys.process._` and `"command".!` instead.""")
       state
@@ -838,17 +887,17 @@ class ReplDriver(settings: Array[String],
       state
   }
 
-  private def interpretDirectives(classified: ReplDirectives.DirectiveClassification)(using state: State): State =
+  private def interpretDirectives(declared: ReplDirectives.DirectiveLines)(using state: State): State =
     import ReplDirectives.ReplDirective.*
 
-    classified.warnings.foreach(warning => out.println(warning.toString))
-    val dependencies = classified.directives.collect:
+    declared.warnings.foreach(warning => out.println(warning.toString))
+    val dependencies = declared.directives.collect:
       case Dependency(coordinate) => coordinate
-    val jars = classified.directives.collect:
+    val jars = declared.directives.collect:
       case Jar(path) => path
-    val repositories = classified.directives.collect:
+    val repositories = declared.directives.collect:
       case Repository(repository) => repository
-    val resources = classified.directives.collect:
+    val resources = declared.directives.collect:
       case Resource(path) => path
     val stateWithRepositories = addRepositories(repositories)
     val stateWithDependencies = resolveAndAddDeps(dependencies)(using stateWithRepositories)
@@ -891,7 +940,9 @@ class ReplDriver(settings: Array[String],
   private def resolveAndAddDeps(depStrings: List[String])(using state: State): State =
     if depStrings.isEmpty then state
     else
-      val deps = depStrings.flatMap(DependencyResolver.parseDependency)
+      val (unparsed, deps) = depStrings.partitionMap: dep =>
+        DependencyResolver.parseDependency(dep).toRight(dep)
+      unparsed.foreach(dep => out.println(s"Unable to parse dependency '$dep'."))
       if deps.isEmpty then state
       else
         DependencyResolver.resolveDependencies(deps, state.repositories) match

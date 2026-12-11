@@ -28,7 +28,7 @@ import config.{Feature, MigrationVersion, ScalaVersion}
 import transform.patmat.Space
 import transform.patmat.SpaceEngine
 import typer.ErrorReporting.{err, matchReductionAddendum, substitutableTypeSymbolsInScope}
-import typer.ProtoTypes.{FunProto, ViewProto}
+import typer.ProtoTypes.{FunProto, ViewProto, ApplyingProto}
 import typer.Implicits.*
 import typer.Inferencing
 import StdNames.nme
@@ -39,7 +39,7 @@ import java.util.regex.Matcher.quoteReplacement
 import cc.CaptureSet
 import cc.Capabilities.Capability
 import dotty.tools.dotc.rewrites.Rewrites.ActionPatch
-import dotty.tools.dotc.util.Spans.Span
+import dotty.tools.dotc.util.Spans.{Span, SpanAfterStart}
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.config.SourceVersion
@@ -292,8 +292,16 @@ extends NotFoundMsg(MissingIdentID) {
       if name.isTypeName then
         val extra = if wrongKind.exists(_._2.sym.denot.is(Module)) then f" - did you mean $name.type?" else ""
         i"Expected a type, but found a term: $name$extra"
-      else
-        i"Expected a term, but found a type: $name"
+      else wrongKind.find(_._2.sym.isClass) match
+        case Some((_, binding)) =>
+          val cls = binding.sym
+          proto match
+            case _: ApplyingProto if cls.isOneOf(AbstractOrTrait) =>
+              i"$cls is abstract, cannot be instantiated"
+            case _ =>
+              i"$cls does not have a companion object"
+        case _ =>
+          i"Expected a term, but found a type: $name"
     else
       val candidates = inScopeCandidates(name.isTypeName, isApplied = proto.isInstanceOf[FunProto], rootImportOK = true).closestTo(missing)
       val addendum = didYouMean(candidates, proto, "")
@@ -367,8 +375,14 @@ class TypeMismatch(val found: Type, expected: Type, val inTree: Option[untpd.Tre
       if (found1 frozen_<:< expected1) || reported.fbounded then (found, expected)
       else (found1, expected1)
     val (foundStr, expectedStr) = Formatting.typeDiff(found2.normalized, expected2.normalized)
+    val extra =
+      if defn.isFunctionNType(found)
+        && SAMType.deconstruct(expected, ignoreFinalOrSealed = false).isEmpty
+        && SAMType.deconstruct(expected, ignoreFinalOrSealed = true).nonEmpty
+      then i"\nNote that conversion from a function to a single abstract method type is only possible if the type is neither ${hl("final")} nor ${hl("sealed")}"
+      else ""
     i"""|${preface}Found:    $foundStr
-        |Required: $expectedStr${reported.notes}"""
+        |Required: $expectedStr${reported.notes}$extra"""
   end msg
 
   override def msgPostscript(using Context): String =
@@ -1486,7 +1500,7 @@ class AmbiguousReference(
       case BindingPrec.Definition => "defined"
       case BindingPrec.Inheritance => "inherited"
       case BindingPrec.NamedImport => "imported by name"
-      case BindingPrec.WildImport => "imported"
+      case BindingPrec.WildImport | BindingPrec.ModuleImport => "imported"
       case BindingPrec.PackageClause => "found"
       case BindingPrec.NothingBound => assert(false)
     }
@@ -1690,8 +1704,15 @@ class DoesNotConformToBound(tpe: Type, which: String, bound: Type)(using Context
     case _ => false
   override def canExplain = !isBounds
   def msg(using Context) =
+    def isCapSet(tp: Type) = tp.derivesFrom(defn.Caps_CapSet)
+    def captures(tp: Type) = CaptureSet.ofType(tp, followResult = false)
     if isBounds then
       i"Type argument ${tpe} does not overlap with $which bound $bound"
+    else if isCapSet(tpe) && isCapSet(bound) then
+      if which == "lower" then
+        i"Capture set argument ${captures(tpe)} does not include its lower bound ${captures(bound)}"
+      else
+        i"Capture set argument ${captures(tpe)} is not included in its upper bound ${captures(bound)}"
     else
       i"Type argument ${tpe} does not conform to $which bound $bound"
 
@@ -2542,8 +2563,8 @@ extends NamingMsg(DoubleDefinitionID):
         |
         |In your code the two declarations
         |
-        |  ${atPhase(typerPhase)(previousDecl.showDcl)}
-        |  ${atPhase(typerPhase)(decl.showDcl)}
+        |  ${atPhase[String](typerPhase)(previousDecl.showDcl)}
+        |  ${atPhase[String](typerPhase)(decl.showDcl)}
         |
         |erase to the identical signature
         |
@@ -2558,7 +2579,7 @@ extends NamingMsg(DoubleDefinitionID):
         |   bytecode-level name via `@targetName`; for example:
         |
         |      @targetName("${decl.name.show}_2")
-        |      ${atPhase(typerPhase)(decl.showDcl)}
+        |      ${atPhase[String](typerPhase)(decl.showDcl)}
         |
         |Choose the `@targetName` argument carefully: it is the name that will be used
         |when calling the method externally, so it should be unique and descriptive.
@@ -2681,12 +2702,13 @@ class SynchronizedCallOnValueClass(stat: tpd.Tree)(using Context)
         |you intended."""
 }
 
-class ExtensionNullifiedByMember(method: Symbol, target: Symbol)(using Context)
+class ExtensionNullifiedByMember(method: Symbol, receiver: Symbol, target: Type)(using Context)
   extends Message(ExtensionNullifiedByMemberID):
   def kind = MessageKind.PotentialIssue
   def msg(using Context) =
-    val targetName = hl(target.name.toString)
-    i"""Extension method ${hl(method.name.toString)} will never be selected from type $targetName
+    val receiverName = hl(receiver.name.toString)
+    val targetName = if target == NoType then receiverName else hl(target.typeSymbol.name.toString)
+    i"""Extension method ${hl(method.name.toString)} will never be selected from type $receiverName
        |because $targetName already has a member with the same name and compatible parameter types."""
   def explain(using Context) =
     i"""Although extensions can be overloaded, they do not overload existing member methods.
@@ -3268,8 +3290,8 @@ class MissingImplicitArgument(
 
   override def msgPostscript(using Context) =
     arg.tpe match
-      case _: AmbiguousImplicits =>
-        ""  // show no disambiguation
+      case ambi: AmbiguousImplicits =>
+        ambi.captureSetNote  // show no disambiguation
       case _: TooUnspecific =>
         super.msgPostscript // show just disambiguation and match type trace
       case _ =>
@@ -3748,7 +3770,7 @@ class UnnecessaryNN(reason: String, sourcePosition: SourcePosition)(using Contex
   override def explain(using Context) = ""
 
   private val nnSourcePosition =
-    sourcePosition.withSpan(Span(sourcePosition.span.end, sourcePosition.span.end + 3, sourcePosition.span.end))
+    sourcePosition.withSpan(SpanAfterStart(sourcePosition.span.end, 3, 0))
 
   override def actions(using Context) =
     List(
@@ -4020,53 +4042,19 @@ final class IllegalUseOfSpecialized(using Context)
         trying to create a type synonym or a value with explicit type Specialized[X].
       """
 
-/** Shows up as a TypeError (in the notes field) if variance is attempted
- *  in a way which is incompatible with specialized traits. */
-final class IllegalVarianceInSpecializedTraitsNote(using Context) extends Note:
-  def render(using Context): String =
-    i"""
-    This use of variance is incompatible with specialized traits.
-
-    Specialized traits achieve a performance gain through a special erasure.
-    - Primitives are specialized: Foo[Int] erases to Foo$$sp$$Int
-    - Reference types are specialized to the highest non-top class: Foo[Lion] erases to Foo$$sp$$Animal
-    - Top classes are erased normally: Foo[Any] / Foo[AnyVal] / Foo[Object] / Foo[AnyRef] erase to Foo.
-    This means that variance patterns that cross these erasure categories will fail at
-    runtime due to a ClassCastException, so they are not permitted.
-
-    Please see the docs for more information on how specialized traits are erased.
-    Suggested fixes:
-      - Make the type of the target site more general e.g. Foo[Object] instead of Foo[Animal].
-      - Reconsider if you really need to use Nothing / Object / Any / AnyRef / AnyVal in your code.
-      - Remove Specialized from the definition of the corresponding parameter.
-    """
-
-  override def covers(other: Note)(using Context): Boolean =
-    other.isInstanceOf[IllegalVarianceInSpecializedTraitsNote]
 
 final class VarianceInSpecializedTraitsLimitation(using Context)
     extends Message(VarianceInSpecializedTraitsLimitationID):
   override def kind = MessageKind.PotentialIssue
   override protected def msg(using Context): String =
-    i"Type parameter is both Specialized and variant. This imposes additional typing restrictions."
+    i"Type parameter is both Specialized and variant. This inhibits specialization."
   override protected def explain(using Context): String =
-    i"""Specialized traits achieve a performance gain through a special erasure.
-    - Primitives are specialized: Foo[Int] erases to Foo$$sp$$Int
-    - Reference types are specialized to the highest non-top class: Foo[Lion] erases to Foo$$sp$$Animal
-    - Top classes are erased normally: Foo[Any] / Foo[AnyVal] / Foo[Object] / Foo[AnyRef] erase to Foo.
-    This means that certain variance patterns that cross these erasure categories will fail at
-    runtime due to a ClassCastException, so they are not permitted.
-
-    For example, treating Foo[Any] as Foo[Animal] via contravariance is not allowed with Specialized.
-
-    Please see the docs for more information on how specialized traits are erased.
-
-    If you accept this limitation you can silence this warning with @nowarn. For example:
-
-    @nowarn("id=E${VarianceInSpecializedTraitsLimitationID.errorNumber}")
-    inline trait Foo[-T: Specialized]:
-
-    Otherwise, remove Specialized, or remove the variance.
+    i"""Specialized traits have a special erasure to their specialized type.
+       |Having variant specialized type parameters limits specialization opportunities
+       |as they must revert to their original unspecialized erasure in order to maintain
+       |runtime type compatibility.
+       |
+       |If you accept this limitation you can silence this warning with @nowarn.
     """
 
 class UnreasonableCatch(tpe: Option[Type])(using Context)
@@ -4083,3 +4071,15 @@ class UnreasonableCatch(tpe: Option[Type])(using Context)
        |try to catch" ${hl("Error")}s, and on some platforms such as Scala.js,
        |such errors will immediately terminate the application and cannot be caught."""
 }
+
+final class InferUnionWarning(tp: Type)(using Context)
+  extends Message(ErrorMessageID.InferUnionWarningID):
+
+  def kind: MessageKind = MessageKind.Type
+
+  def msg(using Context): String =
+    i"""A type argument was inferred to be union type $tp
+       |This may indicate a programming error.
+       |"""
+
+  def explain(using Context): String = ""

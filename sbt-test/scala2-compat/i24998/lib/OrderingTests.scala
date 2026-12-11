@@ -9,7 +9,7 @@ object OrderingTests {
     assert(orElseOrd.compare(Pair(2, 0), Pair(1, 99)) > 0)
 
     val orElseByOrd = byA.orElseBy[Int](_.b)
-    assert(orElseByOrd.compare(Pair(1, 2), Pair(1, 3)) < 0) // error
-    assert(orElseByOrd.compare(Pair(2, 0), Pair(1, 99)) > 0) // error
+    assert(orElseByOrd.compare(Pair(1, 2), Pair(1, 3)) < 0)
+    assert(orElseByOrd.compare(Pair(2, 0), Pair(1, 99)) > 0)
   }
 }

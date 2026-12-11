@@ -105,6 +105,11 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
     tree.getAttachment(Typer.AdaptedTree).foreach(transformAllDeep)
     tree
 
+  override def transformUnApply(tree: UnApply)(using Context): tree.type =
+    // A synthetic Java record extractor retains the source reference (see #27678).
+    tree.fun.removeAttachment(Typer.AdaptedTree).foreach(transformAllDeep)
+    tree
+
   override def prepareForCaseDef(tree: CaseDef)(using Context): Context =
     nowarner.traverse(tree.pat)
     ctx
@@ -1161,7 +1166,7 @@ object CheckUnused:
           if bc == defn.PolyFunctionClass then
             sym.name == nme.apply
           else
-            sym.overriddenSymbol(inClass = bc, siteClass = owner).exists
+            sym.matchingDeclAlternatives(bc, owner.thisType).exists
       }
     def isAnnotated: Boolean = sym.hasAnnotation(defn.UnusedAnnot)
     // pick the symbol the user wrote for purposes of tracking

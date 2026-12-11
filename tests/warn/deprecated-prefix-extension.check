@@ -1,0 +1,8 @@
+-- Deprecation Warning: tests/warn/deprecated-prefix-extension.scala:17:4 ----------------------------------------------
+17 |    -vec // warn
+   |    ^
+   |    method unary_- is deprecated since 1.0: no
+-- Deprecation Warning: tests/warn/deprecated-prefix-extension.scala:20:4 ----------------------------------------------
+20 |    -t // warn
+   |    ^
+   |    method unary_- in object T is deprecated since 1.0: no

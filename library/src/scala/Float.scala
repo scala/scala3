@@ -22,6 +22,8 @@ import scala.language.`2.13`
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Float private extends AnyVal {
+  this: Float =>
+
   def toByte: Byte
   def toShort: Short
   def toChar: Char
@@ -403,7 +405,7 @@ object Float extends AnyValCompanion {
   implicit def float2double(x: Float): Double = x.toDouble
 
   extension (self: Float) {
-    /** Returns `'''true'''` if this number is finite and has no decimal component. */
+    /** Returns `true` if this number is finite and has no decimal component. */
     def isWhole: Boolean = {
       val i = self.toInt
       i.toFloat == self || i == Int.MaxValue && self < Float.PositiveInfinity || i == Int.MinValue && self > Float.NegativeInfinity

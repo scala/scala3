@@ -26,10 +26,7 @@ import Capabilities.Capability
 import NameKinds.WildcardParamName
 import MatchTypes.isConcrete
 import reporting.Message.Note
-import reporting.IllegalVarianceInSpecializedTraitsNote
 import scala.util.boundary, boundary.break
-import dotty.tools.dotc.transform.Specialization
-import dotty.tools.dotc.transform.DesugarSpecializedTraits
 import scala.util.control.NonFatal
 
 /** Provides methods to compare types.
@@ -617,7 +614,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
       case info2: TypeBounds =>
         def compareGADT: Boolean =
           tp2.symbol.onGadtBounds(gbounds2 =>
-            isSubTypeWhenFrozen(tp1, gbounds2.lo)
+            isSubType(tp1, gbounds2.lo, whenFrozen = gbounds2.lo ne gbounds2.hi)
             || tp1.match
                 case tp1: NamedType if ctx.gadt.contains(tp1.symbol) =>
                   // Note: since we approximate constrained types only with their non-param bounds,
@@ -712,6 +709,10 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
               (info1, info2) match
                 case (info1: PolyType, info2: PolyType) =>
                   info1.paramNames.hasSameLengthAs(info2.paramNames)
+                  && info1.paramInfos.lazyZip(info2.paramInfos).forall: (bounds1, bounds2) =>
+                    // as in comparisons of capture variables, `caps.any` is the top capability
+                    CCState.withGlobalCapAsRoot:
+                      isSubType(bounds2.subst(info2, info1), bounds1)
                   && isSubInfo(info1.resultType, info2.resultType.subst(info2, info1))
                 case (info1: MethodType, info2: MethodType) =>
                   matchingMethodParams(info1, info2, precise = false)
@@ -730,7 +731,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
             if defn.isFunctionType(tp2) then
               if tp2.derivesFrom(defn.PolyFunctionClass) then
-                return isSubInfo(tp1.member(nme.apply).info, tp2.refinedInfo)
+                val refs1 = tp1.captureSet
+                return (refs1.isAlwaysEmpty || compareCaptures(tp1, refs1, tp2))
+                  && isSubInfo(tp1.member(nme.apply).info, tp2.refinedInfo)
               else
                 tp1w.widenDealias match
                   case tp1: RefinedType =>
@@ -1010,7 +1013,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
           case info1 @ TypeBounds(lo1, hi1) =>
             def compareGADT =
               tp1.symbol.onGadtBounds(gbounds1 =>
-                isSubTypeWhenFrozen(gbounds1.hi, tp2)
+                isSubType(gbounds1.hi, tp2, whenFrozen = gbounds1.lo ne gbounds1.hi)
                 || narrowGADTBounds(tp1, tp2, approx, isUpper = true))
               && (tp2.isAny || GADTusage(tp1.symbol))
 
@@ -1429,7 +1432,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             case _ =>
               false
           }
-          loop(tycon1, args1)
+          ctx.handleRecursive("check for a matching apply", tp1):
+            loop(tycon1, args1)
         case _ =>
           false
       }
@@ -1965,31 +1969,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                    && defn.isByNameFunction(arg2.dealias) =>
                  isSubArg(arg1res, arg2.argInfos.head)
               case _ =>
-                if v < 0 then
-                  val isValidSubtype = isSubType(arg2, arg1)
-                  // Specialized traits have special variance rules because they have special erasure
-                  if tp1.classSymbol.isSpecializedTrait
-                     && Specialization.traitParamIsSpecialized(tp1.classSymbol, tparam.paramRef.typeSymbol)
-                     && isValidSubtype
-                     && !(DesugarSpecializedTraits.isSameErasureBucket(arg1, arg2))
-                  then
-                    addErrorNote(IllegalVarianceInSpecializedTraitsNote())
-                    false
-                  else // Normal contravariance case
-                    isValidSubtype
-                else if v > 0 then
-                  val isValidSubtype = isSubType(arg1, arg2)
-                  // Specialized traits have special variance rules because they have special erasure
-                  if tp1.classSymbol.isSpecializedTrait
-                     && Specialization.traitParamIsSpecialized(tp1.classSymbol, tparam.paramRef.typeSymbol)
-                     && isValidSubtype
-                     && (arg1 ne arg2)
-                     && (arg1.classSymbol == defn.NothingClass)
-                  then
-                    addErrorNote(IllegalVarianceInSpecializedTraitsNote())
-                    false
-                  else // Normal covariance case
-                    isValidSubtype
+                if v < 0 then isSubType(arg2, arg1)
+                else if v > 0 then isSubType(arg1, arg2)
                 else isSameType(arg2, arg1)
 
         val arg1 = args1.head

@@ -98,7 +98,7 @@ val v = Vec$impl$Int(Array(1, 2, 3, 4, 5))
 
 This provides a number of potential efficiency gains:
  - Avoid boxing in the API for values like the result of `scalarProduct` (as we will access the method on the specialized version).
- - Specialize on the concrete `Numeric` class instance for `T`, so that calls to `num`'s methods have static targets and can be inlined, and avoid boxing for internal values like `result` (if we use define and use a specialized version of Numeric).
+ - Specialize on the concrete `Numeric` class instance for `T`, so that calls to `num`'s methods have static targets and can be inlined, and avoid boxing for internal values like `result` (if we define and use a specialized version of Numeric).
  - Use an array `elems` specialized to the actual element instead of a fully generic array that has to be accessed via reflection. (The rest of the compiler already generates `int[]` when the source references `Array[Int]` so this comes for free through inline trait specialization).
 
 ## Creating Specialized Trait Instances
@@ -115,16 +115,21 @@ class Bar extends Foo[Int](10): // Type parameter does of course not need to be 
 object Baz extends Foo(12)
 val myBar = Bar()
 ```
- - Instantiation of an anonymous class instance directly from the Specialized trait: `new A[Ts](ps1)...(psN) {}`  where `A` is a specialized trait and the type parameters `Ts` and term parameters `ps1, ,,, psN` can also be absent. This has a special meaning, as it desugars to instantiating a _specialized instance class_ (`$impl$` class, see Expansion of Specialized Traits). This comes with the twin advantages that:
-    - there is no need for the boilerplate of manually defining an object/class to extend the specialized trait
-    - this specialized instance class is reused every time such an instance is created (there is no proliferation of anonymous classes).
-  
-    However, to facilitate this reuse, we must impose the following restrictions. Anonymous class instances acting as instances of Specialized traits:
-    - can extend only a single specialized trait [0],
-    - cannot mix in further classes or traits, and
-    - cannot contain member definitions.
+ - Instantiation of a _simple_ specialized anonymous class instance has special benefits, 
+   these instantiations erase to a _specialized instance class_ (`$impl$` class, see Expansion of Specialized Traits).
+ 
+  We define a simple specialized anonymous class as follows:
+    1. extends only a single specialized trait
+    2. does not mix in others classes or traits
+    3. does not contain member definitions
     
-    Should these restrictions be undesirable, the user can always create their own named `object` or `class` extending from a specialized trait (i.e. the first case for creation of a specialized object just above), which does not induce these restrictions.
+    Simple specialized anonymous classes comes with the following benefits:
+      - No need for the boilerplate of manually defining an object/class to extend the specialized trait.
+      - A specialized instance class is shared between every simple specialized anonymous class extending the same type.
+
+  An anonymous class that does not satisfy these conditions is treated just like a named `class` extending the specialized trait. 
+  It still implements the specialized interface, so member accesses through that interface avoid boxing, 
+  but it does not reuse a shared specialized class so each use site will generate its own class.
 
 [0] Note that because the specialized traits take evidence parameters for the `Specialized` typeclass, `new Foo[Int] {}` where `Foo` extends some other specialized trait `Bar` desugars in the compiler to `new Bar[Int] with Foo[Int] {}`, which means we can't distinguish these two cases. Therefore we allow 
 e.g. `new Bar[Int] with Foo[Int] {}` although there is no reason to use this in source code because it's exactly the same as writing `new Foo[Int] {}`.
@@ -171,6 +176,7 @@ Replacement of specializations with their corresponding specialized interface tr
 
  - If, for all n, `Cn` is one of the top classes `Any`/`AnyRef`/`AnyVal`/`Object`, or `Cn` is `Nothing`, the usual erased trait `Vec`.
  - If for at least one n, `Cn` is some other class, the corresponding specialized interface trait `SpecTrait$sp$C1$C2$C3`.
+ - If `SpecTrait` has a variant specialized type parameter, the usual erased trait `SpecTrait`, except in the parents of a class or trait.
 
 We also erase `new SpecTrait[T1, T2, T3, ....]` to:
  - `SpecTrait$impl()` if all type arguments are top classes or nothing.
@@ -238,44 +244,53 @@ The bodies of the interface traits and instance classes are completed by inlinin
 ## Relationship to other language features 
 
 ### Variance and Specialized Traits
-Specialized traits may define variance parameters e.g.:
+Specialized traits may declare variant specialized type parameters, e.g.:
 ```scala
 inline trait MyFunction1[-T1: Specialized, +R: Specialized]
 ```
-However, variance works in Scala because type parameters are erased, and so we can freely cast e.g. List[Lion] to List[Animal] at runtime. Because specialized traits have a special erasure (and necessarily, because this is how we get the specialization), a couple of variance patterns that are possible with standard traits are not possible with specialized traits. This concerns the top classes and `Nothing`.
+Usually specialized traits will have a special erasure, which breaks this for a couple of variance patterns involving the top classes and `Nothing`. With the erasure described above:
+ - Contravariance: a `RecyclingBin[Any]` (erased to `RecyclingBin`) can be used as a `RecyclingBin[Int]` (erased to `RecyclingBin$sp$Int`), but `RecyclingBin$impl` does not implement `RecyclingBin$sp$Int`.
+ - Covariance: a `MyList[Nothing]` (erased to `MyList`) can be used as a `MyList[Int]` (erased to `MyList$sp$Int`), but `MyList` is a supertype of `MyList$sp$Int`.
 
-In the contravariance case:
+Therefore, specialization `A[T1, ..., Tn]` of a trait `A` that has at least one variant specialized type parameter erases to the unspecialized trait `A` everywhere except in the parents of a class or trait. For example:
+
 ```scala
 inline trait RecyclingBin[-T: Specialized]:
-    def recycle(x: T) = println(s"Recycling ${x}")
+  def recycle(x: T) = println(s"Recycling ${x}")
 
-def recycleAnInteger(rbin: RecyclingBin[Int]) = 
-    rbin.recycle(100)
+def recycleAnInteger(rbin: RecyclingBin[Int]) =
+  rbin.recycle(100)
 
-recycleAnInteger(new RecyclingBin[Any]() {})    // RecyclingBin[Any] can be interpreted as RecyclingBin[Int] due to contravariance
-recycleAnInteger(new RecyclingBin[AnyVal]() {}) // RecyclingBin[AnyVal] can be interpreted as RecyclingBin[Int] due to contravariance
+class IntBin extends RecyclingBin[Int]
 
-// Yet, this erases to:
-def recycleAnInteger(rbin: RecyclingBin$sp$Int) = 
-    rbin.recycle(100)
-
-recycleAnInteger(RecyclingBin$impl().asInstanceOf[RecyclingBin$sp$Int]) // RecyclingBin$impl cannot be cast to RecyclingBin$sp$Int; Any and Int live in different erasure "buckets" so their erased types are unrelated
-recycleAnInteger(RecyclingBin$impl{}.asInstanceOf[RecyclingBin$sp$Int]) // RecyclingBin$impl cannot be cast to RecyclingBin$sp$Int
+recycleAnInteger(new RecyclingBin[Any]() {})    // RecyclingBin[Any] can be used as RecyclingBin[Int] due to contravariance
+recycleAnInteger(new RecyclingBin[AnyVal]() {}) // RecyclingBin[AnyVal] can be used as RecyclingBin[Int] due to contravariance
+recycleAnInteger(new IntBin)
 ```
-Therefore we have the following issues:
-- `RecyclingBin[Any]`, `RecyclingBin[AnyVal]` may not be passed to `RecyclingBin[Int]` whereas normally they would be able to be passed
-- `RecyclingBin[Any]`, `RecyclingBin[Object / AnyRef]` may not be passed to `RecyclingBin[Paper]` whereas normally they would.
+erases to:
+```scala
+def recycleAnInteger(rbin: RecyclingBin) = ...  // not RecyclingBin$sp$Int
 
-These uses of contravariance can never succeed. Rather than allowing them to always fail at runtime, we reject them at compilation time. We impose an additional restriction on contravariance with specialized parameters:
-- If (when `F1 >:> F2`) `A[F1]` is to be interpreted as `A[F2]` under `A[-T: Specialized]`, we require that `SpecType(F1) = SpecType(F2)`. Given `F1 >:> F2` and looking at the definition of `SpecType` this means concretely:
-  - `RecyclingBin[Any]`, `RecyclingBin[AnyVal]` may not be passed to `RecyclingBin[Int]` whereas normally they would
-  - `RecyclingBin[Any]`, `RecyclingBin[Object / AnyRef]` may not be passed to `RecyclingBin[Paper]` whereas normally they would.
-  - `RecyclingBin[Any]` may be passed to `RecyclingBin[Object]`, `RecyclingBin[AnyRef]`, `RecyclingBin[AnyVal]` as these all erase to `RecyclingBin`.
+class IntBin extends RecyclingBin, RecyclingBin$sp$Int
 
-Covariance has a similar problem:
- - In general covariance works fine because it corresponds to interpreting `A[F1]` as `A[F2]` where `F1 <:< F2`. Either`A[F1]` and `A[F2]` both erase to the same type (`A$sp$SpecType(F2)`, or `A` if `F1` and `F2` are both top classes), or `A[F1]` erases to `A$sp$F1` and `A[F2]` erases to `A` (`F2` is a top class while `F1` is not). But `A$sp$F1` is a subtype of `A` by definition so the upcast will succeed (and upcasts are generally cheap compared to downcasts on the JVM so this is acceptable from a performance perspective).  
- - The only exception is with `Nothing`, because we want to interpret `A[Nothing]` as e.g. `A[Int]`, but we erase `A[Nothing]` to `A`. `A >:> A$sp$Int` so this doesn't work and so we also have to reject covariance using `Nothing`. To implement this correctly would require a specialization `A$sp$Nothing` which extends every single specialization in the program, and this was deemed infeasible. The lack of covariance with `Nothing` makes the code less ergonomic in some cases. For example `case object Nil extends List[Nothing]` has to become `inline trait Nil[T: Specialized] extends List[T]` and `inline def apply[T: Specialized] = new Nil[T] () {}`, but we don't lose too much expressivity.
+recycleAnInteger(new RecyclingBin$impl())
+recycleAnInteger(new RecyclingBin$impl())
+recycleAnInteger(new IntBin())
+```
+The specialized interface traits and instance classes are still generated, and instances of them still carry the specialized method implementations, but references to the trait in signature no longer name them. 
+As a consequence, the invariant `T <:< Foo[Int] <=> T <:< Foo$sp$Int` only holds for specialized traits without variant specialized type parameters.
 
+To recover some of the lost performance, calls to members of such a trait whose receiver has a fully specialized static type are dispatched on the runtime class of the receiver. 
+For example, `rbin.recycle(100)` becomes:
+```scala
+val rbin1 = rbin
+if rbin1.isInstanceOf[RecyclingBin$sp$Int] then
+  rbin1.asInstanceOf[RecyclingBin$sp$Int].recycle(100) // calls the specialized method, no boxing
+else
+  rbin1.recycle(100)                                  // calls the generic method
+```
+
+Since the specialization opportunities are reduced, declaring a specialized type parameter as variant produces a warning (E234).
 
 ### `sealed` Specialized traits
 Like other traits, specialized traits may be `sealed`, but this requires some thought. In particular, the generated `$sp$` traits and `$impl$` classes extend the `sealed` specialized trait potentially from another file without the user being aware that this is happening behind the scenes. We want to allow for example:
@@ -361,7 +376,7 @@ These could be lifted with additional work.
 
 | Behaviour                | Limitation | Chance of fixing / limited by |
 |--------------------------|-----------------------------------------------|---|
-| Use of `?` bounds | May not be used for Specialized parameters; however may be used for non-Specialized parameters in specialized traits. | It was thought that this would be challenging because it would require bridge methods that "despecialize" to ensure that `A$sp$Int` implements `A`'s interface. In the end these bridge methods have been implements, so it should be very possible to lift this restriction as future work.|
+| Use of `?` bounds | May not be used for Specialized parameters; however may be used for non-Specialized parameters in specialized traits. | It was thought that this would be challenging because it would require bridge methods that "despecialize" to ensure that `A$sp$Int` implements `A`'s interface. In the end these bridge methods have been implemented, so it should be very possible to lift this restriction as future work.|
 | Defining specialized traits inside traits/classes/objects | May define specialized traits inside `object`s. May not define them inside `class`es or `trait`s. | Limited by the way we flatten the owners of generated `$impl$` classes and `$sp$` traits. We really want to build the `Foo$impl$` class directly next to `Foo`. For a single CU this would be possible if we walked the entire tree and found where these belong; for multiple CUs it is more complicated as the tree may not exist in the current CU. The case of path dependent specialized traits was deemed niche enough to not be high priority, and for multiple CUs seems very tricky. |
 
 ## A Larger Case Study
@@ -511,24 +526,19 @@ inline def bar3[S: Specialized] = new T1[List[List[S]]]() {}    // ok
 
 Note that in the cases with `List` this restriction is imposed not because of the definition of `List`, but rather simply because we have a 
 type variable `S` which is not marked as Specialized which appears 'somewhere inside' a type in a Specialized position. Again this is done to
-avoid confusion. A user extending `T1[List[S]]` would likely expect some degree of specialization to given the definition of `T1`, but this 
+avoid confusion. A user extending `T1[List[S]]` would likely expect some degree of specialization to the given definition of `T1`, but this 
 is not possible if `S` is not marked as `Specialized`. In practice `specType(List[_])` is `Any` however.
 
 ## Specialized Traits in the Compiler
-We introduce a new phase `desugarSpecializedTraits` responsible for detecting specializations, generating the necessary `$sp$` and `$impl$` 
+The phase `specializeInlineTraits` is responsible for inlining inline traits.
+We extend the phase to detect specializations, generating the necessary `$sp$` and `$impl$`
 classes for these specializations, and inlining into them.
 
 The replacement of references to e.g. `Vec[Int]` with `Vec$sp$Int` and `new Vec[Int] {}` with `Vec$impl$Int()` is done at erasure, because we cannot change signatures before then, and doing it afterwards would not prevent the boxing that we seek to avoid. 
 
-Specialized traits rely on the semantics and implementation of inline traits, so it may seem logical that `desugarSpecializedTraits` would merely generate
-the prototypes for the classes, and allow `specializeInlineTraits` to inline the bodies. We *do not* do this. Rather, the phase `desugarSpecializedTraits` directly performs inlining of the parent traits (`Vec[Int]` in the above example) into the
-generated `$sp$` traits and `$impl$` classes, sharing the relevant code with the `specializeInlineTraits` phase through
-the `Inlines.scala` file. 
 
-This is done because while we want to keep the two phases separate and avoid coupling where possible (thus allowing e.g. specialized traits to be disabled 
-while maintaining inline traits), implementing specialized traits requires being able to alternate
- between the inlining and specializing steps in some cases. Consider the following
-example:
+The implementation of specialized traits requires being able to alternate between the trait inlining and trait specializing steps in some cases. 
+Consider the following example:
 
 ```scala
 inline trait D[R: Specialized]
@@ -561,14 +571,14 @@ Inlining the body of `C` into this trait will create a reference to `D[Char]`, w
 it is possible to create arbitrarily long chains requiring alternating between specialized trait generation and inline trait inlining. We note that 
 this problem arises not only with the `$sp$` traits, but also the `$impl$` classes (see `specialized-trait-inlining-causes-implementation-required.scala`).
 
-To resolve this problem without alternating between and looping the `specializeInlineTraits` and `desugarSpecializedTraits` phases in an inconvenient way, we opt to make:
-- `specializeInlineTraits` responsible for inlining inline traits written directly in user code:
-   - If a specialized trait creates an inline trait inlining opportunity which is not `specialized`, this is dealt with by `specializeInlineTraits`. 
-   - Further if a user writes `class Bar extends Foo[Int]` where Foo is declared Specialized, `specializeInlineTraits` will do the inlining. 
-- `desugarSpecializedTraits` responsible for finding specializations and generating the required `$sp$` traits and `$impl$` classes, inlining the parent specialized traits into these traits/classes, and repeating until no more inlining can be performed and no more `$sp$` traits and `$impl$` classes are needed.
+This broken down into two steps:
+- First it traverses the compilation unit and inlines traits in user code:
+   - If a specialized trait creates an inline trait inlining opportunity which is not `specialized`, this is dealt with by this step.
+   - Further if a user writes `class Bar extends Foo[Int]` where Foo is declared Specialized, this step will do the inlining.
+- Then it finds specializations and generates the required `$sp$` traits and `$impl$` classes, inlining the parent specialized traits into these traits/classes, and repeating until no more inlining can be performed and no more `$sp$` traits and `$impl$` classes are needed. 
+Inlining is also applied to the generated classes, since they are not part of the initial traversal.
 
-This decouples the responsibilities of the two phases, but given that `desugarSpecializedTraits` could produce a reference that requires inline trait inlining
-in the child class (e.g. `tests/run/specialized-trait-requires-inline-trait-inlining.scala`) we need to run `desugarSpecializedTraits` first.
+The inlining step must come first, because the specialization step can only see specializations (e.g. `T1[Int]` in `tests/run/specialized-trait-inline-trait-ordering-edge-case.scala`) once inline traits have been inlined into the child class.
 
 We also need to introduce a miniphase `pruneSpecializedMethods` which removes specialized methods. These methods are inline so they would be removed later anyway, but we need to remove them before `pruneInlineTraits` to avoid potentially creating dangling references.
 

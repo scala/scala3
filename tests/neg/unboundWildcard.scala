@@ -1,3 +1,5 @@
+//> using options -source 3.10
+
 object unboundWildcard {
 
   val wildcardVal: _ = 0  // error: unbound wildcard type

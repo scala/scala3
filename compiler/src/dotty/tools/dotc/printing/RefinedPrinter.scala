@@ -31,7 +31,7 @@ import config.SourceVersion.*
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.dotc.ast.untpd.{MemberDef, Modifiers, PackageDef, RefTree, Template, TypeDef, ValOrDefDef}
 import cc.*
-import cc.Mutability.isUpdateMethod
+import cc.Mutability.{isUpdateMethod, isUpdateClass}
 import dotty.tools.dotc.parsing.JavaParsers
 import dotty.tools.dotc.transform.TreeExtractors.BinaryOp
 
@@ -164,6 +164,13 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
       if (!tsym.exists) super.refinementNameString(tp)
       else simpleNameString(tsym)
     }
+
+  /** Is `app` an application to a using clause?
+    * Carefully not forcing completion of a typed tree symbol to avoid cyclic references.
+    */
+  private def isUsingApply(app: Apply[?]): Boolean =
+    val fnSym = if app.fun.hasType then app.fun.symbol else NoSymbol
+    (!fnSym.exists || fnSym.isCompleted) && app.applyKind == ApplyKind.Using
 
   protected def arrow(isGiven: Boolean, isPure: Boolean): String =
     (if isGiven then "?" else "") + (if isPure then "->" else "=>")
@@ -505,7 +512,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
           case _ =>
             toText(name)
         }
-        if (isBackquoted(tree) && !homogenizedView) "`" ~ toText(name) ~ "`"
+        if (isBackquoted(id) && !homogenizedView) "`" ~ toText(name) ~ "`"
         else if (name.isTypeName) typeText(txt)
         else txt
       case tree @ Select(qual, name) =>
@@ -529,7 +536,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
         else
           toTextLocal(fun)
           ~ "("
-          ~ Str("using ").provided(app.applyKind == ApplyKind.Using && !homogenizedView)
+          ~ Str("using ").provided(isUsingApply(app) && !homogenizedView)
           ~ argsTreeText(args)
           ~ ")"
       case tree: TypeApply =>
@@ -1198,7 +1205,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
     if (rawFlags.is(Param)) flagMask = flagMask &~ Given
     val flags = rawFlags & flagMask
     var flagsText = toTextFlags(sym, flags)
-    if sym.isUpdateMethod then flagsText ~~= keywordStr("update")
+    if sym.isUpdateMethod || sym.isUpdateClass then flagsText ~~= keywordStr("update")
     val annotTexts =
       if sym.exists then
         sym.annotationsUNSAFE.filterNot(ann => dropAnnotForModText(ann.symbol)).map(toText)

@@ -138,6 +138,7 @@ object desugar {
             // Annotations are added while completing the constructor,
             // so the back reference to foo reaches here which re-initiates the constructor completion.
             // So we just skip, as completion is already being triggered.
+            completer.rebaseContextRunIfLateCompiled()
             completer.completeConstructor(sym)
           case _ =>
         }
@@ -236,7 +237,7 @@ object desugar {
           paramss = (setterParam :: Nil) :: Nil,
           tpt     = TypeTree(defn.UnitType),
           rhs     = setterRhs
-        ).withMods((vdef.mods | Accessor) &~ (CaseAccessor | GivenOrImplicit | Lazy | Transparent))
+        ).withMods(vdef.mods.safe_|(Accessor) &~ (CaseAccessor | GivenOrImplicit | Lazy | Transparent))
         .dropEndMarker() // the end marker should only appear on the getter definition
       Thicket(vdef1, setter)
     else vdef1
@@ -292,20 +293,22 @@ object desugar {
       case ContextBounds(tbounds, ctxbounds) =>
         val isMember = evidenceFlags.isAllOf(DeferredGivenFlags)
         for bound <- ctxbounds do
-          val (evidenceName, spanPoint) = bound match
+          val (evidenceName, span) = bound match
+            // if there is an explicitly given name, use it.
             case ContextBoundTypeTree(_, _, ownName) if !ownName.isEmpty =>
               val realName = ownName.stripModuleClassSuffix.lastPart
-              (ownName, bound.span.end - realName.length) // if there is an explicitly given name, use it.
+              val point = bound.span.end - spanOffsetIfBackquoted(bound) - realName.length
+              (ownName, bound.span.withPoint(point))
             case _ =>
-              if Config.nameSingleContextBounds
+              val useTypeParamName = Config.nameSingleContextBounds
                 && !isMember
                 && ctxbounds.tail.isEmpty
                 && Feature.enabled(Feature.modularity)
-              then (tdef.name.toTermName, bound.span.point)
-              else (freshName(bound), bound.span.point)
+              val name = if useTypeParamName then tdef.name.toTermName else freshName(bound)
+              (name, bound.span)
           evidenceNames += evidenceName
           val evidenceParam =
-            ValDef(evidenceName, bound, EmptyTree).withFlags(evidenceFlags).withSpan(bound.span.withPoint(spanPoint))
+            ValDef(evidenceName, bound, EmptyTree).withFlags(evidenceFlags).withSpan(span)
           evidenceParam.pushAttachment(ContextBoundParam, ())
           evidenceBuf += evidenceParam
         tbounds
@@ -1446,7 +1449,7 @@ object desugar {
 
   /**     val p1, ..., pN: T = E
    *  ==>
-   *      makePatDef[[val p1: T1 = E]]; ...; makePatDef[[val pN: TN = E]]
+   *      makePatDef(val p1: T1 = E); ...; makePatDef(val pN: TN = E)
    *
    *      case e1, ..., eN
    *  ==>
@@ -1456,8 +1459,7 @@ object desugar {
     val PatDef(mods, pats, tpt, rhs) = pdef
     if mods.isEnumCase then
       def expand(id: Ident, definesLookups: Boolean) =
-        expandSimpleEnumCase(id.name.asTermName, mods, definesLookups,
-            Span(id.span.start, id.span.end, id.span.start))
+        expandSimpleEnumCase(id.name.asTermName, mods, definesLookups, withNamePoint(id.span, id))
 
       val ids = pats.asInstanceOf[List[Ident]]
       if definesEnumLookupMethods(pdef) then
@@ -2116,7 +2118,7 @@ object desugar {
   private def derivedValDef(originalSpan: Span, named: NameTree, tpt: Tree, rhs: Tree, mods: Modifiers)(using Context) =
     val vdef = ValDef(named.name.asTermName, tpt, rhs)
       .withMods(mods)
-      .withSpan(originalSpan.withPoint(named.span.start))
+      .withSpan(withNamePoint(originalSpan, named))
       .withAttachment(PatternVar, ())
     val mayNeedSetter = valDef(vdef)
     mayNeedSetter

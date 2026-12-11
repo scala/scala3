@@ -73,7 +73,7 @@ object Interactive {
   def matchSymbol(tree: Tree, sym: Symbol, include: Include.Set)(using Context): Boolean = {
 
     def overrides(sym1: Symbol, sym2: Symbol) =
-      sym1.owner.derivesFrom(sym2.owner) && sym1.overriddenSymbol(sym2.owner.asClass) == sym2
+      sym1.owner.derivesFrom(sym2.owner) && sym1.overrides(sym2)
 
     (  sym == tree.symbol
     || sym.exists && sym == tree.symbol.sourceSymbol

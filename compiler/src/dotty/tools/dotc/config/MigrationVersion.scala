@@ -8,7 +8,7 @@ import core.Contexts.Context
 
 enum MigrationVersion(val warnFrom: SourceVersion, val errorFrom: SourceVersion):
   case Scala2to3 extends MigrationVersion(`3.0`, `3.0`)
-  case OverrideValParameter extends MigrationVersion(`3.0`, future)
+  case OverrideValParameter extends MigrationVersion(`3.0`, `3.11`)
   // we tighten for-comprehension without `case` to error in 3.4,
   // but we keep pat-defs as warnings for now ("@unchecked"),
   // until we propose an alternative way to assert exhaustivity to the typechecker.
@@ -22,7 +22,7 @@ enum MigrationVersion(val warnFrom: SourceVersion, val errorFrom: SourceVersion)
   case RemoveThisQualifier extends MigrationVersion(`3.4`, future)
   case UninitializedVars extends MigrationVersion(`3.4`, future)
   case VarargSpliceAscription extends MigrationVersion(`3.4`, future)
-  case WildcardType extends MigrationVersion(`3.4`, future)
+  case WildcardType extends MigrationVersion(`3.4`, `3.11`)
   case KindProjectorSyntax extends MigrationVersion(`3.12`, future)
   case WithOperator extends MigrationVersion(`3.4`, `3.10`)
   case FunctionUnderscore extends MigrationVersion(`3.4`, future)
@@ -30,7 +30,7 @@ enum MigrationVersion(val warnFrom: SourceVersion, val errorFrom: SourceVersion)
   case AmbiguousNamedTupleSyntax extends MigrationVersion(`3.6`, future)
   case ImportWildcard extends MigrationVersion(future, future)
   case ImportRename extends MigrationVersion(future, future)
-  case ParameterEnclosedByParenthesis extends MigrationVersion(future, future)
+  case ParameterEnclosedByParenthesis extends MigrationVersion(`3.11`, future)
   case XmlLiteral extends MigrationVersion(future, future)
   case GivenSyntax extends MigrationVersion(future, future)
   case ImplicitParamsWithoutUsing extends MigrationVersion(`3.7`, future)

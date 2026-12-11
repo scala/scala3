@@ -1,7 +1,12 @@
 trait Foo[F[_]]
+trait Qux[F[_, _]]
 trait Baz[F[_], A, B]
 
-// `_` is still a wildcard here, so `*` is not rewritten
-class Bar1 extends Foo[Map[_, *]]
-class Bar2 extends Foo[λ[x => Map[_, x]]]
-class Bar3 extends Foo[λ[x => Baz[x => *, Int, x]]]
+class Bar1 extends Foo[Either[Int, *]]
+class Bar2 extends Foo[* => Int]
+class Bar3 extends Foo[(Int, *, Int)]
+class Bar4 extends Qux[Either[+*, -*]]
+class Bar5 extends Foo[λ[x => Either[Int, x]]]
+class Bar6 extends Qux[λ[(x, `+y`) => Either[y, x]]]
+class Bar7 extends Foo[λ[x => Baz[x => *, Int, x]]]
+class Bar8 extends Qux[Map[_, *]]

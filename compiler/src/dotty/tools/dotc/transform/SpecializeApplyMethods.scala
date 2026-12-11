@@ -95,9 +95,11 @@ class SpecializeApplyMethods extends MiniPhase with InfoTransformer {
         val ddef = DefDef(
           applySym.asTerm,
           { vparamss =>
-              This(cls)
-                .select(nme.apply)
-                .appliedToArgss(vparamss)
+              val genericApply = This(cls).select(nme.apply)
+              val args = vparamss.lazyZip(genericApply.tpe.widen.paramInfoss).map:
+                (params, formals) => params.lazyZip(formals).map(_.ensureConforms(_))
+              genericApply
+                .appliedToArgss(args)
                 .ensureConforms(applySym.info.finalResultType)
           }
         )

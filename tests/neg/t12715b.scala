@@ -1,3 +1,5 @@
+//> using options -source:3.10
+
 trait B:
   def f: Float = 1.0f
 

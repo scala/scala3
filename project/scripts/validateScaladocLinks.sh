@@ -38,11 +38,13 @@ IGNORE_URLS="${IGNORE_URLS},/dottydoc.css/"
 IGNORE_URLS="${IGNORE_URLS},/github.com/"
 # External sites that return 403/404 or change paths (redirects, moved pages)
 IGNORE_URLS="${IGNORE_URLS},/dl.acm.org/"
+# Returns 405 to GitHub Actions runners for every request, although the links work
+IGNORE_URLS="${IGNORE_URLS},/infoscience.epfl.ch/"
 # nightlyOf links to potentially not yet existing pages
 IGNORE_URLS="${IGNORE_URLS},/docs.scala-lang.org\/scala3\/reference\//"
 
-# Status codes = timeouts, connection refused, DNS errors, transient upstream errors; ignore so CI does not flake.
-IGNORE_STATUS_CODES="0,301,502,503,520,521,522,523,524,530"
+# Status codes = timeouts, connection refused, DNS errors, transient upstream errors, rate limiting; ignore so CI does not flake.
+IGNORE_STATUS_CODES="0,301,429,502,503,520,521,522,523,524,530"
 
 # Takes too much time (~30 min) to validate all subdirs in api/scala; only package scala is checked
 IGNORE_FILES='/api\/scala\/[^/]+\//'

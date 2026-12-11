@@ -14,9 +14,8 @@ import reporting.trace
 import config.Printers.typr
 import config.Feature
 import typer.ProtoTypes.*
-import typer.ForceDegree
+import typer.Inferencing.{ForceDegree, IfBottom}
 import typer.Inferencing.*
-import typer.IfBottom
 import Annotations.Annotation
 import cc.{CapturingType, derivedCapturingType, CaptureSet, captureSet, isBoxed}
 import CaptureSet.{IdentityCaptRefMap, VarState}
@@ -564,18 +563,24 @@ object TypeOps:
       @threadUnsafe lazy val forbidden = symsToAvoid.toSet
       def toAvoid(tp: NamedType) = forbidden.contains(tp.symbol)
 
+      private var pendingTypeVars: List[TypeVar] = Nil
+
       override def apply(tp: Type): Type = tp match
         case tp: TermRef if toAvoid(tp) =>
           replacements.get(tp.symbol) match
             case Some(replacement) => replacement
             case None => super.apply(tp)
         case tp: TypeVar if mapCtx.typerState.constraint.contains(tp) =>
-          val lo = TypeComparer.instanceType(
-            tp.origin,
-            fromBelow = variance > 0 || variance == 0 && tp.hasLowerBound,
-            tp.widenPolicy)(using mapCtx)
-          val lo1 = apply(lo)
-          if (lo1 ne lo) lo1 else tp
+          if pendingTypeVars.exists(_ eq tp) then tp
+          else
+            pendingTypeVars = tp :: pendingTypeVars
+            val lo = TypeComparer.instanceType(
+              tp.origin,
+              fromBelow = variance > 0 || variance == 0 && tp.hasLowerBound,
+              tp.widenPolicy)(using mapCtx)
+            val lo1 = apply(lo)
+            pendingTypeVars = pendingTypeVars.tail
+            if (lo1 ne lo) lo1 else tp
         case _ =>
           super.apply(tp)
       end apply
@@ -954,11 +959,21 @@ object TypeOps:
     // variance. As this logic is only needed in exhaustivity check,
     // we manually patch subtyping check instead of changing TypeComparer.
     // See tests/patmat/i3645b.scala
-    def parentQualify(tp1: Type, tp2: Type) = tp1.classSymbol.info.parents.exists { parent =>
-      parent.argInfos.nonEmpty && approximateParent(parent) <:< tp2
-    }
+    def parentQualify(tp1: Type, tp2: Type) =
+      // This doesn't do what we want when a subclass inherits from a raw version of the superclass,
+      // e.g., `class X<T>` having `A<String> extends X<String>` and `B extends X` as children.
+      // Detect this and use the type anyway. See tests/warn/patmat-raw.
+      def looksLikeRawType(t: Type): Boolean = t match
+        case AppliedType(_, args) => args.forall(_.isInstanceOf[TypeBounds])
+        case _ => t.typeParams.nonEmpty
+      tp1.classSymbol.info.parents.exists { parent =>
+        // If the parent is a raw type, the relationship is inverted.
+        // Consider the `tests/warn/patmat-raw` case, where the `parent` of `TimedOut` is a raw `Event`, which we consider a supertype of `Event[String]`
+        (parent.argInfos.nonEmpty && approximateParent(parent) <:< tp2) || (looksLikeRawType(parent) && tp2 <:< parent)
+      }
 
     def instantiate(): Type = {
+      // This bizarre loop fixes tests/pos/i16539.scala
       for tp <- mixins.reverseIterator do
         protoTp1 <:< tp
       maximizeType(protoTp1, NoSpan)
@@ -983,10 +998,10 @@ object TypeOps:
   class StripTypeVarsMap(using Context) extends TypeMap:
     def apply(tp: Type) = mapOver(tp).stripTypeVar
 
-  /** Map no-flip covariant occurrences of `into[T]` to `T @$into` */
+  /** Map covariant and invariant occurrences of `into[T]` to `T @$into` */
   def suppressInto(using Context) = new FollowAliasesMap:
     def apply(t: Type): Type = t match
-      case AppliedType(tycon: TypeRef, arg :: Nil) if variance >= 0 && defn.isInto(tycon.symbol) =>
+      case AppliedType(tycon: TypeRef, arg :: Nil) if variance >= 0 && t.isInto =>
         AnnotatedType(arg, Annotation(defn.SilentIntoAnnot, util.Spans.NoSpan))
       case _: MatchType | _: LazyRef =>
         t
@@ -995,7 +1010,7 @@ object TypeOps:
       case _ =>
         mapFollowingAliases(t)
 
-  /** Map no-flip covariant occurrences of `T @$into` to `into[T]` */
+  /** Map covariant and invariant occurrences of `T @$into` to `into[T]` */
   def revealInto(using Context) = new FollowAliasesMap:
     def apply(t: Type): Type = t match
       case AnnotatedType(t1, ann) if variance >= 0 && ann.symbol == defn.SilentIntoAnnot =>
@@ -1009,7 +1024,7 @@ object TypeOps:
       case _ =>
         mapFollowingAliases(t)
 
-  /** Apply [[Type.stripTypeVar]] recursively. */
+  /** Apply `Type.stripTypeVar` recursively. */
   def stripTypeVars(tp: Type)(using Context): Type =
     new StripTypeVarsMap().apply(tp)
 

@@ -129,7 +129,7 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
 
       extension [ThisTree <: Tree](self: ThisTree)
         def changeOwner(newOwner: Symbol): ThisTree =
-          tpd.TreeOps(self).changeNonLocalOwners(newOwner).asInstanceOf[ThisTree]
+          tpd.changeNonLocalOwners(self)(newOwner).asInstanceOf[ThisTree]
       end extension
 
     end TreeMethods
@@ -461,8 +461,8 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
           else None
 
         def tpe: TypeRepr = self.tpe.widenSkolem
-        def underlyingArgument: Term = new tpd.TreeOps(self).underlyingArgument
-        def underlying: Term = new tpd.TreeOps(self).underlying
+        def underlyingArgument: Term = tpd.underlyingArgument(self)
+        def underlying: Term = tpd.underlying(self)
         def etaExpand(owner: Symbol): Term = self.tpe.widen match {
           case mtpe: Types.MethodType if !mtpe.isParamDependent =>
             val closureResType = mtpe.resType match {
@@ -471,7 +471,7 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
             }
             val closureTpe = Types.MethodType(mtpe.paramNames, mtpe.paramInfos, closureResType)
             val closureMethod = dotc.core.Symbols.newAnonFun(owner, closureTpe)
-            tpd.Closure(closureMethod, tss => new tpd.TreeOps(self).appliedToTermArgs(tss.head).etaExpand(closureMethod))
+            tpd.Closure(closureMethod, tss => tpd.appliedToTermArgs(self)(tss.head).etaExpand(closureMethod))
           case _ => self
         }
 
@@ -730,12 +730,12 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
         def fun: Term = self match
           case self: tpd.Apply => self.fun
           case self: tpd.Quote => // TODO expose Quote AST in Quotes
-            import dotty.tools.dotc.ast.tpd.TreeOps
+            import dotty.tools.dotc.ast.tpd.appliedToType
             tpd.ref(dotc.core.Symbols.defn.QuotedRuntime_exprQuote)
               .appliedToType(self.bodyType)
               .withSpan(self.span)
           case self: tpd.Splice => // TODO expose Splice AST in Quotes
-            import dotty.tools.dotc.ast.tpd.TreeOps
+            import dotty.tools.dotc.ast.tpd.appliedToType
             tpd.ref(dotc.core.Symbols.defn.QuotedRuntime_exprSplice)
               .appliedToType(self.tpe)
               .withSpan(self.span)
@@ -1974,9 +1974,9 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
           dotc.core.Symbols.defn.isTupleNType(self)
         def select(sym: Symbol): TypeRepr = self.select(sym)
         def appliedTo(targ: TypeRepr): TypeRepr =
-          dotc.core.Types.decorateTypeApplications(self).appliedTo(targ)
+          dotc.core.Types.appliedTo(self)(targ)
         def appliedTo(targs: List[TypeRepr]): TypeRepr =
-          dotc.core.Types.decorateTypeApplications(self).appliedTo(targs)
+          dotc.core.Types.appliedTo(self)(targs)
         def substituteTypes(from: List[Symbol], to: List[TypeRepr]): TypeRepr =
           self.subst(from, to)
 
@@ -2672,7 +2672,6 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
 
     object Implicits extends ImplicitsModule:
       def search(tpe: TypeRepr): ImplicitSearchResult =
-        import tpd.TreeOps
         val implicitTree = ctx.typer.inferImplicitArg(tpe, Position.ofMacroExpansion.span)
         // Make sure that we do not have any uninstantiated type variables.
         // See tests/pos-macros/i16636.
@@ -2680,7 +2679,6 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
         dotc.typer.Inferencing.fullyDefinedType(implicitTree.tpe, "", implicitTree)
         implicitTree
       def searchIgnoring(tpe: TypeRepr)(ignored: Symbol*): ImplicitSearchResult =
-        import tpd.TreeOps
         val implicitTree = ctx.typer.inferImplicitArg(tpe, Position.ofMacroExpansion.span, ignored.toSet)
         // Make sure that we do not have any uninstantiated type variables.
         // See tests/pos-macros/i16636.

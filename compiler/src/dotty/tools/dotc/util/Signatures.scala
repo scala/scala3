@@ -124,7 +124,7 @@ object Signatures {
    *         next subsequent application exists, it returns the latter
    */
   private def findEnclosingApply(path: List[tpd.Tree], span: Span)(using Context): tpd.Tree =
-    import tpd.TreeOps
+    import tpd.existsSubTree
 
     val filteredPath = path.filter:
       case block @ Block(stats, expr) =>

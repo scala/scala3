@@ -9,7 +9,7 @@ import Types.*, Flags.*, Symbols.*, Names.*, StdNames.*, Constants.*
 import TypeErasure.{erasure, escapeJavaArray, hasStableErasure}
 import Decorators.*
 import ProtoTypes.*
-import Inferencing.{fullyDefinedType, isFullyDefined}
+import Inferencing.{fullyDefinedType, isFullyDefined, ForceDegree}
 import ast.untpd
 import transform.SyntheticMembers.*
 import util.Property

@@ -169,7 +169,7 @@ object Parsers {
     def syntaxError(msg: Message, offset: Int = in.offset): Unit =
       if offset > lastErrorOffset then
         val length = if offset == in.offset && in.name != null then in.name.nn.show.length else 0
-        syntaxError(msg, Span(offset, offset + length))
+        syntaxError(msg, SpanAfterStart(offset, length))
         lastErrorOffset = in.offset
 
     /** Unconditionally issue an error at given span, without
@@ -388,9 +388,9 @@ object Parsers {
             if in.isOperator && Tokens.canStartExprTokens3.contains(in.lookahead.token) then
               " - did you intend to apply an infix operator? If so, wrap the right operand in parentheses or in a block."
             else ""
-          syntaxError(
+          syntaxError:
             if noPrevStat then IllegalStartOfStatement(what, isModifier, statFollows)
-            else em"end of $what expected but ${showToken(found)} found$extra")
+            else em"end of $what expected but ${showToken(found)} found$extra"
           if statFollows then
             stopping // it's a statement that might be legal in an outer context
           else
@@ -503,16 +503,21 @@ object Parsers {
       def fail() =
         syntaxError(em"not a legal formal parameter for a function literal", tree.span)
         makeParameter(nme.ERROR, tree, mods)
+      def mkParam(id: Ident, tpt: Tree) =
+        val isBq = isBackquoted(id)
+        val idSpan = id.span
+        val span = if idSpan.exists then tree.span.withPoint(idSpan.point(isBq)) else tree.span
+        makeParameter(id.name.asTermName, tpt, mods, isBackquoted = isBq).withSpan(span)
       tree match
         case param: ValDef =>
           param.withMods(param.mods | mods.flags)
-        case id @ Ident(name) =>
-          makeParameter(name.asTermName, TypeTree(), mods, isBackquoted = isBackquoted(id)).withSpan(tree.span)
+        case id: Ident =>
+          mkParam(id, TypeTree())
         // the following three cases are needed only for 2.x parameters without enclosing parentheses
         case Typed(_, tpt: TypeBoundsTree) =>
           fail()
-        case Typed(id @ Ident(name), tpt) =>
-          makeParameter(name.asTermName, tpt, mods, isBackquoted = isBackquoted(id)).withSpan(tree.span)
+        case Typed(id: Ident, tpt) =>
+          mkParam(id, tpt)
         case _ =>
           fail()
 
@@ -1310,7 +1315,7 @@ object Parsers {
 
       // Make sure that even trees with parsing errors have an offset that is within the offset
       val errorOffset = offset min (in.lastOffset - 1)
-      if (tree.name == nme.ERROR && tree.span == NoSpan) tree.withSpan(Span(errorOffset, errorOffset))
+      if (tree.name == nme.ERROR && tree.span == NoSpan) tree.withSpan(Span(errorOffset))
       else atSpan(offset)(tree)
     }
 
@@ -1490,7 +1495,7 @@ object Parsers {
                     |the idiom, but this possibility might no longer be available in the future.""",
                 in.sourcePos(), MigrationVersion.Scala2to3)
               if MigrationVersion.Scala2to3.needsPatch then
-                patch(source, Span(in.offset, in.offset + 1), "Symbol(\"")
+                patch(source, SpanAfterStart(in.offset, 1), "Symbol(\"")
                 patch(source, Span(in.charOffset - 1), "\")")
             atSpan(in.skipToken()) { SymbolLit(in.strVal.nn) }
         else if in.token == INTERPOLATIONID then
@@ -1727,7 +1732,7 @@ object Parsers {
 
       def updateSpanOfLast(last: T): Unit =
         last match
-          case last: WithEndMarker[t] => last.withEndMarker()
+          case last: WithEndMarker[t] => last.withEndMarker(backquoted = in.token == BACKQUOTED_IDENT)
           case _ =>
         last.span = last.span.withEnd(in.lastCharOffset)
 
@@ -1901,7 +1906,7 @@ object Parsers {
               funMods &~= Given
               syntaxError(em"context function types require at least one parameter", paramSpan)
             FunctionWithMods(params, resultType, funMods)
-          else if !ctx.settings.XkindProjector.isDefault then
+          else if kindProjectorPlaceholders then
             val (newParams :+ newResultType, tparams) = replaceKindProjectorPlaceholders(params :+ resultType): @unchecked
             lambdaAbstract(tparams, Function(newParams, newResultType))
           else
@@ -1941,6 +1946,7 @@ object Parsers {
           def erasedMods(): Modifiers =
             if isErased then addModifier(EmptyModifiers) else EmptyModifiers
           val leadingMods = erasedMods()
+          val paramPoint = nameStart
           val args =
             in.currentRegion.withCommasExpected:
               funArgType() match
@@ -1948,9 +1954,9 @@ object Parsers {
                   def funParam(start: Offset) =
                     atSpan(start):
                       val mods = erasedMods()
-                      typedFunParam(in.offset, ident(), mods)
+                      typedFunParam(in.offset, nameStart, ident(), mods)
                   commaSeparatedRest(
-                    typedFunParam(paramStart, name.toTermName, leadingMods),
+                    typedFunParam(paramStart, paramPoint, name.toTermName, leadingMods),
                     () => funParam(in.offset))
                 case t =>
                   if leadingMods.is(Erased) then
@@ -1996,6 +2002,15 @@ object Parsers {
         TypeDef(name, rhs.bounds)
       case other => other
 
+    /** Is kind-projector's `*` a type parameter placeholder (and `λ` a type lambda)? */
+    private def starTypeLambdas: Boolean = !ctx.settings.XkindProjector.isDefault
+
+    /** Is `_` a type parameter placeholder (as opposed to a wildcard type)? */
+    private def underscoreTypeLambdas: Boolean =
+      ctx.settings.XkindProjector.value == "underscores" || sourceVersion.enablesUnderscoreTypeLambdas
+
+    private def kindProjectorPlaceholders: Boolean = starTypeLambdas || underscoreTypeLambdas
+
     private def makeKindProjectorTypeDef(name: TypeName): TypeDef = {
       val isVarianceAnnotated = name.startsWith("+") || name.startsWith("-")
       // We remove the variance marker from the name without passing along the specified variance at all
@@ -2006,7 +2021,7 @@ object Parsers {
       TypeDef(unannotatedName, WildcardTypeBoundsTree()).withFlags(Param)
     }
 
-    /** Replaces kind-projector's `*` in a list of types arguments with synthetic names,
+    /** Replaces kind-projector's `*` and `_` placeholders in a list of types arguments with synthetic names,
      *  returning the new argument list and the synthetic type definitions.
      */
     private def replaceKindProjectorPlaceholders(params: List[Tree]): (List[Tree], List[TypeDef]) = {
@@ -2017,19 +2032,18 @@ object Parsers {
         Ident(name)
       }
 
-      val uscores = ctx.settings.XkindProjector.value == "underscores"
       val newParams = params.mapConserve {
-        case param @ Ident(name @ (tpnme.raw.STAR | tpnme.raw.MINUS_STAR | tpnme.raw.PLUS_STAR)) =>
+        case param @ Ident(name @ (tpnme.raw.STAR | tpnme.raw.MINUS_STAR | tpnme.raw.PLUS_STAR)) if starTypeLambdas =>
           // Only suggest `_` if it is a placeholder here, so that rewritten code still compiles
-          if uscores then
+          if underscoreTypeLambdas then
             val replacement = name.toString.replace('*', '_')
             report.errorOrMigrationWarning(
-              em"`$name` is deprecated as a type parameter placeholder: use `$replacement` instead${rewriteNotice(`3.12-migration`, "-Xkind-projector:underscores")}",
+              em"`$name` is deprecated as a type parameter placeholder: use `$replacement` instead${rewriteNotice(`3.12-migration`)}",
               source.atSpan(param.span), MigrationVersion.KindProjectorSyntax)
             if MigrationVersion.KindProjectorSyntax.needsPatch then
               patch(source, param.span, replacement)
           addParam()
-        case param @ Ident(tpnme.USCOREkw | tpnme.raw.MINUS_USCORE | tpnme.raw.PLUS_USCORE) if uscores => addParam()
+        case param @ Ident(tpnme.USCOREkw | tpnme.raw.MINUS_USCORE | tpnme.raw.PLUS_USCORE) if underscoreTypeLambdas => addParam()
         case other => other
       }
 
@@ -2040,8 +2054,8 @@ object Parsers {
       Span(start, start + nme.IMPLICITkw.asSimpleName.length)
 
     /** TypedFunParam   ::= [`erased`] id ':' Type */
-    def typedFunParam(start: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
-      atSpan(start) {
+    def typedFunParam(start: Offset, point: Offset, name: TermName, mods: Modifiers = EmptyModifiers): ValDef =
+      atSpan(start, point) {
         acceptColon()
         makeParameter(name, typ(), mods)
       }
@@ -2049,7 +2063,7 @@ object Parsers {
     /**  FunParamClause ::=  ‘(’ TypedFunParam {‘,’ TypedFunParam } ‘)’
      */
     def funParamClause(): List[ValDef] =
-      inParensWithCommas(commaSeparated(() => typedFunParam(in.offset, ident())))
+      inParensWithCommas(commaSeparated(() => typedFunParam(in.offset, nameStart, ident())))
 
     def funParamClauses(): List[List[ValDef]] =
       if in.token == LPAREN then funParamClause() :: funParamClauses() else Nil
@@ -2129,7 +2143,7 @@ object Parsers {
         if in.token == LBRACE || in.token == INDENT then
           t
         else
-          val withSpan = Span(withOffset, withOffset + 4)
+          val withSpan = SpanAfterStart(withOffset, 4)
           report.errorOrMigrationWarning(
             DeprecatedWithOperator(rewriteNotice(`3.4-migration`)),
             source.atSpan(withSpan),
@@ -2138,8 +2152,8 @@ object Parsers {
             patch(source, withSpan, "&")
           val rest = withType()
           if MigrationVersion.WithOperator.needsPatch && inPatternType then
-            patch(source, Span(t.span.start, t.span.start), "(")
-            patch(source, Span(rest.span.end, rest.span.end), ")")
+            patch(source, Span(t.span.start), "(")
+            patch(source, Span(rest.span.end), ")")
           atSpan(startOffset(t)) { makeAndType(t, rest) }
       else t
 
@@ -2239,13 +2253,16 @@ object Parsers {
       if isSimpleLiteral then
         SingletonTypeTree(simpleLiteral())
       else if in.token == USCORE then
-        if ctx.settings.XkindProjector.value == "underscores" && !inMatchPattern then
+        if underscoreTypeLambdas && !inMatchPattern then
           val start = in.skipToken()
           Ident(tpnme.USCOREkw).withSpan(Span(start, in.lastOffset, start))
         else
           if !inMatchPattern then
+            val status =
+              if sourceVersion.isAtLeast(MigrationVersion.WildcardType.errorFrom) then "no longer supported"
+              else "deprecated"
             report.errorOrMigrationWarning(
-              em"`_` is deprecated for wildcard arguments of types: use `?` instead${rewriteNotice(`3.4-migration`)}",
+              em"`_` is $status for wildcard arguments of types: use `?` instead${rewriteNotice(`3.11-migration`)}",
               in.sourcePos(), MigrationVersion.WildcardType)
           val start = in.skipToken()
           typeBounds().withSpan(Span(start, in.lastOffset, start))
@@ -2255,11 +2272,11 @@ object Parsers {
                 if Chars.isOperatorPart(source(offset_? + 1)) then
                   patch(source, tbt.span, "?" + ctx.printer.toText(tbt).mkString())
                 else
-                  patch(source, Span(offset_?, offset_? + 1), "?")
+                  patch(source, SpanAfterStart(offset_?, 1), "?")
 
       // Allow symbols -_ and +_ through for compatibility with code written using kind-projector in Scala 3 underscore mode.
       // While these signify variant type parameters in Scala 2 + kind-projector, we ignore their variance markers since variance is inferred.
-      else if (isIdent(nme.MINUS) || isIdent(nme.PLUS)) && in.lookahead.token == USCORE && ctx.settings.XkindProjector.value == "underscores" then
+      else if (isIdent(nme.MINUS) || isIdent(nme.PLUS)) && in.lookahead.token == USCORE && underscoreTypeLambdas then
         val identName = in.name.nn.toTypeName ++ nme.USCOREkw
         val start = in.skipToken()
         in.nextToken()
@@ -2312,7 +2329,7 @@ object Parsers {
         val applied = rejectWildcardType(t)
         val args = typeArgs(namedOK = false, wildOK = true)
 
-        if (!ctx.settings.XkindProjector.isDefault) {
+        if (kindProjectorPlaceholders) {
           def fail(): Tree = {
             syntaxError(
               em"λ requires a single argument of the form X => ... or (X, Y) => ...",
@@ -2322,7 +2339,7 @@ object Parsers {
           }
 
           applied match {
-            case Ident(tpnme.raw.LAMBDA) =>
+            case Ident(tpnme.raw.LAMBDA) if starTypeLambdas =>
               args match {
                 case List(Function(params, body)) =>
                   val typeDefs = params.collect {
@@ -2354,7 +2371,7 @@ object Parsers {
         }
       })
       case _ =>
-        if (!ctx.settings.XkindProjector.isDefault) {
+        if (kindProjectorPlaceholders) {
           t match {
             case Tuple(params) =>
               val (newParams, tparams) = replaceKindProjectorPlaceholders(params)
@@ -2499,17 +2516,18 @@ object Parsers {
     def contextBound(pname: TypeName): Tree =
       val start = in.offset
       val t = toplevelTyp(inContextBound = true)
-      val ownName =
-        if isIdent(nme.as) && sourceVersion.enablesNewGivens then
-          in.nextToken()
-          ident()
-        else EmptyTermName
-      ContextBoundTypeTree(t, pname, ownName)
+      val named = isIdent(nme.as) && sourceVersion.enablesNewGivens
+      if named then in.nextToken()
+      val backquoted = named && in.token == BACKQUOTED_IDENT
+      val ownName = if named then ident() else EmptyTermName
+      val bound = ContextBoundTypeTree(t, pname, ownName)
         .withSpan:
           if t.span.exists then
             Span(t.span.start, end = in.lastOffset, point = t.span.end)
           else
             Span(start, end = in.lastOffset, point = start)
+      if backquoted then bound.pushAttachment(Backquoted, ())
+      bound
 
     /** ContextBounds     ::= ContextBound [`:` ContextBounds]
      *                      | `{` ContextBound {`,` ContextBound} `}`
@@ -2705,12 +2723,12 @@ object Parsers {
           val cond = expr()
           inMigratedDoWhile = outerInMigratedDoWhile
           if MigrationVersion.Scala2to3.needsPatch then
-            patch(source, Span(start, start + 2), "while ({")
-            patch(source, Span(whileStart, whileStart + 5), ";")
+            patch(source, SpanAfterStart(start, 2), "while ({")
+            patch(source, SpanAfterStart(whileStart, 5), ";")
             cond match {
               case Parens(_) =>
-                patch(source, Span(cond.span.start, cond.span.start + 1), "")
-                patch(source, Span(cond.span.end - 1, cond.span.end), "")
+                patch(source, SpanAfterStart(cond.span.start, 1), "")
+                patch(source, SpanBeforeEnd(cond.span.end, 1), "")
               case _ =>
             }
             patch(source, cond.span.endPos, "}) ()")
@@ -2917,11 +2935,12 @@ object Parsers {
             accept(RPAREN)
       else {
         val start = in.offset
+        val point = nameStart
         val name = bindingName()
         val t =
           if ((in.token == COLONop || in.token == COLONfollow) && location == Location.InBlock) {
             report.errorOrMigrationWarning(
-              em"This syntax is no longer supported; parameter needs to be enclosed in (...)${rewriteNotice(`future-migration`)}",
+              em"This syntax is no longer supported; parameter needs to be enclosed in (...)${rewriteNotice(MigrationVersion.ParameterEnclosedByParenthesis.patchFrom)}",
               source.atSpan(Span(start, in.lastOffset)),
               MigrationVersion.ParameterEnclosedByParenthesis)
             in.nextToken()
@@ -2932,14 +2951,15 @@ object Parsers {
             t
           }
           else TypeTree()
-        (atSpan(start) { makeParameter(name, t, mods) }) :: Nil
+        (atSpan(start, point) { makeParameter(name, t, mods) }) :: Nil
       }
 
     /**  Binding           ::= [`erased`] (id | `_') [`:' Type]
      */
     def binding(mods: Modifiers): ValDef =
-      atSpan(in.offset) {
-        val mods1 = if isErased then addModifier(mods) else mods
+      val start = in.offset
+      val mods1 = if isErased then addModifier(mods) else mods
+      atSpan(start, nameStart) {
         makeParameter(bindingName(), typedOpt(), mods1)
       }
 
@@ -3109,8 +3129,8 @@ object Parsers {
           if in.rewriteToIndent then
             app match
               case Apply(Apply(_, List(Block(_, _))), List(blk @ Block(_, _))) =>
-                unpatch(blk.srcPos.sourcePos.source, Span(blk.span.start, blk.span.start + 1))
-                unpatch(blk.srcPos.sourcePos.source, Span(blk.span.end, blk.span.end + 1))
+                unpatch(blk.srcPos.sourcePos.source, SpanAfterStart(blk.span.start, 1))
+                unpatch(blk.srcPos.sourcePos.source, SpanAfterStart(blk.span.end, 1))
               case _ =>
           simpleExprRest(app, location, canApply = true)
         case USCORE =>
@@ -3122,8 +3142,10 @@ object Parsers {
                 if name.is(WildcardParamName) then
                   assert(name == placeholderParams.head.name)
                   placeholderParams = placeholderParams.tail
-                atSpan(startOffset(id)) {
-                  makeParameter(name.asTermName, typedOpt(), Modifiers(), isBackquoted = isBackquoted(id))
+                val start = startOffset(id)
+                val isBq = isBackquoted(id)
+                atSpan(start, if isBq then start + 1 else start) {
+                  makeParameter(name.asTermName, typedOpt(), Modifiers(), isBackquoted = isBq)
                 }
               case _ => t
           else detectColonLambda match
@@ -3591,13 +3613,15 @@ object Parsers {
     val pattern2: Location => Tree = location => pattern3(location) match
       case p @ Ident(name) if in.token == AT =>
         val offset = in.skipToken()
+        val start = startOffset(p)
+        val point = start + spanOffsetIfBackquoted(p)
         pattern3(location) match {
           case pt @ Bind(nme.WILDCARD, pt1: Typed) if pt.mods.is(Given) =>
-            atSpan(startOffset(p), 0) { Bind(name, pt1).withMods(pt.mods) }
+            atSpan(start, point) { Bind(name, pt1).withMods(pt.mods) }
           case Typed(Ident(nme.WILDCARD), pt @ Ident(tpnme.WILDCARD_STAR)) =>
             atSpan(startOffset(p), 0) { Typed(p, pt) }
           case pt =>
-            atSpan(startOffset(p), 0) { Bind(name, pt) }
+            atSpan(start, point) { Bind(name, pt) }
         }
       case p =>
         p
@@ -4027,7 +4051,7 @@ object Parsers {
           val name = ident() match
             case nme.using if !in.isColon =>
               val msg = ExpectedTokenButFoundSoftKeyword(expected = COLONop, found = in.token, nme.using, paramModAdvice)
-              val span = Span(in.offset, in.offset + (if in.name != null then in.name.nn.show.length else 0))
+              val span = SpanAfterStart(in.offset, if in.name != null then in.name.nn.show.length else 0)
               val pickOne =
                 if in.token == IDENTIFIER then
                   while in.isSoftModifierInParamModifierPosition do ident() // skip to intended name, discard mods
@@ -4228,7 +4252,7 @@ object Parsers {
             in.sourcePos(),
             MigrationVersion.ImportWildcard)
           if MigrationVersion.ImportWildcard.needsPatch then
-            patch(source, Span(in.offset, in.offset + 1), "*")
+            patch(source, SpanAfterStart(in.offset, 1), "*")
         ImportSelector(atSpan(in.skipToken()) { Ident(nme.WILDCARD) })
 
       /** 'given [InfixType]' */
@@ -4248,7 +4272,7 @@ object Parsers {
               in.sourcePos(),
               MigrationVersion.ImportRename)
             if MigrationVersion.ImportRename.needsPatch then
-              patch(source, Span(in.offset, in.offset + 2),
+              patch(source, SpanAfterStart(in.offset, 2),
                   if testChar(in.offset - 1, ' ') && testChar(in.offset + 2, ' ') then "as"
                   else " as ")
           atSpan(startOffset(from), in.skipToken()) {
@@ -4371,7 +4395,7 @@ object Parsers {
                 in.sourcePos(rhsOffset),
                 MigrationVersion.UninitializedVars)
               if MigrationVersion.UninitializedVars.needsPatch then
-                patch(source, Span(rhsOffset, rhsOffset + 1), "scala.compiletime.uninitialized")
+                patch(source, SpanAfterStart(rhsOffset, 1), "scala.compiletime.uninitialized")
               placeholderParams = placeholderParams.tail
               atSpan(rhs0.span) { Ident(nme.WILDCARD) }
             case rhs0 => rhs0
@@ -4784,6 +4808,10 @@ object Parsers {
             finally accept(ARROW)
           else Nil
         (tparams, newTermParamssAndParents(numLeadParams = 0))
+          .tap: _ =>
+            if in.token == ARROW then
+              syntaxError:
+                em"Bad arrow in given signature. Function types must be wrapped in parens."
 
       def moreConstrApps() =
         if newSyntaxAllowed && in.token == COMMA then
@@ -5147,7 +5175,7 @@ object Parsers {
         && (in.lookahead.isColon && followingIsSelfType()
             || in.lookahead.token == ARROW)
       then
-        atSpan(in.offset) {
+        atSpan(in.offset, nameStart) {
           val selfName =
             if in.token == THIS then
               in.nextToken()
