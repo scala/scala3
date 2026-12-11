@@ -453,6 +453,10 @@ abstract class Recheck extends Phase, SymTransformer:
     def recheckClosure(tree: Closure, pt: Type, forceDependent: Boolean = false)(using Context): Type =
       if tree.tpt.isEmpty then
         tree.meth.tpe.widen.toFunctionType(tree.meth.symbol.is(JavaDefined), alwaysDependent = forceDependent)
+      else if defn.isByNameFunction(tree.tpt.tpe) then
+        val mt @ MethodType(Nil) = tree.meth.tpe.widen: @unchecked
+        val cmt = ContextualMethodType(Nil, Nil, mt.resultType)
+        cmt.toFunctionType(alwaysDependent = forceDependent)
       else
         recheck(tree.tpt)
 
@@ -857,9 +861,12 @@ abstract class Recheck extends Phase, SymTransformer:
         err.typeMismatch(tree.withType(actual), expected, notes)
       actual
 
+    def checkTree(tree: Tree)(using Context): Unit =
+      recheck(tree)
+      if keepNuTypes then tree.putAttachment(RecheckedTypes, nuTypes)
+
     def checkUnit(unit: CompilationUnit)(using Context): Unit =
-      recheck(unit.tpdTree)
-      if keepNuTypes then unit.tpdTree.putAttachment(RecheckedTypes, nuTypes)
+      checkTree(unit.tpdTree)
 
   end Rechecker
 

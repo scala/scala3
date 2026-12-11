@@ -50,16 +50,6 @@ def depFun(args: List[Type], resultType: Type, isContextual: Boolean, paramNames
     else make(args, resultType)
   mt.toFunctionType(alwaysDependent = true)
 
-/** A tree traverser that skips the parts of a tree that are not capture checked:
- *  `traverseChildren` does not descend into type trees, and of quoted code it
- *  visits only the splices.
- */
-abstract class CheckedTreeTraverser extends TreeTraverser:
-  override protected def traverseChildren(tree: Tree)(using Context): Unit = tree match
-    case _ if tree.isType =>
-    case Quote(body, _) => transform.Recheck.splicesIn(body).foreach(traverse)
-    case _ => super.traverseChildren(tree)
-
 /** An exception thrown if a @retains argument is not syntactically a Capability */
 class IllegalCaptureRef(tpe: Type)(using Context) extends Exception(tpe.show)
 
@@ -755,14 +745,16 @@ extension (sym: Symbol) {
     && !defn.isPolymorphicAfterErasure(sym)
     && !defn.isTypeTestOrCast(sym)
 
-  /** Is `sym` a by-name parameter or the parameter accessor of one? The test
-   *  looks at the type the symbol had before capture checking, since during
-   *  capture checking by-name parameters have nullary context function types.
+  /** If `sym` is a case class selector `_i`, the corresponding parameter accessor,
+   *  otherwise `sym` itself.
    */
-  def isByNameParam(using Context): Boolean =
-    sym.isOneOf(TermParamOrAccessor)
-    && !sym.is(Method)
-    && sym.originDenotation.info.isInstanceOf[ExprType]
+  def mapCaseAccessor(using Context): Symbol =
+    val cls = sym.maybeOwner
+    if cls.is(CaseClass) && sym.name.isSelectorName then
+      sym.name.selectorIndex match
+        case Some(idx) if idx < cls.caseAccessors.length => cls.caseAccessors(idx)
+        case _ => sym
+    else sym
 
   /** It's a parameter accessor for a parameter that that is not annotated
    *  @constructorOnly or @uncheckedCaptures and that is not a consume parameter.

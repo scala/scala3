@@ -28,11 +28,13 @@ import Capabilities.*
 /** Operations accessed from CheckCaptures */
 trait SetupAPI:
 
-  /** Setup procedure to run for each compilation unit
+  /** Setup procedure to run for each compilation unit.
+   *  Returns a local normalized tree for capture checking, leaving the
+   *  original unit tree untouched.
    *   @param tree       the typed tree of the unit to check
    *   @param checker    the capture checker which will run subsequently.
    */
-  def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit
+  def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Tree
 
   /** Symbol is a term member of a class that was not capture checked
    *  The info of these symbols is made fluid.
@@ -71,13 +73,6 @@ trait SetupAPI:
    *  the function that is called.
    */
   def anonFunCallee: collection.Map[Symbol, Symbol]
-
-  /** If `arg` is an argument of a by-name parameter, the symbol owning the
-   *  environment in which the argument is checked, otherwise NoSymbol.
-   *  The symbol is an anonymous method whose result type is the result type
-   *  of the by-name parameter with fresh capture set variables added.
-   */
-  def byNameOwner(arg: Tree)(using Context): Symbol
 
 end SetupAPI
 
@@ -226,7 +221,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 case Some(ann) =>
                   AnnotatedType(sym.info, RetainingAnnotation.fromAnnotation(ann))
                 case None => sym.info
-            else if sym.isByNameParam then Recheck.mapExprType(sym.info)
+            else if isByNameParam(sym) then Recheck.mapExprType(sym.info)
             else sym.info
           toResultInReturnType(sym):
             transformExplicitType(oldInfo, sym)(using symCtx)
@@ -395,7 +390,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 then
                   val getterInfo =
                     val info = tp.memberInfo(getter)
-                    if getter.isByNameParam then Recheck.mapExprType(info) else info
+                    if isByNameParam(getter) then Recheck.mapExprType(info) else info
                   val getterType =
                     mapInferred(inCaptureRefinement = true)(getterInfo).strippedDealias
                   RefinedType.precise(core, getter.name,
@@ -671,14 +666,14 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
   val anonFunCallee: mutable.Map[Symbol, Symbol] = mutable.Map.empty
 
-  /** Maps arguments of by-name parameters to the symbols owning their environments */
-  private val byNameOwners = util.EqHashMap[Tree, Symbol]()
+  /** Is `sym` a by-name parameter or the parameter accessor of one? */
+  private def isByNameParam(sym: Symbol)(using Context): Boolean =
+    sym.isOneOf(TermParamOrAccessor)
+    && !sym.is(Method)
+    && sym.originDenotation.info.isInstanceOf[ExprType]
 
-  /** The symbols in the range of `byNameOwners` */
+  /** Symbols of synthetic closures created by Setup for by-name arguments */
   private val byNameOwnerSyms = util.EqHashSet[Symbol]()
-
-  def byNameOwner(arg: Tree)(using Context): Symbol =
-    byNameOwners.getOrElse(arg, NoSymbol)
 
   /** Is `sym` an owner that Setup created for a `try` body or a by-name argument?
    *  During capture checking, such a symbol owns the definitions it encloses.
@@ -686,18 +681,30 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
   private def isSetupOwner(sym: Symbol)(using Context): Boolean =
     sym.name.is(TryOwnerName) || byNameOwnerSyms.contains(sym)
 
-  /** A traverser that adds knownTypes and updates symbol infos */
-  def setupTraverser(checker: CheckerAPI) = new TreeTraverserWithPreciseImportContexts:
+  /** A transformer that builds a local normalized tree for capture checking,
+   *  records `nuType`s on type trees, and updates symbol infos.
+   *  The local normalizations are:
+   *   - collapse all type trees to fresh `TypeTree`s (avoiding shared type trees),
+   *   - turn by-name arguments into local closures and by-name references into `.apply()` calls,
+   *   - strip `NamedArg` wrappers on expressions and collapse `Quote`s to their splices.
+   */
+  def setupTransformer(checker: CheckerAPI) = new TreeMapWithPreciseStatContexts:
     import checker.*
+
+    /** Collapse a type tree to a fresh `TypeTree`, preserving inferred status and span. */
+    private def toTypeTree(tree: Tree)(using Context): TypeTree =
+      TypeTree(tree.tpe, inferred = tree.isInstanceOf[InferredTypeTree])
+        .withSpan(tree.span)
+        .withAttachmentsFrom(tree)
 
     /** Transform type of tree, and remember the transformed type as the type of the tree
      *  @pre !(boxed && sym.exists)
      */
-    private def transformTT(tree: Tree, sym: Symbol, boxed: Boolean, typeArgFormal: Type = NoType)(using Context): Unit =
+    private def transformTT(tree: TypeTree, sym: Symbol, boxed: Boolean, typeArgFormal: Type = NoType)(using Context): Unit =
       if !tree.hasNuType then
-        val tpe = if sym.isByNameParam then Recheck.mapExprType(tree.tpe) else tree.tpe
+        val tpe = if isByNameParam(sym) then Recheck.mapExprType(tree.tpe) else tree.tpe
         var transformed =
-          if tree.isInstanceOf[InferredTypeTree] || sym.is(ModuleVal)
+          if tree.isInferred || sym.is(ModuleVal)
           then transformInferredType(tpe, sym, typeArgFormal)
           else transformExplicitType(tpe, sym, tptToCheck = tree)
         if boxed then transformed = transformed.boxDeeply
@@ -706,7 +713,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           else transformed)
 
     /** Transform the type of a val or var or the result type of a def */
-    def transformResultType(tpt: Tree, sym: Symbol)(using Context): Unit =
+    def transformResultType(tpt: TypeTree, sym: Symbol)(using Context): Unit =
       // First step: Transform the type and record it as knownType of tpt.
       try
         inContext(ctx.addMode(Mode.CCPreciseOwner)):
@@ -728,11 +735,17 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       addDescription.traverse(tpt.nuType)
     end transformResultType
 
-    def traverse(tree: Tree)(using Context): Unit =
-      tree match
+    /** Wrap a reference to a by-name parameter in a `.apply()` call. */
+    private def applyByName(tree: Tree)(using Context): Tree =
+      val sel = tree.select(defn.ContextFunction0_apply).withSpan(tree.span)
+      Apply(sel, Nil).withType(tree.tpe.widenExpr).withSpan(tree.span)
+
+    override def transform(tree: Tree)(using Context): Tree =
+      val tree1 = tree match
         case _ if tree.isType =>
-          // Type trees are transformed as a whole in `postProcess`; their parts
-          // are not traversed.
+          val tpt1 = toTypeTree(tree)
+          transformTT(tpt1, NoSymbol, boxed = false)
+          tpt1
 
         case tree: Ident =>
           val sym = tree.symbol
@@ -740,80 +753,116 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             val enclMeth = ctx.owner.enclosingMethod
             if sym.enclosingMethod != enclMeth then
               capturedBy(sym) = enclMeth
+          if isByNameParam(sym) then applyByName(tree) else tree
 
-        case Apply(fn, args) =>
-          traverse(fn)
+        case tree @ Select(qual, _) =>
+          val qual1 = transform(qual)
+          val sel =
+            if (qual1.tpe ne qual.tpe) && tree.symbol.exists then
+              qual1.select(tree.symbol).withSpan(tree.span)
+            else cpy.Select(tree)(qual1, tree.name)
+          if isByNameParam(sel.symbol) then applyByName(sel) else sel
+
+        case NamedArg(_, arg) =>
+          transform(arg)
+
+        case tree @ Apply(fn, args) =>
+          val fn1 = transform(fn)
           val formals = fn.tpe.widen match
             case mt: MethodType if mt.paramInfos.hasSameLengthAs(args) => mt.paramInfos
             case _ => args.map(_ => NoType)
-          for (arg, formal) <- args.lazyZip(formals) do
+          val args1 = args.zipWithConserve(formals): (arg, formal) =>
             formal match
               case formal: ExprType =>
-                traverseByNameArg(arg, formal, fn.symbol)
+                transformByNameArg(arg, formal, fn.symbol)
               case _ =>
-                stripNamedArg(arg) match
+                val arg1 = transform(arg)
+                arg1 match
                   case closureDef(mdef) => anonFunCallee(mdef.symbol) = fn.symbol
                   case _ =>
-                traverse(arg)
+                arg1
+          cpy.Apply(tree)(fn1, args1)
 
-        case tree @ DefDef(_, paramss, tpt, _) =>
+        case tree @ DefDef(name, paramss, tpt, _) =>
           val meth = tree.symbol
           if isExcluded(meth) then
-            return
-
+            return tree
           inContext(ctx.withOwner(meth)):
-            paramss.foreach(traverse)
-            transformResultType(tpt, meth)
-            traverse(tree.rhs)
+            val paramss1 = transformParamss(paramss)
+            val tpt1 = toTypeTree(tpt)
+            transformResultType(tpt1, meth)
+            val rhs1 = transform(tree.rhs)
+            cpy.DefDef(tree)(name, paramss1, tpt1, rhs1)
 
-        case tree @ ValDef(_, tpt, _) =>
+        case EmptyValDef =>
+          tree
+
+        case tree @ ValDef(name, tpt, _) =>
           val sym = tree.symbol
           val defCtx = if sym.isOneOf(TermParamOrAccessor) then ctx else ctx.withOwner(sym)
           inContext(defCtx):
-            transformResultType(tpt, sym)
-            traverse(tree.rhs)
+            val tpt1 = toTypeTree(tpt)
+            transformResultType(tpt1, sym)
+            val rhs1 = transform(tree.rhs)
+            cpy.ValDef(tree)(name, tpt1, rhs1)
 
         case tree @ TypeApply(fn, args) =>
-          traverse(fn)
+          val fn1 = transform(fn)
           val formals = fn.tpe.widen match
             case tl: TypeLambda => tl.paramInfos
             case _ => args.map(_ => NoType)
-          for (arg, formal) <- args.lazyZip(formals) do
+          val args1 = args.zipWithConserve(formals): (arg, formal) =>
+            val arg1 = toTypeTree(arg)
             if defn.isTypeTestOrCast(fn.symbol) then
-              arg.setNuType(
-                globalCapToLocal(arg.tpe, Origin.TypeArg(arg.tpe)))
-              else
-                transformTT(arg, NoSymbol, boxed = true, typeArgFormal = formal) // type arguments in type applications are boxed
+              arg1.setNuType(
+                globalCapToLocal(arg1.tpe, Origin.TypeArg(arg1.tpe)))
+            else
+              transformTT(arg1, NoSymbol, boxed = true, typeArgFormal = formal) // type arguments in type applications are boxed
+            arg1
+          val app1 = cpy.TypeApply(tree)(fn1, args1)
+          if app1.symbol == defn.Any_asInstanceOf && app1.tpe.widen.isInstanceOf[ExprType] then
+            applyByName(app1)
+          else app1
 
         case tree: TypeDef if tree.symbol.isClass =>
           val sym = tree.symbol
-          inContext(ctx.withOwner(sym))
-            traverseChildren(tree)
+          inContext(ctx.withOwner(sym)):
+            cpy.TypeDef(tree)(tree.name, transform(tree.rhs))
 
         case tree: Template =>
-          traverse(tree.constr)
-          traverse(tree.parents)
+          val constr1 = transformSub(tree.constr)
+          val parents1 = transform(tree.parents)
           // The self type tree is transformed only so that it can be checked for
           // well-formedness. The self type in the class info is established
           // in `postProcess` and `transformSym`.
-          if !tree.self.isEmpty then transformTT(tree.self.tpt, ctx.owner, boxed = false)
-          traverse(tree.body)
+          val self1 =
+            if tree.self.isEmpty then tree.self
+            else
+              val selfTpt = toTypeTree(tree.self.tpt)
+              transformTT(selfTpt, ctx.owner, boxed = false)
+              cpy.ValDef(tree.self)(tpt = selfTpt)
+          val body1 = transformStats(tree.body, ctx.owner)
+          cpy.Template(tree)(constr1, parents1, Nil, self1, body1)
 
-        case tree @ TypeDef(_, rhs) =>
-          transformTT(rhs, tree.symbol, boxed = false)
+        case tree @ TypeDef(name, rhs) =>
+          val rhs1 = toTypeTree(rhs)
+          transformTT(rhs1, tree.symbol, boxed = false)
+          cpy.TypeDef(tree)(name, rhs1)
 
-        case tree @ SeqLiteral(elems, tpt: TypeTree) =>
-          traverse(elems)
-          tpt.setNuType(transformInferredType(tpt.tpe, ctx.owner).boxDeeply)
+        case tree @ SeqLiteral(elems, elemtpt) =>
+          val elems1 = transform(elems)
+          val tpt1 = toTypeTree(elemtpt)
+          tpt1.setNuType(transformInferredType(tpt1.tpe, ctx.owner).boxDeeply)
+          cpy.SeqLiteral(tree)(elems1, tpt1)
 
-        case CaseDef(pat, guard, body) =>
-          traversePattern(pat)
-          traverse(guard)
-          traverse(body)
+        case tree @ CaseDef(pat, guard, body) =>
+          cpy.CaseDef(tree)(transformPattern(pat), transform(guard), transform(body))
 
-        case Quote(body, _) =>
+        case tree @ Quote(body, _) =>
           // Quoted code is not capture checked, but the splices in it are
-          splicesIn(body).foreach(traverse)
+          val splices = splicesIn(body).map(s => transform(s.expr))
+          Block(splices, Literal(Constant(())).withType(tree.tpe).withSpan(tree.span))
+            .withType(tree.tpe).withSpan(tree.span)
 
         case tree @ Try(body, catches, finalizer) =>
           val tryOwner = firstCanThrowEvidence(body) match
@@ -822,72 +871,80 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 Method | Synthetic, ExprType(defn.NothingType), coord = tree.span)
             case _ =>
               ctx.owner
-          inContext(ctx.withOwner(tryOwner)):
-            traverse(body)
-          catches.foreach(traverse)
-          traverse(finalizer)
+          val body1 = inContext(ctx.withOwner(tryOwner))(transform(body))
+          val catches1 = transformSub(catches)
+          val finalizer1 = transform(finalizer)
+          cpy.Try(tree)(body1, catches1, finalizer1)
 
         case tree: New =>
+          tree
 
         case _ =>
-          traverseChildren(tree)
+          super.transform(tree)
 
-      postProcess(tree)
-      checkProperConsume(tree)
-    end traverse
+      postProcess(tree1)
+      checkProperConsume(tree1)
+      tree1
+    end transform
 
-    /** Traverse the argument `arg` of a by-name parameter of type `formal`.
-     *  The argument is checked in an environment of its own, so that we know
-     *  what it uses. A fresh anonymous function owns that environment and,
-     *  during capture checking, the definitions in `arg`. Its result type is
-     *  the result type of `formal` with fresh capture set variables. `callee` is
-     *  the applied method, which is recorded for error messages.
+    /** Transform the argument `arg` of a by-name parameter of type `formal` into a
+     *  local nullary context function closure, or pass through a pure by-name reference
+     *  directly (mirroring `ElimByName`).
      */
-    def traverseByNameArg(arg: Tree, formal: ExprType, callee: Symbol)(using Context): Unit =
-      val defn.ByNameFunction(resType) = Recheck.mapExprType(formal): @unchecked
-      val owner = newAnonFun(ctx.owner, MethodType(Nil, resType), coord = arg.span)
-      byNameOwners(arg) = owner
-      byNameOwnerSyms += owner
-      anonFunCallee(owner) = callee
-      inContext(ctx.withOwner(owner)):
-        val resType1 = inContext(ctx.addMode(Mode.CCPreciseOwner)):
-          transformInferredType(resType, owner)
-        updateInfo(owner, MethodType(Nil, resType1), owner.owner)
-        traverse(arg)
+    def transformByNameArg(arg: Tree, formal: ExprType, callee: Symbol)(using Context): Tree =
+      stripNamedArg(arg) match
+        case arg0: Ident if isByNameParam(arg0.symbol) =>
+          arg0
+        case arg0 @ Select(qual, _) if isByNameParam(arg0.symbol) && isPureExpr(arg0) =>
+          val qual1 = transform(qual)
+          if (qual1.tpe ne qual.tpe) && arg0.symbol.exists then
+            qual1.select(arg0.symbol).withSpan(arg0.span)
+          else cpy.Select(arg0)(qual1, arg0.name)
+        case arg0 =>
+          val defn.ByNameFunction(resType) = Recheck.mapExprType(formal): @unchecked
+          val meth = newAnonFun(ctx.owner, MethodType(Nil, resType), coord = arg0.span)
+          byNameOwnerSyms += meth
+          anonFunCallee(meth) = callee
+          val arg1 = inContext(ctx.withOwner(meth))(transform(arg0))
+          val tpt = TypeTree(resType, inferred = true).withSpan(arg0.span)
+          inContext(ctx.withOwner(meth)):
+            transformResultType(tpt, meth)
+          val ddef = cpy.DefDef(DefDef(meth, _ => arg1).withSpan(arg0.span))(tpt = tpt)
+          postProcess(ddef)
+          val closure = Closure(Nil, ref(meth), TypeTree(defn.ByNameFunction(resType))).withSpan(arg0.span)
+          Block(ddef :: Nil, closure).withSpan(arg0.span)
 
-    /** Traverse pattern `pat`. Parts of patterns that are not themselves patterns
-     *  are traversed like other trees. The exception is the types of typed patterns.
+    /** Transform pattern `pat`. Parts of patterns that are not themselves patterns
+     *  are transformed like other trees. The exception is the types of typed patterns.
      *  A matching scrutinee is cast to such a type, so the type is treated like the
      *  type argument of a cast.
      */
-    def traversePattern(pat: Tree)(using Context): Unit = pat match
-      case Bind(_, body) =>
-        traversePattern(body)
-        postProcess(pat) // updates the info of the bound variable
-      case Typed(pat1, tpt) =>
+    def transformPattern(pat: Tree)(using Context): Tree = pat match
+      case tree @ Bind(name, body) =>
+        val tree1 = cpy.Bind(tree)(name, transformPattern(body))
+        postProcess(tree1) // updates the info of the bound variable
+        tree1
+      case tree @ Typed(pat1, tpt) =>
+        val tpt1 = toTypeTree(tpt)
         // In a pattern `p*` there is no cast, and `tpt` is not used for checking
-        if !tpt.tpe.isRepeatedParam then
-          tpt.setNuType(globalCapToLocal(tpt.tpe, Origin.TypeArg(tpt.tpe)))
-        traversePattern(pat1)
-      case UnApply(fun, implicits, pats) =>
-        traverse(fun)
-        traverse(implicits)
-        pats.foreach(traversePattern)
-      case Alternative(pats) =>
-        pats.foreach(traversePattern)
-      case NamedArg(_, arg) =>
-        traversePattern(arg)
+        if !tpt1.tpe.isRepeatedParam then
+          tpt1.setNuType(globalCapToLocal(tpt1.tpe, Origin.TypeArg(tpt1.tpe)))
+        cpy.Typed(tree)(transformPattern(pat1), tpt1)
+      case tree @ UnApply(fun, implicits, pats) =>
+        cpy.UnApply(tree)(transform(fun), transform(implicits), pats.mapConserve(transformPattern))
+      case tree @ Alternative(pats) =>
+        cpy.Alternative(tree)(pats.mapConserve(transformPattern))
+      case tree @ NamedArg(name, arg) =>
+        cpy.NamedArg(tree)(name, transformPattern(arg))
       case _ =>
-        traverse(pat)
+        transform(pat)
 
     /** The owner of definition `sym` during capture checking */
     def ccOwnerOf(sym: Symbol)(using Context): Symbol =
       if isSetupOwner(ctx.owner) then ctx.owner else sym.owner
 
-    /** Processing done on node `tree` after its children are traversed */
+    /** Processing done on node `tree` after its children are transformed */
     def postProcess(tree: Tree)(using Context): Unit = tree match
-      case _ if tree.isType =>
-        transformTT(tree, NoSymbol, boxed = false)
       case tree: ValOrDefDef =>
         // Make sure denotation of tree's symbol is correct
         val sym = tree.symbol
@@ -948,7 +1005,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                     inContext(ctx.withOwner(sym)):
                       paramsToCap(paramSymss, methodType(paramSymss, localReturnType))
                 else tree.tpt.nuType
-              if tree.tpt.isInstanceOf[InferredTypeTree]
+              if tree.tpt.asInstanceOf[TypeTree].isInferred
                   && !sym.is(Param) && !sym.is(ParamAccessor)
               then
                 val prevInfo = sym.info
@@ -983,8 +1040,8 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
         ccState.fieldsWithExplicitTypes(cls) =
           for
-            case vd @ ValDef(_, tpt, _) <- impl.body
-            if !tpt.isInstanceOf[InferredTypeTree] && vd.symbol.exists && !vd.symbol.is(NonMember)
+            case vd @ ValDef(_, tpt: TypeTree, _) <- impl.body
+            if !tpt.isInferred && vd.symbol.exists && !vd.symbol.is(NonMember)
           yield
             vd.symbol
 
@@ -992,8 +1049,9 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         val cinfo @ ClassInfo(prefix, _, ps, decls, selfInfo) = cls.classInfo
 
         // Is self info inferred, i.e. only the name is given but not the type?
-        def selfInfoIsInferred =
-          impl.self.tpt.isInstanceOf[InferredTypeTree]
+        def selfInfoIsInferred = impl.self.tpt match
+          case tpt: TypeTree => tpt.isInferred
+          case _ => false
 
         // Compute new self type
         val selfInfo1 =
@@ -1059,7 +1117,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 tree.srcPos)
       case _ =>
 
-  end setupTraverser
+  end setupTransformer
 
 // --------------- Adding capture set variables ----------------------------------
 
@@ -1196,15 +1254,15 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         else t
       case _ => mapFollowingAliases(t)
 
-  /** Run setup on a compilation unit with given `tree`.
+  /** Run setup on a compilation unit with given `tree`, returning a local normalized
+   *  tree for capture checking.
    *  @param checker   the checker, which records the new types of trees and
    *                   completes vals and defs
    */
-  def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Unit =
-    byNameOwners.clear()
+  def setupUnit(tree: Tree, checker: CheckerAPI)(using Context): Tree =
     byNameOwnerSyms.clear()
     anonFunCallee.clear()
-    setupTraverser(checker).traverse(tree)(using ctx.withPhase(thisPhase))
+    setupTransformer(checker).transform(tree)(using ctx.withPhase(thisPhase))
 
   def externalType(tp: Type, sym: Symbol)(using Context): Type = // TODO we should drop retains from inferred types before unpickling
     inContext(ctx.withPhase(thisPhase)):
