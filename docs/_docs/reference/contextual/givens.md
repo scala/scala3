@@ -61,6 +61,15 @@ given instances of types that are "too similar". To avoid conflicts one can use 
 
 **Note:** To ensure robust binary compatibility, publicly available libraries should prefer named instances.
 
+Anonymous givens can also go incognito when even their type is of no interest.
+
+```scala
+given {}:
+  extension [T](t: T) def greet: String = s"hello, $t"
+
+@main def test = println("world".greet)
+```
+
 ## Alias Givens
 
 An alias can be used to define a given instance that is equal to some expression. Example:
