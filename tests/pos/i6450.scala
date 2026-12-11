@@ -55,7 +55,7 @@ object Test3 {
   }
   object B {
     def f(e: CharSequence): A = ???
-    val f: A = f(???)
+    val f: A = f("")
   }
 }
 

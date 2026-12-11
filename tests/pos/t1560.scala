@@ -4,7 +4,7 @@ object Test extends App {
     def t: T
   }
 
-  def b: Option[C[_]] = ???
+  def b: Option[C[_]] = None
 
   def c = b match {
     case Some(b) => b.t

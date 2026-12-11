@@ -6,6 +6,6 @@
 
 package object foo {
 
-  var labels: Array[_ <: String] = ???
+  var labels: Array[_ <: String] = Array.empty[String]
 
 }
