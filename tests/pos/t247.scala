@@ -23,6 +23,6 @@ class TreeMap[KEY,VALUE](_factory:TreeMapFactory[KEY]) extends Tree[KEY,Tuple2[K
   val order = _factory.order;
   def this(newOrder:Order[KEY]) = this(new TreeMapFactory[KEY](newOrder));
   def get(key:KEY) = ???;
-  def iterator:Iterator[Tuple2[KEY,VALUE]] = ???;
+  def iterator:Iterator[Tuple2[KEY,VALUE]] = Iterator.empty;
   override def size = super[Tree].size
 }
