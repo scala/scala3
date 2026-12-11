@@ -109,15 +109,15 @@ class ExtractAPISpecification {
     val src1 = """
         |class Box[T]
         |class Foo {
-        | def foo: Box[_] = null
+        | def foo: Box[?] = null
         |
         }""".stripMargin
     val fooMethodApi1 = compileAndGetFooMethodApi(src1)
     val src2 = """
         |class Box[T]
         |class Foo {
-          |   def bar: Box[_] = null
-        | def foo: Box[_] = null
+          |   def bar: Box[?] = null
+        | def foo: Box[?] = null
         |
         }""".stripMargin
     val fooMethodApi2 = compileAndGetFooMethodApi(src2)
@@ -273,7 +273,7 @@ class ExtractAPISpecification {
   def handlePackageObjectsAndTypeCompanions = {
     val src =
       """|package object abc {
-         |  type BuildInfoKey = BuildInfoKey.Entry[_]
+         |  type BuildInfoKey = BuildInfoKey.Entry[?]
          |  object BuildInfoKey {
          |    sealed trait Entry[A]
          |  }
