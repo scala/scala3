@@ -1101,7 +1101,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
   private def nonClassEqUnit(tp: Type)(using Context): Boolean = tp.stripTypeVar match
     case tref: TypeRef if tref.symbol.isClass => false
     case AnnotatedType(tp1, _) => nonClassEqUnit(tp1)
-    case _ => tp =:= defn.UnitType
+    case _ => tp frozen_=:= defn.UnitType
 
   /** The name of the type as it is used in `Signature`s.
    *
