@@ -1,5 +1,6 @@
 import scala.quoted.*
 import java.lang.ref.WeakReference
+import scala.language.unsafeNulls
 
 // A reused staging compiler must not keep the local symbols of its past runs
 object Test {

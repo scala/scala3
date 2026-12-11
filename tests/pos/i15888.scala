@@ -1,4 +1,5 @@
 //> using options -Ykind-projector
+import scala.language.unsafeNulls
 object x {
   sealed trait ZIO[-R, +E, +A] extends ZIOVersionSpecific[R, E, A]
   // this trait is required for the error to surface

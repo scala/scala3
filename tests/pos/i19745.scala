@@ -1,3 +1,5 @@
+import scala.language.unsafeNulls
+
 final abstract class ForcedRecompilationToken[T]
 object ForcedRecompilationToken {
   implicit def default: ForcedRecompilationToken["abc"] = null
