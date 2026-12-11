@@ -11,7 +11,6 @@ import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Symbols.ClassSymbol
 import dotty.tools.dotc.core.TypeError
 import dotty.tools.dotc.core.tasty.TastyUnpickler
-import dotty.tools.dotc.interfaces.CompilerCallback
 import dotty.tools.dotc.profile.ProfiledThreadPool
 import dotty.tools.dotc.{CompilationUnit, report}
 import dotty.tools.dotc.sbt.ExtractDependencies
@@ -29,8 +28,7 @@ import scala.collection.mutable
 import scala.collection.mutable.ListBuffer
 
 final class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimizer], globalOpt: Option[GlobalOptimizer])(using @constructorOnly initctx: Context):
-  // Save the compiler callbacks to avoid having to capture a Context
-  private val compilerCallback = initctx.compilerCallback
+  // Save the compiler callback to avoid having to capture a Context
   private val incrementalCallback = initctx.incCallback
   // Keep track of written class names so we can report (potential) conflicts
   private val caseInsensitiveClassNames = new java.util.HashMap[String, (String, SourcePosition)]
@@ -111,9 +109,6 @@ final class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimiz
             report.error(s"Error while emitting $path\n${e.getMessage}")
           case e =>
             throw e
-    // Finally, call the source compilation callback if requested.
-    // This is later than possible but correct.
-    if compilerCallback != null then allUnits.foreach(u => compilerCallback.onSourceCompiled(u.source))
   }
 
   /* Frees resources used by the code generation. Only call once per instance. */
@@ -259,10 +254,6 @@ final class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimiz
     val dottedName = dotted(classNode.name)
     val writtenClassFile = classfileWriter.writeClass(dottedName, serialized)
     metadata.serializedTasty.foreach(classfileWriter.writeTasty(classNode.name, _))
-
-    compilerCallback match
-      case null => ()
-      case cb => cb.onClassGenerated(metadata.position.source, writtenClassFile, dottedName)
 
     incrementalCallback match
       case null => ()
