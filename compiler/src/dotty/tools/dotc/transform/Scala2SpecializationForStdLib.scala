@@ -80,6 +80,7 @@ object Scala2SpecializationForStdLib:
 
   // Avoid polluting nme.*
   private object ourNames:
+    val Function1: TypeName = "Function1".toTypeName
     val annotation: TermName = "annotation".toTermName
     val unspecialized: TypeName = "unspecialized".toTypeName
     val specialized: TypeName = "specialized".toTypeName
@@ -106,6 +107,7 @@ object Scala2SpecializationForStdLib:
       case tpe => specialization.filter((t, _) => tpe.existsPart(_ =:= t))
     val sortedSpec = usedSpec.toList.sortBy(_._1.asInstanceOf[NamedType].name.toString)
     val specString = sortedSpec.map(e => ctx.definitions.typeTag(e._2)).mkString("")
+    assert(specString.nonEmpty, s"Unknown spec for $name: $specialization (with memberType $memberType)")
     // We have to go through String because ++ on DerivedName appends before deriving (i.e., `original$appended$derived`)
     name.likeSpaced((name.toString + ourNames.specializationPrefix + specString + ourNames.specializationSuffix).toTermName)
 
@@ -432,9 +434,20 @@ object Scala2SpecializationForStdLib:
     private def getSpecializations(sym: Symbol)(using Context): List[Specialization] =
       // Find which types the type params are specialized for.
       val specializedTypeParams =
-        sym.typeParams.flatMap(tp =>
+        // Hardcode these two because otherwise there is a cyclic dependency:
+        // `Seq` is a `PartialFunction` which is a `Function1`, but `Function1` has `@specialized`
+        // whose constructor takes a `Seq`!
+        if sym.name == tpnme.PartialFunction then
+          Map.empty
+        else if sym.name == ourNames.Function1 then
+          Map(
+            (sym.typeParams.head.typeRef: Type) -> (defn.Function1SpecializedParamTypes: List[NamedType]),
+            (sym.typeParams.last.typeRef: Type) -> (defn.Function1SpecializedReturnTypes: List[NamedType])
+          )
+        else sym.typeParams.flatMap(tp =>
           val types = tp.annotations.flatMap { a =>
-            a.tree match
+            if a.isEvaluating then Nil
+            else a.tree match
               case Apply(Select(New(Ident(ourNames.specialized)), nme.CONSTRUCTOR), args) => specializationsForTypeParameter(args)
               case _ => Nil
           }
@@ -542,10 +555,15 @@ object Scala2SpecializationForStdLib:
       case _ => throw new AssertionError("Unexpected @specialized argument: " + annots)
 
     private def needsSpecializing(sym: Symbol, specializer: Specializer)(using Context): Boolean =
-      // unlike final classes which can be specialized, final members cannot
-      // also we don't need any specialized `var`s for the stdlib so let's not do vars/setters
-      // (which cause problems later due to specialization name mangling making them not look like setters)
-      val optOut = sym.isOneOf(Final | Mutable) || sym.isSetter || sym.annotations.iterator.exists { a => a.tree match
+      // Same special cases as `getSpecializations`
+      if sym.name == tpnme.PartialFunction then return false
+      if sym.name == ourNames.Function1 then return true
+      // Unlike final classes which can be specialized, final members cannot.
+      // Also we don't need any specialized `var`s for the stdlib so let's not do vars/setters
+      // (which cause problems later due to specialization name mangling making them not look like setters).
+      // Type params also never need specializing by themselves, but could cause cyclic errors if we end up looking at their annotations,
+      // because we look at their owner, and their owner could be something that needs specialization.
+      val optOut = sym.isOneOf(Final | Mutable | TypeParam) || sym.isSetter || sym.annotations.iterator.exists { a => a.tree match
         case Apply(Select(New(Select(Ident(ourNames.annotation), ourNames.unspecialized)), nme.CONSTRUCTOR), Nil) => true
         case _ => false
       }
