@@ -46,6 +46,55 @@ class PcReferencesSuite extends BasePCSuite with RangeReplace {
       "references should match"
     )
 
+  /** Asserts the semanticdb symbol of the references of the symbol at `@@` */
+  def checkSymbol(original: String, symbol: String): Unit =
+    val (code, offset) = params(original, "Highlight.scala")
+    val symbols = presentationCompiler
+      .references(
+        PcReferencesRequest(
+          CompilerVirtualFileParams(
+            URI.create("file:/Highlight.scala"),
+            code,
+            EmptyCancelToken
+          ),
+          includeDefinition = true,
+          offsetOrSymbol = JEither.forLeft(offset)
+        )
+      )
+      .get()
+      .asScala
+      .map(_.symbol())
+      .toList
+    assertEquals(symbols, List(symbol), "symbols should match")
+
+  private val selectable =
+    """|package example
+       |
+       |object SelectableCalls:
+       |  trait Vehicle extends reflect.Selectable:
+       |    val wheels: Int
+       |  val i3 = new Vehicle:
+       |    val wheels = 4
+       |    val range = 240
+       |    def charge(kw: Int) = kw
+       |  val V: Object { def scalameta: String } = new:
+       |    def scalameta = "4.0"
+       |""".stripMargin
+
+  /** `selectable` with the offset in the first occurrence of `name` */
+  private def selectableAt(name: String): String =
+    val start = selectable.indexOf(name) + 1
+    selectable.substring(0, start) + "@@" + selectable.substring(start)
+
+  @Test def `selectable-member-symbol` =
+    checkSymbol(selectableAt("range"), "example/SelectableCalls.i3.$anon#range.")
+
+  @Test def `selectable-member-param-symbol` =
+    checkSymbol(selectableAt("kw:"), "example/SelectableCalls.i3.$anon#charge().(kw)")
+
+  @Test def `refinement-member-symbol` =
+    checkSymbol(selectableAt("scalameta:"), "example/SelectableCalls.V.scalameta().")
+
   @Test def `implicit-args` =
     check(
       """|package example

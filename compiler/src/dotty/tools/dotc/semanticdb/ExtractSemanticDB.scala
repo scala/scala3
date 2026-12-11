@@ -10,7 +10,7 @@ import ast.Trees.{WithEndMarker, mods}
 import Contexts.*
 import Symbols.*
 import Flags.*
-import Names.Name
+import Names.{Name, termName}
 import Types.*
 import StdNames.{nme, tpnme}
 import NameOps.*
@@ -20,7 +20,6 @@ import util.SourceFile
 import scala.collection.mutable
 import scala.annotation.{tailrec, threadUnsafe as tu}
 import scala.jdk.CollectionConverters.*
-import scala.PartialFunction.condOpt
 import typer.ImportInfo.withRootImports
 import dotty.tools.dotc.semanticdb as s
 import dotty.tools.io.AbstractFile
@@ -81,7 +80,7 @@ private[semanticdb] class ExtractSemanticDB private (phaseMode: ExtractSemanticD
           unit.source,
           ExtractSemanticDB.semanticdbOutDir
         )
-      val extractor = ExtractSemanticDB.Extractor()
+      val extractor = ExtractSemanticDB.Extractor(unit.tpdTree)
       extractor.extract(unit.tpdTree)
       ExtractSemanticDB.write(
         unit.source,
@@ -205,11 +204,11 @@ private[semanticdb] object ExtractSemanticDB:
       .resolveSibling(source.name + ".semanticdb")
 
   /** Extractor of symbol occurrences from trees */
-  class Extractor extends TreeTraverser:
+  class Extractor(root: Tree) extends TreeTraverser:
     import Scala3.{_, given}
     given s.SemanticSymbolBuilder = s.SemanticSymbolBuilder()
     val synth = SyntheticsExtractor()
-    given converter: s.TypeOps = s.TypeOps()
+    given converter: s.TypeOps = s.TypeOps(root)
 
     /** The bodies of synthetic locals */
     private val localBodies = mutable.Map.empty[Symbol, Tree]
@@ -273,13 +272,13 @@ private[semanticdb] object ExtractSemanticDB:
       || sym.isOldStyleImplicitConversion(forImplicitClassOnly = true)
 
     /** Uses of this symbol where the reference has given span should be excluded from semanticdb */
-    private def excludeUse(qualifier: Option[Symbol], sym: Symbol)(using Context): Boolean =
+    private def excludeUse(qualifier: Symbol, sym: Symbol)(using Context): Boolean =
       !sym.exists
       || excludeDefOrUse(sym)
       || sym.isConstructor && sym.owner.isAnnotation
       || sym == defn.Any_typeCast
       || sym.owner == defn.OpsPackageClass
-      || qualifier.exists(excludeQual)
+      || qualifier.exists && excludeQual(qualifier)
 
     /** This block is created by lifting i.e. EtaExpansion */
     private def isProbablyLifted(block: Block)(using Context) =
@@ -359,7 +358,7 @@ private[semanticdb] object ExtractSemanticDB:
               registerDefinition(tree.symbol, nameSpan, symbolKinds(tree), tree.source)
               val privateWithin = tree.symbol.privateWithin
               if privateWithin.exists then
-                registerUseGuarded(None, privateWithin, spanOfSymbol(privateWithin, tree.span, tree.source), tree.source)
+                registerUseGuarded(privateWithin, spanOfSymbol(privateWithin, tree.span, tree.source), tree.source)
             else if !excludeSymbol(tree.symbol) then
               registerSymbol(tree.symbol, symbolKinds(tree))
         case tree: Template if tree.symbol != NoSymbol && tree.symbol.owner.is(Invisible) =>
@@ -381,25 +380,9 @@ private[semanticdb] object ExtractSemanticDB:
             traverseAnnotsOfDefinition(tree.constr)
             ctorParams(tree.constr.termParamss, tree.constr.leadingTypeParams, tree.body)
             registerDefinition(ctorSym, tree.constr.nameSpan.startPos, Set.empty, tree.source)
-        case ReflectiveSelectableApply(qual, memberName, sel) =>
-          traverse(sel.qualifier)
-          val qualTpe = qual.symbol.info
-          val member = extractRefinement(qualTpe, memberName)
-          member.foreach(sym => registerUse(sym.symbolName, sel.nameSpan, tree.source))
-        case tree: Apply if tree.fun.symbol.exists =>
-          @tu lazy val genParamSymbol: Name => Option[String] = tree.fun.symbol.funParamSymbol
-          traverse(tree.fun)
-          synth.tryFindSynthetic(tree).foreach(synthetics.addOne)
-          for arg <- tree.args do
-            arg match
-              case tree @ NamedArg(name, arg) =>
-                traverse(localBodies.getOrElse(arg.symbol, arg))
-                genParamSymbol(name).foreach(
-                  registerUse(_, nameSpan(tree), tree.source)
-                )
-              case _ => traverse(arg)
+        case tree: Apply if tree.fun.symbol.exists => traverseApply(tree)
         case tree: Assign =>
-          val qualSym = condOpt(tree.lhs) { case Select(qual, _) if qual.symbol.exists => qual.symbol }
+          val qualSym = tree.lhs match { case Select(qual, _) => qual.symbol; case _ => NoSymbol }
           if !excludeUse(qualSym, tree.lhs.symbol) then
             val lhs = tree.lhs.symbol
             val setter = lhs.matchingSetter.orElse(lhs)
@@ -411,7 +394,7 @@ private[semanticdb] object ExtractSemanticDB:
         case tree: Ident =>
           if tree.name != nme.WILDCARD then
             val sym = tree.symbol.adjustIfCtorTyparam
-            registerUseGuarded(None, sym, tree.span, tree.source)
+            registerUseGuarded(sym, tree.span, tree.source)
         case tree: Select =>
           val qual = tree.qualifier
           val qualSpan = qual.span
@@ -419,11 +402,10 @@ private[semanticdb] object ExtractSemanticDB:
           if qualSpan.exists && qualSpan.hasLength then
             traverse(qual)
           if (sym != NoSymbol)
-            registerUseGuarded(qual.symbol.ifExists, sym, selectSpan(tree), tree.source)
+            registerUseGuarded(sym, selectSpan(tree), tree.source, qual.symbol)
           else
-            qual.symbol.info.lookupSym(tree.name).foreach(sym =>
-              registerUseGuarded(qual.symbol.ifExists, sym, selectSpan(tree), tree.source)
-            )
+            val member = converter.refinementMember(funPart(qual).symbol, qual.typeOpt.widen, tree.name)
+            registerUseGuarded(member, selectSpan(tree), tree.source, qual.symbol)
         case tree: ImportOrExport =>
           if tree.span.exists && tree.span.hasLength then
             traverseChildren(tree)
@@ -435,7 +417,7 @@ private[semanticdb] object ExtractSemanticDB:
                 case _ =>
               else // `member` returns a symbol if either class or object exists, but doesn't check which one does
                 inline def registerImported(name: Name): Unit = for alt <- qualType.member(name).alternatives do
-                  if !alt.symbol.isAbsent() then registerUseGuarded(None, alt.symbol, sel.imported.span, tree.source)
+                  if !alt.symbol.isAbsent() then registerUseGuarded(alt.symbol, sel.imported.span, tree.source)
                 registerImported(sel.name)
                 registerImported(sel.name.toTypeName)
                 if tree.isInstanceOf[Export] && !sel.isUnimport then
@@ -454,7 +436,7 @@ private[semanticdb] object ExtractSemanticDB:
             // types that precent in source other than TypeRef are traversable and contain Ident tree nodes
             // (e.g. TypeBoundsTree, AppliedTypeTree)
             case Types.TypeRef(_, sym: Symbol) if namePresentInSource(sym, tree.span, tree.source) =>
-              registerUseGuarded(None, sym, tree.span, tree.source)
+              registerUseGuarded(sym, tree.span, tree.source)
             case _ => ()
 
         // If tree is lifted, ignore Synthetic status on all the definitions and traverse all childrens
@@ -473,13 +455,13 @@ private[semanticdb] object ExtractSemanticDB:
           if endSpan.exists &&
             namePresentInSource(tree.symbol, endSpan, tree.source) then
             // non-symbol end marker shouldn't have Symbol Occurrence
-            registerUseGuarded(None, tree.symbol, endSpan, tree.source)
+            registerUseGuarded(tree.symbol, endSpan, tree.source)
         case _ =>
 
     end traverse
 
     /** The span of the name of `arg`, with its backquotes if the source writes them */
-    private def nameSpan(arg: NamedArg)(using Context): Span =
+    private def argNameSpan(arg: NamedArg)(using Context): Span =
       val span = arg.span
       if span.exists then
         val start = span.start
@@ -488,32 +470,68 @@ private[semanticdb] object ExtractSemanticDB:
         SpanAfterStart(start, arg.name.length + extra, 0)
       else span
 
-    private def extractRefinement(site: Type, memberName: String)(using Context): Option[Symbol] =
-      def loop(site: Type, owner: Symbol): Option[Symbol] =
-        site match
-          case RefinedType(_, name, info) if name.toString() == memberName =>
-            val flags = info match
-              case _: (ExprType | MethodOrPoly) => Method
-              case _ => EmptyFlags
-            Some(newSymbol(owner, name, flags, info))
-          case RefinedType(parent, _, _) => loop(parent, owner)
-          case tp: ExprType => loop(tp.superType, owner)
-          case tp: TypeProxy =>
-            loop(tp.superType, tp.typeSymbol)
-          case _ =>
-            None
-      loop(site, NoSymbol)
-
-    private object ReflectiveSelectableApply:
-      def unapply(tree: Tree)(using Context): Option[(Tree, String, Select)] = tree match
-        case Apply(
-            sel @ Select(Apply(Ident(reflSelectable), List(qual)), fun),
-            Literal(Constants.Constant(memberName: String)) :: args
-          ) if reflSelectable == nme.reflectiveSelectable &&
-              (fun == nme.selectDynamic || fun == nme.applyDynamic) =>
-            Some(qual, memberName, sel)
+    /** The member a structural call refers to, and its name's span; `NoSymbol` only through `reflectiveSelectable` */
+    private object StructuralCall:
+      def unapply(tree: Apply)(using Context): Option[(Symbol, Span)] = tree.args match
+        case Literal(Constants.Constant(encoded: String)) :: _ =>
+          val selectorName = tree.fun.symbol.name
+          if !typer.Dynamic.isDynamicMethod(selectorName) then return None
+          val selectable = synth.qualifierOf(tree.fun)
+          if !selectable.typeOpt.widen.derivesFrom(defn.SelectableClass) then return None
+          val selector = funPart(tree.fun)
+          val written = namePresentInSource(selectorName, selectorSpan(selector, selectorName), tree.source)
+          if written then return None
+          val name = termName(encoded).decode
+          val span = selectorSpan(selector, name)
+          if span.exists then
+            val qual = getImplicitConverted(selectable).orElse(selectable)
+            val member = converter.refinementMember(funPart(qual).symbol, qual.typeOpt.widen, name)
+            if member.exists && namePresentInSource(member, span, tree.source) then return Some((member, span))
+          if isReflectiveSelectable(selectable) then Some((NoSymbol, span)) else None
         case _ => None
-    end ReflectiveSelectableApply
+
+      /** The span of `name` where the source writes the name of `selector`, a `Select` or an extension method */
+      private def selectorSpan(selector: Tree, name: Name)(using Context): Span = selector match
+        case selector: Select => selector.nameSpanOf(name)
+        case _ => selector.span
+
+      private def isReflectiveSelectable(selectable: Tree): Boolean = selectable match
+        case Apply(Ident(fn), _ :: Nil) => fn == nme.reflectiveSelectable
+        case _ => false
+    end StructuralCall
+
+    private def traverseApply(tree: Apply)(using Context): Unit = tree match
+      case StructuralCall(member, span) =>
+        traverseExceptSelector(tree.fun)
+        if member.exists then
+          registerUse(member, span, tree.source)
+          synth.tryFindSynthetic(tree).foreach(synthetics.addOne)
+          tree.args.tail.foreach(traverse)
+      case _ =>
+        @tu lazy val genParamSymbol: Name => Option[String] = tree.fun.symbol.funParamSymbol
+        traverse(tree.fun)
+        synth.tryFindSynthetic(tree).foreach(synthetics.addOne)
+        for arg <- tree.args do
+          arg match
+            case tree @ NamedArg(name, arg) =>
+              traverse(localBodies.getOrElse(arg.symbol, arg))
+              genParamSymbol(name).foreach(
+                registerUse(_, argNameSpan(tree), tree.source)
+              )
+            case _ => traverse(arg)
+
+    /** Registers the occurrences and synthetics of a structural call's callee, except its selector */
+    private def traverseExceptSelector(fun: Tree)(using Context): Unit = fun match
+      case fun: TypeApply =>
+        synth.tryFindSynthetic(fun).foreach(synthetics.addOne)
+        traverseExceptSelector(fun.fun)
+        fun.args.foreach(traverse)
+      case fun: Apply =>
+        traverseExceptSelector(fun.fun)
+        synth.tryFindSynthetic(fun).foreach(synthetics.addOne)
+        fun.args.foreach(traverse)
+      case fun: Select => traverse(fun.qualifier)
+      case _ =>
 
     private object PatternValDef:
 
@@ -568,7 +586,7 @@ private[semanticdb] object ExtractSemanticDB:
         occurrences += occ
         generated += occ
 
-    private def registerUseGuarded(qualSym: Option[Symbol], sym: Symbol, span: Span, treeSource: SourceFile)(using Context) =
+    private def registerUseGuarded(sym: Symbol, span: Span, treeSource: SourceFile, qualSym: Symbol = NoSymbol)(using Context) =
       if !excludeUse(qualSym, sym) && !span.isZeroExtent then
         registerUse(sym, span, treeSource)
 
