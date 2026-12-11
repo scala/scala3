@@ -7,7 +7,7 @@ class Anonymous/*<-example::Anonymous#*/ {
   def locally/*<-example::Anonymous#locally().*/[A/*<-example::Anonymous#locally().[A]*/](x/*<-example::Anonymous#locally().(x)*/: A/*->example::Anonymous#locally().[A]*/): A/*->example::Anonymous#locally().[A]*/ = x/*->example::Anonymous#locally().(x)*/
 
   def m1/*<-example::Anonymous#m1().*/[T/*<-example::Anonymous#m1().[T]*/[_]] = ???/*->scala::Predef.`???`().*/
-  def m2/*<-example::Anonymous#m2().*/: Map/*->scala::Predef.Map#*/[_, List/*->scala::package.List#*/[_]] = ???/*->scala::Predef.`???`().*/
+  def m2/*<-example::Anonymous#m2().*/: Map/*->scala::Predef.Map#*/[?, List/*->scala::package.List#*/[?]] = ???/*->scala::Predef.`???`().*/
   locally/*->example::Anonymous#locally().*/ {
     ???/*->scala::Predef.`???`().*/ match { case _: List/*->scala::package.List#*/[_] => }
   }
