@@ -2910,7 +2910,7 @@ object Parsers {
         val t =
           if ((in.token == COLONop || in.token == COLONfollow) && location == Location.InBlock) {
             report.errorOrMigrationWarning(
-              em"This syntax is no longer supported; parameter needs to be enclosed in (...)${rewriteNotice(`future-migration`)}",
+              em"This syntax is no longer supported; parameter needs to be enclosed in (...)${rewriteNotice(MigrationVersion.ParameterEnclosedByParenthesis.patchFrom)}",
               source.atSpan(Span(start, in.lastOffset)),
               MigrationVersion.ParameterEnclosedByParenthesis)
             in.nextToken()
