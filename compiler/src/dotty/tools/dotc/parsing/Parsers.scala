@@ -2249,8 +2249,11 @@ object Parsers {
           Ident(tpnme.USCOREkw).withSpan(Span(start, in.lastOffset, start))
         else
           if !inMatchPattern then
+            val status =
+              if sourceVersion.isAtLeast(MigrationVersion.WildcardType.errorFrom) then "no longer supported"
+              else "deprecated"
             report.errorOrMigrationWarning(
-              em"`_` is deprecated for wildcard arguments of types: use `?` instead${rewriteNotice(`3.4-migration`)}",
+              em"`_` is $status for wildcard arguments of types: use `?` instead${rewriteNotice(`3.11-migration`)}",
               in.sourcePos(), MigrationVersion.WildcardType)
           val start = in.skipToken()
           typeBounds().withSpan(Span(start, in.lastOffset, start))

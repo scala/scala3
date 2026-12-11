@@ -52,10 +52,9 @@ enum SourceVersion:
   def enablesDistributeAnd = !isAtLeast(`future`)
   def enablesCompactAnnotation = isAtLeast(`3.9`) && this != `2.13`
   /** `_` is a type parameter placeholder instead of a wildcard type.
-   *  Not under `-migration`, so that `-rewrite` can still replace `_` wildcards with `?`.
-   *  Not under `2.13` either, where `_` keeps its Scala 2 meaning as a wildcard.
+   *  Not under `2.13`, where `_` keeps its Scala 2 meaning as a wildcard.
    */
-  def enablesUnderscoreTypeLambdas = isAtLeast(`3.12`) && !isMigrating && !isScala2
+  def enablesUnderscoreTypeLambdas = isAtLeast(`3.12`) && !isScala2
 
   def requiresNewSyntax = isAtLeast(future)
 
