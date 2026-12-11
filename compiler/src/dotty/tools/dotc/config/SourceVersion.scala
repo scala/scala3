@@ -51,6 +51,10 @@ enum SourceVersion:
   /** See PR #23441 and tests/neg/i23435-min */
   def enablesDistributeAnd = !isAtLeast(`future`)
   def enablesCompactAnnotation = isAtLeast(`3.9`) && this != `2.13`
+  /** `_` is a type parameter placeholder instead of a wildcard type.
+   *  Not under `2.13`, where `_` keeps its Scala 2 meaning as a wildcard.
+   */
+  def enablesUnderscoreTypeLambdas = isAtLeast(`3.12`) && !isScala2
 
   def requiresNewSyntax = isAtLeast(future)
 

@@ -72,8 +72,8 @@ class C5 {
   def f2(x1: Int, x2: Any, x3: String, x4: Double) = x4
   def f3(x: ValA[Int]) = x.f
   def f4(x: ValB[Int, Int]) = x.f
-  def f5(x: ValB[Int, _ <: Int]) = x.f
-  def f5(x: ValB[Int, _ <: Int], y: x.PQ0) = 0
+  def f5(x: ValB[Int, ? <: Int]) = x.f
+  def f5(x: ValB[Int, ? <: Int], y: x.PQ0) = 0
 }
 class C6[A] {
   def f1(x1: Val[A], x2: ValAny[A], x3: ValStr[A], x4: ValA[A]) = x4
@@ -94,13 +94,13 @@ object Test {
     show[C0]
     show[C1]
     show[C2]
-    show[C3[_]]
+    show[C3[?]]
     show[C4]
     show[C4B]
     show[C5]
-    show[C6[_]]
+    show[C6[?]]
     show[C7]
-    show[Gen[_]]
+    show[Gen[?]]
     show[ValueInt]
     show[RefInt]
     show[RefInteger]

@@ -1906,7 +1906,7 @@ object Parsers {
               funMods &~= Given
               syntaxError(em"context function types require at least one parameter", paramSpan)
             FunctionWithMods(params, resultType, funMods)
-          else if !ctx.settings.XkindProjector.isDefault then
+          else if kindProjectorPlaceholders then
             val (newParams :+ newResultType, tparams) = replaceKindProjectorPlaceholders(params :+ resultType): @unchecked
             lambdaAbstract(tparams, Function(newParams, newResultType))
           else
@@ -2002,6 +2002,15 @@ object Parsers {
         TypeDef(name, rhs.bounds)
       case other => other
 
+    /** Is kind-projector's `*` a type parameter placeholder (and `λ` a type lambda)? */
+    private def starTypeLambdas: Boolean = !ctx.settings.XkindProjector.isDefault
+
+    /** Is `_` a type parameter placeholder (as opposed to a wildcard type)? */
+    private def underscoreTypeLambdas: Boolean =
+      ctx.settings.XkindProjector.value == "underscores" || sourceVersion.enablesUnderscoreTypeLambdas
+
+    private def kindProjectorPlaceholders: Boolean = starTypeLambdas || underscoreTypeLambdas
+
     private def makeKindProjectorTypeDef(name: TypeName): TypeDef = {
       val isVarianceAnnotated = name.startsWith("+") || name.startsWith("-")
       // We remove the variance marker from the name without passing along the specified variance at all
@@ -2012,7 +2021,7 @@ object Parsers {
       TypeDef(unannotatedName, WildcardTypeBoundsTree()).withFlags(Param)
     }
 
-    /** Replaces kind-projector's `*` in a list of types arguments with synthetic names,
+    /** Replaces kind-projector's `*` and `_` placeholders in a list of types arguments with synthetic names,
      *  returning the new argument list and the synthetic type definitions.
      */
     private def replaceKindProjectorPlaceholders(params: List[Tree]): (List[Tree], List[TypeDef]) = {
@@ -2023,10 +2032,18 @@ object Parsers {
         Ident(name)
       }
 
-      val uscores = ctx.settings.XkindProjector.value == "underscores"
       val newParams = params.mapConserve {
-        case param @ Ident(tpnme.raw.STAR | tpnme.raw.MINUS_STAR | tpnme.raw.PLUS_STAR) => addParam()
-        case param @ Ident(tpnme.USCOREkw | tpnme.raw.MINUS_USCORE | tpnme.raw.PLUS_USCORE) if uscores => addParam()
+        case param @ Ident(name @ (tpnme.raw.STAR | tpnme.raw.MINUS_STAR | tpnme.raw.PLUS_STAR)) if starTypeLambdas =>
+          // Only suggest `_` if it is a placeholder here, so that rewritten code still compiles
+          if underscoreTypeLambdas then
+            val replacement = name.toString.replace('*', '_')
+            report.errorOrMigrationWarning(
+              em"`$name` is deprecated as a type parameter placeholder: use `$replacement` instead${rewriteNotice(`3.12-migration`)}",
+              source.atSpan(param.span), MigrationVersion.KindProjectorSyntax)
+            if MigrationVersion.KindProjectorSyntax.needsPatch then
+              patch(source, param.span, replacement)
+          addParam()
+        case param @ Ident(tpnme.USCOREkw | tpnme.raw.MINUS_USCORE | tpnme.raw.PLUS_USCORE) if underscoreTypeLambdas => addParam()
         case other => other
       }
 
@@ -2236,13 +2253,16 @@ object Parsers {
       if isSimpleLiteral then
         SingletonTypeTree(simpleLiteral())
       else if in.token == USCORE then
-        if ctx.settings.XkindProjector.value == "underscores" && !inMatchPattern then
+        if underscoreTypeLambdas && !inMatchPattern then
           val start = in.skipToken()
           Ident(tpnme.USCOREkw).withSpan(Span(start, in.lastOffset, start))
         else
           if !inMatchPattern then
+            val status =
+              if sourceVersion.isAtLeast(MigrationVersion.WildcardType.errorFrom) then "no longer supported"
+              else "deprecated"
             report.errorOrMigrationWarning(
-              em"`_` is deprecated for wildcard arguments of types: use `?` instead${rewriteNotice(`3.4-migration`)}",
+              em"`_` is $status for wildcard arguments of types: use `?` instead${rewriteNotice(`3.11-migration`)}",
               in.sourcePos(), MigrationVersion.WildcardType)
           val start = in.skipToken()
           typeBounds().withSpan(Span(start, in.lastOffset, start))
@@ -2256,7 +2276,7 @@ object Parsers {
 
       // Allow symbols -_ and +_ through for compatibility with code written using kind-projector in Scala 3 underscore mode.
       // While these signify variant type parameters in Scala 2 + kind-projector, we ignore their variance markers since variance is inferred.
-      else if (isIdent(nme.MINUS) || isIdent(nme.PLUS)) && in.lookahead.token == USCORE && ctx.settings.XkindProjector.value == "underscores" then
+      else if (isIdent(nme.MINUS) || isIdent(nme.PLUS)) && in.lookahead.token == USCORE && underscoreTypeLambdas then
         val identName = in.name.nn.toTypeName ++ nme.USCOREkw
         val start = in.skipToken()
         in.nextToken()
@@ -2309,7 +2329,7 @@ object Parsers {
         val applied = rejectWildcardType(t)
         val args = typeArgs(namedOK = false, wildOK = true)
 
-        if (!ctx.settings.XkindProjector.isDefault) {
+        if (kindProjectorPlaceholders) {
           def fail(): Tree = {
             syntaxError(
               em"λ requires a single argument of the form X => ... or (X, Y) => ...",
@@ -2319,14 +2339,24 @@ object Parsers {
           }
 
           applied match {
-            case Ident(tpnme.raw.LAMBDA) =>
+            case Ident(tpnme.raw.LAMBDA) if starTypeLambdas =>
               args match {
                 case List(Function(params, body)) =>
                   val typeDefs = params.collect {
                     case param @ Ident(name) => makeKindProjectorTypeDef(name.toTypeName).withSpan(param.span)
                   }
                   if (typeDefs.length != params.length) fail()
-                  else LambdaTypeTree(typeDefs, body)
+                  else {
+                    val lambdaParams = typeDefs.map(_.name).mkString("[", ", ", "] =>> ")
+                    report.errorOrMigrationWarning(
+                      em"`λ` is deprecated for type lambdas: use `$lambdaParams...` instead${rewriteNotice(`3.12-migration`)}",
+                      source.atSpan(Span(startOffset(t), in.lastOffset)), MigrationVersion.KindProjectorSyntax)
+                    if MigrationVersion.KindProjectorSyntax.needsPatch then
+                      // Patch only around the body, so that it can still be patched itself
+                      patch(source, Span(startOffset(t), body.span.start), lambdaParams)
+                      patch(source, Span(body.span.end, in.lastOffset), "")
+                    LambdaTypeTree(typeDefs, body)
+                  }
                 case _ =>
                   fail()
               }
@@ -2341,7 +2371,7 @@ object Parsers {
         }
       })
       case _ =>
-        if (!ctx.settings.XkindProjector.isDefault) {
+        if (kindProjectorPlaceholders) {
           t match {
             case Tuple(params) =>
               val (newParams, tparams) = replaceKindProjectorPlaceholders(params)
