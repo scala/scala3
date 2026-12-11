@@ -100,6 +100,15 @@ object ProtoTypes {
                 else true
               }
             case _ => true
+        case MaybeType.Exact(pt1, err) =>
+          necessarilyCompatible(mt, pt)
+          || {
+            // If `pt` is `T ? E`, a result of type `T` will be adapted to `pt`
+            // by a widening cast, and so will a result of type `T | Null` if `E`
+            // admits `Null`. So constrain the result type with that type instead.
+            ctx.typerState.constraint = savedConstraint
+            necessarilyCompatible(mt, if err.admitsNull then OrNull(pt1) else pt1)
+          }
         case _: ValueTypeOrProto if !disregardProto(pt) =>
           necessarilyCompatible(mt, pt)
         case pt: WildcardType if pt.optBounds.exists =>

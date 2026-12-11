@@ -1,0 +1,7 @@
+-- [E007] Type Mismatch Error: tests/neg/i8530-b-maybe.scala:11:28 -----------------------------------------------------
+11 |        case Some(xs) => Ok(xs)  // error
+   |                            ^^
+   |                            Found:    (xs : List[String | Null])
+   |                            Required: List[String?]
+   |
+   | longer explanation available when compiling with `-explain`
