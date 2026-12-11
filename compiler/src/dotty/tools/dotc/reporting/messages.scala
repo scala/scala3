@@ -3290,8 +3290,8 @@ class MissingImplicitArgument(
 
   override def msgPostscript(using Context) =
     arg.tpe match
-      case _: AmbiguousImplicits =>
-        ""  // show no disambiguation
+      case ambi: AmbiguousImplicits =>
+        ambi.captureSetNote  // show no disambiguation
       case _: TooUnspecific =>
         super.msgPostscript // show just disambiguation and match type trace
       case _ =>

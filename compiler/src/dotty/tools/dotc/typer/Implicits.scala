@@ -561,6 +561,21 @@ object Implicits:
     def priorityChangeWarningNote(using Context): String =
       priorityChangeWarnings.map(_.ambiguousNote).mkString
 
+    /** A note shown if the expected type asks for a specific capture set.
+     *  Implicit search runs at typer, where capturing information is unknown.
+     *  Therefore, alternatives that differ only in their capture sets are ambiguous.
+     */
+    def captureSetNote(using Context): String =
+      def asksForCaptureSet = expectedType.existsPart:
+        case AnnotatedType(_, ann: cc.RetainingAnnotation) => ann.retainedType.termSymbol != defn.Caps_any
+        case _ => false
+      if Feature.ccEnabled && asksForCaptureSet then
+        i"""
+           |
+           |Implementation restriction: capture sets are not considered when resolving given instances,
+           |so alternatives that differ only in their capture sets are ambiguous."""
+      else ""
+
     def msg(using Context): Message =
       var str1 = err.refStr(alt1.ref)
       var str2 = err.refStr(alt2.ref)
