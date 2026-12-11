@@ -190,7 +190,7 @@ object Scaladoc:
         // their phases may depend on phases that do not exist in a `-from-tasty` run.
         ictx.setSetting(s, s.valueIn(ss.defaultState))
       }
-      val destFile = ss.outputDir.valueSetByUser.fold(defaultDest())(_.file)
+      val destFile = ss.outputDir.valueSetByUser.fold(defaultDest())(x => File(x.path))
       val printableProjectName = ss.projectName.valueSetByUser.fold("")("for " + _ )
       report.inform(
         s"Generating documentation $printableProjectName in $destFile")

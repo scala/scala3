@@ -14,13 +14,12 @@ package dotty.tools
 package repl
 
 import dotty.tools.dotc.config.ScalaSettings
-
-import io.AbstractFile
+import nio.*
 
 import java.net.{URL, URLConnection, URLStreamHandler}
 import java.util.Collections
-
 import AbstractFileClassLoader.InterruptInstrumentation
+import dotty.tools.nio.FileContainerClassLoader
 
 
 object AbstractFileClassLoader:
@@ -40,8 +39,8 @@ object AbstractFileClassLoader:
       case _ => throw new IllegalArgumentException(s"Invalid interrupt instrumentation value: $string")
     }
 
-class AbstractFileClassLoader(root: AbstractFile, jarVersion: String, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
-  extends io.AbstractFileClassLoader(root, jarVersion, parent):
+class AbstractFileClassLoader(root: FileContainer, jarVersion: String, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
+  extends nio.FileContainerClassLoader(root, jarVersion, parent):
   private val stopReplName = classOf[StopRepl].getName
 
   override protected def defineClass(name: String, bytes: Array[Byte]): Class[?] =
@@ -62,7 +61,7 @@ class AbstractFileClassLoader(root: AbstractFile, jarVersion: String, parent: Cl
       // Load StopRepl bytecode from parent but ensure each classloader gets its own copy
       val classFileName = name.replace('.', '/') + ".class"
       val is = Option(getParent.getResourceAsStream(classFileName))
-        // Can't get as resource, use the classloader that loaded this AbstractFileClassLoader
+        // Can't get as resource, use the classloader that loaded this FileContainerClassLoader
         // class itself, which must have access to StopRepl
         .getOrElse(classOf[AbstractFileClassLoader].getClassLoader.getResourceAsStream(classFileName))
       try

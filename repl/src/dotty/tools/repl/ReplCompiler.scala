@@ -419,7 +419,7 @@ class ReplPhase extends Phase:
   private def wrapped(defs: Definitions, span: Span)(using Context): untpd.PackageDef =
     import untpd.*
 
-    val objectName = ctx.source.file.toString
+    val objectName = ctx.source.file.nn.name
     assert(objectName.startsWith(str.REPL_SESSION_LINE))
     assert(objectName.endsWith(defs.state.objectIndex.toString))
     val objectTermName = objectName.toTermName

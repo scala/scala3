@@ -1,12 +1,12 @@
 package dotty.tools.repl.worksheet
 
+import dotty.tools.dotc.classpath.ClassPath
 import dotty.tools.dotc.util.NoSourcePosition
 import dotty.tools.repl.ReplDriver
 import dotty.tools.repl.ScalaClassLoader.fromURLsParallelCapable
 import dotty.tools.repl.State
 
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.PrintStream
 import java.nio.charset.StandardCharsets
 
@@ -60,8 +60,8 @@ private final class ReplStartup(settings: Array[String]):
 private object ReplStartup:
   private def runtimeLoader(settings: Array[String]): ClassLoader =
     val (classpath, _) = WorksheetOptions.withoutClasspath(settings.toList)
-    val entries = classpath.flatMap(_.split(File.pathSeparator)).filter(_.nonEmpty)
+    val entries = classpath.flatMap(_.split(ClassPath.pathSeparator)).filter(_.nonEmpty)
     fromURLsParallelCapable(
-      entries.map(entry => new File(entry).toURI.toURL),
+      entries.map(entry => new java.io.File(entry).toURI.toURL),
       getClass.getClassLoader
     )
