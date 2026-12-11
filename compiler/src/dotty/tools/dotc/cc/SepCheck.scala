@@ -329,7 +329,7 @@ object SepCheck:
     def directPeaks (using Context): Refs =
       SimpleIdentitySet(ref).directFootprint.peaks
 
-class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
+class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
   import checker.*
   import SepCheck.*
 
@@ -351,23 +351,16 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
    *  the latter contains an `any`.
    */
   private def formalCaptures(arg: Tree)(using Context): Refs =
-    arg.formalType.orElse(argType(arg)).spanCaptureSet.elems
-
-  /** The type of `tree` when seen as an argument. For arguments of by-name
-   *  parameters this is the type of the argument as a nullary context function,
-   *  which captures what the argument uses.
-   */
-  private def argType(tree: Tree)(using Context): Type =
-    tree.byNameType.orElse(tree.nuType)
+    arg.formalType.orElse(arg.nuType).spanCaptureSet.elems
 
    /** The span capture set of the type of `tree`. */
-  private def spanCaptures(tree: Tree)(using Context): Refs = argType(tree).widen match
+  private def spanCaptures(tree: Tree)(using Context): Refs = tree.nuType.widen match
     case _: MethodOrPoly if tree.symbol.is(Method) => tree.symbol.useSet.elems
-    case _ => argType(tree).spanCaptureSet.elems
+    case _ => tree.nuType.spanCaptureSet.elems
 
    /** The deep capture set of the type of `tree` */
   private def deepCaptures(tree: Tree)(using Context): Refs =
-   argType(tree).deepCaptureSet.elems
+   tree.nuType.deepCaptureSet.elems
 
   // ---- Error reporting TODO Once these are stabilized, move to messages -----" +
 
@@ -640,7 +633,6 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
         def pathRoot(tree: Tree): Tree = tree match
           case Select(This(_), _) => tree
           case Select(prefix, _) => pathRoot(prefix)
-          case NamedArg(_, arg) => pathRoot(arg)
           case _ => tree
 
         val rootSym = pathRoot(tree).symbol
@@ -1078,16 +1070,6 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
     case _ =>
       traverse(pat)
 
-  /** Traverse the argument `arg` of a by-name parameter. It is treated like the
-   *  body of a function literal: definitions and consumed capabilities in it are
-   *  local, but the capabilities hidden by its result count as consumed.
-   */
-  def traverseByNameArg(arg: Tree, owner: Symbol)(using Context): Unit =
-    inSection:
-      consumed.segment:
-        traverse(arg)(using ctx.withOwner(owner))
-      checkType(arg.nuType, arg.srcPos, TypeRole.Result(owner, inferred = true))
-
   /** Check (result-) type of `tree` for separation conditions using `checkType`.
    *  Excluded are parameters and definitions that have an =unsafeAssumeSeparate
    *  application as right hand sides.
@@ -1144,7 +1126,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
 
   /** Traverse `tree` and perform separation checks everywhere */
   def traverse(tree: Tree)(using Context): Unit =
-    if !tree.isType && !isAssumedSeparate(tree) then trace(i"checking separate $tree"):
+    if !isAssumedSeparate(tree) then trace(i"checking separate $tree"):
       checkUse(tree)
       tree match
         case tree @ Select(qual, _) if tree.symbol.is(Method) && tree.symbol.isConsume =>
@@ -1154,14 +1136,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends CheckedTreeTraverser:
               TypeRole.Qualifier(qual, tree.symbol),
               i"call prefix of consume ${tree.symbol} refers to", qual.srcPos)
         case tree: GenericApply =>
-          tree match
-            case Apply(fn, args) =>
-              traverse(fn)
-              for arg <- args do
-                val owner = arg.byNameOwner
-                if owner.exists then traverseByNameArg(arg, owner) else traverse(arg)
-            case _ =>
-              traverseChildren(tree)
+          traverseChildren(tree)
           tree.tpe match
             case _: MethodOrPoly =>
             case _ => traverseApply(tree)
