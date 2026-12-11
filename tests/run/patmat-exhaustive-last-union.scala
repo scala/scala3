@@ -1,4 +1,4 @@
-//> using options -Yexplicit-nulls:false
+//> using options -Yno-explicit-nulls
 
 enum E[A, B]:
   case Left(a: A)
