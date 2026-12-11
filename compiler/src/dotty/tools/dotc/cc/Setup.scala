@@ -989,8 +989,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             vd.symbol
 
         checkClassifiedInheritance(cls)
-        val cinfo @ ClassInfo(prefix, _, ps, decls, _) = cls.classInfo
-        val selfInfo = cls.givenSelfType
+        val cinfo @ ClassInfo(prefix, _, ps, decls, selfInfo) = cls.classInfo
 
         // Is self info inferred, i.e. only the name is given but not the type?
         def selfInfoIsInferred =

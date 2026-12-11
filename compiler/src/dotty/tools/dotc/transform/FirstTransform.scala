@@ -35,7 +35,7 @@ object FirstTransform {
  *   - eliminates some kinds of trees: Imports other than language imports,
  *     Exports, NamedArgs, type trees other than TypeTree
  *   - stubs out native methods
- *   - eliminates self symbol in ClassInfo
+ *   - eliminates self tree in Template
  *   - collapses all type trees to trees of class TypeTree
  *   - converts idempotent expressions with constant types
  *   - drops branches of ifs using the rules
