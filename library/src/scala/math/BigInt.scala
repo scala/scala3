@@ -530,14 +530,14 @@ final class BigInt private (
    *
    *  @param that the value to compare with this `BigInt`
    */
-  def min(that: BigInt): BigInt =
+  infix def min(that: BigInt): BigInt =
     if (this <= that) this else that
 
   /** Returns the maximum of this and that
    *
    *  @param that the value to compare with this `BigInt`
    */
-  def max(that: BigInt): BigInt =
+  infix def max(that: BigInt): BigInt =
     if (this >= that) this else that
 
   /** Returns a BigInt whose value is (<tt>this</tt> raised to the power of <tt>exp</tt>).

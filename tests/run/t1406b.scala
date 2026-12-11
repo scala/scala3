@@ -1,10 +1,10 @@
 
 case class C(n: Int) {
-  def 𐀀(c: C): C = C(n * c.n)   // actually a letter but supplementary 0x10000
+  infix def 𐀀(c: C): C = C(n * c.n)   // actually a letter but supplementary 0x10000
   def ☀(c: C): C = C(n * c.n)   // just a symbol
   def ☀=(c: C): C = C(n * c.n)   // just a symbol
-  def 🌀(c: C): C = C(n * c.n)  // cyclone operator is symbol, supplementary
-  def 🌀=(c: C): C = C(n * c.n)  // cyclone operator is symbol, supplementary
+  infix def 🌀(c: C): C = C(n * c.n)  // cyclone operator is symbol, supplementary
+  infix def 🌀=(c: C): C = C(n * c.n)  // cyclone operator is symbol, supplementary
   def *(c: C): C = C(n * c.n)
   def +(c: C): C = C(n + c.n)
 }

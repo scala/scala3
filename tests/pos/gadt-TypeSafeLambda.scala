@@ -94,7 +94,7 @@ object TypeSafeLambda {
         c => a => f((c, a))
     }
 
-    type Env = Unit Prod Int Prod (Int => String)
+    type Env = Prod[Prod[Unit, Int], Int => String]
     val exp = App[Term, Exp, Prod, Env, Int, String](
       // args to Var are RHS "indices" into Env
       Var(Zero()),

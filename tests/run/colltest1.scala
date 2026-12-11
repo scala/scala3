@@ -65,8 +65,8 @@ object Test extends App {
     assert(ten.toList == ten)
     assert(ten.toSeq == ten)
     assert(ten.toStream == ten)
-    assert(ten.toString endsWith "(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)")
-    assert(ten.mkString("[", "; ", "]") endsWith "[1; 2; 3; 4; 5; 6; 7; 8; 9; 10]")
+    assert(ten.toString.endsWith("(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)"))
+    assert(ten.mkString("[", "; ", "]").endsWith("[1; 2; 3; 4; 5; 6; 7; 8; 9; 10]"))
   }
 
   def orderedIterableTest(empty: Iterable[Int]): Unit = {

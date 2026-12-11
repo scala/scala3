@@ -443,10 +443,10 @@ object Double extends AnyValCompanion {
     def abs: Double = java.lang.Math.abs(self)
 
     /** Returns `this` if `this > that` or `that` otherwise. */
-    def max(that: Double): Double = java.lang.Math.max(self, that)
+    infix def max(that: Double): Double = java.lang.Math.max(self, that)
 
     /** Returns `this` if `this < that` or `that` otherwise. */
-    def min(that: Double): Double = java.lang.Math.min(self, that)
+    infix def min(that: Double): Double = java.lang.Math.min(self, that)
 
     /** Returns the sign of `this`.
       *

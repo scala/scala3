@@ -34,7 +34,7 @@ object Test {
   }
 
   implicit def ShapedListable[T, U](implicit
-    ev1: T shaped U,
+    ev1: shaped[T, U],
     ev2: Listable[U]
   ): Listable[T] =
     new Listable[T] {

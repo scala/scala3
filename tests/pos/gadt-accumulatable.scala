@@ -13,9 +13,9 @@ object `gadt-accumulatable` {
 
   class Accumulatable[G, ERR, EVERY[_]] { }
 
-  def convertOrToAccumulatable[G, ERR, EVERY[b] <: Every[b]](accumulatable: G Or EVERY[ERR]): Accumulatable[G, ERR, EVERY] = {
+  def convertOrToAccumulatable[G, ERR, EVERY[b] <: Every[b]](accumulatable: Or[G, EVERY[ERR]]): Accumulatable[G, ERR, EVERY] = {
     new Accumulatable[G, ERR, EVERY] {
-      def when[OTHERERR >: ERR](validations: (G => Validation[OTHERERR])*): G Or Every[OTHERERR] = {
+      def when[OTHERERR >: ERR](validations: (G => Validation[OTHERERR])*): Or[G, Every[OTHERERR]] = {
         accumulatable match {
           case Good(g) =>
             val results = validations flatMap (_(g) match { case Fail(x) => val z: OTHERERR = x; Seq(x); case Pass => Seq.empty})

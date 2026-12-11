@@ -23,8 +23,8 @@ object Serialize {
   def check[A, B](x: A, y: B): Unit = {
     println("x = " + x)
     println("y = " + y)
-    println("x equals y: " + (x equals y) + ", y equals x: " + (y equals x))
-    assert((x equals y) && (y equals x))
+    println("x equals y: " + (x.equals(y)) + ", y equals x: " + (y.equals(x)))
+    assert((x.equals(y)) && (y.equals(x)))
     println()
   }
 }
@@ -64,7 +64,7 @@ object Test1_scala {
     println("e1 = " + e1)
     println("_e1 = " + _e1)
     println("e1 eq _e1: " + (e1 eq _e1) + ", _e1 eq e1: " + (_e1 eq e1))
-    println("e1 equals _e1: " + (e1 equals _e1) + ", _e1 equals e1: " + (_e1 equals e1))
+    println("e1 equals _e1: " + (e1 equals _e1) + ", _e1 equals e1: " + (_e1.equals(e1)))
     println()
 
     // Enumeration
@@ -73,7 +73,7 @@ object Test1_scala {
     println("x7 = " + x7)
     println("y7 = " + y7)
     println("x7 eq y7: " + (x7 eq y7) + ", y7 eq x7: " + (y7 eq x7))
-    println("x7 equals y7: " + (x7 equals y7) + ", y7 equals x7: " + (y7 equals x7))
+    println("x7 equals y7: " + (x7.equals(y7)) + ", y7 equals x7: " + (y7.equals(x7)))
     println()
 
     val x8 = WeekDay
@@ -81,7 +81,7 @@ object Test1_scala {
     println("x8 = " + x8)
     println("y8 = " + y8)
     println("x8 eq y8: " + (x8 eq y8) + ", y8 eq x8: " + (y8 eq x8))
-    println("x8 equals y8: " + (x8 equals y8) + ", y8 equals x8: " + (y8 equals x8))
+    println("x8 equals y8: " + (x8.equals(y8)) + ", y8 equals x8: " + (y8.equals(x8)))
     println()
 
     val x9 = UP
@@ -143,7 +143,7 @@ object Test1_scala {
     println("o2 = " + o2)
     println("_o2 = " + _o2)
     println("o2 eq _o2: " + (o2 eq _o2) + ", _o2 eq o2: " + (_o2 eq o2))
-    println("o2 equals _o2: " + (o2 equals _o2) + ", _o2 equals o2: " + (_o2 equals o2))
+    println("o2 equals _o2: " + (o2 equals _o2) + ", _o2 equals o2: " + (_o2.equals(o2)))
     println()
 /*
     // Responder

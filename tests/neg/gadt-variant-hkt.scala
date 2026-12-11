@@ -5,14 +5,14 @@ object test {
   }
 
   // injective(G) & f[S] <: G[S]  =X=> \forall t. f[t] <: Option[t]
-  def foo[F[_]](fi: F[Int], sub: F[String] SUB Option[String]): Option[Int] =
+  def foo[F[_]](fi: F[Int], sub: SUB[F[String], Option[String]]): Option[Int] =
     sub match {
       case SUB.Refl() =>
         fi // error
     }
 
   // injective(G) & f[x] <: G[S]  =X=> x <: S
-  def bar[F[_], X](x: X, fi: F[Int], sub: F[X] SUB Option[Int]): Option[Int] =
+  def bar[F[_], X](x: X, fi: F[Int], sub: SUB[F[X], Option[Int]]): Option[Int] =
     sub match {
       case SUB.Refl() =>
         val i: Int = x // error
@@ -25,7 +25,7 @@ object test {
   }
 
   // injective(G) & f <: G & f[x] <: G[T] =X=> x <: T
-  def baz[F[_], X](x: X, ksub: F KSUB Option, sub: F[X] SUB Option[Int]) =
+  def baz[F[_], X](x: X, ksub: KSUB[F, Option], sub: SUB[F[X], Option[Int]]) =
     ksub match {
       case KSUB.Refl() =>
         sub match {

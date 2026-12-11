@@ -162,20 +162,20 @@ object M5 {
 
   class NonEmpty(elem: Int, left: IntSet, right: IntSet) extends IntSet {
     def contains(x: Int): Boolean =
-      if (x < elem) left contains x
-      else if (x > elem) right contains x
+      if (x < elem) left.contains(x)
+      else if (x > elem) right.contains(x)
       else true;
     def incl(x: Int): IntSet =
-      if (x < elem) new NonEmpty(elem, left incl x, right)
-      else if (x > elem) new NonEmpty(elem, left, right incl x)
+      if (x < elem) new NonEmpty(elem, left.incl(x), right)
+      else if (x > elem) new NonEmpty(elem, left, right.incl(x))
       else this;
   }
 
-  val x = new Empty incl 1 incl 2;
-  Console.println(x contains 0);
-  Console.println(x contains 1);
-  Console.println(x contains 2);
-  Console.println(x contains 3);
+  val x = (new Empty).incl(1).incl(2);
+  Console.println(x.contains(0));
+  Console.println(x.contains(1));
+  Console.println(x.contains(2));
+  Console.println(x.contains(3));
   Console.println();
 }
 
@@ -258,13 +258,13 @@ object M8 {
 
   class NonEmpty(elem: Int, left: IntSet, right: IntSet) extends IntSet {
     def contains(x: Int): Boolean =
-      if (x < elem) left contains x
-      else if (x > elem) right contains x
+      if (x < elem) left.contains(x)
+      else if (x > elem) right.contains(x)
       else true;
 
     def incl(x: Int): IntSet =
-      if (x < elem) new NonEmpty(elem, left incl x, right)
-      else if (x > elem) new NonEmpty(elem, left, right incl x)
+      if (x < elem) new NonEmpty(elem, left.incl(x), right)
+      else if (x > elem) new NonEmpty(elem, left, right.incl(x))
       else this;
 
 
@@ -291,12 +291,12 @@ object M8 {
 
   def test = {
     val set0: IntSet = new Empty;
-    val set1: IntSet = new Empty incl 1;
-    val set2: IntSet = new Empty incl 1 incl 2;
-    val set3: IntSet = new Empty incl 1 incl 2 incl 3;
-    val set4: IntSet = new Empty incl 1 incl 2 incl 3 incl 4;
-    val setx: IntSet = set0 incl -10 incl 5 incl 21 incl -1 incl 0 incl 3;
-    val sety: IntSet = set0 incl 3 incl 7 incl -5 incl 0 incl-9 incl 8 incl-1;
+    val set1: IntSet = (new Empty).incl(1);
+    val set2: IntSet = (new Empty).incl(1).incl(2);
+    val set3: IntSet = (new Empty).incl(1).incl(2).incl(3);
+    val set4: IntSet = (new Empty).incl(1).incl(2).incl(3).incl(4);
+    val setx: IntSet = set0.incl(-10).incl(5).incl(21).incl(-1).incl(0).incl(3);
+    val sety: IntSet = set0.incl(3).incl(7).incl(-5).incl(0).incl(-9).incl(8).incl(-1);
 
     Console.println("set0 = " + set0);
     Console.println("set1 = " + (set1.toString()));
@@ -310,14 +310,14 @@ object M8 {
     Console.println();
 
     Console.println("set3 contains the following elements:");
-    set3 foreach Console.println;
+    set3.foreach(Console.println);
     Console.println();
 
     Console.println("set4 contains the following elements:");
     set4.print();
     Console.println();
 
-    Console.println("2 <- set2: " + (set2 contains 2));
+    Console.println("2 <- set2: " + (set2.contains(2)));
     Console.println("3 <- set2: " + set2.contains(3));
     Console.println();
 

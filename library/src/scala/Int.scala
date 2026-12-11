@@ -686,10 +686,10 @@ object Int extends AnyValCompanion {
     def abs: Int = java.lang.Math.abs(self)
 
     /** Returns `this` if `this > that` or `that` otherwise. */
-    def max(that: Int): Int = java.lang.Math.max(self, that)
+    infix def max(that: Int): Int = java.lang.Math.max(self, that)
 
     /** Returns `this` if `this < that` or `that` otherwise. */
-    def min(that: Int): Int = java.lang.Math.min(self, that)
+    infix def min(that: Int): Int = java.lang.Math.min(self, that)
 
     /** Returns the sign of `this`.
       *
@@ -722,7 +722,7 @@ object Int extends AnyValCompanion {
       *
       * @param end The final bound of the range to make.
       */
-    def until(end: Int): Range = Range(self, end)
+    infix def until(end: Int): Range = Range(self, end)
 
     /** A [[scala.collection.immutable.Range]] from `this` up to but not including `end`.
       *
@@ -735,7 +735,7 @@ object Int extends AnyValCompanion {
       *
       * @param end The final bound of the range to make.
       */
-    def to(end: Int): Range.Inclusive = Range.inclusive(self, end)
+    infix def to(end: Int): Range.Inclusive = Range.inclusive(self, end)
 
     /** A [[scala.collection.immutable.Range]] from `this` up to and including `end`.
       *

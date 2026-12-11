@@ -21,7 +21,7 @@ class Outer1 {
       List(
         self.apply( this ), // a) this works
         self( this ), // b) this does not work!
-        this apply this,
+        this.apply(this),
         this(this)
       ) foreach println
     }

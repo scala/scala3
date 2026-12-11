@@ -102,7 +102,7 @@ sealed class NumericRange[T](
    *  @param newStep the new step value for the range
    *  @return a new `NumericRange` with the same `start` and `end` as this range but with the given `newStep`
    */
-  def by(newStep: T): NumericRange[T] = copy(start, end, newStep)
+  infix def by(newStep: T): NumericRange[T] = copy(start, end, newStep)
 
 
   /** Creates a copy of this range.

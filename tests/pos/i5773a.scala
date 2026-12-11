@@ -13,5 +13,5 @@ object Test {
   }
   1.combine(2)
   Some(1).combine(Some(2))
-  Option(1) combine Option(2)
+  Option(1).combine(Option(2))
 }
