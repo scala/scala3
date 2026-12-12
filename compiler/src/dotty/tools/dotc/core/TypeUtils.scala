@@ -10,6 +10,7 @@ import Constants.Constant
 import Names.Name
 import StdNames.nme
 import config.Feature
+import cc.CapturingType
 
 class TypeUtils:
   /** A decorator that provides methods on types
@@ -78,6 +79,9 @@ class TypeUtils:
             if tp.termSymbol == defn.EmptyTupleModule then Some(Nil)
             else if normalize then recur(tp.widen, bound)
             else None
+          case CapturingType(parent, _) if normalize =>
+            // `dealias` preserves `CapturingType`; unwrap it when normalizing (but not when printing).
+            recur(parent, bound)
           case tp: TypeProxy if !tp.typeSymbol.isClass =>
             if normalize then
               val st = tp.superType

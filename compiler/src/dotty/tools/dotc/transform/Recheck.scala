@@ -14,8 +14,7 @@ import NullOpsDecorator.stripNull
 import typer.ErrorReporting.err
 import typer.ProtoTypes.{AnySelectionProto, LhsProto}
 import typer.TypeAssigner.seqLitType
-import typer.Applications.{isProductMatch, isProductSeqMatch, isGetMatch, productSelectors,
-  unapplySeqTypeElemTp, extractorMember, extractorMemberType}
+import typer.Applications, Applications.{isProductMatch, productSelectors, extractorMember}
 import typer.ConstFold
 import reporting.Message.Note
 import config.Printers.recheckr
@@ -499,11 +498,11 @@ abstract class Recheck extends Phase, SymTransformer:
      *  cast to `T` and then matched against `p`.
      *  Exception: If `T` is a repeated parameter type, we have a pattern `p*`, and
      *  `p` is matched against the sequence of the remaining elements, which has
-     *  type `selType`.
+     *  type `Seq[selType]`.
      */
     def recheckTypedPattern(pat: Typed, selType: Type)(using Context): Type =
       val tptType = recheck(pat.tpt)
-      if tptType.isRepeatedParam then recheckPattern(pat.expr, selType)
+      if tptType.isRepeatedParam then recheckPattern(pat.expr, defn.SeqType.appliedTo(selType))
       else
         val castType = typedPatternType(tptType, selType)
         recheckPattern(pat.expr, castType)
@@ -586,70 +585,37 @@ abstract class Recheck extends Phase, SymTransformer:
     /** The types of the scrutinees of the subpatterns of extractor pattern `tree`.
      *  These are the types of the components of the extractor result of type
      *  `resultType`, or, for the synthetic `unapply` of a Scala 2 case class, of
-     *  the scrutinee of type `selType`. Components are selected in the same way as
-     *  in PatternMatcher#unapplyPlan, based on the type the extractor result had
-     *  before rechecking.
+     *  the scrutinee of type `selType`, using `Applications.UnapplyArgs`.
      */
     private def unapplyArgTypes(tree: UnApply, resultType: Type, selType: Type)(using Context): List[Type] =
       val unapp = tree.fun.symbol
       val args = tree.patterns
-      val isUnapplySeq = unapp.name == nme.unapplySeq
-      val origResult = tree.fun.tpe.widen.finalResultType.stripNamedTuple.simplified
-
-      /** The types of the product selectors `_1`, ..., `_N` of a qualifier of type `qualType` */
-      def productTypes(qualType: Type, origQualType: Type): List[Type] =
-        val pre = stablePrefix(qualType, tree)
-        productSelectors(origQualType).map(memberType(pre, _, tree))
-
-      /** The types of the scrutinees of patterns `pats` that are matched against a
-       *  sequence of type `seqType`.
-       */
-      def seqTypes(seqType: Type, pats: List[Tree]): List[Type] =
-        val elemType = unapplySeqTypeElemTp(seqType)
-        pats.map: pat =>
-          if isWildcardStarArg(pat) then defn.SeqType.appliedTo(elemType) else elemType
-
-      /** Extract subpattern scrutinee types for an `unapplySeq` result `tp` (pre-recheck `origTp`). */
-      def unapplySeqTypes(tp: Type, origTp: Type)(fallback: => List[Type]): List[Type] =
-        if unapplySeqTypeElemTp(origTp).exists then seqTypes(tp, args)
-        else if isProductSeqMatch(origTp, args.length) then
-          val sels = productTypes(tp, origTp)
-          if sels.isEmpty then Nil
-          else sels.init ++ seqTypes(sels.last, args.drop(sels.length - 1))
-        else fallback
-
-      /** Extract subpattern scrutinee types via `get` if `origResult` is a get-match. */
-      def getArgTypes(extract: (Type, Type) => List[Type]): List[Type] =
-        if isGetMatch(origResult) then
-          val origGet = extractorMemberType(origResult, nme.get, tree.srcPos)
-          val getType = stablePrefix(
-            memberType(stablePrefix(resultType, tree), extractorMember(origResult, nme.get).symbol, tree),
-            tree)
-          extract(getType, origGet)
-        else Nil
-
       lazy val caseAccessors = unapp.owner.linkedClass.caseAccessors
 
       val argTypes =
         if unapp.is(Synthetic) && unapp.owner.is(Scala2x) && caseAccessors.hasSameLengthAs(args) then
           val scrutinee = stablePrefix(selType, tree, always = true)
           caseAccessors.map(memberType(scrutinee, _, tree))
-        else if origResult.derivesFrom(defn.BooleanClass) then Nil
-        else if isUnapplySeq then
-          unapplySeqTypes(resultType, origResult)(getArgTypes(unapplySeqTypes(_, _)(Nil)))
-        else if isProductMatch(origResult, args.length) then
-          productTypes(resultType, origResult)
-        else if origResult.derivesFrom(defn.NonEmptyTupleClass) then
-          resultType.tupleElementTypes.getOrElse(Nil)
         else
-          getArgTypes: (getType, origGet) =>
-            args match
-              case arg :: Nil if !(arg.isInstanceOf[NamedArg] && origGet.isNamedTupleType) =>
-                getType :: Nil
-              case _ if origGet.isNamedTupleType || origGet.derivesFrom(defn.NonEmptyTupleClass) =>
-                getType.stripNamedTuple.tupleElementTypes.getOrElse(Nil)
-              case _ =>
-                productTypes(getType, origGet)
+          val resType = resultType.stripNamedTuple.simplified
+          val selector = new Applications.UnapplyArgs(resType, tree.fun, args, tree.srcPos):
+            // Do not re-report typer errors; fall back to `unknownArgType` below.
+            override protected def fail = Nil
+            // Stabilize `resType` and its `.get` result, and compute `.get` via `memberType`.
+            override protected def getTp =
+              val pre = stablePrefix(resType, tree)
+              val mbr = extractorMember(pre, nme.get).symbol
+              if mbr.exists then stablePrefix(memberType(pre, mbr, tree), tree) else NoType
+            // Stabilize `tp` and compute `_1.._n` types via `memberType` / `recheckSelection`.
+            override protected def productSelectorTypes(tp: Type) =
+              val pre = stablePrefix(tp, tree)
+              productSelectors(pre).map(memberType(pre, _, tree))
+            // Patterns are already typed and aligned by Typer, so skip untyped argument adaptation.
+            override protected def productUnapplySelectors(tp: Type) =
+              if isProductMatch(tp, args.length, tree.srcPos) then
+                Some(productSelectorTypes(tp))
+              else tp.widen.stripNamedTuple.tupleElementTypes
+          selector.argTypes
       if argTypes.hasSameLengthAs(args) && argTypes.forall(_.exists) then argTypes
       else args.map(unknownArgType(_, resultType))
     end unapplyArgTypes
