@@ -333,17 +333,14 @@ abstract class Recheck extends Phase, SymTransformer:
     protected def recheckArg(arg: Tree, formal: Type, pref: ParamRef, meth: Symbol)(using Context): Type =
       recheck(arg, formal.widenExpr)
 
-    /** Recheck the arguments `args` of a method of type `mt` with `recheckOne`,
-     *  which is passed an argument, the type of its parameter, and a reference
-     *  to that parameter. If `mt` is parameter dependent, references to a
-     *  parameter in the types of later parameters are replaced by the type of
-     *  its argument.
+    /** Recheck the arguments `args` of method `meth` with type `mt`. If `mt` is
+     *  parameter dependent, references to a parameter in the types of later
+     *  parameters are replaced by the type of its argument.
      */
-    private def recheckArgs(args: List[Tree], mt: MethodType)
-        (recheckOne: (Tree, Type, ParamRef) => Type)(using Context): List[Type] =
+    private def recheckArgs(args: List[Tree], mt: MethodType, meth: Symbol)(using Context): List[Type] =
       def recur(args: List[Tree], formals: List[Type], prefs: List[ParamRef]): List[Type] = args match
         case arg :: args1 =>
-          val argType = recheckOne(arg, normalizeFormal(formals.head), prefs.head)
+          val argType = recheckArg(arg, normalizeFormal(formals.head), prefs.head, meth)
           val formals1 =
             if mt.isParamDependent
             then formals.tail.map(_.substParam(prefs.head, argType))
@@ -381,7 +378,7 @@ abstract class Recheck extends Phase, SymTransformer:
       funtpe1.widen match
         case fntpe: MethodType =>
           assert(fntpe.paramInfos.hasSameLengthAs(tree.args))
-          val argTypes = recheckArgs(tree.args, fntpe)(recheckArg(_, _, _, tree.fun.symbol))
+          val argTypes = recheckArgs(tree.args, fntpe, tree.fun.symbol)
           recheckApplication(tree, qualType, fntpe, argTypes)
             //.showing(i"typed app $tree : $fntpe with ${tree.args}%, % : $argTypes%, % = $result")
         case tp =>
@@ -536,7 +533,7 @@ abstract class Recheck extends Phase, SymTransformer:
           def applyImplicits(tp: Type, implicits: List[Tree]): Type = tp match
             case mt: MethodType if implicits.nonEmpty =>
               val (args, rest) = implicits.splitAt(mt.paramInfos.length)
-              val argTypes = recheckArgs(args, mt)(recheckArg(_, _, _, unapp))
+              val argTypes = recheckArgs(args, mt, unapp)
               applyImplicits(instantiate(mt, argTypes, unapp), rest)
             case _ => tp
           val resultType = applyImplicits(instantiate(fntpe, argType :: Nil, unapp), tree.implicits)

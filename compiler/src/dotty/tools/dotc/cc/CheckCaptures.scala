@@ -272,11 +272,6 @@ object CheckCaptures:
        */
       def unapplyArg: Tree
 
-      /** If `unapplyArg` is non-empty, the result type of the extractor call,
-       *  otherwise NoType.
-       */
-      def unapplyResultType: Type
-
   end CheckerAPI
 
 class CheckCaptures extends Recheck, SymTransformer:
@@ -361,7 +356,6 @@ class CheckCaptures extends Recheck, SymTransformer:
       resetNuTypes()
       patternTempsOf.clear(resetToInitial = false)
       unapplyArgs.clear(resetToInitial = false)
-      unapplyResultTypes.clear(resetToInitial = false)
       todoAtPostCheck.clear()
       completed.clear()
 
@@ -373,16 +367,12 @@ class CheckCaptures extends Recheck, SymTransformer:
     /** Maps extractor patterns to trees standing for their scrutinees, see `unapplyArg` */
     private val unapplyArgs = util.EqHashMap[Tree, Tree]()
 
-    /** Maps extractor patterns to their extractor call result types, see `unapplyResultType` */
-    private val unapplyResultTypes = util.EqHashMap[Tree, Type]()
-
     extension [T <: Tree](tree: T)
       def needsSepCheck: Boolean = sepCheckFormals.contains(tree)
       def formalType: Type = sepCheckFormals.getOrElse(tree, NoType)
       def markedFree: CaptureSet = usedSet.getOrElse(tree, CaptureSet.empty)
       def patternTemps: List[Symbol] = patternTempsOf.getOrElse(tree, Nil)
       def unapplyArg: Tree = unapplyArgs.getOrElse(tree, EmptyTree)
-      def unapplyResultType: Type = unapplyResultTypes.getOrElse(tree, NoType)
 
     /** Instantiate capture set variables appearing contra-variantly to their
      *  upper approximation. This also applies to variables in upper bounds of type
@@ -998,7 +988,7 @@ class CheckCaptures extends Recheck, SymTransformer:
       val res = applicationResult(resultType, qualType, funType, argType :: Nil, unapp, tree)
       includeCallCaptures(unapp, res, tree)
       val res1 = if res.isSingleton then improveCaptures(res.widen.dealiasKeepAnnots, res) else res
-      if unapplyArgs.contains(tree) then unapplyResultTypes(tree) = res1
+      if unapplyArgs.contains(tree) then tree.setNuType(res1)
       res1
 
     /** If we cannot select a component from an extractor result, assume that it
@@ -1367,9 +1357,10 @@ class CheckCaptures extends Recheck, SymTransformer:
                     CaptureSet.empty.withDescription(i"of pure base class $pureBase"),
                     tree.srcPos)
                 if cls.derivesFrom(defn.Caps_Stateful) then
-                  val samMeth = parent.possibleSamMethods.headOption.map(_.symbol).getOrElse(NoSymbol)
-                  if samMeth.exists && !samMeth.isUpdateMethod then
-                    checkReadOnlyMethod(cs, samMeth, tree.srcPos)
+                  parent.possibleSamMethods match
+                    case Seq(sam) if !sam.symbol.isUpdateMethod =>
+                      checkReadOnlyMethod(cs, sam.symbol, tree.srcPos)
+                    case _ =>
               case _ =>
             // The two method types are compared as function types, so that boxes
             // are adapted in the same way as for closures of function types.
