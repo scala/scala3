@@ -180,4 +180,15 @@ class StringOpsTest {
     // However, because it's preceded by a `high` char, it forms a valid pair and MUST be restored.
     assertSameElements(s"a${pair}".split(low), Array(s"a${pair}"))
   }
+
+  @Test def `clamp replaced in patch`: Unit =
+    val indices = List(Int.MinValue, -1, 0, 1, 2, 4, 5, 6, Int.MaxValue)
+    for s <- List("", "abcde"); from <- indices; replaced <- indices do
+      val msg = s"\"$s\".patch($from, _, $replaced)"
+      val list = List(1, 2)
+      def iter = Iterator(1, 2)
+      assertEquals(msg, s.toList.patch(from, "XY", replaced).mkString, s.patch(from, "XY", replaced))
+      assertEquals(msg, s.toList.patch(from, "XY", replaced).mkString, s.patch(from, List('X', 'Y'), replaced))
+      assertEquals(msg, s.toList.patch[Any](from, list, replaced), s.patch[Any](from, list, replaced))
+      assertEquals(msg, s.toList.patch[Any](from, iter, replaced), s.patch[Any](from, iter, replaced))
 }
