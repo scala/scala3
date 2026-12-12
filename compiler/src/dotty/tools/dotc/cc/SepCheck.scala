@@ -918,6 +918,12 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
     case tp: PolyType => collectMethodTypes(tp.resType)
     case _ => Nil
 
+  private def fnMethodType(fn: Tree)(using Context): Type =
+    def isFunApply(sym: Symbol) =
+      sym.name == nme.apply && defn.isFunctionClass(sym.owner)
+    if fn.symbol.exists && !isFunApply(fn.symbol) then fn.symbol.info
+    else fn.nuType.widen
+
   /** The inter-parameter dependencies of the function reference `fn` applied
    *  to the argument lists `argss`. For instance, if `f` has type
    *
@@ -934,12 +940,6 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
    * if `f` has the type (x: A, y: B, c: C) -> (op: () ->{b} Unit) -> List[() ->{x, y, a} Unit], its interfering
    * peaks will be the peaks of `a` and `b`.
    */
-  private def fnMethodType(fn: Tree)(using Context): Type =
-    def isFunApply(sym: Symbol) =
-      sym.name == nme.apply && defn.isFunctionClass(sym.owner)
-    if fn.symbol.exists && !isFunApply(fn.symbol) then fn.symbol.info
-    else fn.nuType.widen
-
   private def dependencies(fn: Tree, argss: List[List[Tree]], app: Tree)(using Context): (collection.Map[Tree, List[Tree]], Refs) =
     val mtpe = fnMethodType(fn)
     val mtps = collectMethodTypes(mtpe)

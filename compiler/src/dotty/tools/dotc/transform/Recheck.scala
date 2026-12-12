@@ -603,7 +603,8 @@ abstract class Recheck extends Phase, SymTransformer:
 
       /** The types of the product selectors `_1`, ..., `_N` of a qualifier of type `qualType` */
       def productTypes(qualType: Type, origQualType: Type): List[Type] =
-        productSelectors(origQualType).map(memberType(qualType, _, tree))
+        val pre = stablePrefix(qualType, tree)
+        productSelectors(origQualType).map(memberType(pre, _, tree))
 
       /** The types of the scrutinees of patterns `pats` that are matched against a
        *  sequence of type `seqType`.
@@ -613,49 +614,47 @@ abstract class Recheck extends Phase, SymTransformer:
         pats.map: pat =>
           if isWildcardStarArg(pat) then defn.SeqType.appliedTo(elemType) else elemType
 
-      /** Same as `seqTypes`, but for the case where all but the last element of
-       *  `selectorTypes` are matched individually, and the last element is a sequence.
-       */
-      def productSeqTypes(selectorTypes: List[Type]): List[Type] =
-        if selectorTypes.isEmpty then Nil
-        else
-          val arity = selectorTypes.length
-          selectorTypes.init ++ seqTypes(selectorTypes.last, args.drop(arity - 1))
+      /** Extract subpattern scrutinee types for an `unapplySeq` result `tp` (pre-recheck `origTp`). */
+      def unapplySeqTypes(tp: Type, origTp: Type)(fallback: => List[Type]): List[Type] =
+        if unapplySeqTypeElemTp(origTp).exists then seqTypes(tp, args)
+        else if isProductSeqMatch(origTp, args.length) then
+          val sels = productTypes(tp, origTp)
+          if sels.isEmpty then Nil
+          else sels.init ++ seqTypes(sels.last, args.drop(sels.length - 1))
+        else fallback
 
-      lazy val caseAccessors = unapp.owner.linkedClass.caseAccessors
-
-      val argTypes =
-        if unapp.is(Synthetic) && unapp.owner.is(Scala2x)
-            && caseAccessors.hasSameLengthAs(args)
-        then
-          val scrutinee = stablePrefix(selType, tree, always = true)
-          caseAccessors.map(memberType(scrutinee, _, tree))
-        else if origResult.derivesFrom(defn.BooleanClass) then
-          Nil
-        else if isProductMatch(origResult, args.length) && !isUnapplySeq then
-          productTypes(stablePrefix(resultType, tree), origResult)
-        else if isUnapplySeq && unapplySeqTypeElemTp(origResult).exists then
-          seqTypes(resultType, args)
-        else if isUnapplySeq && isProductSeqMatch(origResult, args.length) then
-          productSeqTypes(productTypes(stablePrefix(resultType, tree), origResult))
-        else if origResult.derivesFrom(defn.NonEmptyTupleClass) then
-          resultType.tupleElementTypes.getOrElse(Nil)
-        else if isGetMatch(origResult) then
+      /** Extract subpattern scrutinee types via `get` if `origResult` is a get-match. */
+      def getArgTypes(extract: (Type, Type) => List[Type]): List[Type] =
+        if isGetMatch(origResult) then
           val origGet = extractorMemberType(origResult, nme.get, tree.srcPos)
           val getType = stablePrefix(
             memberType(stablePrefix(resultType, tree), extractorMember(origResult, nme.get).symbol, tree),
             tree)
-          if isUnapplySeq then
-            if unapplySeqTypeElemTp(origGet).exists then seqTypes(getType, args)
-            else productSeqTypes(productTypes(getType, origGet))
-          else args match
-            case arg :: Nil if !(arg.isInstanceOf[NamedArg] && origGet.isNamedTupleType) =>
-              getType :: Nil
-            case _ =>
-              if origGet.isNamedTupleType || origGet.derivesFrom(defn.NonEmptyTupleClass)
-              then getType.stripNamedTuple.tupleElementTypes.getOrElse(Nil)
-              else productTypes(getType, origGet)
+          extract(getType, origGet)
         else Nil
+
+      lazy val caseAccessors = unapp.owner.linkedClass.caseAccessors
+
+      val argTypes =
+        if unapp.is(Synthetic) && unapp.owner.is(Scala2x) && caseAccessors.hasSameLengthAs(args) then
+          val scrutinee = stablePrefix(selType, tree, always = true)
+          caseAccessors.map(memberType(scrutinee, _, tree))
+        else if origResult.derivesFrom(defn.BooleanClass) then Nil
+        else if isUnapplySeq then
+          unapplySeqTypes(resultType, origResult)(getArgTypes(unapplySeqTypes(_, _)(Nil)))
+        else if isProductMatch(origResult, args.length) then
+          productTypes(resultType, origResult)
+        else if origResult.derivesFrom(defn.NonEmptyTupleClass) then
+          resultType.tupleElementTypes.getOrElse(Nil)
+        else
+          getArgTypes: (getType, origGet) =>
+            args match
+              case arg :: Nil if !(arg.isInstanceOf[NamedArg] && origGet.isNamedTupleType) =>
+                getType :: Nil
+              case _ if origGet.isNamedTupleType || origGet.derivesFrom(defn.NonEmptyTupleClass) =>
+                getType.stripNamedTuple.tupleElementTypes.getOrElse(Nil)
+              case _ =>
+                productTypes(getType, origGet)
       if argTypes.hasSameLengthAs(args) && argTypes.forall(_.exists) then argTypes
       else args.map(unknownArgType(_, resultType))
     end unapplyArgTypes
