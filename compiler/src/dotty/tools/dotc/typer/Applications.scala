@@ -125,7 +125,9 @@ object Applications {
     // the result type of `def apply(i: Int): T`
     val elemTp = getTp.member(nme.apply).suchThat(_.info <:< applyTp(WildcardType)).info.resultType
 
-    def hasMethod(name: Name, tp: Type) =
+    // Ignore capture sets for the structural shape check: `drop`/`toSeq` may return
+    // capturing `Seq` types under capture checking, while `CollectionSeqType` is pure.
+    def hasMethod(name: Name, tp: Type) = withMode(Mode.IgnoreCaptures):
       getTp.member(name).suchThat(getTp.memberInfo(_) <:< tp).exists
 
     val isValid =
@@ -217,9 +219,12 @@ object Applications {
         case fn: RefTree => fn.name
     private val unapplyName = getName(unapplyFn) // tolerate structural `unapply`, which does not have a symbol
 
-    private def getTp = extractorMemberType(unapplyResult, nme.get, pos)
+    protected def getTp: Type = extractorMemberType(unapplyResult, nme.get, pos)
 
-    private def fail = {
+    protected def productSelectorTypes(tp: Type): List[Type] =
+      Applications.productSelectorTypes(tp, pos)
+
+    protected def fail: List[Type] = {
       report.error(UnapplyInvalidReturnType(unapplyResult, unapplyName), pos)
       Nil
     }
@@ -229,7 +234,7 @@ object Applications {
       if elemTp.exists then
         args.map(Function.const(elemTp))
       else if isProductSeqMatch(tp, args.length, pos) then
-        productSeqSelectors(tp, args.length, pos)
+        seqSelectors(productSelectorTypes(tp), args.length)
       else if isNonEmptyTupleSeqMatch(tp, args.length, pos) then
         nonEmptyTupleSeqSelectors(tp, args.length, pos)
       else fallback
@@ -256,19 +261,19 @@ object Applications {
           // as members, but which are not subtypes of Product. So `productUnapplySelectors`
           // would return None for these, but they are still valid types
           // for a get match. A test case is pos/extractors.scala.
-          val sels = productSelectorTypes(tp, pos)
+          val sels = productSelectorTypes(tp)
           if (sels.length == args.length) sels
           else tp :: Nil
       else tp :: Nil
 
-    private def productUnapplySelectors(tp: Type)(using Context): Option[List[Type]] =
+    protected def productUnapplySelectors(tp: Type): Option[List[Type]] =
       val validatedTupleElements = desugar.checkWellFormedTupleElems(args)
 
       if defn.isProductSubType(tp) && args.lengthCompare(productArity(tp)) <= 0 then
         tryAdaptPatternArgs(validatedTupleElements, tp) match
           case Some(args1) if isProductMatch(tp, args1.length, pos) =>
             args = args1
-            Some(productSelectorTypes(tp, pos))
+            Some(productSelectorTypes(tp))
           case _ => None
       else tp.widen.normalized.dealias match
         case tp @ defn.NamedTuple(_, tt) =>
@@ -280,7 +285,7 @@ object Applications {
         case _ => None
 
     /** The computed argument types which will be the scrutinees of the sub-patterns. */
-    val argTypes: List[Type] =
+    lazy val argTypes: List[Type] =
       if unapplyName == nme.unapplySeq then
         unapplySeq(unapplyResult):
           if (isGetMatch(unapplyResult, pos)) unapplySeq(getTp)(fail)
@@ -295,7 +300,7 @@ object Applications {
           else if unapplyResult.derivesFrom(defn.NonEmptyTupleClass) then
             unapplyResult.tupleElementTypes.getOrElse(Nil)
           else if defn.isProductSubType(unapplyResult) && productArity(unapplyResult, pos) != 0 then
-            productSelectorTypes(unapplyResult, pos)
+            productSelectorTypes(unapplyResult)
               // this will cause a "wrong number of arguments in pattern" error later on,
               // which is better than the message in `fail`.
           else fail
