@@ -727,9 +727,9 @@ class CheckCaptures extends Recheck, SymTransformer:
     /** If `tp` (possibly after widening singletons) is an ExprType
      *  of a parameterless method, map ResultCap instances in it to LocalCap instances
      */
-    def mapResultRoots(tp: Type, sym: Symbol, tree: Tree)(using Context): Type =
+    def mapResultRoots(tp: Type, tree: Tree)(using Context): Type =
       tp.widenSingleton match
-        case tp: ExprType if sym.is(Method) =>
+        case tp: ExprType if tree.symbol.is(Method) =>
           resultToAny(tp, Origin.ResultInstance(_, tp, tree))
         case _ =>
           tp
@@ -770,7 +770,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         // charged for the prefix `p` in `p.x`.
         markFree(sym.info.captureSet, tree)
 
-      mapResultRoots(super.recheckIdent(tree, pt), tree.symbol, tree)
+      mapResultRoots(super.recheckIdent(tree, pt), tree)
     }
 
     override def recheckThis(tree: This, pt: Type)(using Context): Type =
@@ -825,6 +825,20 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  and picks Cr otherwise.
      */
     override def recheckSelection(tree: Select, qualType: Type, name: Name, pt: Type)(using Context) = {
+      def disambiguate(denot: Denotation): Denotation = denot match
+        case MultiDenotation(denot1, denot2) =>
+          // This case can arise when we try to merge multiple types that have different
+          // capture sets on some part. For instance an asSeenFrom might produce
+          // a bi-mapped capture set arising from a substition. Applying the same substitution
+          // to the same type twice will nevertheless produce different capture sets which can
+          // lead to a failure in disambiguation since neither alternative is better than the
+          // other in a frozen constraint. An example test case is disambiguate-select.scala.
+          // We address the problem by disambiguating while ignoring all capture sets as a fallback.
+          withMode(Mode.IgnoreCaptures) {
+            disambiguate(denot1).meet(disambiguate(denot2), qualType)
+          }
+        case _ => denot
+
       // Don't allow update methods to be called unless the qualifier captures
       // an exclusive reference.
       if tree.symbol.isUpdateMethod then
@@ -837,39 +851,8 @@ class CheckCaptures extends Recheck, SymTransformer:
         checkUpdate(prefix, tree.srcPos):
           i"Cannot create an instance of update ${tree.symbol.owner} of ${prefix.showRef}"
 
-      val origSelType = recheckSelection(tree, qualType, name, disambiguate(_, qualType))
-      val selType = mapResultRoots(origSelType, tree.symbol, tree)
-
-      // Don't apply the rule
-      //   - on the LHS of assignments, or
-      //   - if the selection is a trackable capture reference
-      if noWiden(selType, pt)
-          || tree.hasAttachment(NoWiden)
-          || selType.isTrackableRef
-      then selType
-      else narrowSelection(selType, origSelType, qualType, pt)
-    }//.showing(i"recheck sel $tree, $qualType = $result")
-
-    /** Merge the alternatives of member `denot` of `qualType` into one denotation */
-    private def disambiguate(denot: Denotation, qualType: Type)(using Context): Denotation = denot match
-      case MultiDenotation(denot1, denot2) =>
-        // This case can arise when we try to merge multiple types that have different
-        // capture sets on some part. For instance an asSeenFrom might produce
-        // a bi-mapped capture set arising from a substition. Applying the same substitution
-        // to the same type twice will nevertheless produce different capture sets which can
-        // lead to a failure in disambiguation since neither alternative is better than the
-        // other in a frozen constraint. An example test case is disambiguate-select.scala.
-        // We address the problem by disambiguating while ignoring all capture sets as a fallback.
-        withMode(Mode.IgnoreCaptures) {
-          disambiguate(denot1, qualType).meet(disambiguate(denot2, qualType), qualType)
-        }
-      case _ => denot
-
-    /** The second part of the selection rule: Pick `{f}` or `Cr` as capture set
-     *  of the selection of type `selType` from a qualifier of type `qualType`.
-     *  @param origSelType  the type of the selection before result roots were mapped
-     */
-    private def narrowSelection(selType: Type, origSelType: Type, qualType: Type, pt: Type)(using Context): Type =
+      val origSelType = recheckSelection(tree, qualType, name, disambiguate)
+      val selType = mapResultRoots(origSelType, tree)
       val selWiden = selType.widen
 
       def capturesResult = origSelType.widenSingleton match
@@ -877,12 +860,16 @@ class CheckCaptures extends Recheck, SymTransformer:
         case _ => false
 
       // Don't apply the rule
+      //   - on the LHS of assignments, or
       //   - if the qualifier or selection type is boxed, or
-      //   - the selection is a pure type, or
+      //   - the selection is either a trackable capture reference or a pure type, or
       //   - if the selection is of a parameterless method capturing a ResultCap
-      if qualType.hasBoxedCapset
+      if noWiden(selType, pt)
+          || tree.hasAttachment(NoWiden)
+          || qualType.hasBoxedCapset
           || selType.hasBoxedCapset
           || selWiden.hasBoxedCapset
+          || selType.isTrackableRef
           || selWiden.captureSet.isAlwaysEmpty
           || capturesResult
       then
@@ -890,32 +877,24 @@ class CheckCaptures extends Recheck, SymTransformer:
       else
         val qualCs = qualType.captureSetInContext
         val selCs = selType.captureSet
-        capt.println(i"pick one of $qualType, ${selType.widen}, $qualCs, $selCs ${selWiden.captureSet}")
+        capt.println(i"pick one of $qualType, ${selType.widen}, $qualCs, $selCs ${selWiden.captureSet} in $tree")
 
         if qualCs.mightSubcapture(selCs)
             && !pt.stripCapturing.isInstanceOf[SingletonType]
         then
           selWiden.stripCapturing.capturing(qualCs)
-            .showing(i"alternate type for select: $selType --> $result, $qualCs / $selCs", capt)
+            .showing(i"alternate type for select $tree: $selType --> $result, $qualCs / $selCs", capt)
         else
           selType
-    end narrowSelection
+    }//.showing(i"recheck sel $tree, $qualType = $result")
 
     /** The type of a selection of the parameterless member `sym` from a qualifier
      *  of type `qualType` (used for extractor pattern components, where there is no
      *  `Select` tree). Maps case class selectors `_i` to parameter accessors.
      */
     override protected def memberType(qualType: Type, sym: Symbol, tree: Tree)(using Context): Type =
-      val mbrSym = sym.mapCaseAccessor
-      val mbr = selectedMember(qualType, mbrSym.name, mbrSym, disambiguate(_, qualType))
-      // If the qualifier is a path, so is the selection of a stable member
-      val origSelType =
-        if qualType.isStable && mbrSym.isStableMember
-        then qualType.select(mbrSym.name.asTermName, mbr)
-        else mbr.info
-      val selType = mapResultRoots(origSelType, mbrSym, tree)
-      if selType.isTrackableRef then selType
-      else narrowSelection(selType, origSelType, qualType, WildcardType).widen
+      val selType = super.memberType(qualType, sym.mapCaseAccessor, tree)
+      if selType.isTrackableRef then selType else selType.widen
 
     // ---- Rechecking patterns -----------------------------------------------------
 

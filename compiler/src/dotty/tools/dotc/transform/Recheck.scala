@@ -254,22 +254,16 @@ abstract class Recheck extends Phase, SymTransformer:
     def selectionProto(tree: Select, pt: Type)(using Context): Type =
       if tree.symbol == defn.Any_asInstanceOf then WildcardType else AnySelectionProto
 
-    /** The member `sym` with name `name` of a qualifier of type `qualType`.
-     *  `sharpen` picks among the alternatives of that member.
-     */
-    protected def selectedMember(qualType: Type, name: Name, sym: Symbol,
-        sharpen: Denotation => Denotation)(using Context): Denotation =
-      val pre = ta.maybeSkolemizePrefix(qualType, name)
-      sharpen(
-        qualType.findMember(name, pre,
-          excluded = if sym.is(Private) then EmptyFlags else Private)
-      ).suchThat(sym == _)
-
     def recheckSelection(tree: Select, qualType: Type, name: Name,
         sharpen: Denotation => Denotation)(using Context): Type =
       if name.is(OuterSelectName) then tree.tpe
       else
-        val mbr = selectedMember(qualType, name, tree.symbol, sharpen)
+        val pre = ta.maybeSkolemizePrefix(qualType, name)
+        val mbr =
+          sharpen(
+            qualType.findMember(name, pre,
+              excluded = if tree.symbol.is(Private) then EmptyFlags else Private
+          )).suchThat(tree.symbol == _)
         val newType = tree.tpe match
           case prevType: NamedType =>
             val prevDenot = prevType.denot
@@ -572,7 +566,8 @@ abstract class Recheck extends Phase, SymTransformer:
      *  of type `qualType`. `tree` is the pattern in which the selection occurs.
      */
     protected def memberType(qualType: Type, sym: Symbol, tree: Tree)(using Context): Type =
-      selectedMember(qualType, sym.name, sym, identity).info.widenExpr
+      val sel = TypeTree(qualType).select(sym).withSpan(tree.span)
+      recheckSelection(sel, qualType, sel.name, WildcardType).widenExpr
 
     /** A hook to turn the type `tp` of a value that is matched in `tree` into the
      *  type of a stable reference to that value, from which components can be selected.
