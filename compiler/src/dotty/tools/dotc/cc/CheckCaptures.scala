@@ -24,8 +24,8 @@ import scala.collection.mutable
 import CaptureSet.{withCaptureSetsExplained, IncludeFailure, MutAdaptFailure, VarState}
 import CCState.*
 import StdNames.nme
-import NameKinds.{DefaultGetterName, WildcardParamName, UniqueNameKind}
-import NameOps.{isReplWrapperName, isSelectorName, selectorIndex}
+import NameKinds.{DefaultGetterName, WildcardParamName, UniqueNameKind, PatMatStdBinderName}
+import NameOps.isReplWrapperName
 import reporting.*
 import reporting.Message.Note
 import Annotations.Annotation
@@ -261,6 +261,17 @@ object CheckCaptures:
       /** The "use set", i.e. the capture set marked as free at this node. */
       def markedFree: CaptureSet
 
+      /** If the tree is a case or an extractor pattern, the variables that
+       *  were created to hold the values matched in it.
+       */
+      def patternTemps: List[Symbol]
+
+      /** If the tree is an extractor pattern whose call may need a separation
+       *  check, a tree standing for the scrutinee as argument of the extractor
+       *  method, otherwise EmptyTree.
+       */
+      def unapplyArg: Tree
+
   end CheckerAPI
 
 class CheckCaptures extends Recheck, SymTransformer:
@@ -343,13 +354,25 @@ class CheckCaptures extends Recheck, SymTransformer:
     def resetIteration()(using Context): Unit =
       needAnotherRun = false
       resetNuTypes()
+      patternTempsOf.clear(resetToInitial = false)
+      unapplyArgs.clear(resetToInitial = false)
       todoAtPostCheck.clear()
       completed.clear()
+
+    /** Maps cases and extractor patterns to the variables that were created for
+     *  them by `stablePrefix`, in the order of their creation.
+     */
+    private val patternTempsOf = util.EqHashMap[Tree, List[Symbol]]()
+
+    /** Maps extractor patterns to trees standing for their scrutinees, see `unapplyArg` */
+    private val unapplyArgs = util.EqHashMap[Tree, Tree]()
 
     extension [T <: Tree](tree: T)
       def needsSepCheck: Boolean = sepCheckFormals.contains(tree)
       def formalType: Type = sepCheckFormals.getOrElse(tree, NoType)
       def markedFree: CaptureSet = usedSet.getOrElse(tree, CaptureSet.empty)
+      def patternTemps: List[Symbol] = patternTempsOf.getOrElse(tree, Nil)
+      def unapplyArg: Tree = unapplyArgs.getOrElse(tree, EmptyTree)
 
     /** Instantiate capture set variables appearing contra-variantly to their
      *  upper approximation. This also applies to variables in upper bounds of type
@@ -595,6 +618,15 @@ class CheckCaptures extends Recheck, SymTransformer:
     def markFree(ref: Capability, tree: Tree)(using Context): Unit =
       if ref.isTracked then markFree(ref.singletonCaptureSet, tree)
 
+    /** Report an error if `included` adds an exclusive capability to a read-only method `meth`. */
+    private def checkReadOnlyMethod(included: CaptureSet, meth: Symbol, pos: SrcPos)(using Context): Unit =
+      included.checkAddedElems: elem =>
+        if elem.isExclusive() then
+          report.error(
+            em"""Read-only $meth accesses exclusive capability `${elem.showAsCapability}`;
+                |$meth should be declared an update method to allow this.""",
+            pos)
+
     /** Make sure the (projected) `cs` is a subset of the capture sets of all enclosing
      *  environments. At each stage, only include references from `cs` that are outside
      *  the environment's owner
@@ -613,14 +645,6 @@ class CheckCaptures extends Recheck, SymTransformer:
             !sym.isContainedIn(effectiveOwner)
         }
 
-      def checkReadOnlyMethod(included: CaptureSet, meth: Symbol): Unit =
-        included.checkAddedElems: elem =>
-          if elem.isExclusive() then
-            report.error(
-                em"""Read-only $meth accesses exclusive capability `${elem.showAsCapability}`;
-                    |$meth should be declared an update method to allow this.""",
-                tree.srcPos)
-
       def recur(cs: CaptureSet, env: Env, lastEnv: Env | Null): Unit =
         if env.kind != EnvKind.Boxed && !cs.isAlwaysEmpty then
           // Only captured references that are visible from the environment
@@ -636,7 +660,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                   && env.owner.isReadOnlyMember
                   && env.owner.owner.derivesFrom(defn.Caps_Stateful)
               then
-                checkReadOnlyMethod(included, env.owner)
+                checkReadOnlyMethod(included, env.owner, tree.srcPos)
               recur(included, nextEnv, env)
 
       if !cs.isAlwaysEmpty && !CCState.discardUses then
@@ -661,7 +685,7 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  which represents a trait parent in a template.
      *   - Disallow GlobalCaps and ResultCaps in such arguments.
      *   - Charge the deep capture sets of arguments to capset parameters.
-     *  @param  fn   the type application, of type TypeApply or TypeTree
+     *  @param  fn   the type application, a TypeApply or a type tree
      *  @param  sym  the constructor symbol (could be a method or a val or a class)
      *  @param  args the type arguments
      */
@@ -774,13 +798,10 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  corresponding parameter accessors.
      */
     override def recheckSelect(tree: Select, pt: Type)(using Context): Type =
-      var normTree = tree
-      val cls = tree.symbol.maybeOwner
-      if cls.is(CaseClass) && tree.symbol.name.isSelectorName then
-        tree.symbol.name.selectorIndex match
-          case Some(idx) if idx >= 0 && idx < cls.caseAccessors.length =>
-            normTree = tree.qualifier.select(cls.caseAccessors(idx)).withSpan(tree.span)
-          case _ =>
+      val accessor = tree.symbol.mapCaseAccessor
+      val normTree =
+        if accessor eq tree.symbol then tree
+        else tree.qualifier.select(accessor).withSpan(tree.span)
       super.recheckSelect(normTree, pt)
 
     /** A specialized implementation of the selection rule.
@@ -857,6 +878,141 @@ class CheckCaptures extends Recheck, SymTransformer:
           selType
     }//.showing(i"recheck sel $tree, $qualType = $result")
 
+    /** The type of a selection of the parameterless member `sym` from a qualifier
+     *  of type `qualType` (used for extractor pattern components, where there is no
+     *  `Select` tree). Maps case class selectors `_i` to parameter accessors.
+     */
+    override protected def memberType(qualType: Type, sym: Symbol, tree: Tree)(using Context): Type =
+      val selType = super.memberType(qualType, sym.mapCaseAccessor, tree)
+      if selType.isTrackableRef then selType else selType.widen
+
+    // ---- Rechecking patterns -----------------------------------------------------
+
+    /** The type `x.type` of a fresh variable `x` that stands for the value of type
+     *  `tp` matched in `tree`. That way, the components of the value are paths
+     *  `x.f`, and they can be told apart from each other. Unless `always` is true,
+     *  `tp` itself is returned if it is already a path or cannot capture anything.
+     */
+    override protected def stablePrefix(tp: Type, tree: Tree, always: Boolean)(using Context): Type =
+      if !always && (tp.isStable || tp.deepCaptureSet.isAlwaysEmpty) then tp
+      else
+        val temp = newSymbol(ctx.owner, PatMatStdBinderName.fresh(), SyntheticCase, tp, coord = tree.span)
+        patternTempsOf(tree) = tree.patternTemps :+ temp
+        temp.termRef
+
+    /** The type of a match is the type established for it at Setup, which is its
+     *  original type with fresh capture set variables. The types of the cases have to
+     *  conform to that type. This avoids having to compute the least upper bound
+     *  of the types of the cases. The case bodies are still checked against the
+     *  expected type `pt`, so that errors are reported where they arise.
+     */
+    override def recheckMatch(tree: Match, pt: Type)(using Context): Type =
+      // Types of matches are sometimes singleton types whereas the types of
+      // the cases are widened. We compensate by widening the expected type as well.
+      def widened(tp: Type): Type = tp match
+        case tp: SingletonType => tp.widen
+        case tp: AndOrType => tp.derivedAndOrType(widened(tp.tp1), widened(tp.tp2))
+        case tp @ AnnotatedType(tp1, ann) => tp.derivedAnnotatedType(widened(tp1), ann)
+        case _ => tp
+      val selType = recheck(tree.selector)
+      val matchType = tree.nuType
+      val expected = widened(matchType)
+      for cdef <- tree.cases do
+        checkConforms(recheckCase(cdef, selType, pt), expected, cdef.body)
+      matchType
+
+    /** The variables to avoid in the type of a case: pattern-bound variables and
+     *  the temporary variables created by `stablePrefix` for matched values.
+     */
+    override protected def caseLocals(tree: CaseDef)(using Context): List[Symbol] =
+      val unapplyTemps = tree.pat.collectSubTrees { case pat: UnApply => pat.patternTemps }
+      super.caseLocals(tree) ++ tree.patternTemps ++ unapplyTemps.flatten
+
+    /** If the match succeeds, the pattern-bound variable is an alias of the scrutinee:
+     *  The type of the scrutinee has to conform to the type of the variable, which
+     *  has fresh capture set variables added at Setup.
+     */
+    override def recheckBindPattern(pat: Bind, selType: Type)(using Context): Type =
+      val matchedType = super.recheckBindPattern(pat, selType)
+      val sym = pat.symbol
+      if sym.isTerm then
+        val declared = sym.info
+        // If the scrutinee does not conform to the type of the variable, PatternMatcher
+        // casts it to that type. Like other casts, this is not checked.
+        if withMode(Mode.IgnoreCaptures)(isCompatible(matchedType, declared)) then
+          checkConformsExpr(matchedType, declared, pat.body)
+        interpolate(declared, sym)
+        anchorCaps(sym).traverse(declared)
+      matchedType
+
+    /** A scrutinee that is cast to the type of a typed pattern keeps its capture set,
+     *  restricted to the classifier of the pattern type. If the type test succeeds,
+     *  the scrutinee is an instance of that type, so only those of its capabilities
+     *  that are classified accordingly can be retained. E.g. matching `xs` against
+     *  `case xs: ArrayBuffer[B]` gives `ArrayBuffer[B]^{xs.only[Unscoped]}`.
+     */
+    override protected def typedPatternType(tptType: Type, selType: Type)(using Context): Type =
+      tptType.capturing(selType.captureSet.restrict(tptType.inheritedClassifier))
+
+    /** Check the scrutinee like other arguments: Toplevel `any` occurrences in
+     *  `formal` are replaced by LocalCap instances.
+     */
+    override protected def recheckUnapplyArg(tree: UnApply, selType: Type, formal: Type, funType: MethodType)(using Context): Type =
+      lazy val instantiatedFormal = globalCapToLocal(formal, Origin.UnapplyInstance(funType))
+      val argType =
+        if withMode(Mode.IgnoreCaptures)(isCompatible(selType, formal)) then
+          checkConformsExpr(selType, instantiatedFormal, tree)
+        else
+          // PatternMatcher casts the scrutinee to the declared parameter type.
+          // Like other casts, this is not checked.
+          val castType = tree.fun.tpe.widen.firstParamTypes.head
+          globalCapToLocal(castType, Origin.TypeArg(castType))
+      if formal.hasAnnotation(defn.ConsumeAnnot) then
+        markFree(argType.deepCaptureSet, tree)
+      if formal.containsGlobalAny || tree.implicits.nonEmpty || termArgss(tree.fun).nonEmpty then
+        val arg = TypeTree(selType).withSpan(tree.span)
+        if formal.containsGlobalAny then
+          sepCheckFormals(arg) = instantiatedFormal
+        unapplyArgs(tree) = arg
+      // As with other arguments, instantiate the result type with the scrutinee itself
+      // if it is a capability, so that the result can refer to it.
+      if selType.isStable && selType.isTrackableRef && !argType.hasBoxedCapset
+      then selType
+      else argType
+
+    /** The extractor call is typed like other applications. Its result is widened,
+     *  as it would be if it were the right-hand side of a `val` with an inferred type.
+     */
+    override protected def unapplyResult(tree: UnApply, resultType: Type, qualType: Type, funType: MethodType, argType: Type)(using Context): Type =
+      val unapp = tree.fun.symbol
+      val res = applicationResult(resultType, qualType, funType, argType :: Nil, unapp, tree)
+      includeCallCaptures(unapp, res, tree)
+      val res1 = if res.isSingleton then improveCaptures(res.widen.dealiasKeepAnnots, res) else res
+      if unapplyArgs.contains(tree) then tree.setNuType(res1)
+      res1
+
+    /** If we cannot select a component from an extractor result, assume that it
+     *  captures everything the extractor result captures.
+     */
+    override protected def unknownArgType(pat: Tree, resultType: Type)(using Context): Type =
+      val refs = resultType.deepCaptureSet
+      val shape = pat match
+        case pat: Bind if pat.symbol.isTerm =>
+          // Constrain capture set variables in covariant/invariant parts of the
+          // binder's type to also include everything the extractor result captures.
+          // TODO: Handle nested non-variable patterns at such positions as well.
+          val includeRefs = new TypeTraverser:
+            def traverse(t: Type) = t match
+              case CapturingType(parent, cs) =>
+                if variance >= 0 then checkSubset(refs, cs, pat.srcPos)
+                traverse(parent)
+              case _ => traverseChildren(t)
+          val declared = pat.symbol.info
+          includeRefs.traverse(declared)
+          declared.stripCapturing
+        case _ => pat.tpe.widen
+      shape.capturing(refs)
+
     /** Recheck `caps.unsafe.unsafeAssumePure(...)` */
     def applyAssumePure(tree: Apply, pt: Type)(using Context): Type =
       val arg :: Nil = tree.args: @unchecked
@@ -885,16 +1041,19 @@ class CheckCaptures extends Recheck, SymTransformer:
         includeCallCaptures(meth, res, tree)
         res
 
+    /** By-name parameters have function types, see `normalizeByName` */
+    override protected def normalizeFormal(formal: Type)(using Context): Type =
+      normalizeByName(formal)
+
     /** Recheck argument against an instantiated version of `formal` where toplevel `any`
      *  occurrences are replaced by LocalCap instances.
      */
-    protected override def recheckArg(arg: Tree, formal: Type, pref: ParamRef, app: Apply)(using Context): Type =
-      val meth = app.fun.symbol
+    protected override def recheckArg(arg: Tree, formal: Type, pref: ParamRef, meth: Symbol)(using Context): Type =
       if meth.isPrimaryConstructor
           && meth.owner.asClass.refiningGetterNamed(pref.paramName).is(Tracked)
       then
         arg.putAttachment(NoWiden, ())
-      val instantiatedFormal = globalCapToLocal(formal, Origin.Formal(pref, app))
+      val instantiatedFormal = globalCapToLocal(formal, Origin.Formal(pref, meth))
       val argType = recheck(arg, instantiatedFormal)
         .showing(i"recheck arg $arg vs $instantiatedFormal = $result", capt)
       if formal.hasAnnotation(defn.ConsumeAnnot) then
@@ -948,6 +1107,14 @@ class CheckCaptures extends Recheck, SymTransformer:
           argTypes1
         else argTypes
       val resultType = super.recheckApplication(tree, qualType, funType, instArgs)
+      applicationResult(resultType, qualType, funType, argTypes, tree.fun.symbol, tree)
+
+    /** The type of an application `tree` of method `meth`, given the instantiated
+     *  result type `resultType` of its method type `funType`. See `recheckApplication`
+     *  for the rule that is implemented.
+     */
+    private def applicationResult(resultType: Type, qualType: Type, funType: MethodType,
+        argTypes: List[Type], meth: Symbol, tree: Tree)(using Context): Type =
       val appType = resultToAny(resultType, Origin.ResultInstance(_, funType, tree))
       val qualCaptures = qualType.captureSet
       val argCaptures = argTypes.map(_.captureSet)
@@ -956,7 +1123,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         if qualType.exists
             && !qualType.hasBoxedCapset
             && !resultType.hasBoxedCapset
-            && !tree.fun.symbol.isConstructor
+            && !meth.isConstructor
             && !resultType.captureSet.containsResultCapability
 
             && qualCaptures.mightSubcapture(refs)
@@ -1161,15 +1328,51 @@ class CheckCaptures extends Recheck, SymTransformer:
         case _ =>
       defn.UnitType
 
-    /** Recheck Closure node: add the captured vars of the anonymoys function
+    /** Recheck Closure node: add the captured vars of the anonymous function
      *  to the result type. See also `recheckClosureBlock` which rechecks the
      *  block containing the anonymous function and the Closure node.
      */
     override def recheckClosure(tree: Closure, pt: Type, forceDependent: Boolean)(using Context): Type =
       val cs = tree.meth.symbol.useSet
       capt.println(i"typing closure $tree with cvs $cs")
+      checkSAMClosure(tree)
       super.recheckClosure(tree, pt, forceDependent).capturing(cs)
         .showing(i"rechecked closure $tree / $pt = $result", capt)
+
+    /** If `tree` is a closure that implements a SAM type which is not a function type,
+     *  check that the type of its anonymous function is compatible with the type of
+     *  the method it implements. The anonymous function will be turned into an
+     *  implementation of that method, so it has to meet the conditions for an
+     *  overriding method.
+     */
+    private def checkSAMClosure(tree: Closure)(using Context): Unit =
+      if !tree.tpt.isEmpty && !defn.isFunctionType(tree.tpt.tpe) then
+        tree.tpt.nuType match
+          case SAMType(samType, parent) =>
+            val cs = tree.meth.symbol.useSet
+            parent.classSymbol match
+              case cls: ClassSymbol =>
+                for pureBase <- cls.pureBaseClass do
+                  checkSubset(cs,
+                    CaptureSet.empty.withDescription(i"of pure base class $pureBase"),
+                    tree.srcPos)
+                if cls.derivesFrom(defn.Caps_Stateful) then
+                  parent.possibleSamMethods match
+                    case Seq(sam) if !sam.symbol.isUpdateMethod =>
+                      checkReadOnlyMethod(cs, sam.symbol, tree.srcPos)
+                    case _ =>
+              case _ =>
+            // The two method types are compared as function types, so that boxes
+            // are adapted in the same way as for closures of function types.
+            def asFunction(tp: Type) = tp match
+              case tp: MethodType => tp.toFunctionType(alwaysDependent = true)
+              case _ => tp
+            // What is used by unboxing a parameter is charged to the closure.
+            checkConformsExpr(
+              asFunction(tree.meth.tpe.widen),
+              asFunction(samType).capturing(cs),
+              tree)
+          case _ =>
 
     /** Recheck a lambda of the form
      *  ```
@@ -1314,6 +1517,16 @@ class CheckCaptures extends Recheck, SymTransformer:
       val varMirrors = locals.collect:
         case local if local.termRef.isLocalMutable => local.varMirror
       super.avoidLocals(tp, varMirrors ++ locals)
+
+    /** An array that is passed as a sequence argument is only read: it is either
+     *  wrapped in an immutable sequence or passed to a Java method. So under
+     *  strict mutability the expected array type has a read-only capability.
+     */
+    override protected def seqArgType(formal: Type, toArray: Boolean)(using Context): Type =
+      val tp = super.seqArgType(formal, toArray)
+      if toArray && tp.isArrayUnderStrictMut then
+        globalCapToLocal(CapturingType(tp, CaptureSet(GlobalAny.readOnly)), Origin.Unknown)
+      else tp
 
     /** Elements of a SeqLiteral instantiate a Seq or Array parameter, so they
      *  should be boxed.
@@ -1664,12 +1877,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         // (4) If class extends Pure, capture set of self type is empty
         for pureBase <- cls.pureBaseClass do // (4)
-          def selfTypeTree = impl.body
-            .collect:
-              case TypeDef(tpnme.SELF, rhs) => rhs
-            .headOption
-            .getOrElse(tree)  // Use class tree if self type tree is missing ...
-            .orElse(tree)     // ... or empty.
+          def selfTypeTree = impl.self.tpt.orElse(tree) // Use class tree if self type tree is missing
           checkSubset(thisSet,
             CaptureSet.empty.withDescription(i"of pure base class $pureBase"),
             selfTypeTree.srcPos)
@@ -1723,22 +1931,6 @@ class CheckCaptures extends Recheck, SymTransformer:
           "\nThis is often caused by a locally generated exception capability leaking as part of its result.",
           tree.srcPos)
       tp
-
-    /* Currently not needed, since capture checking takes place after ElimByName.
-     * Keep around in case we need to get back to it
-    def recheckByNameArg(tree: Tree, pt: Type)(using Context): Type =
-      val closureDef(mdef) = tree: @unchecked
-      val arg = mdef.rhs
-      val localSet = CaptureSet.Var()
-      curEnv = Env(mdef.symbol, localSet, isBoxed = false, curEnv)
-      val result =
-        try
-          inContext(ctx.withOwner(mdef.symbol)) {
-            recheckStart(arg, pt).capturing(localSet)
-          }
-        finally curEnv = curEnv.outer
-      recheckFinish(result, arg, pt)
-    */
 
     /** If environment is owned by a class, run in a new environment owned by
      *  its primary constructor instead.
@@ -1828,15 +2020,8 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  where local capture roots are instantiated to root variables.
      */
     override def checkConformsExpr(actual: Type, expected: Type, tree: Tree, notes: List[Note])(using Context): Type =
-      val saved = ccState.ignoreClassifiers
       printOnAssertionError(i"error while checking $tree: $actual against $expected"):
-        try
-          tree match
-            case tree: TypeApply if tree.symbol == defn.Any_typeCast => ccState.ignoreClassifiers = true
-            case _ =>
-          testAdapted(actual, expected, tree, notes)(err.typeMismatch)
-        finally
-          ccState.ignoreClassifiers = saved
+        testAdapted(actual, expected, tree, notes)(err.typeMismatch)
 
     private def findImpureUpperBound(tp: Type)(using Context): Type = tp match
       case _: SingletonType => findImpureUpperBound(tp.widen)
@@ -2128,8 +2313,21 @@ class CheckCaptures extends Recheck, SymTransformer:
               expected, covariant)
           case _ =>
 
+        /** The shape of a boxed intersection type: Strip the capture sets of its
+         *  operands, so that their boxes do not stay in place when the intersection
+         *  is unboxed. An example of such a type is the result type `x.type & T` of
+         *  `nn` where `T` is instantiated to a boxed type.
+         */
+        def intersectionShape(tp: Type): Type = tp match
+          case tp: AndType => tp.derivedAndType(intersectionShape(tp.tp1), intersectionShape(tp.tp2))
+          case _ => tp.stripCapturing
+
         // Decompose the actual type into the inner shape type, the capture set and the box status
-        val actualShape = if actual.isFromJavaObject then actual else actual.stripCapturing
+        val actualShape =
+          if actual.isFromJavaObject then actual
+          else actual match
+            case actual: AndType if actual.hasBoxedCapset => intersectionShape(actual)
+            case _ => actual.stripCapturing
         val actualIsBoxed = actual.hasBoxedCapset
           // We also need to do adapation if acual has nested boxed capture sets
           // See neg-custom-args/captures/box-adapt-cov.scala for a test case where
@@ -2244,7 +2442,8 @@ class CheckCaptures extends Recheck, SymTransformer:
 
 // ---- Unit-level rechecking -------------------------------------------
 
-    /** Check overrides again, taking capture sets into account.
+    /** Check overrides, taking capture sets into account. RefChecks checks them
+    *  again later, without capture sets.
     *  TODO: Can we avoid doing overrides checks twice?
     *  We need to do them here since only at this phase CaptureTypes are relevant
     *  But maybe we can then elide the check during the RefChecks phase under captureChecking?
@@ -2346,34 +2545,34 @@ class CheckCaptures extends Recheck, SymTransformer:
     override def checkUnit(unit: CompilationUnit)(using Context): Unit =
       capt.println(i"cc check ${unit.source}")
       ccState.start()
-      setup.setupUnit(unit.tpdTree, this)
+      var ccTree = setup.setupUnit(unit.tpdTree, this)
 
       if ctx.settings.YccPrintSetup.value then
         val echoHeader = "[[syntax tree at end of cc setup]]"
-        val treeString = show(unit.tpdTree)
+        val treeString = show(ccTree)
         report.echo(s"$echoHeader\n$treeString\n")
 
       withCaptureSetsExplained:
         def iterate(): Unit =
-          super.checkUnit(unit)
+          checkTree(ccTree)
           if !ctx.reporter.errorsReported
               && (needAnotherRun
                   || ccConfig.alwaysRepeatRun && ccState.iterationId == 1)
           then
             resetIteration()
             ccState.nextIteration:
-              setup.setupUnit(unit.tpdTree, this)
+              ccTree = setup.setupUnit(unit.tpdTree, this)
               capt.println(s"**** capture checking run ${ccState.iterationId} started on ${ctx.source}")
               iterate()
 
         iterate()
-        checkOverrides.traverse(unit.tpdTree)
-        postCheck(unit.tpdTree)
-        checkSelfTypes(unit.tpdTree)
-        postCheckWF(unit.tpdTree)
+        checkOverrides.traverse(ccTree)
+        postCheck(ccTree)
+        checkSelfTypes(ccTree)
+        postCheckWF(ccTree)
         setup.freezeInfos()
         if ctx.settings.YccDebug.value then
-          show(unit.tpdTree) // this does not print tree, but makes its variables visible for dependency printing
+          show(ccTree) // this does not print tree, but makes its variables visible for dependency printing
     end checkUnit
 
 // ----- Checks to do after the rechecking traversal --------------------------
@@ -2616,6 +2815,8 @@ class CheckCaptures extends Recheck, SymTransformer:
           def traverse(t: Tree)(using Context) = t match
             case tree: InferredTypeTree =>
             case tree: New =>
+            case Typed(Ident(nme.WILDCARD), tpt) =>
+              withMode(Mode.Pattern)(traverse(tpt))
             case TypeApply(fun, args) if fun.symbol == defn.Any_typeTest || fun.symbol == defn.Any_typeCast =>
               traverse(fun)
               withMode(Mode.Pattern)(args.foreach(traverse))
