@@ -1019,8 +1019,7 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         case _ => Nil
       val argss = leadingArgss ::: List(arg) :: splitImplicits(mtps.drop(leadingArgss.length + 1), pat.implicits)
       if mtps.hasSameLengthAs(argss) then
-        val app = TypeTree(pat.unapplyResultType.orElse(pat.nuType)).withSpan(pat.span)
-        checkCall(fn, argss, app)
+        checkCall(fn, argss, pat)
       else if arg.needsSepCheck then
         checkType(arg.formalType, pat.srcPos, TypeRole.Argument(arg, fn.symbol))
 
@@ -1181,8 +1180,6 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
         case Match(sel, cases) =>
           traverse(sel)
           traverseCases(cases)
-        case tree: CaseDef =>
-          traverseCases(tree :: Nil)
         case tree: TypeDef if tree.symbol.isClass =>
           consumed.segment:
             traverseChildren(tree)

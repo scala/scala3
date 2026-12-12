@@ -782,15 +782,13 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case mt: MethodType if mt.paramInfos.hasSameLengthAs(args) => mt.paramInfos
             case _ => args.map(_ => NoType)
           val args1 = args.zipWithConserve(formals): (arg, formal) =>
-            formal match
-              case formal: ExprType =>
-                transformByNameArg(arg, formal, fn.symbol)
+            val arg1 = formal match
+              case formal: ExprType => transformByNameArg(arg, formal)
+              case _ => transform(arg)
+            arg1 match
+              case closureDef(mdef) => anonFunCallee(mdef.symbol) = fn.symbol
               case _ =>
-                val arg1 = transform(arg)
-                arg1 match
-                  case closureDef(mdef) => anonFunCallee(mdef.symbol) = fn.symbol
-                  case _ =>
-                arg1
+            arg1
           cpy.Apply(tree)(fn1, args1)
 
         case tree @ DefDef(name, paramss, tpt, _) =>
@@ -881,7 +879,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
      *  local nullary context function closure, or pass through a pure by-name reference
      *  directly (mirroring `ElimByName`).
      */
-    def transformByNameArg(arg: Tree, formal: ExprType, callee: Symbol)(using Context): Tree =
+    def transformByNameArg(arg: Tree, formal: ExprType)(using Context): Tree =
       stripNamedArg(arg) match
         case arg0: Ident if isByNameParam(arg0.symbol) =>
           arg0
@@ -891,7 +889,6 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           val defn.ByNameFunction(resType) = Recheck.mapExprType(formal): @unchecked
           val meth = newAnonFun(ctx.owner, MethodType(Nil, resType), coord = arg0.span)
           byNameOwnerSyms += meth
-          anonFunCallee(meth) = callee
           val ddef = DefDef(meth, _ => arg0).withSpan(arg0.span)
           val ddef1 = transform(cpy.DefDef(ddef)(tpt = TypeTree(resType, inferred = true).withSpan(arg0.span)))
           val closure = Closure(Nil, ref(meth), TypeTree(defn.ByNameFunction(resType))).withSpan(arg0.span)
