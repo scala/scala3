@@ -404,8 +404,8 @@ object QualifiedTypes:
    *
    *  Used by [[dotty.tools.dotc.core.TypeComparer]] to compare qualified types.
    *
-   *  Note: the logic here is similar to [[Type#derivesAnnotWith]] but
-   *  additionally handle comparisons with [[SingletonType]]s.
+   *  Note: the logic here is similar to `Type#derivesAnnotWith` but
+   *  additionally handle comparisons with `SingletonType`s.
    */
   def typeImplies(tp1: Type, qualifier2: ENode.Lambda, solver: QualifierSolver)(using Context): Boolean =
     ctx.base.qualifiedTypesStats.record("QualifiedTypes.typeImplies"):
@@ -442,10 +442,10 @@ object QualifiedTypes:
 
   /** Try to adapt the tree to the given type `pt`
    *
-   *  Returns [[EmptyTree]] if `pt` does not contain qualifiers or if the tree
+   *  Returns `EmptyTree` if `pt` does not contain qualifiers or if the tree
    *  cannot be adapted, or the adapted tree otherwise.
    *
-   *  Used by [[dotty.tools.dotc.core.Typer]].
+   *  Used by [[dotty.tools.dotc.typer.Typer]].
    */
   def adapt(tree: Tree, pt: Type)(using Context): Tree =
     if containsQualifier(pt) then
