@@ -14,9 +14,15 @@
    |  Separation failure: call prefix of consume method dealloc refers to parameter a.
    |  The parameter needs to be annotated with consume to allow this.
 -- Error: tests/neg-custom-args/captures/consume-in-class.scala:19:2 ---------------------------------------------------
+Separation failure: Illegal access to (a : Ref^), which was used as a prefix to consume method dealloc
+and therefore is no longer available.
+
+where:    ^ refers to a root capability classified as Unscoped in the type of parameter a
+
+18 |  a.dealloc()  // error
+   |  -
+   |  The capability was consumed here.
 19 |  a.dealloc()  // error
    |  ^
-   |  Separation failure: Illegal access to (a : Ref^), which was used as a prefix to consume method dealloc
-   |  on line 18 and therefore is no longer available.
-   |
-   |  where:    ^ refers to a root capability classified as Unscoped in the type of parameter a
+   |  Then, it was used here
+

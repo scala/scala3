@@ -24,9 +24,15 @@
    |
    |where:    => refers to a root capability created in method test2 when checking argument to parameter op1 of method par
 -- Error: tests/neg-custom-args/captures/sep-freeze-boxes.scala:30:12 --------------------------------------------------
+Separation failure: Illegal access to (a : Ref^), which was passed as a consume parameter to method freeze
+and therefore is no longer available.
+
+where:    ^ refers to a root capability classified as Unscoped in the type of value a
+
+29 |    a
+   |    -
+   |    The capability was consumed here.
 30 |  par(() => a.set(42), () => println(b.get)) // error
    |            ^
-   |      Separation failure: Illegal access to (a : Ref^), which was passed as a consume parameter to method freeze
-   |      on line 29 and therefore is no longer available.
-   |
-   |      where:    ^ refers to a root capability classified as Unscoped in the type of value a
+   |            Then, it was used here
+
