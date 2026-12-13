@@ -2089,18 +2089,18 @@ object SymDenotations {
 
    // ------ class-specific operations -----------------------------------
 
-    private var myThisType: Type | Null = null
+    private var myThisType: ThisType | Null = null
 
     /** The this-type depends on the kind of class:
      *  - for a package class `p`:  ThisType(TypeRef(Noprefix, p))
      *  - for all other classes `c` with owner `o`: ThisType(TypeRef(o.thisType, c))
      */
-    override def thisType(using Context): Type = {
+    override def thisType(using Context): ThisType = {
       if (myThisType == null) myThisType = computeThisType
       myThisType.nn
     }
 
-    private def computeThisType(using Context): Type = {
+    private def computeThisType(using Context): ThisType = {
       val cls = symbol.asType
       val pre = if (this.is(Package)) NoPrefix else owner.thisType
       ThisType.raw(TypeRef(pre, cls))

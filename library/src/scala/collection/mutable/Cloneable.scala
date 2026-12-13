@@ -20,5 +20,5 @@ import language.experimental.captureChecking
   *  @tparam C    Type of the collection, covariant and with reference types as upperbound.
   */
 trait Cloneable[+C <: AnyRef] extends scala.Cloneable {
-  override def clone(): C = super.clone().asInstanceOf[C]
+  override def clone(): C^{caps.any, this} = super.clone().asInstanceOf[C^{caps.any, this}]
 }

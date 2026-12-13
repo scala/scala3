@@ -37,8 +37,6 @@ object Synthetics:
   def needsTransform(symd: SymDenotation)(using Context): Boolean =
        isSyntheticCompanionMethod(symd, nme.unapply, nme.fromProduct)
     || isSyntheticCopyDefaultGetterMethod(symd)
-    || (symd.symbol eq defn.Object_eq)
-    || (symd.symbol eq defn.Object_ne)
     || (symd.owner == defn.Function1 || symd.owner == defn.Function2) && functionCombinatorNames.contains(symd.name)
 
   /** Method is excluded from regular capture checking.
@@ -126,12 +124,6 @@ object Synthetics:
           f(tp)
       ExprType(mapFinalResult(et.resType, CapturingType(_, CaptureSet(enclThis))))
 
-    def transformCompareCaptures =
-      val (enclThis: ThisType) = symd.owner.thisType.runtimeChecked
-      MethodType(
-        defn.ObjectType.capturing(CaptureSet(GlobalAny, enclThis)) :: Nil,
-        defn.BooleanType)
-
     symd.copySymDenotation(info = symd.name match
       case DefaultGetterName(nme.copy, n) =>
         transformDefaultGetterCaptures(info, symd.owner, n)
@@ -143,8 +135,7 @@ object Synthetics:
         transformComposeCaptures(info, symd.owner)
       case nme.curried | nme.tupled =>
         transformCurriedTupledCaptures(info, symd.owner)
-      case n if n == nme.eq || n == nme.ne =>
-        transformCompareCaptures)
+    )
   end transform
 
 end Synthetics
