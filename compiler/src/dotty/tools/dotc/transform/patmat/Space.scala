@@ -678,9 +678,17 @@ object SpaceEngine {
     }
   }
 
+  /** Dealias `tp` and reduce match types, which would otherwise be taken for their bound */
+  private def dealiasAndReduce(tp: Type)(using Context): Type =
+    val tp1 = tp.dealias
+    val reduced = tp1 match
+      case tp1: TypeRef if tp1.info.isMatchAlias => tp1.superType.tryNormalize
+      case _ => tp1.tryNormalize
+    if reduced.exists then dealiasAndReduce(reduced) else tp1
+
   /** Decompose a type into subspaces -- assume the type can be decomposed */
   def decompose(tp: Type)(using Context): List[Type] = trace(i"decompose($tp)") {
-    def rec(tp: Type, mixins: List[Type]): List[Type] = tp.dealias match
+    def rec(tp: Type, mixins: List[Type]): List[Type] = dealiasAndReduce(tp) match
       case AndType(tp1, tp2) =>
         var tpB   = tp2
         var parts = rec(tp1, tp2 :: mixins)
@@ -932,7 +940,7 @@ object SpaceEngine {
   private def exhaustivityCheckable(sel: Tree)(using Context): Boolean = trace(i"exhaustivityCheckable($sel ${sel.className})") {
     // Possible to check everything, but be compatible with scalac by default
     def isCheckable(tp: Type): Boolean = trace(i"isCheckable($tp ${tp.className})"):
-      val tpw = tp.widen.dealias.stripUnsafeNulls()
+      val tpw = dealiasAndReduce(tp.widen).stripUnsafeNulls()
       val classSym = tpw.classSymbol
       classSym.is(Sealed) && !tpw.isLargeGenericTuple || // exclude large generic tuples from exhaustivity
                                                          // requires an unknown number of changes to make work
@@ -1087,7 +1095,7 @@ object SpaceEngine {
     if maybePartial then Empty else space
 
   def checkExhaustivity(m: Match)(using Context): Boolean = trace(i"checkExhaustivity($m)") {
-    val selTyp = toUnderlying(m.selector.tpe.stripUnsafeNulls()).dealias
+    val selTyp = dealiasAndReduce(toUnderlying(m.selector.tpe.stripUnsafeNulls()))
     val targetSpace = trace(i"targetSpace($selTyp)")(project(selTyp))
 
     val patternSpace = Or(m.cases.foldLeft(List.empty[Space]) { (acc, x) =>
@@ -1122,7 +1130,7 @@ object SpaceEngine {
     && tpd.enclosingInlineds.isEmpty // Skip reachability on inlined code (eg i19157/i22212)
 
   def checkReachability(m: Match)(using Context): Unit = trace(i"checkReachability($m)"):
-    val selTyp = toUnderlying(m.selector.tpe).dealias
+    val selTyp = dealiasAndReduce(toUnderlying(m.selector.tpe))
     val isNullable = FlexibleType.isInstance(selTyp) || selTyp.classSymbol.isNullableClass
     val targetSpace = trace(i"targetSpace($selTyp)"):
       if isNullable && !ctx.mode.is(Mode.SafeNulls)
