@@ -4,7 +4,7 @@ import scala.collection.mutable
 import scala.collection.mutable.ListBuffer
 
 import dotty.tools.dotc.ast.TreeTypeMap
-import dotty.tools.dotc.ast.tpd.{Apply, Block, Tree, TreeOps, TypeApply, TypeTree}
+import dotty.tools.dotc.ast.tpd.{cast, foreachSubTree, Apply, Block, Tree, TypeApply, TypeTree}
 import dotty.tools.dotc.config.Feature
 import dotty.tools.dotc.core.Contexts.Context
 import dotty.tools.dotc.core.DenotTransformers.IdentityDenotTransformer

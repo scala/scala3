@@ -2,6 +2,9 @@ package dotty.tools.dotc.qualified_types
 
 import dotty.tools.dotc.ast.tpd
 import dotty.tools.dotc.ast.tpd.{
+  asInstance,
+  cast,
+  isInstance,
   Apply,
   Block,
   EmptyTree,
@@ -16,8 +19,7 @@ import dotty.tools.dotc.ast.tpd.{
   Throw,
   Tree,
   TypeApply,
-  Typed,
-  given
+  Typed
 }
 import dotty.tools.dotc.config.{Feature, Printers}
 import dotty.tools.dotc.config.Feature.QualifiedTypesMode

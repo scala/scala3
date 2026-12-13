@@ -3,7 +3,7 @@ package dotty.tools.dotc.qualified_types
 import scala.collection.mutable.ListBuffer
 
 import dotty.tools.dotc.ast.{tpd, untpd}
-import dotty.tools.dotc.ast.tpd.TreeOps
+import dotty.tools.dotc.ast.tpd.{appliedTo, appliedToTypes, equal, select}
 import dotty.tools.dotc.config.Printers
 import dotty.tools.dotc.config.Settings.Setting.value
 import dotty.tools.dotc.core.Constants.Constant

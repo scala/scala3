@@ -16,7 +16,6 @@ import dotty.tools.dotc.ast.tpd.{
   This,
   Tree,
   TreeMap,
-  TreeOps,
   TypeApply,
   TypeTree
 }
@@ -48,7 +47,7 @@ import dotty.tools.dotc.core.Uniques
 import dotty.tools.dotc.qualified_types.ENode.Op
 import dotty.tools.dotc.reporting
 import dotty.tools.dotc.transform.TreeExtractors.BinaryOp
-import dotty.tools.dotc.util.{EqHashMap, HashMap}
+import dotty.tools.dotc.util.EqHashMap
 import dotty.tools.dotc.util.Spans.Span
 
 final class EGraph(_ctx: Context):
@@ -60,7 +59,7 @@ final class EGraph(_ctx: Context):
    *
    *  Invariant: If a node is in this map, then its children also are.
    */
-  private val index: HashMap[ENode, ENode] = HashMap()
+  private val index: mutable.HashMap[ENode, ENode] = mutable.HashMap()
 
   private val idOf: EqHashMap[ENode, Int] = EqHashMap()
 

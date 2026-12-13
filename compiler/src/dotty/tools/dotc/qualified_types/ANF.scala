@@ -5,7 +5,11 @@ import scala.collection.mutable.ListBuffer
 
 import dotty.tools.dotc.ast.TreeTypeMap
 import dotty.tools.dotc.ast.tpd.{
+  changeOwner,
   cpy,
+  existsSubTree,
+  foreachSubTree,
+  setDefTree,
   Annotated,
   Apply,
   Block,
@@ -16,7 +20,6 @@ import dotty.tools.dotc.ast.tpd.{
   MemberDef,
   Select,
   Tree,
-  TreeOps,
   TypeApply,
   Typed,
   ValDef

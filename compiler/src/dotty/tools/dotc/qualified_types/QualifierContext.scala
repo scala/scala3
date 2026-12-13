@@ -1,7 +1,7 @@
 package dotty.tools.dotc.qualified_types
 
 import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.tpd.{Tree, Typed, TypeTree, given}
+import dotty.tools.dotc.ast.tpd.{Tree, Typed, TypeTree}
 import dotty.tools.dotc.config.Feature
 import dotty.tools.dotc.core.Contexts.{ctx, Context}
 import dotty.tools.dotc.core.Types.{SingletonType, Type}
