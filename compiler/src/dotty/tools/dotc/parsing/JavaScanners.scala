@@ -110,6 +110,7 @@ object JavaScanners {
                   nextChar()
                 else
                   error(em"unclosed string literal")
+                  litBuf.setLength(0)
               else
                 nextChar()
                 if ch != '\"' then // "" empty string literal
@@ -129,6 +130,7 @@ object JavaScanners {
               }
               else
                 error(em"unclosed character literal")
+                litBuf.setLength(0)
 
             case '=' =>
               token = EQUALS
