@@ -2,7 +2,7 @@ package dotty.tools.dotc
 package core
 
 import Types.*
-import scala.util.hashing.{ MurmurHash3 => hashing }
+import scala.util.hashing.{ MurmurHash3 as hashing }
 import annotation.tailrec
 
 object Hashable {

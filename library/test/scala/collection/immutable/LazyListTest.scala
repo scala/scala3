@@ -57,7 +57,7 @@ class LazyListTest {
   }
 
   @Test def racySerialization(): Unit = {
-    import sd._
+    import sd.*
     val ll = 1 #:: { Thread.sleep(500); 2} #:: LazyList.empty
     new Thread(() => println(ll.toList)).start()
     Thread.sleep(200)

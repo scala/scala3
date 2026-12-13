@@ -2,7 +2,7 @@ package dotty.tools.dotc.transform
 
 import dotty.tools.dotc.CompilationUnit
 import dotty.tools.dotc.ast.tpd
-import tpd._
+import tpd.*
 import dotty.tools.dotc.ast.untpd
 import dotty.tools.dotc.ast.*
 import dotty.tools.dotc.core.Phases.Phase

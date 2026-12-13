@@ -1,11 +1,11 @@
 package dotty.tools.scaladoc
 package renderers
 
-import util.HTML._
-import scala.jdk.CollectionConverters._
+import util.HTML.*
+import scala.jdk.CollectionConverters.*
 import java.net.URI
 import java.net.URL
-import java.util.{List => JList, Set => JSet}
+import java.util.{List as JList, Set as JSet}
 import scala.util.Try
 import org.jsoup.Jsoup
 import java.nio.file.Paths

@@ -1,19 +1,19 @@
 package dotty.tools.scaladoc
 package tasty
 
-import scala.quoted._
+import scala.quoted.*
 
 object SyntheticsSupport:
 
   extension (using Quotes)(s: reflect.Symbol)
     def isSyntheticFunc: Boolean =
-      import reflect._
+      import reflect.*
       s.flags.is(Flags.Synthetic) || s.flags.is(Flags.FieldAccessor) || s.isDefaultHelperMethod
 
     def isDefaultHelperMethod: Boolean = ".*\\$default\\$\\d+$".r.matches(s.name)
 
     def isOpaque: Boolean =
-      import reflect._
+      import reflect.*
       s.flags.is(Flags.Opaque)
 
     def getmembers: List[reflect.Symbol] = hackGetmembers(s)
@@ -21,16 +21,16 @@ object SyntheticsSupport:
   end extension
 
   private def hackExists(using Quotes)(rpos: reflect.Position) = {
-    import reflect._
+    import reflect.*
     import dotty.tools.dotc
-    import dotty.tools.dotc.util.Spans._
+    import dotty.tools.dotc.util.Spans.*
     given dotc.core.Contexts.Context = quotes.asInstanceOf[scala.quoted.runtime.impl.QuotesImpl].ctx
     val pos = rpos.asInstanceOf[dotc.util.SourcePosition]
     pos.exists
   }
 
   def isSyntheticField(using Quotes)(c: reflect.Symbol) =
-    import reflect._
+    import reflect.*
     c.flags.is(Flags.CaseAccessor) || (c.flags.is(Flags.Module) && !c.flags.is(Flags.Given))
 
   def constructorWithoutParamLists(using Quotes)(c: reflect.ClassDef): Boolean =
@@ -54,7 +54,7 @@ object SyntheticsSupport:
     TASTY crashed when calling _.tree on them.
     */
   private def hackGetmembers(using Quotes)(rsym: reflect.Symbol): List[reflect.Symbol] = {
-    import reflect._
+    import reflect.*
     import dotty.tools.dotc
     given ctx: dotc.core.Contexts.Context = quotes.asInstanceOf[scala.quoted.runtime.impl.QuotesImpl].ctx
     val sym = rsym.asInstanceOf[dotc.core.Symbols.Symbol]

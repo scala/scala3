@@ -4,7 +4,7 @@ package tools
 import java.io.File
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets.UTF_8
-import java.nio.file.{Files, Path => JPath}
+import java.nio.file.{Files, Path as JPath}
 
 import scala.io.Source
 import scala.jdk.StreamConverters.*

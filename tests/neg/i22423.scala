@@ -1,7 +1,7 @@
 //> using options -Xmax-inlines:7
 import scala.deriving.Mirror
-import scala.compiletime._
-import scala.compiletime.ops.int._
+import scala.compiletime.*
+import scala.compiletime.ops.int.*
 
 object HintsAwareConfigReaderDerivation {
   inline def deriveReader[A]: ConfigReader[A] =
@@ -26,7 +26,7 @@ object ConfigReader {
   case class Exported[A](instance: A)
 }
 
-import ConfigReader._
+import ConfigReader.*
 inline given exportReader[A]: Exported[ConfigReader[A]] = Exported(HintsAwareConfigReaderDerivation.deriveReader[A])
 
 case class Settings(rules: List[String])

@@ -4218,7 +4218,7 @@ object Parsers {
       def wildcardSelector() =
         if in.token == USCORE then
           report.errorOrMigrationWarning(
-            em"`_` is no longer supported for a wildcard $exprName; use `*` instead${rewriteNotice(`future-migration`)}",
+            em"`_` is no longer supported for a wildcard $exprName; use `*` instead${rewriteNotice(MigrationVersion.ImportWildcard.patchFrom)}",
             in.sourcePos(),
             MigrationVersion.ImportWildcard)
           if MigrationVersion.ImportWildcard.needsPatch then
@@ -4238,7 +4238,7 @@ object Parsers {
         if in.token == ARROW || isIdent(nme.as) then
           if in.token == ARROW then
             report.errorOrMigrationWarning(
-              em"The $exprName renaming `a => b` is no longer supported ; use `a as b` instead${rewriteNotice(`future-migration`)}",
+              em"The $exprName renaming `a => b` is no longer supported ; use `a as b` instead${rewriteNotice(MigrationVersion.ImportRename.patchFrom)}",
               in.sourcePos(),
               MigrationVersion.ImportRename)
             if MigrationVersion.ImportRename.needsPatch then

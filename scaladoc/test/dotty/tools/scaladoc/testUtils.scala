@@ -1,11 +1,11 @@
 package dotty.tools.scaladoc
 
-import dotty.tools.dotc.core.Contexts._
+import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.reporting.Diagnostic
 import dotty.tools.dotc.reporting.ConsoleReporter
 import dotty.tools.dotc.interfaces.Diagnostic.{ERROR, INFO, WARNING}
 import dotty.tools.scaladoc.test.BuildInfo
-import org.junit.Assert._
+import org.junit.Assert.*
 import java.io.File
 import java.nio.file.{Files, Path, Paths}
 

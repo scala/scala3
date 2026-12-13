@@ -3,7 +3,7 @@ package repl
 
 import scala.language.unsafeNulls
 
-import org.junit.Assert._
+import org.junit.Assert.*
 import org.junit.Test
 
 /** REPL behaviour with `-Yexplicit-nulls` enabled. */

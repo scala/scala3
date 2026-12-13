@@ -1,7 +1,7 @@
 //> using options -Wshadow:type-parameter-shadow -Werror
 
 object i17613b:
-	import importTry._
+	import importTry.*
 	class B:
 		type T = Int
 		trait Typeclass[T]
@@ -22,7 +22,7 @@ object i17613b:
 		}
 
 		class Foo[T](t: T): // warn class parameter shadows some other type
-			import scala.collection.immutable.{List => List1}
+			import scala.collection.immutable.{List as List1}
 			def bar[List](w: T) = w.toString // no warning due to the explicit import renaming
 
 			def intType[List1](x: T) = x.toString() // warn
@@ -36,7 +36,7 @@ object i17613b:
 		type E[M[Int[_]]] = Int // warn
 
 		def foo[N[M[List[_]]]] = // warn
-			import importTry.{ImClass => ImClassR}
+			import importTry.{ImClass as ImClassR}
 			def inner[ImClass] = // no warning
 				type Z[ImClassR] = Int // warn
 				class InnerCl[ImClassR] // warn

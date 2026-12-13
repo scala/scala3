@@ -27,7 +27,7 @@ import scala.util.Properties.isWin
 import scala.util.chaining.*
 import scala.util.control.{ControlThrowable, NonFatal}
 import java.lang.ref.{Reference, ReferenceQueue, SoftReference}
-import java.lang.reflect.{Array => _, *}
+import java.lang.reflect.{Array as _, *}
 import java.time.Duration
 import java.util.concurrent.{CountDownLatch, TimeUnit}
 import java.util.concurrent.atomic.AtomicReference

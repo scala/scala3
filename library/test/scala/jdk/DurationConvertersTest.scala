@@ -12,14 +12,14 @@
 
 package scala.jdk
 
-import java.time.{Duration => JavaDuration}
+import java.time.{Duration as JavaDuration}
 
 import org.junit.Assert.{assertEquals, assertTrue}
 import org.junit.Test
 
 import scala.concurrent.duration.*
 import scala.jdk.DurationConverters.*
-import scala.jdk.javaapi.{DurationConverters => conv}
+import scala.jdk.javaapi.{DurationConverters as conv}
 import scala.util.Try
 
 class DurationConvertersTest {

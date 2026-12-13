@@ -6,11 +6,11 @@ import java.nio.file.Paths
 
 import collection.immutable.ArraySeq
 
-import dotty.tools.dotc.config.Settings._
+import dotty.tools.dotc.config.Settings.*
 import dotty.tools.dotc.config.{ CommonScalaSettings, AllScalaSettings }
 import dotty.tools.dotc.reporting.Reporter
-import dotty.tools.dotc.core.Contexts._
-import dotty.tools.scaladoc.Inkuire._
+import dotty.tools.dotc.core.Contexts.*
+import dotty.tools.scaladoc.Inkuire.*
 
 object Scaladoc:
   case class Args(

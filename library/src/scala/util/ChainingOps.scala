@@ -31,7 +31,7 @@ final class ChainingOps[A](private val self: A) extends AnyVal {
   /** Applies `f` to the value for its side effects, and returns the original value.
    *
    *  ```
-   *   scala> import scala.util.chaining._
+   *   scala> import scala.util.chaining.*
    *
    *   scala> val xs = List(1, 2, 3).tap(ys => println("debug " + ys.toString))
    *   debug List(1, 2, 3)
@@ -50,7 +50,7 @@ final class ChainingOps[A](private val self: A) extends AnyVal {
   /** Converts the value by applying the function `f`.
    *
    *  ```
-   *   scala> import scala.util.chaining._
+   *   scala> import scala.util.chaining.*
    *
    *   scala> val times6 = (_: Int) * 6
    *   times6: Int => Int = \$\$Lambda\$2023/975629453@17143b3b

@@ -29,7 +29,7 @@ import ProcessBuilder.{Sink, Source}
  *  based on these factories made available in the package object
  *  [[scala.sys.process]]. Here are some examples:
  *  ```
- *  import scala.sys.process._
+ *  import scala.sys.process.*
  *
  *  // Executes "ls" and sends output to stdout
  *  "ls".!
@@ -114,7 +114,7 @@ import ProcessBuilder.{Sink, Source}
  *
  *  Let's examine in detail one example of usage:
  *  ```
- *  import scala.sys.process._
+ *  import scala.sys.process.*
  *  "find src -name *.scala -exec grep null {} ;"  #|  "xargs test -z"  #&&  "echo null-free"  #||  "echo null detected"  !
  *  ```
  *  Note that every `String` is implicitly converted into a `ProcessBuilder`

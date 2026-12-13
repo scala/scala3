@@ -74,7 +74,7 @@ import scala.annotation.unchecked.uncheckedOverride
  *  other ways. `Ordered` and `Ordering` both provide implicits allowing them to be
  *  used interchangeably.
  *
- *  You can `import scala.math.Ordering.Implicits._` to gain access to other
+ *  You can `import scala.math.Ordering.Implicits.*` to gain access to other
  *  implicit orderings.
  *
  *  **Capture Checking notes**: `Ordering` is used in an unpredictable

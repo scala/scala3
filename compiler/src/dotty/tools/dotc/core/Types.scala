@@ -33,7 +33,7 @@ import config.Config
 import config.Feature.sourceVersion
 import config.SourceVersion
 import annotation.{tailrec, constructorOnly}
-import scala.util.hashing.{ MurmurHash3 => hashing }
+import scala.util.hashing.{ MurmurHash3 as hashing }
 import config.Printers.{core, typr, matchTypes}
 import reporting.{trace, Message}
 import java.lang.ref.WeakReference
