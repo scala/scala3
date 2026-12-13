@@ -191,4 +191,12 @@ class StringOpsTest {
       assertEquals(msg, s.toList.patch(from, "XY", replaced).mkString, s.patch(from, List('X', 'Y'), replaced))
       assertEquals(msg, s.toList.patch[Any](from, list, replaced), s.patch[Any](from, list, replaced))
       assertEquals(msg, s.toList.patch[Any](from, iter, replaced), s.patch[Any](from, iter, replaced))
+
+  @Test def `grouped requires positive size`: Unit =
+    for s <- List("", "abc"); size <- List(0, -1, Int.MinValue) do
+      assertThrows[IllegalArgumentException](s.toList.grouped(size))
+      assertThrows[IllegalArgumentException](s.grouped(size), _.contains(s"size=$size"))
+    assertEquals(List("ab", "c"), "abc".grouped(2).toList)
+    assertEquals(List("abc"), "abc".grouped(Int.MaxValue).toList)
+    assertEquals(Nil, "".grouped(1).toList)
 }

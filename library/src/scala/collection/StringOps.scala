@@ -1593,7 +1593,9 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *          last will be less than size `size` if the elements don't divide evenly.
    *  @note $unicodeunaware
    */
-  def grouped(size: Int): Iterator[String] = new StringOps.GroupedIterator(s, size)
+  def grouped(size: Int): Iterator[String] =
+    require(size > 0, s"size=$size, but it must be positive")
+    StringOps.GroupedIterator(s, size)
 
   /** A pair of, first, all chars that satisfy predicate `p` and, second, all chars that do not.
    *
