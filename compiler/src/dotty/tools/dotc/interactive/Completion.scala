@@ -1,5 +1,7 @@
 package dotty.tools.dotc.interactive
 
+import scala.annotation.{nowarn, targetName}
+
 import dotty.tools.dotc.ast.untpd
 import dotty.tools.dotc.ast.tpd
 import dotty.tools.dotc.ast.NavigateAST
@@ -575,6 +577,7 @@ object Completion:
     /** Completions from implicit conversions including old style extensions using implicit classes */
     private def implicitConversionMemberCompletions(qual: tpd.Tree)(using Context): CompletionMap =
 
+      @nowarn("name=UnreasonableCatch")
       def tryToInstantiateTypeVars(conversionTarget: SearchSuccess): Type =
         try
           val typingCtx = ctx.fresh
@@ -764,7 +767,7 @@ object Completion:
       def groupByName(using Context): CompletionMap = denotations.groupBy(_.name)
 
     extension [N <: Name](namedDenotations: Seq[(N, SingleDenotation)])
-      @annotation.targetName("groupByNameTupled")
+      @targetName("groupByNameTupled")
       def groupByName: CompletionMap = namedDenotations.groupMap((name, denot) => name)((name, denot) => denot)
 
   private type CompletionMap = Map[Name, Seq[SingleDenotation]]
