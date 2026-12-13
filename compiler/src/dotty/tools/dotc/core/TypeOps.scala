@@ -876,9 +876,9 @@ object TypeOps:
         case tp: MatchType =>
           val reduced = tp.reduced
           if reduced.exists then tp // break cycles
-          else mapOver(tp.bound) // if the match type doesn't statically reduce
-                                 // then to avoid it failing the <:<
-                                 // we'll approximate by widening to its bounds
+          else apply(tp.bound) // if the match type doesn't statically reduce
+                               // then to avoid it failing the <:<
+                               // we'll approximate by widening to its bounds
 
         case tp: TermRef if singletons.contains(tp.symbol) =>
           singletons(tp.symbol)
