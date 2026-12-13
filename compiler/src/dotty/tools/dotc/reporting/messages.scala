@@ -1243,8 +1243,8 @@ extends DeclarationMsg(OverridesNothingButNameExistsID) {
 }
 
 class OverrideError(
-    core: Context ?=> String, base: Type,
-    member: Symbol, other: Symbol,
+    val core: Context ?=> String, base: Type,
+    val member: Symbol, val other: Symbol,
     memberTp: Type, otherTp: Type)(using Context)
 extends DeclarationMsg(OverrideErrorID), NoDisambiguation:
   withDisambiguation(Disambiguation.AllExcept(List(member.name.toString)))
