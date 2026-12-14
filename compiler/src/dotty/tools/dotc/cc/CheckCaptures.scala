@@ -266,11 +266,11 @@ object CheckCaptures:
        */
       def patternTemps: List[Symbol]
 
-      /** If the tree is an extractor pattern whose call may need a separation
-       *  check, a tree standing for the scrutinee as argument of the extractor
-       *  method, otherwise EmptyTree.
+      /** If the tree is an extractor pattern whose call needs a separation check,
+       *  the argument lists of the extractor call (leading, scrutinee, and trailing
+       *  using clauses), otherwise Nil.
        */
-      def unapplyArg: Tree
+      def unapplyArgss: List[List[Tree]]
 
   end CheckerAPI
 
@@ -355,7 +355,7 @@ class CheckCaptures extends Recheck, SymTransformer:
       needAnotherRun = false
       resetNuTypes()
       patternTempsOf.clear(resetToInitial = false)
-      unapplyArgs.clear(resetToInitial = false)
+      unapplyArgssOf.clear(resetToInitial = false)
       todoAtPostCheck.clear()
       completed.clear()
 
@@ -364,15 +364,15 @@ class CheckCaptures extends Recheck, SymTransformer:
      */
     private val patternTempsOf = util.EqHashMap[Tree, List[Symbol]]()
 
-    /** Maps extractor patterns to trees standing for their scrutinees, see `unapplyArg` */
-    private val unapplyArgs = util.EqHashMap[Tree, Tree]()
+    /** Maps extractor patterns to their extractor call argument lists, see `unapplyArgss` */
+    private val unapplyArgssOf = util.EqHashMap[Tree, List[List[Tree]]]()
 
     extension [T <: Tree](tree: T)
       def needsSepCheck: Boolean = sepCheckFormals.contains(tree)
       def formalType: Type = sepCheckFormals.getOrElse(tree, NoType)
       def markedFree: CaptureSet = usedSet.getOrElse(tree, CaptureSet.empty)
       def patternTemps: List[Symbol] = patternTempsOf.getOrElse(tree, Nil)
-      def unapplyArg: Tree = unapplyArgs.getOrElse(tree, EmptyTree)
+      def unapplyArgss: List[List[Tree]] = unapplyArgssOf.getOrElse(tree, Nil)
 
     /** Instantiate capture set variables appearing contra-variantly to their
      *  upper approximation. This also applies to variables in upper bounds of type
@@ -890,11 +890,11 @@ class CheckCaptures extends Recheck, SymTransformer:
 
     /** The type `x.type` of a fresh variable `x` that stands for the value of type
      *  `tp` matched in `tree`. That way, the components of the value are paths
-     *  `x.f`, and they can be told apart from each other. Unless `always` is true,
-     *  `tp` itself is returned if it is already a path or cannot capture anything.
+     *  `x.f`, and they can be told apart from each other. `tp` itself is returned
+     *  if it is already a path or cannot capture anything.
      */
-    override protected def stablePrefix(tp: Type, tree: Tree, always: Boolean)(using Context): Type =
-      if !always && (tp.isStable || tp.deepCaptureSet.isAlwaysEmpty) then tp
+    override protected def stablePrefix(tp: Type, tree: Tree)(using Context): Type =
+      if tp.isStable || tp.deepCaptureSet.isAlwaysEmpty then tp
       else
         val temp = newSymbol(ctx.owner, PatMatStdBinderName.fresh(), SyntheticCase, tp, coord = tree.span)
         patternTempsOf(tree) = tree.patternTemps :+ temp
@@ -973,7 +973,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         val arg = TypeTree(selType).withSpan(tree.span)
         if formal.containsGlobalAny then
           sepCheckFormals(arg) = instantiatedFormal
-        unapplyArgs(tree) = arg
+        unapplyArgssOf(tree) = List(arg) :: Nil
       // As with other arguments, instantiate the result type with the scrutinee itself
       // if it is a capability, so that the result can refer to it.
       if selType.isStable && selType.isTrackableRef && !argType.hasBoxedCapset
@@ -983,35 +983,21 @@ class CheckCaptures extends Recheck, SymTransformer:
     /** The extractor call is typed like other applications. Its result is widened,
      *  as it would be if it were the right-hand side of a `val` with an inferred type.
      */
-    override protected def unapplyResult(tree: UnApply, resultType: Type, qualType: Type, funType: MethodType, argType: Type)(using Context): Type =
+    override protected def unapplyResult(tree: UnApply, resultType: Type, qualType: Type, funType: MethodType, argType: Type, impArgss: List[List[Tree]])(using Context): Type =
       val unapp = tree.fun.symbol
       val res = applicationResult(resultType, qualType, funType, argType :: Nil, unapp, tree)
       includeCallCaptures(unapp, res, tree)
       val res1 = if res.isSingleton then improveCaptures(res.widen.dealiasKeepAnnots, res) else res
-      if unapplyArgs.contains(tree) then tree.setNuType(res1)
+      unapplyArgssOf.lookup(tree) match
+        case argList :: Nil =>
+          val argss = termArgss(tree.fun) ::: argList :: impArgss
+          if argss.nestedExists(_.needsSepCheck) then
+            unapplyArgssOf(tree) = argss
+            tree.setNuType(res1)
+          else
+            unapplyArgssOf.remove(tree)
+        case _ =>
       res1
-
-    /** If we cannot select a component from an extractor result, assume that it
-     *  captures everything the extractor result captures.
-     */
-    override protected def unknownArgType(pat: Tree, resultType: Type)(using Context): Type =
-      val refs = resultType.deepCaptureSet
-      val shape = pat match
-        case pat: Bind if pat.symbol.isTerm =>
-          // Constrain capture set variables in covariant/invariant parts of the
-          // binder's type to also include everything the extractor result captures.
-          // TODO: Handle nested non-variable patterns at such positions as well.
-          val includeRefs = new TypeTraverser:
-            def traverse(t: Type) = t match
-              case CapturingType(parent, cs) =>
-                if variance >= 0 then checkSubset(refs, cs, pat.srcPos)
-                traverse(parent)
-              case _ => traverseChildren(t)
-          val declared = pat.symbol.info
-          includeRefs.traverse(declared)
-          declared.stripCapturing
-        case _ => pat.tpe.widen
-      shape.capturing(refs)
 
     /** Recheck `caps.unsafe.unsafeAssumePure(...)` */
     def applyAssumePure(tree: Apply, pt: Type)(using Context): Type =

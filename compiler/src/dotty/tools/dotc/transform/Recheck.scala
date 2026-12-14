@@ -530,14 +530,15 @@ abstract class Recheck extends Phase, SymTransformer:
       funtpe.widen match
         case fntpe: MethodType =>
           val argType = recheckUnapplyArg(tree, selType, normalizeFormal(fntpe.paramInfos.head), fntpe)
-          def applyImplicits(tp: Type, implicits: List[Tree]): Type = tp match
+          def applyImplicits(tp: Type, implicits: List[Tree]): (Type, List[List[Tree]]) = tp match
             case mt: MethodType if implicits.nonEmpty =>
               val (args, rest) = implicits.splitAt(mt.paramInfos.length)
               val argTypes = recheckArgs(args, mt, unapp)
-              applyImplicits(instantiate(mt, argTypes, unapp), rest)
-            case _ => tp
-          val resultType = applyImplicits(instantiate(fntpe, argType :: Nil, unapp), tree.implicits)
-          unapplyResult(tree, resultType, qualType, fntpe, argType)
+              val (res, restArgss) = applyImplicits(instantiate(mt, argTypes, unapp), rest)
+              (res, args :: restArgss)
+            case _ => (tp, Nil)
+          val (resultType, impArgss) = applyImplicits(instantiate(fntpe, argType :: Nil, unapp), tree.implicits)
+          unapplyResult(tree, resultType, qualType, fntpe, argType, impArgss)
         case tp =>
           assert(false, i"unexpected type of ${tree.fun}: $tp")
 
@@ -555,7 +556,7 @@ abstract class Recheck extends Phase, SymTransformer:
      *  @param  funType     the method type of the extractor
      *  @param  argType     the type of the scrutinee as argument of the extractor
      */
-    protected def unapplyResult(tree: UnApply, resultType: Type, qualType: Type, funType: MethodType, argType: Type)(using Context): Type =
+    protected def unapplyResult(tree: UnApply, resultType: Type, qualType: Type, funType: MethodType, argType: Type, impArgss: List[List[Tree]])(using Context): Type =
       resultType
 
     /** The type of a selection of the parameterless member `sym` from a qualifier
@@ -568,16 +569,8 @@ abstract class Recheck extends Phase, SymTransformer:
     /** A hook to turn the type `tp` of a value that is matched in `tree` into the
      *  type of a stable reference to that value, from which components can be selected.
      *  `tree` is a case or an extractor pattern.
-     *  @param  always  if true, a new reference is created even if `tp` is already stable
      */
-    protected def stablePrefix(tp: Type, tree: Tree, always: Boolean = false)(using Context): Type = tp
-
-    /** The type of a scrutinee matched against a subpattern `pat` of an extractor
-     *  pattern in the case where we do not know how to select the corresponding
-     *  component from the extractor result of type `resultType`.
-     */
-    protected def unknownArgType(pat: Tree, resultType: Type)(using Context): Type =
-      pat.tpe.widen
+    protected def stablePrefix(tp: Type, tree: Tree)(using Context): Type = tp
 
     /** The types of the scrutinees of the subpatterns of extractor pattern `tree`.
      *  These are the types of the components of the extractor result of type
@@ -591,12 +584,12 @@ abstract class Recheck extends Phase, SymTransformer:
 
       val argTypes =
         if unapp.is(Synthetic) && unapp.owner.is(Scala2x) && caseAccessors.hasSameLengthAs(args) then
-          val scrutinee = stablePrefix(selType, tree, always = true)
+          val scrutinee = stablePrefix(selType, tree)
           caseAccessors.map(memberType(scrutinee, _, tree))
         else
           val resType = resultType.stripNamedTuple.simplified
           val selector = new Applications.UnapplyArgs(resType, tree.fun, args, tree.srcPos):
-            // Do not re-report typer errors; fall back to `unknownArgType` below.
+            // Do not re-report typer errors; fall back below.
             override protected def fail = Nil
             // Stabilize `resType` and its `.get` result, and compute `.get` via `memberType`.
             override protected def getTp =
@@ -614,7 +607,7 @@ abstract class Recheck extends Phase, SymTransformer:
               else tp.widen.stripNamedTuple.tupleElementTypes
           selector.argTypes
       if argTypes.hasSameLengthAs(args) && argTypes.forall(_.exists) then argTypes
-      else args.map(unknownArgType(_, resultType))
+      else args.map(_.tpe.widen)
     end unapplyArgTypes
 
     def recheckReturn(tree: Return)(using Context): Type =

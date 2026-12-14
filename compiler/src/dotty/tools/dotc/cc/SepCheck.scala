@@ -918,12 +918,6 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
     case tp: PolyType => collectMethodTypes(tp.resType)
     case _ => Nil
 
-  private def fnMethodType(fn: Tree)(using Context): Type =
-    def isFunApply(sym: Symbol) =
-      sym.name == nme.apply && defn.isFunctionClass(sym.owner)
-    if fn.symbol.exists && !isFunApply(fn.symbol) then fn.symbol.info
-    else fn.nuType.widen
-
   /** The inter-parameter dependencies of the function reference `fn` applied
    *  to the argument lists `argss`. For instance, if `f` has type
    *
@@ -941,7 +935,11 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
    * peaks will be the peaks of `a` and `b`.
    */
   private def dependencies(fn: Tree, argss: List[List[Tree]], app: Tree)(using Context): (collection.Map[Tree, List[Tree]], Refs) =
-    val mtpe = fnMethodType(fn)
+    def isFunApply(sym: Symbol) =
+      sym.name == nme.apply && defn.isFunctionClass(sym.owner)
+    val mtpe =
+      if fn.symbol.exists && !isFunApply(fn.symbol) then fn.symbol.info
+      else fn.nuType.widen
     val mtps = collectMethodTypes(mtpe)
     assert(mtps.hasSameLengthAs(argss), i"diff for $fn: ${fn.symbol} /// $mtps /// $argss")
     val mtpsWithArgs = mtps.zip(argss)
@@ -1003,26 +1001,6 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
   private def traverseApply(app: Tree)(using Context): Unit =
     checkCall(funPart(app), termArgss(app), app)
 
-  /** Separation check an extractor call `pat.fun(scrutinee)(using implicits...)`
-   *  via `checkApply`, mirroring `traverseApply`.
-   */
-  private def traverseUnApplyCall(pat: UnApply)(using Context): Unit =
-    val arg = pat.unapplyArg
-    if !arg.isEmpty then
-      val fn = funPart(pat.fun)
-      val leadingArgss = termArgss(pat.fun)
-      val mtps = collectMethodTypes(fnMethodType(fn))
-      def splitImplicits(mtps: List[TermLambda], imps: List[Tree]): List[List[Tree]] = mtps match
-        case mt :: mtps1 if imps.nonEmpty =>
-          val (args, rest) = imps.splitAt(mt.paramInfos.length)
-          args :: splitImplicits(mtps1, rest)
-        case _ => Nil
-      val argss = leadingArgss ::: List(arg) :: splitImplicits(mtps.drop(leadingArgss.length + 1), pat.implicits)
-      if mtps.hasSameLengthAs(argss) then
-        checkCall(fn, argss, pat)
-      else if arg.needsSepCheck then
-        checkType(arg.formalType, pat.srcPos, TypeRole.Argument(arg, fn.symbol))
-
   /** Is `tree` an application of caps.unsafe.unsafeAssumeSeparate? */
   def isAssumedSeparate(tree: Tree)(using Context): Boolean = tree match
     case tree: Apply => tree.symbol == defn.Caps_unsafeAssumeSeparate
@@ -1059,7 +1037,8 @@ class SepCheck(checker: CheckCaptures.CheckerAPI) extends tpd.TreeTraverser:
       checkUse(pat, inPattern = true)
       traverse(fun)
       implicits.foreach(traverse)
-      traverseUnApplyCall(pat)
+      val argss = pat.unapplyArgss
+      if argss.nonEmpty then checkCall(funPart(fun), argss, pat)
       pat.patternTemps.foreach(checkPatternVar(_, pat.srcPos))
       pats.foreach(traversePattern)
     case Alternative(pats) =>
