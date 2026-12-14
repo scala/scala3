@@ -85,6 +85,19 @@ class CompletionSourcepathSuite extends BaseCompletionSuite:
          |  extension (id: LilaId) def lilaShort: String = id.take(3)
          |""".stripMargin.getBytes(StandardCharsets.UTF_8)
     )
+    val crossRunDir = Files.createDirectories(sourcepathDir.resolve("crossrun"))
+    Files.write(
+      crossRunDir.resolve("Box.scala"),
+      """|package crossrun
+         |
+         |class Box:
+         |  def first: Int = 1
+         |  def second: Contents = Contents(2)
+         |
+         |class Contents(val size: Int):
+         |  def describeContents: String = ""
+         |""".stripMargin.getBytes(StandardCharsets.UTF_8)
+    )
     Files.write(
       flatSourcepathDir.resolve("package.scala"),
       """|package flat.module
@@ -213,4 +226,25 @@ class CompletionSourcepathSuite extends BaseCompletionSuite:
          |""".stripMargin,
       """|greetFromFlatModule(name: String): String
          |""".stripMargin
+    )
+
+  @Test def `completers-from-earlier-run` =
+    getItems( // only completes `Box` and `first`
+      """|package test
+         |object CrossRunFirst:
+         |  val box = new crossrun.Box()
+         |  box.first
+         |  Lis@@
+         |""".stripMargin,
+      filename = "CrossRunFirst.scala"
+    )
+    check( // completes `second` and `Contents`
+      """|package test
+         |object CrossRunSecond:
+         |  val box = new crossrun.Box()
+         |  box.second.describe@@
+         |""".stripMargin,
+      """|describeContents: String
+         |""".stripMargin,
+      filename = "CrossRunSecond.scala"
     )
