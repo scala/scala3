@@ -9,11 +9,32 @@
    |                                 Cannot call update method exists of Iterator[T]^{IterableBad.this.rd}
    |                                 since its capture set {IterableBad.this.rd} is read-only.
 -- [E164] Declaration Error: tests/neg-custom-args/captures/mut-iter.scala:21:6 ----------------------------------------
+error overriding method iterator in trait IterableOnce of type -> Iterator[T]^{IterableBad2.this};
+  method iterator of type -> Iterator[T]^{fresh} has incompatible type
+
+where:    fresh is a root capability associated with the result type of -> Iterator[T]^
+
+ 4 |  def iterator: Iterator[T]^{this}
+   |      -
+   |      the overridden method is here
+ 5 |  update def foreach(op: T => Unit): Unit
+ 6 |  update def exists(op: T => Boolean): Boolean
+ 7 |
+ 8 |trait Iterator[+T] extends IterableOnce[T]:
+ 9 |  def hasNext: Boolean
+10 |  update def next(): T
+11 |  update def foreach(op: T => Unit): Unit =
+12 |    while hasNext do op(next())
+13 |  update def exists(op: T => Boolean): Boolean /* = ... next() ... */
+14 |
+15 |trait IterableBad[+T] extends IterableOnce[T]:
+16 |  def iterator: Iterator[T]^{this} /* = new Iterator[T] { ... } */
+17 |  def foreach(op: T => Unit) = iterator.foreach(op)  // error
+18 |  def exists(op: T => Boolean) = iterator.exists(op) // error
+19 |
+20 |trait IterableBad2[+T] extends IterableOnce[T]:
 21 |  def iterator: Iterator[T]^ /* = new Iterator[T] { ... } */ // error
    |      ^
-   |      error overriding method iterator in trait IterableOnce of type -> Iterator[T]^{IterableBad2.this};
-   |        method iterator of type -> Iterator[T]^{fresh} has incompatible type
-   |
-   |      where:    fresh is a root capability associated with the result type of -> Iterator[T]^
+   |      the overriding method has incompatible type
    |
    | longer explanation available when compiling with `-explain`

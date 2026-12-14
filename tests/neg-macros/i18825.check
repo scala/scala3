@@ -1,2 +1,8 @@
 error overriding method toString in class Foo of type (): String;
   method toString of type (): String cannot override final member method toString in class Foo
+
+... tests/neg-macros/i18825/Test_2.scala
+6 |  final override def toString(): String = "Hello"
+  |                     -
+  |                     the overridden method is here
+

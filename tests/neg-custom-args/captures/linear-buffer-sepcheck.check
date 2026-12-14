@@ -17,33 +17,65 @@
   |     Separation failure: method bar's result type BadBuffer[T]^ hides enclosing instance of class class BadBuffer.
   |     The access must be in a consume method to allow this.
 -- Error: tests/neg-custom-args/captures/linear-buffer-sepcheck.scala:21:17 --------------------------------------------
+Separation failure: Illegal access to (buf : Buffer[Int]^), which was passed as a consume parameter to method app
+and therefore is no longer available.
+
+where:    ^ refers to a root capability classified as Unscoped in the type of parameter buf
+
+19 |  val buf1: Buffer[Int]^ = app(buf, 1)
+   |                               ---
+   |                               The capability was consumed here.
+20 |  val buf2 = app(buf1, 2) // OK
 21 |  val buf3 = app(buf, 3) // error
    |                 ^^^
-   |Separation failure: Illegal access to (buf : Buffer[Int]^), which was passed as a consume parameter to method app
-   |on line 19 and therefore is no longer available.
-   |
-   |where:    ^ refers to a root capability classified as Unscoped in the type of parameter buf
+   |                 Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/linear-buffer-sepcheck.scala:28:17 --------------------------------------------
+Separation failure: Illegal access to (buf1 : Buffer[Int]^), which was passed as a consume parameter to method app
+and therefore is no longer available.
+
+where:    ^ refers to a root capability classified as Unscoped in the type of value buf1
+
+26 |    if ??? then app(buf1, 2) // OK
+   |                    ----
+   |                    The capability was consumed here.
+27 |    else app(buf1, 3) // OK
 28 |  val buf3 = app(buf1, 4) // error
    |                 ^^^^
-   |Separation failure: Illegal access to (buf1 : Buffer[Int]^), which was passed as a consume parameter to method app
-   |on line 26 and therefore is no longer available.
-   |
-   |where:    ^ refers to a root capability classified as Unscoped in the type of value buf1
+   |                 Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/linear-buffer-sepcheck.scala:36:17 --------------------------------------------
+Separation failure: Illegal access to (buf1 : Buffer[Int]^), which was passed as a consume parameter to method app
+and therefore is no longer available.
+
+where:    ^ refers to a root capability classified as Unscoped in the type of value buf1
+
+33 |    case 1 => app(buf1, 2) // OK
+   |                  ----
+   |                  The capability was consumed here.
+34 |    case 2 => app(buf1, 2)
+35 |    case _ => app(buf1, 3)
 36 |  val buf3 = app(buf1, 4) // error
    |                 ^^^^
-   |Separation failure: Illegal access to (buf1 : Buffer[Int]^), which was passed as a consume parameter to method app
-   |on line 33 and therefore is no longer available.
-   |
-   |where:    ^ refers to a root capability classified as Unscoped in the type of value buf1
+   |                 Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/linear-buffer-sepcheck.scala:46:17 --------------------------------------------
+Separation failure: Illegal access to (buf1 : Buffer[Int]^), which was passed as a consume parameter to method app
+and therefore is no longer available.
+
+where:    ^ refers to a root capability classified as Unscoped in the type of value buf1
+
+41 |    case 1 => app(buf1, 2) // OK
+   |                  ----
+   |                  The capability was consumed here.
+42 |    case 2 => app(buf1, 2)
+43 |    case 3 => app(buf1, 3)
+44 |    case 4 => app(buf1, 4)
+45 |    case 5 => app(buf1, 5)
 46 |  val buf3 = app(buf1, 4) // error
    |                 ^^^^
-   |Separation failure: Illegal access to (buf1 : Buffer[Int]^), which was passed as a consume parameter to method app
-   |on line 41 and therefore is no longer available.
-   |
-   |where:    ^ refers to a root capability classified as Unscoped in the type of value buf1
+   |                 Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/linear-buffer-sepcheck.scala:50:8 ---------------------------------------------
 50 |    app(buf, 1)  // error
    |        ^^^
@@ -52,7 +84,15 @@
    |
    |        where:    ^ refers to a root capability classified as Unscoped in the type of parameter buf
 -- Error: tests/neg-custom-args/captures/linear-buffer-sepcheck.scala:60:20 --------------------------------------------
+Separation failure: Illegal access to buf.rd, which was passed as a consume parameter to method app
+and therefore is no longer available.
+
+57 |  val buf1 = app(buf, "hi") // buf unavailable from here
+   |                 ---
+   |                 The capability was consumed here.
+58 |  val c1 = contents(buf1)         // only buf.rd is consumed
+59 |  val c2 = contents(buf1)         // buf.rd can be consumed repeatedly
 60 |  val c3 = contents(buf)  // error
    |                    ^^^
-   |             Separation failure: Illegal access to buf.rd, which was passed as a consume parameter to method app
-   |             on line 57 and therefore is no longer available.
+   |                    Then, it was used here
+

@@ -1,30 +1,187 @@
 -- Error: tests/neg-custom-args/captures/sep-paths-derivedcaps-consume.scala:50:10 -------------------------------------
+Separation failure: Illegal access to b.rd, which was passed as a consume parameter to constructor of class A
+and therefore is no longer available.
+
+26 |  val a1 = A(b)
+   |             -
+   |             The capability was consumed here.
+27 |  val b2: B^ = B(c)
+28 |  val a2 = A2(b2)
+29 |  val b3: B^ = B(c)
+30 |  val a3 = A3(b3)
+31 |  val b4: B^ = B(c)
+32 |  val a22 = A2(b4)
+33 |  //val a4 = A4(a22) // FIXME should work?
+34 |  val b5: B^{any.only[Foo]} = B(c)
+35 |  val a5 = A(b5)
+36 |  val b6: B^{any.only[Foo]} = B(c)
+37 |  val a222 = A2(b6)
+38 |  //val a6 = A4(a222) // FIXME should work?
+39 |
+40 |
+41 |  println(a1.b) // ok
+42 |  println(a2.b) // ok
+43 |  println(a3.b) // ok
+44 |  //println(a4.b) // ok needs fixing
+45 |  //println(a4.b.b) // ok needs fixing
+46 |  println(a5.b) // ok
+47 | // println(a6.b) // ok needs fixing
+48 | // println(a6.b.b) // ok needs fixing
+49 |
 50 |  println(b) // error
    |          ^
-   |   Separation failure: Illegal access to b.rd, which was passed as a consume parameter to constructor of class A
-   |   on line 26 and therefore is no longer available.
+   |          Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/sep-paths-derivedcaps-consume.scala:51:10 -------------------------------------
+Separation failure: Illegal access to b2.rd, which was passed as a consume parameter to constructor of class A2
+and therefore is no longer available.
+
+28 |  val a2 = A2(b2)
+   |              --
+   |              The capability was consumed here.
+29 |  val b3: B^ = B(c)
+30 |  val a3 = A3(b3)
+31 |  val b4: B^ = B(c)
+32 |  val a22 = A2(b4)
+33 |  //val a4 = A4(a22) // FIXME should work?
+34 |  val b5: B^{any.only[Foo]} = B(c)
+35 |  val a5 = A(b5)
+36 |  val b6: B^{any.only[Foo]} = B(c)
+37 |  val a222 = A2(b6)
+38 |  //val a6 = A4(a222) // FIXME should work?
+39 |
+40 |
+41 |  println(a1.b) // ok
+42 |  println(a2.b) // ok
+43 |  println(a3.b) // ok
+44 |  //println(a4.b) // ok needs fixing
+45 |  //println(a4.b.b) // ok needs fixing
+46 |  println(a5.b) // ok
+47 | // println(a6.b) // ok needs fixing
+48 | // println(a6.b.b) // ok needs fixing
+49 |
+50 |  println(b) // error
 51 |  println(b2) // error
    |          ^^
-   | Separation failure: Illegal access to b2.rd, which was passed as a consume parameter to constructor of class A2
-   | on line 28 and therefore is no longer available.
+   |          Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/sep-paths-derivedcaps-consume.scala:52:10 -------------------------------------
+Separation failure: Illegal access to b3.rd, which was passed as a consume parameter to constructor of class A3
+and therefore is no longer available.
+
+30 |  val a3 = A3(b3)
+   |              --
+   |              The capability was consumed here.
+31 |  val b4: B^ = B(c)
+32 |  val a22 = A2(b4)
+33 |  //val a4 = A4(a22) // FIXME should work?
+34 |  val b5: B^{any.only[Foo]} = B(c)
+35 |  val a5 = A(b5)
+36 |  val b6: B^{any.only[Foo]} = B(c)
+37 |  val a222 = A2(b6)
+38 |  //val a6 = A4(a222) // FIXME should work?
+39 |
+40 |
+41 |  println(a1.b) // ok
+42 |  println(a2.b) // ok
+43 |  println(a3.b) // ok
+44 |  //println(a4.b) // ok needs fixing
+45 |  //println(a4.b.b) // ok needs fixing
+46 |  println(a5.b) // ok
+47 | // println(a6.b) // ok needs fixing
+48 | // println(a6.b.b) // ok needs fixing
+49 |
+50 |  println(b) // error
+51 |  println(b2) // error
 52 |  println(b3) // error
    |          ^^
-   | Separation failure: Illegal access to b3.rd, which was passed as a consume parameter to constructor of class A3
-   | on line 30 and therefore is no longer available.
+   |          Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/sep-paths-derivedcaps-consume.scala:53:10 -------------------------------------
+Separation failure: Illegal access to b4.rd, which was passed as a consume parameter to constructor of class A2
+and therefore is no longer available.
+
+32 |  val a22 = A2(b4)
+   |               --
+   |               The capability was consumed here.
+33 |  //val a4 = A4(a22) // FIXME should work?
+34 |  val b5: B^{any.only[Foo]} = B(c)
+35 |  val a5 = A(b5)
+36 |  val b6: B^{any.only[Foo]} = B(c)
+37 |  val a222 = A2(b6)
+38 |  //val a6 = A4(a222) // FIXME should work?
+39 |
+40 |
+41 |  println(a1.b) // ok
+42 |  println(a2.b) // ok
+43 |  println(a3.b) // ok
+44 |  //println(a4.b) // ok needs fixing
+45 |  //println(a4.b.b) // ok needs fixing
+46 |  println(a5.b) // ok
+47 | // println(a6.b) // ok needs fixing
+48 | // println(a6.b.b) // ok needs fixing
+49 |
+50 |  println(b) // error
+51 |  println(b2) // error
+52 |  println(b3) // error
 53 |  println(b4) // error
    |          ^^
-   | Separation failure: Illegal access to b4.rd, which was passed as a consume parameter to constructor of class A2
-   | on line 32 and therefore is no longer available.
+   |          Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/sep-paths-derivedcaps-consume.scala:54:10 -------------------------------------
+Separation failure: Illegal access to b5.rd, which was passed as a consume parameter to constructor of class A
+and therefore is no longer available.
+
+35 |  val a5 = A(b5)
+   |             --
+   |             The capability was consumed here.
+36 |  val b6: B^{any.only[Foo]} = B(c)
+37 |  val a222 = A2(b6)
+38 |  //val a6 = A4(a222) // FIXME should work?
+39 |
+40 |
+41 |  println(a1.b) // ok
+42 |  println(a2.b) // ok
+43 |  println(a3.b) // ok
+44 |  //println(a4.b) // ok needs fixing
+45 |  //println(a4.b.b) // ok needs fixing
+46 |  println(a5.b) // ok
+47 | // println(a6.b) // ok needs fixing
+48 | // println(a6.b.b) // ok needs fixing
+49 |
+50 |  println(b) // error
+51 |  println(b2) // error
+52 |  println(b3) // error
+53 |  println(b4) // error
 54 |  println(b5) // error
    |          ^^
-   |  Separation failure: Illegal access to b5.rd, which was passed as a consume parameter to constructor of class A
-   |  on line 35 and therefore is no longer available.
+   |          Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/sep-paths-derivedcaps-consume.scala:55:10 -------------------------------------
+Separation failure: Illegal access to b6.rd, which was passed as a consume parameter to constructor of class A2
+and therefore is no longer available.
+
+37 |  val a222 = A2(b6)
+   |                --
+   |                The capability was consumed here.
+38 |  //val a6 = A4(a222) // FIXME should work?
+39 |
+40 |
+41 |  println(a1.b) // ok
+42 |  println(a2.b) // ok
+43 |  println(a3.b) // ok
+44 |  //println(a4.b) // ok needs fixing
+45 |  //println(a4.b.b) // ok needs fixing
+46 |  println(a5.b) // ok
+47 | // println(a6.b) // ok needs fixing
+48 | // println(a6.b.b) // ok needs fixing
+49 |
+50 |  println(b) // error
+51 |  println(b2) // error
+52 |  println(b3) // error
+53 |  println(b4) // error
+54 |  println(b5) // error
 55 |  println(b6) // error
    |          ^^
-   | Separation failure: Illegal access to b6.rd, which was passed as a consume parameter to constructor of class A2
-   | on line 37 and therefore is no longer available.
+   |          Then, it was used here
+

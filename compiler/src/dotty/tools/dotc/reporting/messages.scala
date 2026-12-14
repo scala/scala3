@@ -1243,8 +1243,8 @@ extends DeclarationMsg(OverridesNothingButNameExistsID) {
 }
 
 class OverrideError(
-    core: Context ?=> String, base: Type,
-    member: Symbol, other: Symbol,
+    val core: Context ?=> String, base: Type,
+    val member: Symbol, val other: Symbol,
     memberTp: Type, otherTp: Type)(using Context)
 extends DeclarationMsg(OverrideErrorID), NoDisambiguation:
   withDisambiguation(Disambiguation.AllExcept(List(member.name.toString)))
@@ -4083,3 +4083,12 @@ final class InferUnionWarning(tp: Type)(using Context)
        |"""
 
   def explain(using Context): String = ""
+
+class UseAfterConsume(ref: cc.Capabilities.Capability, howConsumed: => String)(using Context) extends Message(NoExplanationID):
+  def kind = MessageKind.NoKind
+
+  protected def msg(using Context): String =
+    i"""Separation failure: Illegal access to $ref, which was $howConsumed
+       |and therefore is no longer available."""
+
+  protected def explain(using Context): String = ""

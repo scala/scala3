@@ -1,10 +1,16 @@
 -- Error: tests/neg-custom-args/captures/freshlist-explicit.scala:40:23 ------------------------------------------------
+Separation failure: Illegal access to (r1 : Ref^), which was passed as a consume parameter to constructor of class FreshCons
+and therefore is no longer available.
+
+where:    ^ refers to a root capability classified as Unscoped in the type of value r1
+
+39 |    val xs1 = FreshCons(r1, xs0)
+   |                        --
+   |                        The capability was consumed here.
 40 |    val xs = FreshCons(r1, xs1) // error separation
    |                       ^^
-   |Separation failure: Illegal access to (r1 : Ref^), which was passed as a consume parameter to constructor of class FreshCons
-   |on line 39 and therefore is no longer available.
-   |
-   |where:    ^ refers to a root capability classified as Unscoped in the type of value r1
+   |                       Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/freshlist-explicit.scala:43:8 -------------------------------------------------
 43 |    par(h, c.head) // error separation
    |        ^
@@ -22,23 +28,55 @@
    |
    |where:    ^ refers to a root capability classified as Unscoped created in method Test when checking argument to parameter x of method par
 -- Error: tests/neg-custom-args/captures/freshlist-explicit.scala:54:14 ------------------------------------------------
+Separation failure: Illegal access to (xs : FreshList[Ref^{}]^), which was passed as a consume parameter to method unapply
+and therefore is no longer available.
+
+where:    ^ refers to a root capability in the type of value xs
+
+49 |      case FreshCons(h, t) => FreshCons(h, t)
+   |                    -
+   |                    The capability was consumed here.
+50 |
+51 |    val zs = ys match
+52 |      case FreshCons(h, t) => FreshCons(h, t)
+53 |
 54 |    val err = xs match // error separation
    |              ^^
-   |Separation failure: Illegal access to (xs : FreshList[Ref^{}]^), which was passed as a consume parameter to method unapply
-   |on line 49 and therefore is no longer available.
-   |
-   |where:    ^ refers to a root capability in the type of value xs
+   |              Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/freshlist-explicit.scala:55:11 ------------------------------------------------
+Separation failure: Illegal access to (x10 : (xs : FreshList[Ref^{}]^)), which was passed as a consume parameter to method unapply
+and therefore is no longer available.
+
+where:    ^ refers to a root capability in the type of value xs
+
+49 |      case FreshCons(h, t) => FreshCons(h, t)
+   |                    -
+   |                    The capability was consumed here.
+50 |
+51 |    val zs = ys match
+52 |      case FreshCons(h, t) => FreshCons(h, t)
+53 |
+54 |    val err = xs match // error separation
 55 |      case FreshCons(h, t) => FreshCons(h, t) // error separation // error separation
    |           ^
-   |Separation failure: Illegal access to (x10 : (xs : FreshList[Ref^{}]^)), which was passed as a consume parameter to method unapply
-   |on line 49 and therefore is no longer available.
-   |
-   |where:    ^ refers to a root capability in the type of value xs
+   |           Then, it was used here
+
 -- Error: tests/neg-custom-args/captures/freshlist-explicit.scala:55:20 ------------------------------------------------
+Separation failure: Illegal access to (x11 : FreshCons[Any]^{x10, any}), which was passed as a consume parameter to method unapply
+and therefore is no longer available.
+
+where:    any is a root capability in the type of value x11
+
+49 |      case FreshCons(h, t) => FreshCons(h, t)
+   |                    -
+   |                    The capability was consumed here.
+50 |
+51 |    val zs = ys match
+52 |      case FreshCons(h, t) => FreshCons(h, t)
+53 |
+54 |    val err = xs match // error separation
 55 |      case FreshCons(h, t) => FreshCons(h, t) // error separation // error separation
    |                    ^
-   |Separation failure: Illegal access to (x11 : FreshCons[Any]^{x10, any}), which was passed as a consume parameter to method unapply
-   |on line 49 and therefore is no longer available.
-   |
-   |where:    any is a root capability in the type of value x11
+   |                    Then, it was used here
+
