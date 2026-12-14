@@ -45,6 +45,16 @@ class DiagnosticSourcepathSuite extends BasePCSuite with DiagnosticTestHelpers:
          |  val countAlpha: Int = 0
          |""".stripMargin.getBytes(StandardCharsets.UTF_8)
     )
+    Files.write(
+      Files.createDirectories(sourcepathDir.resolve("ext")).resolve("AlphaOps.scala"),
+      """|package ext
+         |
+         |import pkg1.Alpha
+         |
+         |extension (alpha: Alpha)
+         |  def alphaExtension: Int = 0
+         |""".stripMargin.getBytes(StandardCharsets.UTF_8)
+    )
     val pkg2Dir = Files.createDirectories(sourcepathDir.resolve("pkg2"))
     Files.write(
       pkg2Dir.resolve("WithError.scala"),
@@ -196,6 +206,16 @@ class DiagnosticSourcepathSuite extends BasePCSuite with DiagnosticTestHelpers:
          |
          |opaque type PhotosJson = String
          |object PhotosJson extends TotalWrapper[PhotosJson, String]
+         |""".stripMargin,
+      List()
+    )
+
+  @Test def `toplevel-extension-from-sourcepath` =
+    check(
+      """|package ext
+         |
+         |object Main:
+         |  def f(alpha: pkg1.Alpha): Int = alpha.alphaExtension
          |""".stripMargin,
       List()
     )
