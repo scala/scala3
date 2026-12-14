@@ -10,7 +10,7 @@ import Annotations.Annotation
 import config.Feature
 import config.Printers.{capt, captDebug}
 import ast.tpd, tpd.*
-import transform.{PreRecheck, Recheck}, Recheck.*
+import transform.{PreRecheck, Recheck, ElimByName}, Recheck.*
 import Synthetics.isExcluded
 import util.SimpleIdentitySet
 import util.chaining.*
@@ -668,8 +668,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
   /** Is `sym` a by-name parameter or the parameter accessor of one? */
   private def isByNameParam(sym: Symbol)(using Context): Boolean =
-    sym.isOneOf(TermParamOrAccessor)
-    && !sym.is(Method)
+    ElimByName.exprBecomesFunction(sym)
     && sym.originDenotation.info.isInstanceOf[ExprType]
 
   /** Symbols of synthetic closures created by Setup for by-name arguments */
@@ -744,11 +743,6 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       tpt1
     end transformResultType
 
-    /** Wrap a reference to a by-name parameter in a `.apply()` call. */
-    private def applyByName(tree: Tree)(using Context): Tree =
-      val sel = tree.select(defn.ContextFunction0_apply).withSpan(tree.span)
-      Apply(sel, Nil).withType(tree.tpe.widenExpr).withSpan(tree.span)
-
     /** Transform the qualifier of a `Select`, refreshing the selection type if the qualifier type changed. */
     private def transformSelect(tree: Select)(using Context): Select =
       val qual1 = transform(tree.qualifier)
@@ -767,11 +761,11 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             val enclMeth = ctx.owner.enclosingMethod
             if sym.enclosingMethod != enclMeth then
               capturedBy(sym) = enclMeth
-          if isByNameParam(sym) then applyByName(tree) else tree
+          if isByNameParam(sym) then ElimByName.applyByName(tree) else tree
 
         case tree: Select =>
           val sel = transformSelect(tree)
-          if isByNameParam(sel.symbol) then applyByName(sel) else sel
+          if isByNameParam(sel.symbol) then ElimByName.applyByName(sel) else sel
 
         case NamedArg(_, arg) =>
           transform(arg)
@@ -817,7 +811,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             else transformTT(arg, boxed = true, typeArgFormal = formal) // type arguments in type applications are boxed
           val app1 = cpy.TypeApply(tree)(fn1, args1)
           if app1.symbol == defn.Any_asInstanceOf && app1.tpe.widen.isInstanceOf[ExprType] then
-            applyByName(app1)
+            ElimByName.applyByName(app1)
           else app1
 
         case tree: TypeDef if tree.symbol.isClass =>
@@ -887,12 +881,10 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           transformSelect(arg0)
         case arg0 =>
           val defn.ByNameFunction(resType) = Recheck.mapExprType(formal): @unchecked
-          val meth = newAnonFun(ctx.owner, MethodType(Nil, resType), coord = arg0.span)
-          byNameOwnerSyms += meth
-          val ddef = DefDef(meth, _ => arg0).withSpan(arg0.span)
-          val ddef1 = transform(cpy.DefDef(ddef)(tpt = TypeTree(resType, inferred = true).withSpan(arg0.span)))
-          val closure = Closure(Nil, ref(meth), TypeTree(defn.ByNameFunction(resType))).withSpan(arg0.span)
-          Block(ddef1 :: Nil, closure).withSpan(arg0.span)
+          val blk @ Block((ddef: DefDef) :: Nil, closure: Closure) =
+            ElimByName.byNameClosure(arg0, resType)(_ => arg0): @unchecked
+          byNameOwnerSyms += ddef.symbol
+          cpy.Block(blk)(transform(ddef) :: Nil, closure)
 
     /** Transform pattern `pat`. Parts of patterns that are not themselves patterns
      *  are transformed like other trees. The exception is the types of typed patterns.
