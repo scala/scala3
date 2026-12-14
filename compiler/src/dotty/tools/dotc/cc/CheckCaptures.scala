@@ -1679,61 +1679,20 @@ class CheckCaptures extends Recheck, SymTransformer:
           curEnv = saved
       }
 
-    /** Two tests for member definitions with inferred types:
+    /** Check for member definitions with inferred types:
      *
-     *   1. If val or def definition with inferred (result) type is visible
-     *      in other compilation units, check that the actual inferred type
-     *      conforms to the type seen in other compilation units, see `Setup.externalType`.
-     *      This ensures that if files compile separately, they will also compile
-     *      in a joint compilation. Conversely, check that the type seen in other
-     *      compilation units conforms to the inferred type. This catches inferred
-     *      capture sets in contravariant positions, as in `Some((f: File^{io}) => ())`,
-     *      which are dropped from the pickled type. Otherwise a client that compiles
-     *      together with the definition could fail to compile separately. Capturing
-     *      types written `T^` are pickled as they are, so `List((f: File^) => ())` and
-     *      `Ref(): Object^` are accepted.
-     *   2. If a val has an inferred type with a terminal capability in its capture set,
-     *      check that this capability is subsumed by the capset that was inferred
-     *      for the class from its other fields via `captureSetImpliedByFields`.
-     *      That capset is defined to take into account all fields but is computed
-     *      only from fields with explicitly given types in order to avoid cycles.
-     *      See comment on Setup.fieldsWithExplicitTypes. So we have to make sure
-     *      that fields with inferred types would not change that capset.
-     *      REPL wrapper objects are exempt since they are invisible to the user
-     *      and should not impose explicit type requirements on REPL definitions.
+     *  If a val has an inferred type with a terminal capability in its capture set,
+     *  check that this capability is subsumed by the capset that was inferred
+     *  for the class from its other fields via `captureSetImpliedByFields`.
+     *  That capset is defined to take into account all fields but is computed
+     *  only from fields with explicitly given types in order to avoid cycles.
+     *  See comment on Setup.fieldsWithExplicitTypes. So we have to make sure
+     *  that fields with inferred types would not change that capset.
+     *  REPL wrapper objects are exempt since they are invisible to the user
+     *  and should not impose explicit type requirements on REPL definitions.
      */
     def checkInferredResult(tp: Type, tree: ValOrDefDef)(using Context): Type = {
       val sym = tree.symbol
-
-      def fail(tree: Tree, expected: Type, notes: List[Note]): Unit =
-        def maybeResult = if sym.is(Method) then " result" else ""
-        report.error(
-          em"""$sym needs an explicit$maybeResult type because the inferred type does not conform to
-              |the type that is externally visible in other compilation units.
-              |
-              | Inferred type          : ${tree.tpe}
-              | Externally visible type: $expected""",
-          tree.srcPos)
-
-      def failConverse(expected: Type): Unit =
-        def maybeResult = if sym.is(Method) then " result" else ""
-        report.error(
-          em"""$sym needs an explicit$maybeResult type because the type that is externally visible
-              |in other compilation units does not conform to the inferred type.
-              |
-              | Inferred type          : ${tree.tpt.nuType}
-              | Externally visible type: $expected""",
-          tree.rhs.srcPos)
-
-      def addendum(expected: Type) = Note:
-        def result = if tree.isInstanceOf[ValDef] then"" else " result"
-        i"""
-          |
-          |Note that the expected type $expected
-          |is the previously inferred$result type of $sym
-          |which is also the type seen in separately compiled sources.
-          |The new inferred type $tp
-          |must conform to this type."""
 
       def covers(classCapset: CaptureSet, fieldClassifiers: List[ClassSymbol]): Boolean =
         fieldClassifiers.forall: cls =>
@@ -1743,24 +1702,6 @@ class CheckCaptures extends Recheck, SymTransformer:
 
       tree.tpt match
         case tpt: InferredTypeTree =>
-          // Test point (1) of doc comment above
-          if !sym.isExemptFromExplicitChecks // Symbols that can't be seen outside the compilation unit can have inferred types
-              && !sym.needsResultRefinement  // If we refine the result type anyway, the inferred type does not matter
-          then // Symbols that can't be seen outside the compilation unit can have inferred types
-            val expected = setup.externalType(tpt.tpe, sym)
-            todoAtPostCheck += { () =>
-              withGlobalCapAsRoot:
-                var conforms = true
-                testAdapted(tp, expected, tree.rhs, addendum(expected) :: Nil): (tree, expected, notes) =>
-                  conforms = false
-                  fail(tree, expected, notes)
-                // The check that inferred <: expected is done after recheck so that it
-                // does not interfere with normal rechecking by constraining capture set variables.
-                if conforms then
-                  val visible = setup.externalType(tpt.tpe, sym)
-                  if !(visible frozen_<:< tpt.nuType) then failConverse(visible)
-            }
-          // Test point (2) of doc comment above
           def isToplevelDefsInEmptyPackage(cls: Symbol) =
             cls.isPackageObject && cls.enclosingPackageClass.isEmptyPackage
           if sym.owner.isClass
@@ -2571,9 +2512,13 @@ class CheckCaptures extends Recheck, SymTransformer:
 
     private val setup: SetupAPI = thisPhase.prev.asInstanceOf[Setup]
 
+    /** Non-universal inferred self types of non-effectively-sealed classes to be pickled. */
+    private val inferredSelfTypes = EqHashMap[ClassSymbol, Type]()
+
     override def checkUnit(unit: CompilationUnit)(using Context): Unit =
       capt.println(i"cc check ${unit.source}")
       ccState.start()
+      inferredSelfTypes.clear()
       var ccTree = setup.setupUnit(unit.tpdTree, this)
 
       if ctx.settings.YccPrintSetup.value then
@@ -2600,9 +2545,436 @@ class CheckCaptures extends Recheck, SymTransformer:
         checkSelfTypes(ccTree)
         postCheckWF(ccTree)
         setup.freezeInfos()
+        if !ctx.reporter.errorsReported then
+          materializeInferredTypes(unit, ccTree)
         if ctx.settings.YccDebug.value then
           show(ccTree) // this does not print tree, but makes its variables visible for dependency printing
     end checkUnit
+
+// ----- Materializing inferred capture types for pickling --------------------
+
+    /** Convert a CC-inferred type `ccType` into a picklable Scala 3 type with
+     *  `RetainingAnnotation`s that conforms to `origType` outside capture checking.
+     */
+    private def reifyCapturingType(ccType: Type, origType: Type, defSym: Symbol, initialVariance: Int = 1)(using Context): Type =
+      var enclMethodType: MethodType | Null = null
+      var boundBinders: SimpleIdentitySet[LambdaType] = SimpleIdentitySet.empty
+      var variance: Int = initialVariance
+
+      inline def atVariance[T](v: Int)(op: => T): T =
+        val saved = variance
+        variance = v
+        try op finally variance = saved
+
+      val defBoundary: Symbol =
+        if defSym.is(Private) then defSym.owner
+        else if defSym.privateWithin.exists then defSym.privateWithin
+        else defn.RootClass
+
+      /** Would referring to `other` in `defSym`'s signature be flagged by `Checking.checkNoPrivateLeaks`? */
+      def leaksPrivate(other: Symbol): Boolean =
+        other.is(Private, butNot = TypeParam)
+        && !other.isAllOf(LocalParamAccessor)
+        && {
+          val otherBoundary = other.owner
+          val otherLinkedBoundary = otherBoundary.linkedClass
+          !(defBoundary.isContainedIn(otherBoundary) ||
+            otherLinkedBoundary.exists && defBoundary.isContainedIn(otherLinkedBoundary))
+        }
+
+      def isPicklableTermRef(ref: TermRef): Boolean =
+        val sym = ref.symbol
+        if !sym.exists || ref.name == nme.SKOLEM then false
+        else if ccState.varMirrorOrigins.lookup(sym) != null then true
+        else ref.prefix match
+          case NoPrefix =>
+            !sym.owner.isContainedIn(defSym) || sym.is(Param) && sym.owner == defSym
+          case _: ThisType => true
+          case pre: TermRef => isPicklableTermRef(pre)
+          case pre: TermParamRef => boundBinders.contains(pre.binder)
+          case _ => false
+
+      def mapVarMirror(ref: TermRef): TermRef =
+        ccState.varMirrorOrigins.lookup(ref.symbol) match
+          case origVar: Symbol => origVar.termRef
+          case null =>
+            ref.prefix match
+              case pre: TermRef =>
+                val pre1 = mapVarMirror(pre)
+                if pre1 eq pre then ref else TermRef(pre1, ref.symbol)
+              case _ => ref
+
+      def withClassifier(base: Type, cls: Symbol, parent: Type): Type = cls match
+        case cls: ClassSymbol
+        if !cls.isTopClassifier && cls != defn.NothingClass && cls != parent.inheritedClassifier =>
+          OnlyCapability(base, cls)
+        case _ => base
+
+      def reifyTermRef(ref: TermRef, parent: Type): Option[Type] =
+        if !isPicklableTermRef(ref) then Some(defn.Caps_any.termRef)
+        else
+          val ref1 = mapVarMirror(ref)
+          if variance > 0 && leaksPrivate(ref1.symbol) then
+            // Widen a private member reference in covariant position to its enclosing prefix
+            // so the pickled public signature does not leak private members.
+            ref1.prefix match
+              case pre: ThisType if !pre.cls.isPureClass && !pre.cls.isPackageObject =>
+                Some(if pre.cls.is(ModuleClass) then pre.cls.sourceModule.termRef else pre)
+              case pre: TermRef =>
+                reifyTermRef(pre, parent)
+              case pre: TermParamRef if boundBinders.contains(pre.binder) =>
+                Some(pre)
+              case _ =>
+                Some(defn.Caps_any.termRef)
+          else Some(ref1)
+
+      def reifyCap(c: Capability, parent: Type): Option[Type] = c match
+        case GlobalAny =>
+          Some(defn.Caps_any.termRef)
+        case GlobalFresh =>
+          Some(defn.Caps_fresh.termRef)
+        case c: ResultCap =>
+          val base =
+            if enclMethodType != null && (c.binder eq enclMethodType) then defn.Caps_fresh.termRef
+            else defn.Caps_any.termRef
+          Some(withClassifier(base, c.classifier, parent))
+        case c: LocalCap =>
+          val cls = c.hiddenSet.classifier
+          c.prefix match
+            case pre: TermRef if isPicklableTermRef(pre) =>
+              reifyTermRef(pre, parent).map(withClassifier(_, cls, parent))
+            case pre: TermParamRef if boundBinders.contains(pre.binder) =>
+              Some(withClassifier(pre, cls, parent))
+            case pre: ThisType
+            if defSym.is(Method) && !c.ccOwner.isContainedIn(defSym)
+                && !pre.cls.isPureClass && !pre.cls.isPackageObject =>
+              val base = if pre.cls.is(ModuleClass) then pre.cls.sourceModule.termRef else pre
+              Some(withClassifier(base, cls, parent))
+            case _ =>
+              Some(withClassifier(defn.Caps_any.termRef, cls, parent))
+        case ReadOnly(u) =>
+          reifyCap(u, parent).map(ReadOnlyCapability(_))
+        case Classified(u, only, except) =>
+          if only == defn.NothingClass then None
+          else reifyCap(u, parent).map: u1 =>
+            val t0 =
+              if only.isTopClassifier then u1
+              else u1 match
+                case OnlyCapability(_, prevCls) if prevCls.isSubClass(only) => u1
+                case OnlyCapability(base, prevCls) if only.isSubClass(prevCls) => OnlyCapability(base, only)
+                case _ => OnlyCapability(u1, only)
+            except.foldLeft(t0)((t, e) => ExceptCapability(t, e))
+        case Maybe(u) =>
+          reifyCap(u, parent)
+        case c: TermRef =>
+          reifyTermRef(c, parent)
+        case c: ThisType =>
+          Some(c)
+        case c: TermParamRef =>
+          if boundBinders.contains(c.binder) then Some(c)
+          else Some(defn.Caps_any.termRef)
+        case c: TypeRef =>
+          Some(c)
+        case c: TypeParamRef =>
+          if boundBinders.contains(c.binder) then Some(c)
+          else Some(defn.Caps_any.termRef)
+
+      def dedupTypes(ts: List[Type]): List[Type] =
+        val buf = mutable.ListBuffer.empty[Type]
+        for t <- ts do
+          if !buf.exists(_ =:= t) then buf += t
+        buf.toList
+
+      def mkRetainingAnnot(annotCls: ClassSymbol, elems: List[Type]): RetainingAnnotation =
+        if annotCls == defn.RetainsAnnot && elems.length == 1 && (elems.head eq defn.Caps_any.termRef) then
+          RetainingAnnotation(defn.RetainsCapAnnot)
+        else
+          val union = elems.reduce((a, b) => OrType(a, b, soft = false))
+          RetainingAnnotation(annotCls, union)
+
+      def wrapWithRetains(parent1: Type, refs: CaptureSet): Type =
+        if refs eq CaptureSet.Fluid then parent1
+        else
+          val elems = dedupTypes(refs.elems.toList.flatMap(reifyCap(_, parent1)))
+          if elems.isEmpty then
+            if parent1.derivesFromCapability then
+              AnnotatedType(parent1, RetainingAnnotation(defn.RetainsAnnot, defn.NothingType))
+            else parent1
+          else parent1 match
+            case AnnotatedType(p, prevAnn: RetainingAnnotation) if prevAnn.isStrict =>
+              val prevElems = prevAnn.retainedType.retainedElementsRaw
+              val all = dedupTypes(prevElems ++ elems)
+              if all.isEmpty then parent1
+              else AnnotatedType(p, mkRetainingAnnot(defn.RetainsAnnot, all))
+            case _ =>
+              AnnotatedType(parent1, mkRetainingAnnot(defn.RetainsAnnot, elems))
+
+      def hasExplicitRefinement(orig: Type, rname: Name): Boolean = orig.stripAnnots match
+        case RefinedType(p, n, _) => n == rname || hasExplicitRefinement(p, rname)
+        case _ => false
+
+      def mapMethodType(mt: MethodType, origParams: List[Type], origRes: Type): MethodType =
+        val savedBinders = boundBinders
+        boundBinders = boundBinders + mt
+        try
+          val ptypes1 = atVariance(-variance):
+            if origParams.hasSameLengthAs(mt.paramInfos) then
+              mt.paramInfos.zipWithConserve(origParams)(reify)
+            else mt.paramInfos.mapConserve(reify(_, NoType))
+          val savedEncl = enclMethodType
+          if mt.marksExistentialScope then enclMethodType = mt
+          val res1 =
+            try reify(mt.resType, origRes)
+            finally enclMethodType = savedEncl
+          mt.derivedLambdaType(paramInfos = ptypes1, resType = res1)
+        finally boundBinders = savedBinders
+
+      def mapPolyType(pt: PolyType, origPt: Type): PolyType =
+        val savedBinders = boundBinders
+        boundBinders = boundBinders + pt
+        try
+          val (origBounds, origRes) = origPt.stripAnnots match
+            case opt: PolyType if opt.paramInfos.hasSameLengthAs(pt.paramInfos) =>
+              (opt.paramInfos, opt.resType)
+            case _ => (Nil, NoType)
+          val bounds1 = atVariance(0):
+            if origBounds.nonEmpty then
+              pt.paramInfos.zipWithConserve(origBounds)((b, ob) => reify(b, ob).bounds)
+            else pt.paramInfos.mapConserve(reify(_, NoType).bounds)
+          val res1 = reify(pt.resType, origRes)
+          pt.derivedLambdaType(paramInfos = bounds1, resType = res1)
+        finally boundBinders = savedBinders
+
+      def reify(tp0: Type, orig: Type): Type =
+        val tp = tp0.stripTypeVar
+        val origUnwrapped = if orig.exists then orig.dealias.stripAnnots else NoType
+        origUnwrapped match
+          case ExprType(origRes) =>
+            tp match
+              case CapturingType(defn.ByNameFunction(ccRes), refs) =>
+                val res1 = reify(ccRes, origRes)
+                if refs eq CaptureSet.Fluid then ExprType(res1)
+                else
+                  val elems = dedupTypes(refs.elems.toList.flatMap(reifyCap(_, res1)))
+                  if elems.isEmpty then ExprType(res1)
+                  else ExprType(AnnotatedType(res1, mkRetainingAnnot(defn.RetainsByNameAnnot, elems)))
+              case defn.ByNameFunction(ccRes) =>
+                ExprType(reify(ccRes, origRes))
+              case _ =>
+                reifyNormal(tp, orig)
+          case _ =>
+            reifyNormal(tp, orig)
+
+      def reifyNormal(tp: Type, orig: Type): Type = tp match
+        case CapturingType(parent, refs) =>
+          wrapWithRetains(reify(parent, orig), refs)
+        case tp @ AnnotatedType(parent, ann) =>
+          if ann.symbol == defn.DeclaredAnnot || ann.symbol == defn.InferredAnnot then
+            reify(parent, orig)
+          else
+            tp.derivedAnnotatedType(reify(parent, orig), ann)
+        case tp @ defn.RefinedFunctionOf(mt: MethodType) =>
+          val (origParams, origRes) =
+            if !orig.exists then (Nil, NoType)
+            else orig.dealias.stripAnnots match
+              case defn.RefinedFunctionOf(omt: MethodType) => (omt.paramInfos, omt.resType)
+              case defn.FunctionOf(op, or, _) => (op, or)
+              case _ => (Nil, NoType)
+          val mt1 = mapMethodType(mt, origParams, origRes)
+          mt1.toFunctionType(alwaysDependent = false)
+        case tp @ RefinedType(parent, rname, pt: PolyType) =>
+          val (origParent, origRinfo) =
+            if !orig.exists then (NoType, NoType)
+            else orig.dealias.stripAnnots match
+              case RefinedType(op, `rname`, or) => (op, or)
+              case _ => (NoType, NoType)
+          val parent1 = reify(parent, origParent)
+          val pt1 = mapPolyType(pt, origRinfo)
+          tp.derivedRefinedType(parent1, rname, pt1)
+        case tp @ RefinedType(parent, rname, rinfo) =>
+          val cls = parent.stripCapturing.typeSymbol
+          val origMbr =
+            if cls.isClass && !defn.isFunctionClass(cls) then
+              atPhase(thisPhase.prev)(cls.info.decl(rname).suchThat(_.is(ParamAccessor)).symbol)
+            else NoSymbol
+          if origMbr.exists && origMbr.is(ParamAccessor)
+              && !hasExplicitRefinement(orig, rname)
+          then
+            if atPhase(thisPhase.prev)(origMbr.is(Private)) then
+              reify(parent, orig)
+            else
+              val parent1 = reify(parent, orig)
+              val widenedRinfo = rinfo match
+                case ref: TermRef if !origMbr.info.isSingleton =>
+                  CapturingType(ref.widen.stripCapturing, ref.captureSet)
+                case _ => rinfo
+              val rinfo1 = reify(widenedRinfo, NoType)
+              val mbrInfo = atPhase(thisPhase.prev)(parent1.memberInfo(origMbr))
+              if rinfo1 =:= mbrInfo && !rinfo1.existsPart(_.isInstanceOf[AnnotatedType]) then
+                parent1
+              else
+                tp.derivedRefinedType(parent1, rname, rinfo1)
+          else
+            val (origParent, origRinfo) =
+              if !orig.exists then (NoType, NoType)
+              else orig.dealias.stripAnnots match
+                case RefinedType(op, `rname`, or) => (op, or)
+                case _ => (NoType, NoType)
+            tp.derivedRefinedType(reify(parent, origParent), rname, reify(rinfo, origRinfo))
+        case tp @ AppliedType(tycon, args) =>
+          val origArgs =
+            if !orig.exists then Nil
+            else orig.dealias.stripAnnots match
+              case AppliedType(_, oargs) if oargs.hasSameLengthAs(args) => oargs
+              case _ => Nil
+          val tycon1 = reify(tycon, NoType)
+          val tparams = tycon.typeParams
+          val args1 =
+            if origArgs.nonEmpty then
+              if tparams.hasSameLengthAs(args) then
+                args.lazyZip(origArgs).lazyZip(tparams).map: (a, oa, tp) =>
+                  atVariance(variance * tp.paramVarianceSign)(reify(a, oa))
+              else args.zipWithConserve(origArgs)(reify)
+            else if tparams.hasSameLengthAs(args) then
+              args.zipWithConserve(tparams): (a, tp) =>
+                atVariance(variance * tp.paramVarianceSign)(reify(a, NoType))
+            else args.mapConserve(reify(_, NoType))
+          tp.derivedAppliedType(tycon1, args1)
+        case tp: MethodType =>
+          val (origParams, origRes) =
+            if !orig.exists then (Nil, NoType)
+            else orig.dealias.stripAnnots match
+              case omt: MethodType => (omt.paramInfos, omt.resType)
+              case _ => (Nil, NoType)
+          mapMethodType(tp, origParams, origRes)
+        case tp: PolyType =>
+          mapPolyType(tp, orig)
+        case tp: TypeBounds =>
+          val (origLo, origHi) =
+            if !orig.exists then (NoType, NoType)
+            else orig.dealias.stripAnnots match
+              case ob: TypeBounds => (ob.lo, ob.hi)
+              case _ => (NoType, NoType)
+          val lo1 = atVariance(-variance)(reify(tp.lo, origLo))
+          val hi1 = reify(tp.hi, origHi)
+          tp.derivedTypeBounds(lo1, hi1)
+        case tp: AndType =>
+          tp.derivedAndType(reify(tp.tp1, NoType), reify(tp.tp2, NoType))
+        case tp: OrType =>
+          tp.derivedOrType(reify(tp.tp1, NoType), reify(tp.tp2, NoType))
+        case tp: RecType =>
+          tp.derivedRecType(reify(tp.parent, NoType))
+        case tp: MatchType =>
+          tp.derivedMatchType(reify(tp.bound, NoType), reify(tp.scrutinee, NoType), tp.cases.mapConserve(reify(_, NoType)))
+        case tp: HKTypeLambda =>
+          val savedBinders = boundBinders
+          boundBinders = boundBinders + tp
+          try tp.derivedLambdaType(
+            paramInfos = tp.paramInfos.mapConserve(reify(_, NoType).bounds),
+            resType = reify(tp.resType, NoType))
+          finally boundBinders = savedBinders
+        case tp: ExprType =>
+          tp.derivedExprType(reify(tp.resType, NoType))
+        case tp: LazyRef =>
+          reify(tp.ref, orig)
+        case _ =>
+          tp
+
+      reify(ccType, origType)
+    end reifyCapturingType
+
+    /** Strip `@caps.declared` annotations that were only needed between PostTyper and Setup. */
+    private def stripDeclared(using Context) = new TypeMap:
+      def apply(t: Type): Type = t match
+        case AnnotatedType(parent, ann) if ann.symbol == defn.DeclaredAnnot => apply(parent)
+        case tp @ AnnotatedType(parent, ann) => tp.derivedAnnotatedType(apply(parent), ann)
+        case _ => mapOver(t)
+
+    /** Write inferred capture types from `ccTree` back into `unit.tpdTree` before pickling. */
+    private def materializeInferredTypes(unit: CompilationUnit, ccTree: Tree)(using Context): Unit =
+      val inferredTypes = EqHashMap[Symbol, Type]()
+      ccTree.foreachSubTree:
+        case vd: ValDef if vd.tpt.isInstanceOf[InferredTypeTree] && vd.symbol.exists =>
+          inferredTypes(vd.symbol) = vd.tpt.nuType
+        case dd: DefDef if dd.tpt.isInstanceOf[InferredTypeTree] && dd.symbol.exists =>
+          inferredTypes(dd.symbol) = dd.tpt.nuType
+        case _ =>
+
+      def shouldMaterialize(sym: Symbol, inInline: Boolean): Boolean =
+        sym.exists
+        && !sym.isConstructor
+        && !sym.is(Param)
+        && !sym.is(ParamAccessor)
+        && !sym.is(ModuleVal)
+        && !sym.isAnonymousFunction
+        && !Synthetics.isExcluded(sym)
+        && (sym.owner.isClass && !sym.owner.isLocalToBlock || inInline)
+
+      val stripDecl = stripDeclared
+      val ccCtx = ctx
+
+      val updater = new TreeMap:
+        private var inInline = false
+
+        private def updateTpt(tpt: Tree, sym: Symbol)(using Context): Tree =
+          tpt match
+            case tpt: InferredTypeTree if shouldMaterialize(sym, inInline) =>
+              val ccTpe = inferredTypes.lookup(sym)
+              if ccTpe != null then
+                val origCleaned = stripDecl(tpt.tpe)
+                val reified = reifyCapturingType(ccTpe, origCleaned, sym)(using ccCtx)
+                if reified ne tpt.tpe then
+                  capt.println(i"materialize inferred type of $sym: ${tpt.tpe} --> $reified")
+                  TypeTree(reified, inferred = true).withSpan(tpt.span).withAttachmentsFrom(tpt)
+                else tpt
+              else transform(tpt)
+            case _ =>
+              transform(tpt)
+
+        override def transform(tree: Tree)(using Context): Tree = tree match
+          case tree: ValDef =>
+            val tpt1 = updateTpt(tree.tpt, tree.symbol)
+            val rhs1 = transform(tree.rhs)
+            cpy.ValDef(tree)(tpt = tpt1, rhs = rhs1)
+          case tree: DefDef =>
+            val savedInline = inInline
+            if tree.symbol.is(Inline) then inInline = true
+            try
+              val paramss1 = transformParamss(tree.paramss)
+              val tpt1 = updateTpt(tree.tpt, tree.symbol)
+              val rhs1 = transform(tree.rhs)
+              cpy.DefDef(tree)(paramss = paramss1, tpt = tpt1, rhs = rhs1)
+            finally inInline = savedInline
+          case tree @ TypeDef(_, impl: Template) if tree.symbol.isClass =>
+            val cls = tree.symbol.asClass
+            val selfType = inferredSelfTypes.lookup(cls)
+            val impl1 = transform(impl).asInstanceOf[Template]
+            val impl2 =
+              if selfType != null then
+                val reified = reifyCapturingType(selfType, NoType, cls, initialVariance = -1)(using ccCtx)
+                val self1 =
+                  if impl1.self.isEmpty then
+                    untpd.ValDef(nme.WILDCARD, TypeTree(reified).withSpan(impl1.span.startPos), EmptyTree)
+                      .withType(NoType)
+                      .withSpan(impl1.span.startPos)
+                  else
+                    cpy.ValDef(impl1.self)(
+                      tpt = TypeTree(reified).withSpan(impl1.self.tpt.span).withAttachmentsFrom(impl1.self.tpt))
+                cpy.Template(impl1)(self = self1)
+              else impl1
+            cpy.TypeDef(tree)(rhs = impl2)
+          case tree: TypeTree =>
+            val tpe1 = stripDecl(tree.tpe)
+            if tpe1 ne tree.tpe then tree.withType(tpe1) else tree
+          case tree: New =>
+            tree
+          case _ =>
+            super.transform(tree)
+
+      // Transform `unit.tpdTree` at `thisPhase.prev` so tree rebuilds (e.g. `cpy.Select`)
+      // see pre-CC denotations rather than Setup's transformed infos.
+      unit.tpdTree = atPhase(thisPhase.prev)(updater.transform(unit.tpdTree))
+    end materializeInferredTypes
 
 // ----- Checks to do after the rechecking traversal --------------------------
 
@@ -2610,8 +2982,8 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  (See comment below how this is achieved). The check assumes that classes
      *  without an explicit self type have the universal capture set `{caps.any}` on the
      *  self type. If a class without explicit self type is not `effectivelySealed`
-     *  it is checked that the inferred self type is universal, in order to assure
-     *  that joint and separate compilation give the same result.
+     *  and its inferred self type is non-universal, it is recorded so that it is
+     *  pickled into TASTy for subclasses in other compilation units.
      */
     def checkSelfTypes(unit: tpd.Tree)(using Context): Unit =
       val parentTrees = mutable.Map.empty[Symbol, List[Tree]]
@@ -2646,13 +3018,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                     && !refs.isUniversal
                     && !root.matchesExplicitRefsInBaseClass(refs)
                 =>
-                  // Forbid inferred self types unless they are already implied by an explicit
-                  // self type in a parent.
-                  report.error(
-                    em"""$root needs an explicitly declared self type since its
-                        |inferred self type $selfType
-                        |is not visible in other compilation units that define subclasses.""",
-                    root.srcPos)
+                  inferredSelfTypes(root) = selfType
                 case _ =>
               capt.println(i"checked $root with $selfType")
           parentTrees -= root

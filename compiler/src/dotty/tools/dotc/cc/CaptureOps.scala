@@ -851,10 +851,6 @@ extension (sym: Symbol) {
       // be accessed from other files in the empty package, but usually it would
       // be too annoying to require explicit types. @assumeSafe symbols are not exempt,
       // since for them precise recording of capabilities is essential.
-    || sym.name.is(DefaultGetterName)
-      // Default getters are exempted since otherwise it would be
-      // too annoying. This is a hole since a default getter's result type
-      // might leak into a type variable.
 
   /** If `sym` is a method or a non-static inner class, a capture set
    *  representing the captured references of the environment associated with `sym`.
@@ -881,11 +877,14 @@ extension (sym: Symbol) {
     )
 
   def varMirror(using Context): Symbol =
-    ccState.varMirrors.getOrElseUpdate(sym,
-      sym.copy(
+    ccState.varMirrors.getOrElseUpdate(sym, {
+      val mirror = sym.copy(
         flags = Flags.EmptyFlags,
         info = defn.Caps_Var.typeRef.appliedTo(sym.info)
-            .capturing(LocalCap(sym, Origin.InDecl(sym)))))
+            .capturing(LocalCap(sym, Origin.InDecl(sym))))
+      ccState.varMirrorOrigins(mirror) = sym
+      mirror
+    })
 
   /** Do terminal capabilities in the type of this symbol contribute to the capture set
    *  of the enclosing class? This is the case for concrete, non-parameter fields

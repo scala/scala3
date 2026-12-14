@@ -92,6 +92,9 @@ class CCState:
   /** A cache for mirrors of local mutable vars */
   val varMirrors = util.EqHashMap[Symbol, Symbol]()
 
+  /** Reverse map from var mirror symbols back to their original local mutable var */
+  val varMirrorOrigins = util.EqHashMap[Symbol, Symbol]()
+
   // ------ Context info accessed from companion object when isCaptureCheckingOrSetup is true
 
   private var openExistentialScopes: List[MethodType] = Nil

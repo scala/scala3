@@ -421,9 +421,8 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
      *  definition declared, since inferred bounds do not box the capturing types nested in
      *  them, as the type of `e` does in a bound such as `T <: () -> File^{a}`.
      *
-     *  This is done only if `T` comes from `e` alone, and only for definitions with inferred
-     *  types that are not visible in other compilation units, since pickled types do not keep
-     *  the capture sets of the formals. Returns the new type and right hand side, if any.
+     *  This is done only if `T` comes from `e` alone. Returns the new type and
+     *  right hand side, if any.
      */
     private def explicifyClosureTypeArgs(tree: ValOrDefDef)(using Context): Option[(Tree, Tree)] =
       val sym = tree.symbol
@@ -437,7 +436,6 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
         case app @ Apply(fn @ TypeApply(fn0, targs), args)
         if Feature.ccEnabled
             && tree.tpt.isInstanceOf[InferredTypeTree]
-            && sym.isExemptFromExplicitChecks
             && !rhsHasExpectedType
             && app.tpe.widen =:= tree.tpt.tpe => // the type of the definition is replaced below
           fn0.tpe.widen match
