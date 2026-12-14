@@ -16,7 +16,7 @@ import Capabilities.*
 import Mutability.isStatefulType
 import StdNames.{nme, tpnme}
 import config.Feature
-import NameKinds.{TryOwnerName, DefaultGetterName}
+import NameKinds.TryOwnerName
 import TypeOps.AsSeenFromMap
 import typer.ProtoTypes.WildcardSelectionProto
 import scala.collection.mutable

@@ -785,6 +785,44 @@ class ReplCompilerTests extends ReplTest:
         "def foo[C^](x: AnyRef^{C}): AnyRef^{x}",
         storedOutput().trim)
 
+  @Test def `cc multi-line materialized inferred types`: Unit =
+    initially:
+      run("import language.experimental.captureChecking")
+    .andThen:
+      run("import caps.{Mutable, ExclusiveCapability}")
+    .andThen:
+      storedOutput() // discard
+      run("""class Ref extends Mutable {
+            |  var x = 0
+            |  def get: Int = x
+            |  update def put(y: Int): Unit = x = y
+            |}
+            |class Counter extends ExclusiveCapability {
+            |  val count = Ref()
+            |  val incr = () => count.put(count.get + 1)
+            |  val read = () => count.get
+            |}
+            |inline def mkIncr(c: Counter^) = c.incr""".stripMargin)
+    .andThen:
+      assertTrue(storedOutput().contains("// defined class Counter"))
+      run("""def ok(c: Counter^): Unit = {
+            |  val _: () ->{c} Unit = c.incr
+            |  val _: () ->{c.rd} Int = c.read
+            |  val _: () ->{c} Unit = mkIncr(c)
+            |}""".stripMargin)
+    .andThen:
+      assertEquals("def ok(c: Counter^): Unit", storedOutput().trim)
+      run("def bad(c: Counter^): () -> Unit = c.incr")
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error, got:\n$out",
+        out.contains("cannot flow into capture set {}"))
+      run("def badInline(c: Counter^): () -> Unit = mkIncr(c)")
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for inline def, got:\n$out",
+        out.contains("cannot flow into capture set {}"))
+
   @Test def `i16250 nested global language imports error`: Unit = initially:
     for feature <- List("captureChecking", "pureFunctions", "separationChecking", "safe") do
       run(s"def test = { import language.experimental.$feature; 1 }")
