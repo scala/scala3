@@ -19,7 +19,8 @@ import dotty.tools.dotc.core.StdNames.str.SPECIALIZED_TRAIT_SUFFIX
 import dotty.tools.dotc.typer.Synthesizer
 import dotty.tools.dotc.core.NameKinds
 import NameKinds.*
-import dotty.tools.dotc.inlines.Inlines
+import dotty.tools.dotc.inlines.{Inlines, TraitInlines}
+import TraitInlines.InlineTraitState
 import dotty.tools.dotc.util.Spans.*
 import dotty.tools.dotc.report
 import dotty.tools.dotc.core.Annotations.Annotation
@@ -27,7 +28,6 @@ import dotty.tools.dotc.core.Constants.Constant
 import dotty.tools.dotc.util.SrcPos
 import dotty.tools.dotc.core.Decorators.nestedMap
 import dotty.tools.dotc.core.NameOps.expandedName
-import dotty.tools.dotc.inlines.Inlines.InlineTraitState
 
 import scala.collection.mutable
 import scala.annotation.unspecialized
@@ -64,7 +64,7 @@ class SpecializeInlineTraits extends Phase:
   private def inlineInlineTraitsIfNew(tree: Tree)(using Context) = 
     if !seen.contains(tree.symbol) then
       seen.add(tree.symbol)
-      Inlines.inlineParentInlineTraits(tree)(using inlineTraitCtx)
+      TraitInlines.inlineParentInlineTraits(tree)(using inlineTraitCtx)
     else
       tree
 
@@ -76,7 +76,7 @@ class SpecializeInlineTraits extends Phase:
       override def transform(tree: Tree)(using Context): Tree = 
         tree match {
         case tree: TypeDef if tree.symbol.isInlineTrait =>
-          Inlines.checkAndTransformInlineTrait(tree)
+          TraitInlines.checkAndTransformInlineTrait(tree)
             .pipe(tree => if shouldInline(tree) then inlineInlineTraitsIfNew(tree) else tree)
              // We may need to inline inline traits into the bodies of methods defined inside inline traits.
             .pipe(super.transform)
@@ -358,7 +358,7 @@ class SpecializeInlineTraits extends Phase:
         assert(tree.symbol.isInlineTrait)
         val inlined = {
           given Context = specializedTraitCtx
-          Inlines.inlineParentInlineTraits(Inlines.checkAndTransformInlineTrait(tree))
+          TraitInlines.inlineParentInlineTraits(TraitInlines.checkAndTransformInlineTrait(tree))
         }
         
         val newInlineCtx = specializedTraitCtx.fresh.setInlineTraitState(
@@ -369,7 +369,7 @@ class SpecializeInlineTraits extends Phase:
 
     val generatedClassStats1 = generatedClassStats.map {
       case tree: TypeDef =>
-        val inlined = Inlines.inlineParentInlineTraits(tree)(using specializedTraitCtx)
+        val inlined = TraitInlines.inlineParentInlineTraits(tree)(using specializedTraitCtx)
         val newInlineCtx = ctx.fresh.setInlineTraitState(
           ctx.inlineTraitState.copyInPhase(InlineTraitState.InlineContext.InlineTraits)
         )

@@ -17,6 +17,7 @@ import ast.untpd
 import util.{NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile}
 import typer.{Implicits, ImportInfo, Nullables, SearchHistory, SearchRoot, TypeAssigner, Typer}
 import inlines.Inliner
+import inlines.TraitInlines.InlineTraitState
 import Nullables.*
 import Implicits.ContextualImplicits
 import config.Settings.*
@@ -40,7 +41,6 @@ import java.nio.file.InvalidPathException
 import dotty.tools.dotc.coverage.Coverage
 import dotty.tools.dotc.rewrites.Rewrites
 import scala.annotation.tailrec
-import dotty.tools.dotc.inlines.Inlines.InlineTraitState
 
 object Contexts {
 
