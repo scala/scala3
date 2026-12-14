@@ -28,8 +28,8 @@ def isCaptureChecking(using Context): Boolean =
 /** Are we in the Setup phase preceding CheckCaptures? */
 def isCaptureSetup(using Context): Boolean =
   ctx.phaseId == Phases.checkCapturesPhaseId - 1 && ccState.iterationId > 0
-    // Note: just checking phase id is not enough since Setup would
-    // also be the phase after pattern matcher.
+    // Note: just checking phase id is not enough since Setup is
+    // also the phase after PostTyper.
 
 /** Are we in the CheckCaptures or Setup phase?
  *  Optimized version of `isCaptureChecking || isCaptureSetup
@@ -744,6 +744,17 @@ extension (sym: Symbol) {
     && !sym.allowsRootCapture
     && !defn.isPolymorphicAfterErasure(sym)
     && !defn.isTypeTestOrCast(sym)
+
+  /** If `sym` is a case class selector `_i`, the corresponding parameter accessor,
+   *  otherwise `sym` itself.
+   */
+  def mapCaseAccessor(using Context): Symbol =
+    val cls = sym.maybeOwner
+    if cls.is(CaseClass) && sym.name.isSelectorName then
+      sym.name.selectorIndex match
+        case Some(idx) if idx < cls.caseAccessors.length => cls.caseAccessors(idx)
+        case _ => sym
+    else sym
 
   /** It's a parameter accessor for a parameter that that is not annotated
    *  @constructorOnly or @uncheckedCaptures and that is not a consume parameter.

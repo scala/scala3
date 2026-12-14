@@ -757,12 +757,6 @@ class Inliner(val call: tpd.Tree)(using Context):
         // reference to a private method is kept at runtime.
         cpy.Select(tree)(qual.asInstance(qual.tpe.widen), name)
 
-      case tree: TypeTree if Feature.ccEnabled =>
-        // cc.Setup.setupTraverser.transformTT creates scope-dependent capture types,
-        // cached by tree identity in transform.Recheck.Rechecker.nuTypes. Sharing a
-        // TypeTree would reuse the definition's (or another call's) capture roots
-        // in this expansion. See tests/pos-custom-args/captures/inline-result-captures.scala.
-        tree.cloneIn(tree.source)
       case tree => tree
     }
 

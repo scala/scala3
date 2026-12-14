@@ -102,11 +102,6 @@ class CCState:
 
   private var discardUses: Boolean = false
 
-  /** A switch allowing to ignore classifiers in subsumption checks for
-   *  asInstanceOf applications created by pattern-matches.
-   */
-  var ignoreClassifiers = false
-
   // ------- Caches for symbols --------------------------------------------------
 
   /* A cache for CaptureOps.useSet */
