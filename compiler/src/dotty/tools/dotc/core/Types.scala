@@ -386,7 +386,10 @@ object Types extends TypeUtils, TypeApplications {
       case FlexibleType(_) => false
       case tp: ThisType => true
       case tp: SuperType => true
-      case tp: ClassInfo => !tp.cls.isNullableClass && !tp.isNothingType
+      case tp: ClassInfo =>
+        !tp.cls.isNullableClass && !tp.isNothingType &&
+          // values under MaybeCaseClass must be considered as Maybe
+          !(norMaybe && defn.MaybeCaseClass.derivesFrom(tp.cls))
       case MaybeType(_, errArg) => !norMaybe && !errArg.canBeNull
       case tp: TypeProxy => tp.superType.isNotNull(norMaybe)
       case AndType(tp1, tp2) => tp1.isNotNull(norMaybe) || tp2.isNotNull(norMaybe)
