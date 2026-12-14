@@ -31,6 +31,7 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
   )(using Context): Type =
     var enclMethodType: MethodType | Null = null
     var boundBinders: SimpleIdentitySet[LambdaType] = SimpleIdentitySet.empty
+    var boundRecTypes: SimpleIdentitySet[RecType] = SimpleIdentitySet.empty
     var variance: Int = initialVariance
     var seenExpanded: SimpleIdentitySet[Symbol] = SimpleIdentitySet.empty + defSym
     val leakedPrivates = mutable.ListBuffer.empty[Symbol]
@@ -65,6 +66,7 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
       if leaksPrivate(ref.symbol) then ref.symbol
       else ref.prefix match
         case pre: TermRef => leakedPrivateIn(pre)
+        case pre: ThisType if leaksPrivate(pre.cls) => pre.cls
         case _ => NoSymbol
 
     def isPicklableThis(cls: ClassSymbol): Boolean =
@@ -80,6 +82,7 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
           isPicklableThis(pre.cls)
         case pre: TermRef => isPicklableTermRef(pre)
         case pre: TermParamRef => boundBinders.contains(pre.binder)
+        case pre: RecThis => boundRecTypes.contains(pre.binder)
         case _ => false
 
     def mapVarMirror(ref: TermRef): TermRef =
@@ -135,7 +138,7 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
 
     def widenPrefix(ref1: TermRef, parent: Type): List[Type] = ref1.prefix match
       case pre: ThisType
-      if !pre.cls.isPureClass && !pre.cls.isPackageObject && isPicklableThis(pre.cls) =>
+      if pre.cls.derivesFromCapability && !pre.cls.isPackageObject && isPicklableThis(pre.cls) =>
         List(if pre.cls.is(ModuleClass) then pre.cls.sourceModule.termRef else pre)
       case pre: TermRef =>
         reifyTermRef(pre, parent)
@@ -143,6 +146,17 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
         List(pre)
       case _ =>
         unpicklableFallback(ref1)
+
+    def isOwnResultCap(c: ResultCap): Boolean =
+      defSym.is(Method, butNot = Accessor) && {
+        def matchesInfo(tp: Type): Boolean = tp match
+          case tp: MethodicType if tp eq c.binder => true
+          case tp: MethodOrPoly => matchesInfo(tp.resType)
+          case _ => false
+        matchesInfo(defSym.info) || (c.origin match
+          case lc: LocalCap => lc.ccOwner.isContainedIn(defSym)
+          case _ => false)
+      }
 
     def reifyTermRef(ref: TermRef, parent: Type): List[Type] =
       val ref1 = mapVarMirror(ref)
@@ -172,7 +186,7 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
       case c: ResultCap =>
         if enclMethodType != null && (c.binder eq enclMethodType) then
           List(withClassifier(defn.Caps_fresh.termRef, c.classifier, parent))
-        else if enclMethodType == null && variance >= 0 then
+        else if enclMethodType == null && isOwnResultCap(c) && variance >= 0 then
           // ResultCap bound by `defSym`'s own method type is written as `caps.any` (`^`)
           // in the result type tree and mapped back to `ResultCap` by `Setup.toResultInReturnType`.
           List(withClassifier(defn.Caps_any.termRef, c.classifier, parent))
@@ -199,7 +213,7 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
             case pre: TermParamRef if boundBinders.contains(pre.binder) =>
               List(withClassifier(pre, cls, parent))
             case pre: ThisType
-            if !pre.cls.isPureClass && !pre.cls.isPackageObject && isPicklableThis(pre.cls) =>
+            if pre.cls.derivesFromCapability && !pre.cls.isPackageObject && isPicklableThis(pre.cls) =>
               val base = if pre.cls.is(ModuleClass) then pre.cls.sourceModule.termRef else pre
               List(withClassifier(base, cls, parent))
             case _ =>
@@ -207,7 +221,9 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
         else
           unpicklableFallback(c).map(withClassifier(_, cls, parent))
       case ReadOnly(u) =>
-        reifyCap(u, parent).map(ReadOnlyCapability(_))
+        reifyCap(u, parent).map:
+          case t @ ReadOnlyCapability(_) => t
+          case t => ReadOnlyCapability(t)
       case Classified(u, only, except) =>
         if only == defn.NothingClass then Nil
         else reifyCap(u, parent).map: u1 =>
@@ -227,8 +243,14 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
       case c: TermRef =>
         reifyTermRef(c, parent)
       case c: ThisType =>
-        if isPicklableThis(c.cls) then List(c)
-        else unpicklableFallback(c)
+        if !isPicklableThis(c.cls) then
+          unpicklableFallback(c)
+        else if leaksPrivate(c.cls) then
+          if variance > 0 then List(defn.Caps_any.termRef)
+          else
+            if !leakedPrivates.contains(c.cls) then leakedPrivates += c.cls
+            List(c)
+        else List(c)
       case c: TermParamRef =>
         if boundBinders.contains(c.binder) then List(c)
         else unpicklableFallback(c)
@@ -243,6 +265,8 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
             isPicklableTermRef(mapVarMirror(pre))
           case pre: TermParamRef =>
             boundBinders.contains(pre.binder)
+          case pre: RecThis =>
+            boundRecTypes.contains(pre.binder)
           case _ => false
         if !sym.exists || !picklablePrefix then
           unpicklableFallback(c)
@@ -251,6 +275,7 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
             if leaksPrivate(sym) then sym
             else c.prefix match
               case pre: TermRef => leakedPrivateIn(mapVarMirror(pre))
+              case pre: ThisType if leaksPrivate(pre.cls) => pre.cls
               case _ => NoSymbol
           if leaked.exists then
             if variance > 0 then List(defn.Caps_any.termRef)
@@ -280,9 +305,11 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
       else
         val elems = dedupTypes(refs.elems.toList.flatMap(reifyCap(_, parent1)))
         if elems.isEmpty then
-          if parent1.derivesFromCapability then
-            AnnotatedType(parent1, RetainingAnnotation(defn.RetainsAnnot, defn.NothingType))
-          else parent1
+          parent1 match
+            case AnnotatedType(_, _: RetainingAnnotation) => parent1
+            case _ if parent1.derivesFromCapability =>
+              AnnotatedType(parent1, RetainingAnnotation(defn.RetainsAnnot, defn.NothingType))
+            case _ => parent1
         else parent1 match
           case AnnotatedType(p, prevAnn: RetainingAnnotation) if prevAnn.isStrict =>
             val prevElems = prevAnn.retainedType.retainedElementsRaw
@@ -424,11 +451,11 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
             if tparams.hasSameLengthAs(args) then
               args.lazyZip(origArgs).lazyZip(tparams).map: (a, oa, tp) =>
                 atVariance(variance * tp.paramVarianceSign)(reify(a, oa))
-            else args.zipWithConserve(origArgs)(reify)
+            else atVariance(0)(args.zipWithConserve(origArgs)(reify))
           else if tparams.hasSameLengthAs(args) then
             args.zipWithConserve(tparams): (a, tp) =>
               atVariance(variance * tp.paramVarianceSign)(reify(a, NoType))
-          else args.mapConserve(reify(_, NoType))
+          else atVariance(0)(args.mapConserve(reify(_, NoType)))
         tp.derivedAppliedType(tycon1, args1)
       case tp: MethodType =>
         val (origParams, origRes) =
@@ -439,6 +466,13 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
         mapMethodType(tp, origParams, origRes)
       case tp: PolyType =>
         mapPolyType(tp, orig)
+      case tp: AliasingBounds =>
+        val origAlias =
+          if !orig.exists then NoType
+          else orig.dealias.stripAnnots match
+            case oa: AliasingBounds => oa.alias
+            case _ => NoType
+        tp.derivedAlias(atVariance(0)(reify(tp.alias, origAlias)))
       case tp: TypeBounds =>
         val (origLo, origHi) =
           if !orig.exists then (NoType, NoType)
@@ -453,14 +487,20 @@ class MaterializeCaptures(ccPhase: Phase, checker: CheckCaptures.CheckerAPI):
       case tp: OrType =>
         tp.derivedOrType(reify(tp.tp1, NoType), reify(tp.tp2, NoType))
       case tp: RecType =>
-        tp.derivedRecType(reify(tp.parent, NoType))
+        val savedRecs = boundRecTypes
+        boundRecTypes = boundRecTypes + tp
+        try tp.rebind(reify(tp.parent, NoType))
+        finally boundRecTypes = savedRecs
       case tp: MatchType =>
-        tp.derivedMatchType(reify(tp.bound, NoType), reify(tp.scrutinee, NoType), tp.cases.mapConserve(reify(_, NoType)))
+        tp.derivedMatchType(
+          reify(tp.bound, NoType),
+          atVariance(0)(reify(tp.scrutinee, NoType)),
+          tp.cases.mapConserve(reify(_, NoType)))
       case tp: HKTypeLambda =>
         val savedBinders = boundBinders
         boundBinders = boundBinders + tp
         try tp.derivedLambdaType(
-          paramInfos = tp.paramInfos.mapConserve(reify(_, NoType).bounds),
+          paramInfos = atVariance(0)(tp.paramInfos.mapConserve(reify(_, NoType).bounds)),
           resType = reify(tp.resType, NoType))
         finally boundBinders = savedBinders
       case tp: ExprType =>

@@ -313,8 +313,11 @@ class CheckCaptures extends Recheck, SymTransformer:
     val run = ctx.run
     val matInfo = if run != null then run.lookupMaterializedInfo(symd.symbol) else null
     if matInfo != null then
-      if symd.symbol.isClass then
-        symd.symbol.thisType.asInstanceOf[ThisType].invalidateCaches()
+      val sym = symd.symbol
+      if sym.isClass then
+        sym.thisType.asInstanceOf[ThisType].invalidateCaches()
+      else if sym.is(SelfName) && sym.owner.isClass then
+        sym.owner.thisType.asInstanceOf[ThisType].invalidateCaches()
       base.copySymDenotation(info = matInfo)
     else
       base

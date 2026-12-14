@@ -836,7 +836,7 @@ extension (sym: Symbol) {
   /** Is symbol exempt from checking that its type or uses clause must
    *  be given explicitly? This is the case for symbols that are not
    *  visible outside the compilation unit where they are defined,
-   *  and also for two pragmatic exemptions, explained below.
+   *  and also for the pragmatic exemptions explained below.
    */
   def isExemptFromExplicitChecks(using Context): Boolean =
     sym.isLocalToCompilationUnit

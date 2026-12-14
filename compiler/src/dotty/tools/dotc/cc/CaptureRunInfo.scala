@@ -2,9 +2,10 @@ package dotty.tools.dotc
 package cc
 
 import core.Contexts.{Context, atPhase, ctx}
+import core.Flags.SelfName
 import core.Phases.Phase
 import core.Symbols.Symbol
-import core.Types.Type
+import core.Types.{ThisType, Type}
 import util.EqHashMap
 import config.Printers.capt
 
@@ -27,8 +28,11 @@ trait CaptureRunInfo:
     materializedInfos.lookup(sym)
 
   /** Force `CheckCaptures.transformSym` on every recorded symbol so its post-CC
-   *  denotation is installed immediately (and brought forward across REPL runs
-   *  via `updateValidity`), then clear the map to avoid retaining symbols.
+   *  denotation is installed immediately, and also update its pre-CC denotation
+   *  so subsequent runs in multi-run compilers (e.g. REPL, where `updateValidity`
+   *  brings prior-run denotations forward across runs) see the materialized info
+   *  during `Setup` as well, matching TASTy unpickling. Finally clear the map so
+   *  no symbols are retained.
    */
   def applyAndClearMaterializedInfos(ccPhase: Phase)(using Context): Unit =
     if materializedInfos.size > 0 then
@@ -38,6 +42,18 @@ trait CaptureRunInfo:
             val it = materializedInfos.keysIterator
             while it.hasNext do
               it.next().denot
+        if ccPhase.prev.exists then
+          atPhase(ccPhase.prev):
+            val it = materializedInfos.iterator
+            while it.hasNext do
+              val (sym, matInfo) = it.next()
+              val d = sym.denot
+              if d.exists then
+                d.info = matInfo
+                if sym.isClass then
+                  sym.thisType.asInstanceOf[ThisType].invalidateCaches()
+                else if sym.is(SelfName) && sym.owner.isClass then
+                  sym.owner.thisType.asInstanceOf[ThisType].invalidateCaches()
       finally
         materializedInfos.clear()
 
