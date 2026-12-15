@@ -1,0 +1,84 @@
+package p
+import caps.*
+
+class IO extends SharedCapability, Classifier
+class IOFile extends IO:
+  def read(): Int = 42
+
+class Uncl extends ExclusiveCapability:
+  def use(): Unit = ()
+
+class Ref extends Mutable:
+  var x = 0
+  def get: Int = x
+
+class Box[T](var x: T) extends Mutable
+
+class Inv[T](val x: T):
+  def set(v: T): Unit = ()
+
+object O:
+  // Local invariant val inside inline / transparent inline methods must not
+  // falsely fail materialization with an unpicklable invariant error.
+  inline def okInline(): Unit =
+    val b = Box(Ref())
+    val b2 = b
+    ()
+
+  transparent inline def okTransInline(f: IOFile^) =
+    val b = Box(Ref())
+    val b2 = b
+    f
+
+  // Widening a local or non-cap-object private capability preserves classifiers and `.rd`.
+  def mkClassifiedLocal() =
+    val f = IOFile()
+    () => f.read()
+
+  private type PrivIO^ <: CapSet^{caps.any.only[IO]}
+  private val privIO: IOFile^{PrivIO} = ???
+  def mkClassifiedPriv() = () => privIO.read()
+
+  def mkLocalRO() =
+    val r: Ref^{caps.any.rd} = ???
+    () => r.get
+
+  // Private / local TypeRef capset aliases and bounded abstract capsets.
+  def mkLocalAliasCov(f: IOFile^) =
+    type LocalC^ = CapSet^{f}
+    val g: () ->{LocalC} Int = () => f.read()
+    g
+
+  def mkLocalAliasInv(f: IOFile^) =
+    type LocalC^ = CapSet^{f}
+    val b: Inv[IOFile^{LocalC}] = Inv(f)
+    b
+
+  // Collapsing `caps.any` with sibling refs yields clean `@retainsCap`.
+  def mkAnyWithSibling(f: IOFile^) =
+    val local = Uncl()
+    () =>
+      local.use()
+      f.read()
+
+  // Singleton param accessor refined with a local alias must not leak the local symbol.
+  class SingBox[S <: Singleton](val x: S)
+  def mkSingBox(f: IOFile^) =
+    val local: f.type = f
+    SingBox[f.type](local)
+
+class PrivCapAlias(val a: IOFile^):
+  private type MyCap^ = CapSet^{a}
+  private type Bounded^ <: CapSet^{a}
+  val covAlias =
+    val fn: () ->{MyCap} Int = ???
+    fn
+  val invAlias =
+    val b: Inv[IOFile^{MyCap}] = ???
+    b
+  val covBounded =
+    val fn: () ->{Bounded} Int = ???
+    fn
+
+class MutSetter(val a: Ref^) extends Mutable:
+  var cur = a

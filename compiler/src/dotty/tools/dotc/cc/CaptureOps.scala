@@ -833,10 +833,9 @@ extension (sym: Symbol) {
     && sym.owner.is(Package)
     && sym.owner.name.toString.contains("snippet")
 
-  /** Is symbol exempt from checking that its type or uses clause must
-   *  be given explicitly? This is the case for symbols that are not
-   *  visible outside the compilation unit where they are defined,
-   *  and also for the pragmatic exemptions explained below.
+  /** Is symbol exempt from explicit `uses` clause and `Capability` inheritance checks?
+   *  This is the case for symbols that are not visible outside the compilation unit
+   *  where they are defined, and also for the pragmatic exemptions explained below.
    */
   def isExemptFromExplicitChecks(using Context): Boolean =
     sym.isLocalToCompilationUnit
@@ -948,7 +947,7 @@ class CleanupRetains(using Context) extends TypeMap:
     case tp @ AnnotatedType(parent, annot: RetainingAnnotation) =>
       if Feature.ccEnabled then
         retainsFound = true
-        if annot.symbol == defn.RetainsCapAnnot then tp
+        if annot.symbol == defn.RetainsCapAnnot then tp.derivedAnnotatedType(this(parent), annot)
         else AnnotatedType(this(parent), RetainingAnnotation(annot.symbol.asClass, defn.NothingType))
       else this(parent)
     case tp @ AnnotatedType(parent, annot) if annot.symbol == defn.DeclaredAnnot =>

@@ -27,16 +27,20 @@ class MaterializeCaptures(
 
   /** Convert a CC-inferred type `ccType` into a picklable Scala 3 type with
    *  `RetainingAnnotation`s that conforms to `origType` outside capture checking.
+   *  When `reportErrors` is false (for local definitions inside `inline` methods),
+   *  returns `NoType` instead of reporting errors so the caller can fall back to
+   *  `@caps.inferred`.
    */
   private def reifyCapturingType(
     ccType: Type,
     origType: Type,
     defSym: Symbol,
-    initialVariance: Int = 1
+    initialVariance: Int = 1,
+    reportErrors: Boolean = true
   )(using Context): Type =
-    val leakedPrivates = mutable.ListBuffer.empty[Symbol]
-    val unpicklableInvariants = mutable.ListBuffer.empty[Capability]
-    val unpicklableRefinements = mutable.ListBuffer.empty[Symbol]
+    var leakedPrivates: List[Symbol] = Nil
+    var unpicklableInvariants: List[Capability] = Nil
+    var unpicklableRefinements: List[Symbol] = Nil
 
     def accessBoundary(sym: Symbol): Symbol =
       if sym.is(Private) || !sym.owner.isClass then sym.owner
@@ -46,7 +50,7 @@ class MaterializeCaptures(
 
     // Evaluate privacy against pre-CC flags since Setup strips `Private` from
     // refining parameter accessors during CheckCaptures.
-    val defBoundary: Symbol = atPhase(ccPhase.prev)(accessBoundary(defSym))
+    lazy val defBoundary: Symbol = atPhase(ccPhase.prev)(accessBoundary(defSym))
 
     /** Would referring to `other` in `defSym`'s signature be flagged by `Checking.checkNoPrivateLeaks`? */
     def leaksPrivate(other: Symbol): Boolean = atPhase(ccPhase.prev):
@@ -81,7 +85,7 @@ class MaterializeCaptures(
     /** Parameter accessors explicitly refined in `origType` before capture checking,
      *  mapped to the explicitly written refinement infos.
      */
-    val explicitRefinedMembers: mutable.HashMap[Symbol, List[Type]] =
+    lazy val explicitRefinedMembers: mutable.HashMap[Symbol, List[Type]] =
       val acc = mutable.HashMap.empty[Symbol, List[Type]]
       if origType.exists then
         atPhase(ccPhase.prev):
@@ -157,7 +161,7 @@ class MaterializeCaptures(
         if variance > 0 then List(defn.Caps_any.termRef)
         else if variance < 0 then Nil
         else
-          if !unpicklableInvariants.contains(c) then unpicklableInvariants += c
+          if !unpicklableInvariants.contains(c) then unpicklableInvariants = c :: unpicklableInvariants
           Nil
 
       def checkPrivateLeak(tp: NamedType, result: Type)(widen: => List[Type]): List[Type] =
@@ -165,23 +169,31 @@ class MaterializeCaptures(
         if !leaked.exists then List(result)
         else if variance > 0 then widen
         else
-          if !leakedPrivates.contains(leaked) then leakedPrivates += leaked
+          if !leakedPrivates.contains(leaked) then leakedPrivates = leaked :: leakedPrivates
           List(result)
 
       /** Try expanding `ref` to the reification of its underlying `captureSetOfInfo`
-       *  in covariant position, provided this does not degrade to a root/global cap.
+       *  in covariant position. When `allowGlobalCap` is false, refuses expansions that
+       *  degrade to a root/global cap so private members can prefer widening to their
+       *  enclosing prefix.
        */
-      def tryExpandCapSet(ref: TermRef, parent: Type): Option[List[Type]] =
+      def tryExpandCapSet(
+        ref: TermRef | TypeRef,
+        parent: Type,
+        allowGlobalCap: Boolean = false
+      ): Option[List[Type]] =
         if seenExpanded.contains(ref.symbol) then None
         else
           val cs = ref.captureSetOfInfo
-          if (cs eq CaptureSet.Fluid) || cs.elems.isEmpty || cs.elems.exists(_.core.isInstanceOf[RootCapability]) then None
+          if (cs eq CaptureSet.Fluid) || cs.elems.isEmpty
+              || (!allowGlobalCap && cs.elems.exists(_.core.isInstanceOf[RootCapability]))
+          then None
           else
             val saved = seenExpanded
             seenExpanded = seenExpanded + ref.symbol
             try
               val expanded = cs.elems.toList.flatMap(reifyCap(_, parent))
-              if expanded.exists(mentionsGlobalCap) then None
+              if !allowGlobalCap && expanded.exists(mentionsGlobalCap) then None
               else Some(expanded)
             finally seenExpanded = saved
 
@@ -218,15 +230,20 @@ class MaterializeCaptures(
         val ref1 = mapVarMirror(ref)
         if !isPicklableTermRef(ref1) then
           if variance > 0 then
-            tryExpandCapSet(ref, parent).getOrElse(List(defn.Caps_any.termRef))
+            tryExpandCapSet(ref, parent, allowGlobalCap = true).getOrElse(List(defn.Caps_any.termRef))
           else
             unpicklableFallback(ref)
         else
           // In covariant position, first try expanding to a private member's own
           // capture set (e.g. a private alias of a public parameter); otherwise widen
-          // to its enclosing prefix so the pickled signature does not leak private members.
+          // to its enclosing prefix, falling back to expanding with global caps so
+          // classifiers / `.rd` are preserved when the prefix itself is not a capability.
           checkPrivateLeak(ref1, ref1):
-            tryExpandCapSet(ref, parent).getOrElse(widenPrefix(ref1.prefix, ref1, parent))
+            tryExpandCapSet(ref, parent).getOrElse:
+              val widened = widenPrefix(ref1.prefix, ref1, parent)
+              if widened.exists(mentionsGlobalCap) then
+                tryExpandCapSet(ref, parent, allowGlobalCap = true).getOrElse(widened)
+              else widened
 
       def reifyCap(c: Capability, parent: Type): List[Type] = c match
         case GlobalAny =>
@@ -299,19 +316,40 @@ class MaterializeCaptures(
               val pre1 = mapVarMirror(pre)
               if pre1 eq pre then c else TypeRef(pre1, sym)
             case _ => c
+          def expandAlias: Option[List[Type]] =
+            if sym.exists && c1.info.isTypeAlias && !sym.isOpaqueAlias && !seenExpanded.contains(sym) then
+              val cs = c.captureSetOfInfo
+              if cs eq CaptureSet.Fluid then None
+              else
+                val saved = seenExpanded
+                seenExpanded = seenExpanded + sym
+                try Some(cs.elems.toList.flatMap(reifyCap(_, parent)))
+                finally seenExpanded = saved
+            else None
           if !sym.exists || !isPicklablePrefix(c1.prefix, sym) then
-            unpicklableFallback(c)
+            expandAlias.getOrElse:
+              if variance > 0 then
+                tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse(List(defn.Caps_any.termRef))
+              else
+                unpicklableFallback(c)
+          else if leakedPrivateIn(c1).exists then
+            expandAlias.getOrElse:
+              checkPrivateLeak(c1, c1):
+                tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse(List(defn.Caps_any.termRef))
           else
-            checkPrivateLeak(c1, c1)(List(defn.Caps_any.termRef))
+            List(c1)
         case c: TypeParamRef =>
           if boundBinders.contains(c.binder) then List(c)
           else unpicklableFallback(c)
 
-      def dedupTypes(ts: List[Type]): List[Type] =
-        val buf = mutable.ListBuffer.empty[Type]
-        for t <- ts do
-          if !buf.exists(_ =:= t) then buf += t
-        buf.toList
+      def normalizeCapElems(ts: List[Type]): List[Type] =
+        if ts.exists(_ eq defn.Caps_any.termRef) && !ts.exists(_ eq defn.Caps_fresh.termRef) then
+          List(defn.Caps_any.termRef)
+        else
+          val buf = mutable.ListBuffer.empty[Type]
+          for t <- ts do
+            if !buf.exists(_ =:= t) then buf += t
+          buf.toList
 
       def mkRetainingAnnot(annotCls: ClassSymbol, elems: List[Type]): RetainingAnnotation =
         if annotCls == defn.RetainsAnnot && elems.length == 1 && (elems.head eq defn.Caps_any.termRef) then
@@ -323,7 +361,7 @@ class MaterializeCaptures(
       def wrapWithRetains(parent1: Type, refs: CaptureSet): Type =
         if refs eq CaptureSet.Fluid then parent1
         else
-          val elems = dedupTypes(refs.elems.toList.flatMap(reifyCap(_, parent1)))
+          val elems = normalizeCapElems(refs.elems.toList.flatMap(reifyCap(_, parent1)))
           if elems.isEmpty then
             parent1 match
               case AnnotatedType(_, _: RetainingAnnotation) => parent1
@@ -333,7 +371,7 @@ class MaterializeCaptures(
           else parent1 match
             case AnnotatedType(p, prevAnn: RetainingAnnotation) if prevAnn.isStrict =>
               val prevElems = prevAnn.retainedType.retainedElementsRaw
-              val all = dedupTypes(prevElems ++ elems)
+              val all = normalizeCapElems(prevElems ++ elems)
               AnnotatedType(p, mkRetainingAnnot(defn.RetainsAnnot, all))
             case _ =>
               AnnotatedType(parent1, mkRetainingAnnot(defn.RetainsAnnot, elems))
@@ -353,7 +391,7 @@ class MaterializeCaptures(
               val elems1 = elems.mapConserve(substCap)
               val parent1 = this(parent)
               if elems1 ne elems then
-                AnnotatedType(parent1, mkRetainingAnnot(ann.symbol.asClass, dedupTypes(elems1)))
+                AnnotatedType(parent1, mkRetainingAnnot(ann.symbol.asClass, normalizeCapElems(elems1)))
               else
                 t.derivedAnnotatedType(parent1, ann)
             case t @ AnnotatedType(parent, ann) =>
@@ -429,7 +467,7 @@ class MaterializeCaptures(
           val nonFluid = css.filterNot(_ eq CaptureSet.Fluid)
           if nonFluid.isEmpty then ExprType(res1)
           else
-            val elems = dedupTypes(nonFluid.flatMap(_.elems.toList.flatMap(reifyCap(_, res1))))
+            val elems = normalizeCapElems(nonFluid.flatMap(_.elems.toList.flatMap(reifyCap(_, res1))))
             if elems.isEmpty then ExprType(res1)
             else ExprType(AnnotatedType(res1, mkRetainingAnnot(defn.RetainsByNameAnnot, elems)))
 
@@ -474,18 +512,22 @@ class MaterializeCaptures(
               if origMbr.exists && !isExplicit then
                 if atPhase(ccPhase.prev)(origMbr.is(Private)) then
                   if variance <= 0 && !(parent.memberInfo(origMbr) frozen_<:< rinfo) then
-                    if !unpicklableRefinements.contains(origMbr) then unpicklableRefinements += origMbr
+                    if !unpicklableRefinements.contains(origMbr) then unpicklableRefinements = origMbr :: unpicklableRefinements
                   this(parent)
                 else
                   val parent1 = this(parent)
                   val mbrInfo = atPhase(ccPhase.prev)(parent1.memberInfo(origMbr))
                   val widenedRinfo = rinfo match
-                    case ref: TermRef if !origMbr.info.isSingleton =>
-                      val rawWiden = ref.widen.stripCapturing
-                      val base =
-                        if atPhase(ccPhase.prev)(!(mbrInfo <:< rawWiden)) then mbrInfo.stripAnnots
-                        else rawWiden
-                      CapturingType(base, ref.captureSet)
+                    case ref: TermRef =>
+                      val ref1 = mapVarMirror(ref)
+                      if origMbr.info.isSingleton && isPicklableTermRef(ref1) && !leakedPrivateIn(ref1).exists then
+                        ref1
+                      else
+                        val rawWiden = ref.widen.stripCapturing
+                        val base =
+                          if atPhase(ccPhase.prev)(!(mbrInfo <:< rawWiden)) then mbrInfo.stripAnnots
+                          else rawWiden
+                        CapturingType(base, ref.captureSet)
                     case _ => rinfo
                   val rinfo1 = this(widenedRinfo)
                   if rinfo1 =:= mbrInfo && !rinfo1.existsPart(_.isInstanceOf[AnnotatedType]) then
@@ -518,25 +560,27 @@ class MaterializeCaptures(
     end reifier
 
     val result = reifier(ccType)
-    for leaked <- leakedPrivates do
-      report.error(
-        em"non-private ${defSym.showLocated} refers to private $leaked\nin its inferred type signature $result",
-        defSym.srcPos)
-    if unpicklableInvariants.nonEmpty then
-      val capsStr = unpicklableInvariants.map(_.showAsCapability).mkString(", ")
-      report.error(
-        em"""${defSym.showLocated} needs an explicit type annotation because its inferred type $ccType
-            |contains unpicklable capability $capsStr in an invariant position.""",
-        defSym.srcPos)
-    if unpicklableRefinements.nonEmpty then
-      val mbrsStr = unpicklableRefinements.reverse.map(_.name.show).mkString(", ")
-      report.error(
-        em"""${defSym.showLocated} needs an explicit type annotation because its inferred type $ccType
-            |refines private parameter $mbrsStr in a non-covariant position.""",
-        defSym.srcPos)
-    if (leakedPrivates.nonEmpty || unpicklableInvariants.nonEmpty || unpicklableRefinements.nonEmpty)
-        && origType.exists then origType
-    else result
+    val hasErrors = leakedPrivates.nonEmpty || unpicklableInvariants.nonEmpty || unpicklableRefinements.nonEmpty
+    if !hasErrors then result
+    else if !reportErrors then NoType
+    else
+      for leaked <- leakedPrivates.reverse do
+        report.error(
+          em"non-private ${defSym.showLocated} refers to private $leaked\nin its inferred type signature $result",
+          defSym.srcPos)
+      if unpicklableInvariants.nonEmpty then
+        val capsStr = unpicklableInvariants.reverse.map(_.showAsCapability).mkString(", ")
+        report.error(
+          em"""${defSym.showLocated} needs an explicit type annotation because its inferred type $ccType
+              |contains unpicklable capability $capsStr in an invariant position.""",
+          defSym.srcPos)
+      if unpicklableRefinements.nonEmpty then
+        val mbrsStr = unpicklableRefinements.map(_.name.show).mkString(", ")
+        report.error(
+          em"""${defSym.showLocated} needs an explicit type annotation because its inferred type $ccType
+              |refines private parameter $mbrsStr in a non-covariant position.""",
+          defSym.srcPos)
+      if origType.exists then origType else result
   end reifyCapturingType
 
   /** Strip `@caps.declared` annotations that were only needed between PostTyper and Setup. */
@@ -560,6 +604,9 @@ class MaterializeCaptures(
         inferredTypes(vd.symbol) = vd.tpt.nuType
       case _ =>
 
+    def isNonLocalMember(sym: Symbol): Boolean =
+      sym.owner.isClass && !sym.owner.isLocalToBlock
+
     def shouldMaterialize(sym: Symbol, inInline: Boolean): Boolean =
       sym.exists
       && !sym.isConstructor
@@ -568,7 +615,7 @@ class MaterializeCaptures(
       && !sym.is(ModuleVal)
       && !sym.isAnonymousFunction
       && !Synthetics.isExcluded(sym)
-      && (sym.owner.isClass && !sym.owner.isLocalToBlock || inInline)
+      && (isNonLocalMember(sym) || inInline)
 
     val ccCtx = ctx
     // Construct `stripDecl` at `ccPhase.prev` so `TypeMap.mapOver` / `SubstBindingMap`
@@ -602,6 +649,13 @@ class MaterializeCaptures(
       private var inInline = false
       private val materializedSetters = EqHashMap[Symbol, Type]()
 
+      private def markInferredTpt(tpt: Tree, tpe: Type)(using Context): Tree =
+        if tpe.isRepeatedParam || tpe.hasAnnotation(defn.InferredAnnot) then
+          if tpe ne tpt.tpe then tpt.withType(tpe) else tpt
+        else
+          TypeTree(AnnotatedType(tpe, Annotation(defn.InferredAnnot, tpt.span)))
+            .withSpan(tpt.span).withAttachmentsFrom(tpt)
+
       private def updateTpt(tpt: Tree, sym: Symbol)(using Context): (Tree, Boolean) =
         tpt match
           case tpt: InferredTypeTree if shouldMaterialize(sym, inInline) =>
@@ -609,14 +663,42 @@ class MaterializeCaptures(
             if ccTpe != null then
               val origCleaned = stripDecl(tpt.tpe)
               val initVar = if sym.is(Mutable) then 0 else 1
-              val reified = reifyCapturingType(ccTpe, origCleaned, sym, initialVariance = initVar)(using ccCtx)
-              if reified ne tpt.tpe then
+              val isMember = isNonLocalMember(sym)
+              val reified = reifyCapturingType(
+                ccTpe, origCleaned, sym, initialVariance = initVar, reportErrors = isMember
+              )(using ccCtx)
+              if !reified.exists then
+                // Local definition inside an `inline` method with an unpicklable type:
+                // mark `@caps.inferred` so call sites of transparent inlines re-infer it.
+                (markInferredTpt(tpt, origCleaned), false)
+              else if reified ne tpt.tpe then
                 capt.println(i"materialize inferred type of $sym: ${tpt.tpe} --> $reified")
                 (TypeTree(reified, inferred = true).withSpan(tpt.span).withAttachmentsFrom(tpt), true)
               else (tpt, false)
             else (transform(tpt), false)
           case _ =>
             (transform(tpt), false)
+
+      private def materializeSetter(sym: Symbol, matTpe: Type)(using Context): Unit =
+        val setter = sym.setter
+        if setter.exists then
+          setter.info match
+            case mt: MethodType if mt.paramInfos.lengthCompare(1) == 0 =>
+              recordInfo(setter, mt.derivedLambdaType(paramInfos = matTpe :: Nil))
+              materializedSetters(setter) = matTpe
+              setter.rawParamss match
+                case (p :: Nil) :: Nil => recordInfo(p, matTpe)
+                case _ =>
+              val d0 = setter.denot
+              inContext(ccCtx):
+                val frozenCcTpe = sym.info
+                val d1 = setter.denot
+                if d1.exists && (d1 ne d0) then
+                  d1.info match
+                    case cmt: MethodType if cmt.paramInfos.lengthCompare(1) == 0 =>
+                      d1.info = cmt.derivedLambdaType(paramInfos = frozenCcTpe :: Nil)
+                    case _ =>
+            case _ =>
 
       override def transform(tree: Tree)(using Context): Tree = tree match
         case tree: ValDef =>
@@ -625,27 +707,7 @@ class MaterializeCaptures(
           if sym.exists && !sym.is(Param) then
             if materialized then
               recordInfo(sym, tpt1.tpe)
-              if sym.is(Mutable) then
-                val setter = sym.setter
-                if setter.exists then
-                  setter.info match
-                    case mt: MethodType if mt.paramInfos.lengthCompare(1) == 0 =>
-                      recordInfo(setter, mt.derivedLambdaType(paramInfos = tpt1.tpe :: Nil))
-                      materializedSetters(setter) = tpt1.tpe
-                      setter.rawParamss match
-                        case (p :: Nil) :: Nil => recordInfo(p, tpt1.tpe)
-                        case _ =>
-                      val ccTpe = inferredTypes.lookup(sym)
-                      if ccTpe != null then
-                        val d0 = setter.denot
-                        inContext(ccCtx):
-                          val d1 = setter.denot
-                          if d1.exists && (d1 ne d0) then
-                            d1.info match
-                              case cmt: MethodType if cmt.paramInfos.lengthCompare(1) == 0 =>
-                                d1.info = cmt.derivedLambdaType(paramInfos = ccTpe :: Nil)
-                              case _ =>
-                    case _ =>
+              if sym.is(Mutable) then materializeSetter(sym, tpt1.tpe)
             else
               val cleaned = stripDecl(sym.info)
               if cleaned ne sym.info then recordInfo(sym, cleaned)
@@ -702,35 +764,38 @@ class MaterializeCaptures(
                 if !impl1.self.isEmpty && impl1.self.tpt.tpe.exists then impl1.self.tpt.tpe
                 else cls.appliedRef
               val reified = reifyCapturingType(
-                CapturingType(selfBase, selfRefs), selfBase, cls, initialVariance = -1)(using ccCtx)
-              val cinfo = cls.classInfo
-              cinfo.selfInfo match
-                case selfSym: Symbol =>
-                  recordInfo(selfSym, replaceRefinedBase(selfSym.info, reified))
-                case existing: Type =>
-                  recordInfo(cls, cinfo.derivedClassInfo(selfInfo = replaceRefinedBase(existing, reified)))
-              val self1 =
-                if impl1.self.isEmpty then
-                  untpd.ValDef(nme.WILDCARD, TypeTree(reified).withSpan(impl1.span.startPos), EmptyTree)
-                    .withType(NoType)
-                    .withSpan(impl1.span.startPos)
-                else
+                CapturingType(selfBase, selfRefs), selfBase, cls,
+                initialVariance = -1, reportErrors = !cls.isLocalToBlock
+              )(using ccCtx)
+              if !reified.exists then
+                if !impl1.self.isEmpty then
                   val tptSpan = if impl1.self.tpt.span.exists then impl1.self.tpt.span else impl1.self.span
-                  cpy.ValDef(impl1.self)(
-                    tpt = TypeTree(reified).withSpan(tptSpan).withAttachmentsFrom(impl1.self.tpt))
-              cpy.Template(impl1)(self = self1)
+                  cpy.Template(impl1)(self = cpy.ValDef(impl1.self)(
+                    tpt = markInferredTpt(impl1.self.tpt.withSpan(tptSpan), stripDecl(selfBase))))
+                else impl1
+              else
+                val cinfo = cls.classInfo
+                cinfo.selfInfo match
+                  case selfSym: Symbol =>
+                    recordInfo(selfSym, replaceRefinedBase(selfSym.info, reified))
+                  case existing: Type =>
+                    recordInfo(cls, cinfo.derivedClassInfo(selfInfo = replaceRefinedBase(existing, reified)))
+                    if impl1.self.symbol.exists then
+                      recordInfo(impl1.self.symbol, reified)
+                val self1 =
+                  if impl1.self.isEmpty then
+                    untpd.ValDef(nme.WILDCARD, TypeTree(reified).withSpan(impl1.span.startPos), EmptyTree)
+                      .withType(NoType)
+                      .withSpan(impl1.span.startPos)
+                  else
+                    val tptSpan = if impl1.self.tpt.span.exists then impl1.self.tpt.span else impl1.self.span
+                    cpy.ValDef(impl1.self)(
+                      tpt = TypeTree(reified).withSpan(tptSpan).withAttachmentsFrom(impl1.self.tpt))
+                cpy.Template(impl1)(self = self1)
             else impl1
           cpy.TypeDef(tree)(rhs = impl2)
         case tree @ Typed(expr, tpt: InferredTypeTree) if inInline =>
-          val expr1 = transform(expr)
-          val tpe1 = stripDecl(tpt.tpe)
-          val tpt1 =
-            if tpe1.isRepeatedParam || tpe1.hasAnnotation(defn.InferredAnnot) then
-              if tpe1 ne tpt.tpe then tpt.withType(tpe1) else tpt
-            else
-              TypeTree(AnnotatedType(tpe1, Annotation(defn.InferredAnnot, tpt.span)))
-                .withSpan(tpt.span).withAttachmentsFrom(tpt)
-          cpy.Typed(tree)(expr1, tpt1)
+          cpy.Typed(tree)(transform(expr), markInferredTpt(tpt, stripDecl(tpt.tpe)))
         case tree: TypeTree =>
           val tpe1 = stripDecl(tree.tpe)
           if tpe1 ne tree.tpe then tree.withType(tpe1) else tree
