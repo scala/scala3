@@ -22,12 +22,14 @@ object Maybe {
    *  if `T` can be compared with `U`. This is needed since `T` is not a subtype
    *  of `T ? E`; values of `T` are instead adapted to `T ? E` when needed.
    */
-  given canEqualMaybeRight[T, U, E](using eq: CanEqual[T, U]): CanEqual[T, Maybe[U, E]] = CanEqual.derived
+  given canEqualMaybeRight[T, U, E](using eq: CanEqual[T, U]): CanEqual[T, Maybe[U, Null]] = CanEqual.derived
 
   /** A value of a maybe type `T ? E` can be compared with a value of type `U`
    *  if `T` can be compared with `U`.
    */
-  given canEqualMaybeLeft[T, U, E](using eq: CanEqual[T, U]): CanEqual[Maybe[T, E], U] = CanEqual.derived
+  given canEqualMaybeLeft[T, U, E](using eq: CanEqual[T, U]): CanEqual[Maybe[T, Null], U] = CanEqual.derived
+
+  given canEqualMaybe[T1, T2, E1, E2](using eqT: CanEqual[T1, T2], eqE: CanEqual[E1, E2]): CanEqual[Maybe[T1, E1], Maybe[T2, E2]] = CanEqual.derived
 
   extension [A, E](x: Maybe[A, E])
     inline def ? (using maybe.CanErr[E]): A =

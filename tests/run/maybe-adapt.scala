@@ -17,7 +17,7 @@ def k(x: String | Null): String ? Any = x
   val y: String? = x
   assert(y == null)
 
-  assert(h(1) == 1)
+  assert((h(1): Any) == 1)
   h(2) match
     case Ok(n) => assert(n == 2)
     case Err(_) => assert(false)

@@ -123,5 +123,5 @@ def maybeReverse(s: String?): String? = s match
   assert(foo(11) == null)
   assert(bar(6) == 6)
   assert(bar(-1) == null)
-  assert(baz(6) == 6)
+  assert(baz(6) == Ok(6))
   assert(baz(-1) == Err("not positive"), baz(-1))

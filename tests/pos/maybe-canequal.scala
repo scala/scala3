@@ -5,12 +5,10 @@ class A
 class B
 
 object Universal:
-  def test(s: String?, t: String, i: Int ? String, a: A?, b: B) =
+  def test(s: String?, t: String, a: A?, b: B) =
     s == t
     t == s
     s != "x"
-    i == 1
-    1 == i
     s == s
     a == b   // as for A == B: universal equality for classes without CanEqual
 
@@ -23,3 +21,12 @@ object Strict:
     s == s2
     c == c1
     c1 == c
+
+  // Two maybe types are comparable if both their payload types and their error types are
+  class E derives CanEqual
+  def maybes(i: Int ? E, j: Int ? E, c: C ? E, c2: C?, s: String?) =
+    i == j
+    c == c
+    c2 == c2
+    s == s
+    i != j
