@@ -196,6 +196,7 @@ InfixType         ::=  RefinedType {id [nl] RefinedType}                        
                     |  RefinedType ‘^’                                          -- under captureChecking
 RefinedType       ::=  AnnotType {[nl] Refinement}                              RefinedTypeTree(t, ds)
                     |  AnnotType {[nl] Refinement} ‘^’ CaptureSet               -- under captureChecking
+                    |  AnnotType {[nl] Refinement} ‘?’                          -- under errorHandling
 AnnotType         ::=  SimpleType {Annotation}                                  Annotated(t, annot)
 AnnotType1        ::=  SimpleType1 {Annotation}                                 Annotated(t, annot)
 
@@ -296,8 +297,8 @@ SimpleExpr        ::=  SimpleRef
                     |  SimpleExpr ArgumentExprs                                 Apply(expr, args)
                     |  SimpleExpr ColonArgument                                 -- under language.experimental.fewerBraces
                     |  SimpleExpr ‘_’                                           PostfixOp(expr, _) (to be dropped)
-                    |  SimpleExpr '?'                                           -- under language.experimental.magic
-                    |  XmlExpr							                             -- to be dropped
+                    |  SimpleExpr ‘?’                                           -- under language.experimental.errorHandling
+                    |  XmlExpr							-- to be dropped
 ColonArgument     ::=  colon {LambdaStart}
                        indent (CaseClauses | Block) outdent
                     |  colon LambdaStart {LambdaStart} expr ENDlambda                         -- ENDlambda is inserted for each production at next EOL

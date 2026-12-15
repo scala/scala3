@@ -865,7 +865,7 @@ object PatternMatcher {
       Inliner(plan)
     }
 
-    /** Drop tests that are oposites of previously established tests.
+    /** Drop tests that are opposites of previously established tests.
      *
      *  When we have the following shape:
      *

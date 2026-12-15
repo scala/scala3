@@ -717,7 +717,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
      *      - otherwise again return `ownType`
      *    - if the prototype is not an application, return the shadowed type
      *  We ignore shadowed types if they are in the empty package or if they are experimental
-     *  but the access is not from an experimentl context.
+     *  but the access is not from an experimental context.
      */
     def checkNotShadowed(ownType: Type): Type =
       def ignore(shadowed: Symbol) =

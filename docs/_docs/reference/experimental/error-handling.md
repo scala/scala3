@@ -84,7 +84,7 @@ The representation of maybe types is very similar to [@sjrd](https://github.com/
  - `T? <: T | Null`, for all types `T` that are disjoint from `Null` and that are not themselves maybe types.
  - The maybe type constructor is covariant: if `T1 <: T2` then `T1? <: T2?`.
  - An expression of type `T` or `T | Null` is automatically widened to an expected
-   type `T?` if `T` is disjoint from `Null` and is not itself a maybe type. `T` is known to be disjoint from `Null` if it is, for instance, a non-nullable class type, a constant type other than `Null`, or a union or intersection of such types. The widening is part of the implicit conversions defined in Section 6.26 of the language spec, which are tried when adapting a term to an expected type.
+   type `T?` if `T` is disjoint from `Null` and is not itself a maybe type. `T` is known to be disjoint from `Null` if it is, for instance, a non-nullable class type, a constant type other than `Null`, or a union or intersection of such types. The widening is tried when adapting a term to an expected type, before and independently of the implicit conversions defined in Section 6.26 of the language spec.
 
 Since widening is an adaptation of a term to its expected type and not a subtyping rule, it applies only at the top level of an expected type, and only if that type is itself a maybe type. For instance:
 ```scala
@@ -297,6 +297,27 @@ The `?` postfix operator is defined as follows in the `Maybe` companion object:
       case Err(e) => break(Err(e))
 ```
 Because everything is inline, the existing implementation of `boundary` will translate `maybe` blocks to tight code that uses jumps instead of exceptions for aborting.
+
+The `maybe` object also defines two `provided` methods that abort a `maybe` block if a condition does not hold. `provided(cond)` aborts with a `null` error, and `provided(cond, err)` aborts with error `err`:
+```scala
+  inline def provided(inline cond: Boolean)(using CanErr[Null]): Unit
+  inline def provided[E](inline cond: Boolean, inline err: E)(using CanErr[E]): Unit
+```
+For instance:
+```scala
+  import maybe.provided
+
+  def parseNat(str: String): Int? =
+    maybe:
+      val n = str.parseInt?
+      provided(n >= 0)
+      n
+
+  def safeSqrt(x: Double): Double ? String =
+    maybe:
+      provided(x >= 0, "number may not be negative")
+      math.sqrt(x)
+```
 
 If we look at the implied typing rules for `maybe` and `?`, we notice a pleasing duality:
 

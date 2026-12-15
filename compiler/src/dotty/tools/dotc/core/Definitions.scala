@@ -508,10 +508,6 @@ class Definitions {
   @tu lazy val MaybeCaseClass: ClassSymbol = requiredClass("scala.runtime.MaybeCase")
   @tu lazy val ValidClass: ClassSymbol = requiredClass("scala.runtime.Valid")
   @tu lazy val FailClass: ClassSymbol = requiredClass("scala.runtime.Fail")
-  @tu lazy val maybeModule: Symbol = requiredModule("scala.maybe")
-    @tu lazy val maybe_provided1: Symbol = maybeModule.info.member(termName("provided")).suchThat(_.info.isInstanceOf[MethodType]).symbol
-    @tu lazy val maybe_provided2: Symbol = maybeModule.info.member(termName("provided")).suchThat(_.info.isInstanceOf[PolyType]).symbol
-    @tu lazy val maybe_CanErr: Symbol = maybeModule.requiredType("CanErr")
 
   @tu lazy val OkModule: Symbol = requiredModule("scala.Ok")
     @tu lazy val Ok_apply: Symbol = OkModule.requiredMethod(nme.apply)

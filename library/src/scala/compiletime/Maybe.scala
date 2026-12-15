@@ -4,12 +4,12 @@ import scala.runtime.Valid
 import annotation.experimental
 import scala.util.boundary.break
 
-/** Under experimental.maybe, a trait backing maybe types `T?` */
+/** Under experimental.errorHandling, a trait backing maybe types `T?` */
 @experimental
 sealed trait Maybe[+T, +E] extends Any, Matchable {
   def isEmpty: Boolean
 
-  /** The `get` methiod needs to exist for pattern matching, but it is
+  /** The `get` method needs to exist for pattern matching, but it is
    *  not accessible to user programs.
    */
   private[compiletime] def get: T
