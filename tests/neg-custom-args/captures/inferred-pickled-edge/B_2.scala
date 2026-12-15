@@ -11,6 +11,17 @@ def test(f: File^, o: OuterPrivObj^, ra: Ref^, rb: Ref^) =
   val _: Ref^ = r1.x
   val rBad: Inv[Ref^{}] = mk() // error
 
+  val mkF = O.mkFunFresh()
+  val rf = mkF()
+  val _: () => Int = rf.x
+  val rfBad: () -> Int = rf.x // error
+
+  val pr = O.explicitAndCCRef(f, ???)
+  val _: f.type = pr._1.a
+  val _: File^ = pr._2.a
+  val _: File^{f} = pr._2.b
+  val prBad: File^{} = pr._2.a // error
+
   val po: () ->{o} Unit = o.pubPrivObj
   val poBad: () -> Unit = o.pubPrivObj // error
   val pn: () ->{o} Unit = o.pubNested

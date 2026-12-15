@@ -1682,7 +1682,7 @@ class CheckCaptures extends Recheck, SymTransformer:
           if ac.isEmpty then ctx
           else ctx.withProperty(CaptureSet.AssumedContains, Some(ac))
 
-        try checkInferredResult(super.recheckDefDef(tree, sym)(using bodyCtx), tree)
+        try super.recheckDefDef(tree, sym)(using bodyCtx)
         finally
           if !sym.isAnonymousFunction then
             // Anonymous functions propagate their type to the enclosing environment
@@ -1714,7 +1714,7 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  REPL wrapper objects are exempt since they are invisible to the user
      *  and should not impose explicit type requirements on REPL definitions.
      */
-    def checkInferredResult(tp: Type, tree: ValOrDefDef)(using Context): Type = {
+    def checkInferredResult(tp: Type, tree: ValDef)(using Context): Type = {
       val sym = tree.symbol
 
       def covers(classCapset: CaptureSet, fieldClassifiers: List[ClassSymbol]): Boolean =

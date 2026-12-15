@@ -16,7 +16,17 @@ object O:
     b
 
   // Non-covariant fresh inside function result needs dependent function preservation
+  // without leaking `caps.fresh` into the non-dependent `Function0` parent
   def mkInvFresh() = () => Inv(Ref())
+  def mkFunFresh() = () =>
+    val r = Ref()
+    Inv(() => r.get)
+
+  // Mix an explicit singleton refinement on a param accessor with a CC-synthesized one
+  class PubRef(val a: File^, val b: File^)
+  def explicitAndCCRef(f: File^, e: PubRef { val a: f.type }) =
+    val local = File()
+    (e, PubRef(local, f))
 
   // By-name parameter inside OrType (tests reifyByName without relying on top-level orig)
   def byNameOrInt(b: Boolean, f: (=> Int) => Int) = if b then f else 0
