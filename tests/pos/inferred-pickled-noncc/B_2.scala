@@ -19,3 +19,4 @@ def useFromNonCC(c: Counter, h: Holder, f: File, o: Outer) =
 def id[T](x: () => T): () => T = x
 val liftedInvFresh = id(O.mkInvFresh())
 val liftedFunFresh = id(O.mkFunFresh())
+val liftedOuterInnerFresh = id(O.mkOuterAndInnerFresh())

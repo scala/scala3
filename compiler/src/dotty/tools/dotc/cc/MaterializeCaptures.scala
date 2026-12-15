@@ -67,18 +67,31 @@ class MaterializeCaptures(
         case pre: ThisType => leakedPrivateIn(pre.tref)
         case _ => NoSymbol
 
-    /** Parameter accessors explicitly refined in `origType` before capture checking. */
-    val explicitRefinedParamAccessors: SimpleIdentitySet[Symbol] =
-      var acc: SimpleIdentitySet[Symbol] = SimpleIdentitySet.empty
+    /** Underlying class symbol of a refined type parent, unwrapping stacked
+     *  refinements, annotations/captures, and non-opaque type aliases.
+     */
+    def refinedClassSymbol(tp: Type): Symbol = tp match
+      case RefinedType(parent, _, _) => refinedClassSymbol(parent)
+      case AnnotatedType(parent, _) => refinedClassSymbol(parent)
+      case _ =>
+        val dealiased = tp.dealias
+        if dealiased ne tp then refinedClassSymbol(dealiased)
+        else tp.typeSymbol
+
+    /** Parameter accessors explicitly refined in `origType` before capture checking,
+     *  mapped to the explicitly written refinement infos.
+     */
+    val explicitRefinedMembers: mutable.HashMap[Symbol, List[Type]] =
+      val acc = mutable.HashMap.empty[Symbol, List[Type]]
       if origType.exists then
         atPhase(ccPhase.prev):
           var seenAliases: SimpleIdentitySet[Symbol] = SimpleIdentitySet.empty
           def collect(tp: Type): Unit = tp.foreachPart:
-            case RefinedType(parent, rname, _) =>
-              val cls = parent.stripAnnots.typeSymbol
+            case RefinedType(parent, rname, rinfo) =>
+              val cls = refinedClassSymbol(parent)
               if cls.isClass && !defn.isFunctionClass(cls) then
                 val mbr = cls.info.decl(rname).suchThat(_.is(ParamAccessor)).symbol
-                if mbr.exists then acc += mbr
+                if mbr.exists then acc(mbr) = rinfo :: acc.getOrElse(mbr, Nil)
             case tr: TypeRef if !tr.symbol.isClass && !seenAliases.contains(tr.symbol) =>
               val dealiased = tr.dealias
               if dealiased ne tr then
@@ -434,25 +447,30 @@ class MaterializeCaptures(
             case tp @ defn.RefinedFunctionOf(mt: MethodType) =>
               val (mt1, emittedFresh) = mapMethodType(mt)
               val keepDependent = emittedFresh && !mt1.resType.containsGlobalFreshDirectly
-              atPhase(ccPhase.prev)(mt1.toFunctionType(alwaysDependent = keepDependent)) match
-                case rt @ RefinedType(parent @ AppliedType(tycon, args), nme.apply, _)
-                if emittedFresh && defn.isFunctionClass(tycon.typeSymbol) =>
-                  val res1 = replaceFreshWithAny(args.last)
-                  if res1 eq args.last then rt
-                  else rt.derivedRefinedType(parent.derivedAppliedType(tycon, args.init :+ res1), nme.apply, mt1)
-                case res => res
+              atPhase(ccPhase.prev):
+                mt1.toFunctionType(alwaysDependent = keepDependent) match
+                  case rt @ RefinedType(parent @ AppliedType(tycon, args), nme.apply, _)
+                  if emittedFresh && defn.isFunctionClass(tycon.typeSymbol) =>
+                    val res1 = replaceFreshWithAny(args.last)
+                    if res1 eq args.last then rt
+                    else rt.derivedRefinedType(parent.derivedAppliedType(tycon, args.init :+ res1), nme.apply, mt1)
+                  case res => res
             case tp @ RefinedType(parent, rname, rinfo) =>
-              val cls = parent.stripCapturing.typeSymbol
+              val cls = refinedClassSymbol(parent)
               val origMbr =
                 if cls.isClass && !defn.isFunctionClass(cls) then
                   atPhase(ccPhase.prev)(cls.info.decl(rname).suchThat(_.is(ParamAccessor)).symbol)
                 else NoSymbol
               val isExplicit =
                 origMbr.exists
-                && explicitRefinedParamAccessors.contains(origMbr)
-                && (rinfo match
-                  case ref: TermRef => isPicklableTermRef(mapVarMirror(ref))
-                  case _ => true)
+                && explicitRefinedMembers.get(origMbr).exists: origInfos =>
+                  rinfo match
+                    case ref: TermRef =>
+                      val ref1 = mapVarMirror(ref)
+                      isPicklableTermRef(ref1) && origInfos.exists:
+                        case origRef: TermRef => origRef.symbol == ref1.symbol
+                        case _ => true
+                    case _ => true
               if origMbr.exists && !isExplicit then
                 if atPhase(ccPhase.prev)(origMbr.is(Private)) then
                   if variance <= 0 && !(parent.memberInfo(origMbr) frozen_<:< rinfo) then
@@ -486,7 +504,13 @@ class MaterializeCaptures(
               val parent1 =
                 try this(tp.parent)
                 finally boundRecTypes = savedRecs
-              atPhase(ccPhase.prev)(tp.rebind(parent1))
+              if parent1 eq tp.parent then tp
+              else atPhase(ccPhase.prev):
+                val rt = RecType(rt => parent1.substRecThis(tp, rt.recThis))
+                val isReferenced = rt.isReferredToBy(rt.parent) || rt.parent.existsPart:
+                  case AnnotatedType(_, ann: RetainingAnnotation) => rt.isReferredToBy(ann.tpe)
+                  case _ => false
+                if isReferenced then rt else rt.parent
             case tp: LazyRef =>
               this(tp.ref)
             case _ =>
@@ -546,8 +570,11 @@ class MaterializeCaptures(
       && !Synthetics.isExcluded(sym)
       && (sym.owner.isClass && !sym.owner.isLocalToBlock || inInline)
 
-    val stripDecl = stripDeclared
     val ccCtx = ctx
+    // Construct `stripDecl` at `ccPhase.prev` so `TypeMap.mapOver` / `SubstBindingMap`
+    // does not match `RetainingAnnotation` via `CapturingType.unapply` when rebuilding
+    // `MethodType` / `PolyType` after stripping `@caps.declared`.
+    val stripDecl = atPhase(ccPhase.prev)(stripDeclared)
 
     def updateMethodResult(info: Type, paramss: List[ParamClause], newRes: Type)(using Context): Type =
       (info, paramss) match
@@ -573,6 +600,7 @@ class MaterializeCaptures(
 
     val updater = new TreeMap:
       private var inInline = false
+      private val materializedSetters = EqHashMap[Symbol, Type]()
 
       private def updateTpt(tpt: Tree, sym: Symbol)(using Context): (Tree, Boolean) =
         tpt match
@@ -597,6 +625,27 @@ class MaterializeCaptures(
           if sym.exists && !sym.is(Param) then
             if materialized then
               recordInfo(sym, tpt1.tpe)
+              if sym.is(Mutable) then
+                val setter = sym.setter
+                if setter.exists then
+                  setter.info match
+                    case mt: MethodType if mt.paramInfos.lengthCompare(1) == 0 =>
+                      recordInfo(setter, mt.derivedLambdaType(paramInfos = tpt1.tpe :: Nil))
+                      materializedSetters(setter) = tpt1.tpe
+                      setter.rawParamss match
+                        case (p :: Nil) :: Nil => recordInfo(p, tpt1.tpe)
+                        case _ =>
+                      val ccTpe = inferredTypes.lookup(sym)
+                      if ccTpe != null then
+                        val d0 = setter.denot
+                        inContext(ccCtx):
+                          val d1 = setter.denot
+                          if d1.exists && (d1 ne d0) then
+                            d1.info match
+                              case cmt: MethodType if cmt.paramInfos.lengthCompare(1) == 0 =>
+                                d1.info = cmt.derivedLambdaType(paramInfos = ccTpe :: Nil)
+                              case _ =>
+                    case _ =>
             else
               val cleaned = stripDecl(sym.info)
               if cleaned ne sym.info then recordInfo(sym, cleaned)
@@ -607,9 +656,17 @@ class MaterializeCaptures(
           val savedInline = inInline
           if sym.is(Inline) then inInline = true
           try
-            val paramss1 = transformParamss(tree.paramss)
+            val setterParamTpe = materializedSetters.lookup(sym)
+            val paramss1 =
+              if setterParamTpe != null then
+                tree.paramss match
+                  case ((p: ValDef) :: Nil) :: Nil =>
+                    val ptpt = TypeTree(setterParamTpe).withSpan(p.tpt.span).withAttachmentsFrom(p.tpt)
+                    List(List(cpy.ValDef(p)(tpt = ptpt)))
+                  case _ => transformParamss(tree.paramss)
+              else transformParamss(tree.paramss)
             val (tpt1, materialized) = updateTpt(tree.tpt, sym)
-            if sym.exists && !sym.isConstructor then
+            if sym.exists && !sym.isConstructor && setterParamTpe == null then
               if materialized then
                 val newInfo = updateMethodResult(sym.info, tree.paramss, tpt1.tpe)
                 if newInfo ne sym.info then recordInfo(sym, newInfo)

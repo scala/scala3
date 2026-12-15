@@ -21,12 +21,23 @@ object O:
   def mkFunFresh() = () =>
     val r = Ref()
     Inv(() => r.get)
+  def mkDepFresh() = (x: Ref^) => (x, Inv(Ref()))
+  def mkPolyFresh() = [T] => (x: T) => (x, Inv(Ref()))
+  def mkContraPoly() = (f: [C^] => (x: File^{C}) => Unit) => ()
+  def mkOuterAndInnerFresh() = () =>
+    val r = Ref()
+    (Inv(r), () => Ref())
 
   // Mix an explicit singleton refinement on a param accessor with a CC-synthesized one
   class PubRef(val a: File^, val b: File^)
+  type MyPubRef = PubRef
   def explicitAndCCRef(f: File^, e: PubRef { val a: f.type }) =
     val local = File()
     (e, PubRef(local, f))
+  def mkAliasRefRaw(x: File^): MyPubRef { val a: x.type } = ???
+  def mkAliasRef(x: File^) = mkAliasRefRaw(x)
+  def explicitAndCCRefDistinct(f: File^, g: File^, e: PubRef { val a: f.type }) =
+    (e, PubRef(g, f))
 
   // By-name parameter inside OrType (tests reifyByName without relying on top-level orig)
   def byNameOrInt(b: Boolean, f: (=> Int) => Int) = if b then f else 0

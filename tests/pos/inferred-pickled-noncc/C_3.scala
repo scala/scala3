@@ -10,3 +10,6 @@ def useBackInCC() =
   val _: Ref = i1.x
   val i2 = liftedFunFresh()
   val _: () => Int = i2.x
+  val (i3, fn3) = liftedOuterInnerFresh()
+  val _: Ref = i3.x
+  val _: Ref = fn3()

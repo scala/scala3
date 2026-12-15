@@ -869,6 +869,42 @@ class ReplCompilerTests extends ReplTest:
       assertTrue(s"expected capture error for dependent method, got:\n$out",
         out.contains("cannot flow into capture set {}"))
 
+  @Test def `cc multi-line materialized mutable var setter`: Unit =
+    initially:
+      run("import language.experimental.captureChecking")
+    .andThen:
+      run("import caps.{Stateful, ExclusiveCapability}")
+    .andThen:
+      storedOutput() // discard
+      run("""class File extends ExclusiveCapability
+            |class VarHolder(val f: File^) extends Stateful {
+            |  var fn = () => f
+            |}""".stripMargin)
+    .andThen:
+      assertTrue(storedOutput().contains("// defined class VarHolder"))
+      run("""def okVar(vh: VarHolder^): Unit = {
+            |  vh.fn = () => vh.f
+            |  vh.fn_=(() => vh.f)
+            |  val _: () ->{vh.f} File^{vh.f} = vh.fn
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput().trim
+      assertTrue(s"expected okVar definition, got:\n$out", out.startsWith("def okVar("))
+      run("""def badVar(vh: VarHolder^, other: File^): Unit = {
+            |  vh.fn = () => other
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for var assignment, got:\n$out",
+        out.contains("not included in the allowed capture set") || out.contains("cannot flow into capture set"))
+      run("""def badSetter(vh: VarHolder^, other: File^): Unit = {
+            |  vh.fn_=(() => other)
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for var setter, got:\n$out",
+        out.contains("not included in the allowed capture set") || out.contains("cannot flow into capture set"))
+
   @Test def `i16250 nested global language imports error`: Unit = initially:
     for feature <- List("captureChecking", "pureFunctions", "separationChecking", "safe") do
       run(s"def test = { import language.experimental.$feature; 1 }")
