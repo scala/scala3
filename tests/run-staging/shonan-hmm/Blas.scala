@@ -24,7 +24,7 @@ class Blas2[Idx, T, Unt](tring: Ring[T], vec: VecROp[Idx, T, Unt]) extends Blas1
   }
 
   implicit class Blas2MatOps(a: Vec[Idx, Vec[Idx, T]]) {
-    def *(v: Vec[Idx, T]): Vec[Idx, T] = a.vecMap(x => v dot x)
+    def *(v: Vec[Idx, T]): Vec[Idx, T] = a.vecMap(x => v.dot(x))
   }
   override def toString(): String = s"Blas2($tring, $vec)"
 }

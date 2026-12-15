@@ -450,10 +450,10 @@ object Float extends AnyValCompanion {
     def abs: Float = java.lang.Math.abs(self)
 
     /** Returns `this` if `this > that` or `that` otherwise. */
-    def max(that: Float): Float = java.lang.Math.max(self, that)
+    infix def max(that: Float): Float = java.lang.Math.max(self, that)
 
     /** Returns `this` if `this < that` or `that` otherwise. */
-    def min(that: Float): Float = java.lang.Math.min(self, that)
+    infix def min(that: Float): Float = java.lang.Math.min(self, that)
 
     /** Returns the sign of `this`.
       *

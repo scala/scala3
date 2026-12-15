@@ -9,9 +9,9 @@ object test {
   }
 
   def foo[F[_], G[_], A](
-    keq: (F KSUB Option, Option KSUB F),
-    ksub: Option KSUB G,
-    sub: F[A] SUB G[Int],
+    keq: (KSUB[F, Option], KSUB[Option, F]),
+    ksub: KSUB[Option, G],
+    sub: SUB[F[A], G[Int]],
     a: A
   ) =
     keq._1 match { case KSUB.Refl() =>

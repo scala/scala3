@@ -3,16 +3,16 @@ object Test {
   import java.util.Comparator
 
   class C1(val s: String) extends Comparable[C1] {
-    def compareTo(other: C1) = s compareTo other.s
+    def compareTo(other: C1) = s.compareTo(other.s)
     override def toString = s
   }
   class C2(val s: String) {
-    def compareTo(other: C2) = s compareTo other.s
+    def compareTo(other: C2) = s.compareTo(other.s)
     override def toString = s
   }
 
   implicit val cmp: Comparator[C2] = new Comparator[C2] {
-    def compare(p1: C2, p2: C2) = p2.s compareTo p1.s
+    def compare(p1: C2, p2: C2) = p2.s.compareTo(p1.s)
   }
 
   val words = "zip foo bar baz aggle bing bong" split ' '

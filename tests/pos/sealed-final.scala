@@ -10,5 +10,5 @@ final class Baz2 extends Foo
 
 object Test {
   // bar should be inlined now
-  def f = Foo.mkFoo() bar 10
+  def f = Foo.mkFoo().bar(10)
 }

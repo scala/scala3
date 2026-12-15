@@ -15,7 +15,7 @@ object StructuralTypes/*<-example::StructuralTypes.*/:
   val user/*<-example::StructuralTypes.user.*/ = null.asInstanceOf/*->scala::Any#asInstanceOf().*/[FooUser/*->example::StructuralTypes.FooUser#*/]
   user/*->example::StructuralTypes.user.*/.name/*->example::StructuralTypes.User#name().*/
   user/*->example::StructuralTypes.user.*/.age/*->example::StructuralTypes.User#age().*/
-  val fooBar/*<-example::StructuralTypes.fooBar.*/ = user/*->example::StructuralTypes.user.*/ foo/*->example::StructuralTypes.FooUser#foo().*/ 123
+  val fooBar/*<-example::StructuralTypes.fooBar.*/ = user/*->example::StructuralTypes.user.*/.foo/*->example::StructuralTypes.FooUser#foo().*/(123)
   val V/*<-example::StructuralTypes.V.*/: Object/*->java::lang::Object#*/ {
     def scalameta/*<-local0*/: String/*->scala::Predef.String#*/
   } = /*<-local2*/new:

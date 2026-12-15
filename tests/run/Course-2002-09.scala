@@ -24,9 +24,9 @@ class Adder(a1: Quantity,a2: Quantity,sum: Quantity) extends Constraint {
   def dropValue: Unit = {
     a1.forgetValue(this); a2.forgetValue(this); sum.forgetValue(this);
   }
-  a1 connect this;
-  a2 connect this;
-  sum connect this;
+  a1.connect(this);
+  a2.connect(this);
+  sum.connect(this);
 }
 
 class Multiplier(m1: Quantity, m2: Quantity, prod: Quantity)
@@ -42,9 +42,9 @@ class Multiplier(m1: Quantity, m2: Quantity, prod: Quantity)
   def dropValue: Unit = {
     m1.forgetValue(this); m2.forgetValue(this); prod.forgetValue(this);
   }
-  m1 connect this;
-  m2 connect this;
-  prod connect this;
+  m1.connect(this);
+  m2.connect(this);
+  prod.connect(this);
 }
 
 class Squarer(square: Quantity, root: Quantity) extends Constraint {
@@ -57,8 +57,8 @@ class Squarer(square: Quantity, root: Quantity) extends Constraint {
   def dropValue: Unit = {
     square.forgetValue(this); root.forgetValue(this);
   }
-  square connect this;
-  root connect this;
+  square.connect(this);
+  root.connect(this);
 }
 
 class Eq(a: Quantity, b: Quantity) extends Constraint {
@@ -69,14 +69,14 @@ class Eq(a: Quantity, b: Quantity) extends Constraint {
   def dropValue: Unit = {
     a.forgetValue(this); b.forgetValue(this);
   }
-  a connect this;
-  b connect this;
+  a.connect(this);
+  b.connect(this);
 }
 
 class Constant(q: Quantity, v: Double) extends Constraint {
   def newValue: Unit = sys.error("Constant.newValue");
   def dropValue: Unit = sys.error("Constant.dropValue");
-  q connect this;
+  q.connect(this);
   q.setValue(v, this);
 }
 
@@ -90,7 +90,7 @@ class Probe(name: String, q: Quantity) extends Constraint {
     }
     Console.println("Probe: " + name + " = " + vstr);
   }
-  q connect this
+  q.connect(this)
 }
 
 class Quantity() {

@@ -687,10 +687,10 @@ object Byte extends AnyValCompanion {
     def abs: Byte = java.lang.Math.abs(self.toInt).toByte
 
     /** Returns `this` if `this > that` or `that` otherwise. */
-    def max(that: Byte): Byte = java.lang.Math.max(self.toInt, that.toInt).toByte
+    infix def max(that: Byte): Byte = java.lang.Math.max(self.toInt, that.toInt).toByte
 
     /** Returns `this` if `this < that` or `that` otherwise. */
-    def min(that: Byte): Byte = java.lang.Math.min(self.toInt, that.toInt).toByte
+    infix def min(that: Byte): Byte = java.lang.Math.min(self.toInt, that.toInt).toByte
 
     /** Returns the sign of `this`.
       *

@@ -63,7 +63,7 @@ object Test extends App {
     // and generate an inline method with pre-defined "BodyToInline" annotation.
     // It's doable, just extra work.
 
-  (1 until 10).foreach(x += _)
+  (1.until(10)).foreach(x += _)
     // expands to same as above
 
   assert(x == 90)

@@ -16,19 +16,19 @@ trait At[L <: Tuple, N <: Nat, Out] {
 }
 
 object At {
-  implicit def caseZero[H, T <: Tuple]: At[H TCons T, Zero, H] =
-    new At[H TCons T, Zero, H] {
-      def apply(l: H TCons T): H = {
-        val (h TCons _) = l
+  implicit def caseZero[H, T <: Tuple]: At[TCons[H, T], Zero, H] =
+    new At[TCons[H, T], Zero, H] {
+      def apply(l: TCons[H, T]): H = {
+        val (TCons(h, _)) = l
         h
       }
     }
 
   implicit def caseN[H, T <: Tuple, N <: Nat, O]
-    (implicit a: At[T, N, O]): At[H TCons T, Succ[N], O] =
-      new At[H TCons T, Succ[N], O] {
-        def apply(l: H TCons T): O = {
-          val (_ TCons t) = l
+    (implicit a: At[T, N, O]): At[TCons[H, T], Succ[N], O] =
+      new At[TCons[H, T], Succ[N], O] {
+        def apply(l: TCons[H, T]): O = {
+          val (TCons(_, t)) = l
           a(t)
         }
       }
@@ -44,11 +44,11 @@ trait PhantomGet[K, M <: Tuple, I <: Nat] // extends PhantomAny
 
 object PhantomGet {
   implicit def getHead[K, V, T <: Tuple]
-    : PhantomGet[K, HEntry[K, V] TCons T, Zero] = null
+    : PhantomGet[K, TCons[HEntry[K, V], T], Zero] = null
 
   implicit def getTail[K, H, T <: Tuple, I <: Nat]
     (implicit t: PhantomGet[K, T, I])
-    : PhantomGet[K, H TCons T, Succ[I]] = null
+    : PhantomGet[K, TCons[H, T], Succ[I]] = null
 }
 
 // Syntax ---------------------------------------------------------------------

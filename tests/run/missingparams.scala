@@ -17,5 +17,5 @@ object Test extends App {
   val foo1 = new Foo(42)
   val foo2 = new Foo(-42)
 
-  println(foo1 intersect foo2)
+  println(foo1.intersect(foo2))
 }

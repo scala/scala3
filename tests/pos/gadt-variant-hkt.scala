@@ -8,7 +8,7 @@ object test {
     def mk[T](t: T): F[T]
   }
 
-  def foo[F[_]](mkr: Mkr[F], sub: F KSUB Option): Option[Int] =
+  def foo[F[_]](mkr: Mkr[F], sub: KSUB[F, Option]): Option[Int] =
     sub match {
       case KSUB.Refl() =>
         mkr.mk(0)
@@ -19,7 +19,7 @@ object test {
   }
 
   // f <: g & x <: T ==> f[x] <: g[T]
-  def bar[F[_], G[_], X](fx: F[X], ksub: F KSUB G, sub: X SUB Int) =
+  def bar[F[_], G[_], X](fx: F[X], ksub: KSUB[F, G], sub: SUB[X, Int]) =
     ksub match {
       case _: KSUB.Refl[s] =>
         sub match {

@@ -344,8 +344,8 @@ object M9 {
     def derive(v: Var): Expr = this match {
       case Number(_) => Number(0)
       case Var(name) => if (name == v.name) Number(1) else Number(0)
-      case Sum(e1, e2) => Sum(e1 derive v, e2 derive v)
-      case Prod(e1, e2) => Sum(Prod(e1, e2 derive v), Prod(e2, e1 derive v))
+      case Sum(e1, e2) => Sum(e1.derive(v), e2.derive(v))
+      case Prod(e1, e2) => Sum(Prod(e1, e2.derive(v)), Prod(e2, e1.derive(v)))
     }
   }
   case class Number(x: Int) extends Expr {
@@ -364,7 +364,7 @@ object M9 {
   def test = {
     val x = Var("x");
     val f0 = Prod(x, x);
-    val f1 = f0 derive x;
+    val f1 = f0.derive(x);
     Console.println("f (x) = " + f0);
     Console.println("f'{x} = " + f1);
     Console.println();
@@ -387,8 +387,8 @@ object MA {
     def derive(v: Var): Expr = this match {
       case Number(_) => Number(0)
       case Var(name) => if (name == v.name) Number(1) else Number(0)
-      case Sum(e1, e2) => (e1 derive v) + (e2 derive v)
-      case Prod(e1, e2) => e1 * (e2 derive v) + e2 * (e1 derive v)
+      case Sum(e1, e2) => (e1.derive(v)) + (e2.derive(v))
+      case Prod(e1, e2) => e1 * (e2.derive(v)) + e2 * (e1.derive(v))
     }
   }
   case class Number(x: Int) extends Expr {
@@ -431,12 +431,12 @@ object MA {
     val x = Var("x");
 
     val f0 = x * x;
-    val f1 = f0 derive x;
+    val f1 = f0.derive(x);
     Console.println("f (x) = " + f0);
     Console.println("f'{x} = " + f1);
 
     val g0 = Number(2) * x * x + Number(3) * x;
-    val g1 = g0 derive x;
+    val g1 = g0.derive(x);
     Console.println("g (x) = " + g0);
     Console.println("g'{x} = " + g1);
     Console.println("g (3) = " + evalvars(List(("x",3)))(g0));
@@ -524,7 +524,7 @@ object MB {
       case (_         , _         )                  => {
         val l = this.term;
         val r = that.term;
-        if (l equ r) Lit(this.count + that.count) * r else Add(this, that)
+        if (l.equ(r)) Lit(this.count + that.count) * r else Add(this, that)
       }
     } else that + this;
 
@@ -551,9 +551,9 @@ object MB {
       case (Mul(ll,lr), r         )                    => ll * (lr * r)
       case (Add(ll,lr), r         )                    => ll * r + lr * r
       case (Lit(l)    , Lit(r)    )                    => Lit(l * r)
-      case (Var(_)    , Var(_)    ) if (this equ that) => Pow(this,2)
-      case (Var(_)    , Pow(r,n)  ) if (this equ r)    => Pow(this,n + 1)
-      case (Pow(ll,lr), Pow(rl,rr)) if (ll equ rl)     => Pow(ll,lr + rr)
+      case (Var(_)    , Var(_)    ) if (this.equ(that)) => Pow(this,2)
+      case (Var(_)    , Pow(r,n)  ) if (this.equ(r))    => Pow(this,n + 1)
+      case (Pow(ll,lr), Pow(rl,rr)) if (ll.equ(rl))     => Pow(ll,lr + rr)
       case (l         , Mul(rl,rr)) if (rl *<= l)      => (rl * l) * rr
       case (_         , _         )                    => Mul(this,that)
     } else that * this;
@@ -570,9 +570,9 @@ object MB {
     def derive(v: Var): Expr = this match {
       case Lit(_) => Lit(0)
       case Var(name) => if (name == v.name) Lit(1) else Lit(0)
-      case Add(e1, e2) => (e1 derive v) + (e2 derive v)
-      case Mul(e1, e2) => e1 * (e2 derive v) + e2 * (e1 derive v)
-      case Pow(e1, i2) => Lit(i2) * (e1 derive v) * (e1 ^ (i2 - 1))
+      case Add(e1, e2) => (e1.derive(v)) + (e2.derive(v))
+      case Mul(e1, e2) => e1 * (e2.derive(v)) + e2 * (e1.derive(v))
+      case Pow(e1, i2) => Lit(i2) * (e1.derive(v)) * (e1 ^ (i2 - 1))
     }
 
     def evaluate(vars: List[(String,Int)]): Int = this match {
@@ -586,9 +586,9 @@ object MB {
     def equ(that: Expr): Boolean = (this,that) match {
       case (Lit(l)    ,Lit(r))     => l == r
       case (Var(l)    ,Var(r))     => l == r
-      case (Add(ll,lr),Add(rl,rr)) => (ll equ rl) && (lr equ rr)
-      case (Mul(ll,lr),Mul(rl,rr)) => (ll equ rl) && (lr equ rr)
-      case (Pow(ll,lr),Pow(rl,rr)) => (ll equ rl) && (lr == rr)
+      case (Add(ll,lr),Add(rl,rr)) => (ll.equ(rl)) && (lr.equ(rr))
+      case (Mul(ll,lr),Mul(rl,rr)) => (ll.equ(rl)) && (lr.equ(rr))
+      case (Pow(ll,lr),Pow(rl,rr)) => (ll.equ(rl)) && (lr == rr)
       case _ => false
     }
 

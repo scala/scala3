@@ -36,9 +36,9 @@ object Inferred {
 
   val nn = bar(NIL)
 
-  val ints: LIST[Int] = NIL prepend 1
+  val ints: LIST[Int] = NIL.prepend(1)
 
-  val ints1 = NIL prepend 1 prepend 2
+  val ints1 = NIL.prepend(1).prepend(2)
 
   val a = if (1 == 0) NIL else ints
 
@@ -50,7 +50,7 @@ object Inferred {
 
   def cl = ((x: Int) => x + 1)
 
-  val ints2 = ints map (_ + 1)
+  val ints2 = ints.map(_ + 1)
 
   val ints3 = new CONS[Int](1, NIL)
 

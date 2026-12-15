@@ -3,8 +3,8 @@ package test
 // Cats Xor, Scalaz \/, scala.util.Either
 sealed abstract class Xor[+A, +B] extends Product with Serializable
 object Xor {
-  final case class Left[+A](a: A) extends (A Xor Nothing)
-  final case class Right[+B](b: B) extends (Nothing Xor B)
+  final case class Left[+A](a: A) extends (Xor[A, Nothing])
+  final case class Right[+B](b: B) extends (Xor[Nothing, B])
 }
 
 object TestXor {

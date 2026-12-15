@@ -50,7 +50,7 @@ object Serialization {
     }
 
   def RecSerializable[T, U](implicit
-      ev1: T unfolds U,
+      ev1: unfolds[T, U],
       ev2: Serializable[U]
     ): Serializable[T]  =
     new Serializable[T] {
@@ -59,7 +59,7 @@ object Serialization {
     }
 
   implicit def ShapedSerializable[T, U](implicit
-      ev1: T shaped U,
+      ev1: shaped[T, U],
       ev2: Serializable[U]
     ): Serializable[T]  =
     new Serializable[T] {

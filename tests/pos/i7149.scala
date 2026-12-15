@@ -3,7 +3,7 @@ trait ZIO[-R, +E, +A] { self =>
   final def +++[R1, B, E1 >: E](that: ZIO[R1, E1, B]): ZIO[Either[R, R1], E1, Either[A, B]] =
     for {
       e <- ZIO.environment[Either[R, R1]]
-      r <- e.fold(self.map(Left(_)) provide _, that.map(Right(_)) provide _)
+      r <- e.fold(self.map(Left(_)).provide(_), that.map(Right(_)).provide(_))
     } yield r
     // Found:    (Left[A, Any] | Right[Any, B])(r)
     // Required: Either[A, B]

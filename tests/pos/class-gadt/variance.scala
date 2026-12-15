@@ -3,7 +3,7 @@ object variance {
 		case Refl[S]() extends SUB[S, S]
 	// Covariant
 	class C1[+T](v: T){
-		def foo(ev: T SUB Int): Int =
+		def foo(ev: SUB[T, Int]): Int =
 			ev match {
 				case SUB.Refl() => v
 			}
@@ -13,7 +13,7 @@ object variance {
 	class B2[-T](v: T){}
 
 	class C2[-T](v: T){
-		def foo(ev: Int SUB T): B2[T] =
+		def foo(ev: SUB[Int, T]): B2[T] =
 			ev match {
 				case SUB.Refl() => new B2(v)
 			}
@@ -28,7 +28,7 @@ object variance {
 	}
 
 	class C3[+T](v: T) extends A3[T](v){
-		def foo(ev: T SUB Int): Int =
+		def foo(ev: SUB[T, Int]): Int =
 			ev match {
 				case SUB.Refl() => value
 			}
@@ -41,7 +41,7 @@ object variance {
 	}
 
 	class C4[T](v: T) extends A4[T](v){
-		def foo(ev: T SUB Int): Int =
+		def foo(ev: SUB[T, Int]): Int =
 			ev match {
 				case SUB.Refl() => value
 			}
@@ -55,7 +55,7 @@ object variance {
 	}
 
 	class C5[-T](v: T) extends A5[T](v){
-		def foo(ev: Int SUB T): B5[T] =
+		def foo(ev: SUB[Int, T]): B5[T] =
 			ev match {
 				case SUB.Refl() => value
 			}
@@ -69,7 +69,7 @@ object variance {
 	}
 
 	class C6[-T](v: T) extends A6[T](v){
-		def foo(ev: Int SUB T): B6[T] =
+		def foo(ev: SUB[Int, T]): B6[T] =
 			ev match {
 				case SUB.Refl() => value
 			}

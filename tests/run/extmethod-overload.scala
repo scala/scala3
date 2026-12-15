@@ -103,7 +103,7 @@ object Test extends App {
     }
 
   import D.*
-  assert((1 yy 2) == 3)  // imported extension method takes precedence
+  assert((1.yy(2)) == 3)  // imported extension method takes precedence
 
   trait Rectangle {
     def a: Long

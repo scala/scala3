@@ -25,10 +25,10 @@ object Test {
     def n = ys.length
     assert(xs(0).length == n)
     val zs = Array.ofDim[Double](nrows, ncols)
-    for (i <- intWrapper(0) until nrows)
-      for (j <- 0 until ncols) {
+    for (i <- intWrapper(0).until(nrows))
+      for (j <- 0.until(ncols)) {
         var x = 0.0
-        for (k <- 0 until n)
+        for (k <- 0.until(n))
           x += xs(i)(k) * ys(k)(j)
         zs(i)(j) = x
       }
@@ -55,10 +55,10 @@ object Test {
     1.until(10).foreach(i => println(i))
     1.until(10).foreach(println(_))
     1.until(10).foreach(println)
-    for (i <- 1 to 10) println(i)
+    for (i <- 1.to(10)) println(i)
 
-    for (k1 <- 1 to 10)
-      for (k2 <- 1 to 10)
+    for (k1 <- 1.to(10))
+      for (k2 <- 1.to(10))
         println(s"$k1")
 
     val xs = Array(1, 2, 3, 4)

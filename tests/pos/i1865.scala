@@ -19,6 +19,6 @@ class AbsCell2 {
 object init {
   def main = {
     val cell = new AbsCell2 { val init = new Node }
-    cell set (new cell.T)
+    cell.set(new cell.T)
   }
 }

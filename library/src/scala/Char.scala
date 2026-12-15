@@ -689,10 +689,10 @@ object Char extends AnyValCompanion {
     def abs: Char = self
 
     /** Returns `this` if `this > that` or `that` otherwise. */
-    def max(that: Char): Char = java.lang.Math.max(self.toInt, that.toInt).toChar
+    infix def max(that: Char): Char = java.lang.Math.max(self.toInt, that.toInt).toChar
 
     /** Returns `this` if `this < that` or `that` otherwise. */
-    def min(that: Char): Char = java.lang.Math.min(self.toInt, that.toInt).toChar
+    infix def min(that: Char): Char = java.lang.Math.min(self.toInt, that.toInt).toChar
 
     /** Returns the sign of `this`.
       *
@@ -720,7 +720,7 @@ object Char extends AnyValCompanion {
       *
       * @param end The final bound of the range to make.
       */
-    def until(end: Char): NumericRange.Exclusive[Char] = NumericRange(self, end, '\u0001')
+    infix def until(end: Char): NumericRange.Exclusive[Char] = NumericRange(self, end, '\u0001')
 
     /** A [[scala.collection.immutable.NumericRange]] from `this` up to but not including `end`.
       *
@@ -733,7 +733,7 @@ object Char extends AnyValCompanion {
       *
       * @param end The final bound of the range to make.
       */
-    def to(end: Char): NumericRange.Inclusive[Char] = NumericRange.inclusive(self, end, '\u0001')
+    infix def to(end: Char): NumericRange.Inclusive[Char] = NumericRange.inclusive(self, end, '\u0001')
 
     /** A [[scala.collection.immutable.NumericRange]] from `this` up to and including `end`.
       *

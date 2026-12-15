@@ -4,7 +4,7 @@ object MemberHealing {
   enum SUB[-A, +B]:
     case Refl[S]() extends SUB[S, S]
 
-  def foo[T](t: T, ev: T SUB Int) =
+  def foo[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       t + 2
     }
@@ -18,7 +18,7 @@ object ImplicitLookup {
 
   implicit val ti: Tag[Int] = Tag()
 
-  def foo[T](t: T, ev: T SUB Int) =
+  def foo[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       implicitly[Tag[Int]]
     }
@@ -32,7 +32,7 @@ object GivenLookup {
 
   given ti: Tag[Int]()
 
-  def foo[T](t: T, ev: T SUB Int) =
+  def foo[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       summon[Tag[Int]]
     }
@@ -47,12 +47,12 @@ object ImplicitConversion {
 
   implicit def pow(i: Int): Pow = Pow(i)
 
-  def foo[T](t: T, ev: T SUB Int) =
+  def foo[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       t ** 2
     }
 
-  def bar[T](t: T, ev: T SUB Int) =
+  def bar[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       (t: Int) ** 2 // sanity check
     }
@@ -67,12 +67,12 @@ object GivenConversion {
 
   given Conversion[Int, Pow] = (i: Int) => Pow(i)
 
-  def foo[T](t: T, ev: T SUB Int) =
+  def foo[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       t ** 2
     }
 
-  def bar[T](t: T, ev: T SUB Int) =
+  def bar[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       (t: Int) ** 2 // sanity check
     }
@@ -85,7 +85,7 @@ object ExtensionMethod {
   extension (x: Int)
     def **(y: Int) = math.pow(x, y).toInt
 
-  def foo[T](t: T, ev: T SUB Int) =
+  def foo[T](t: T, ev: SUB[T, Int]) =
     ev match { case SUB.Refl() =>
       t ** 2
     }
@@ -98,7 +98,7 @@ object HKFun {
   enum HKSUB[-F[_], +G[_]]:
     case Refl[H[_]]() extends HKSUB[H, H]
 
-  def foo[F[_], T](ft: F[T], hkev: F HKSUB Option, ev: T SUB Int) =
+  def foo[F[_], T](ft: F[T], hkev: HKSUB[F, Option], ev: SUB[T, Int]) =
     hkev match { case HKSUB.Refl() =>
       ev match { case SUB.Refl() =>
         // both should typecheck - we should respect invariance of F
@@ -112,7 +112,7 @@ object HKFun {
   enum COVHKSUB[-F[+_], +G[+_]]:
     case Refl[H[_]]() extends COVHKSUB[H, H]
 
-  def bar[F[+_], T](ft: F[T], hkev: F COVHKSUB Option, ev: T SUB Int) =
+  def bar[F[+_], T](ft: F[T], hkev: COVHKSUB[F, Option], ev: SUB[T, Int]) =
     hkev match { case COVHKSUB.Refl() =>
       ev match { case SUB.Refl() =>
         // Sanity check for `foo`
@@ -128,7 +128,7 @@ object NestedConstrained {
   enum SUB[-A, +B]:
     case Refl[S]() extends SUB[S, S]
 
-  def foo[A, B](a: A, ev1: A SUB Option[B], ev2: B SUB Int) =
+  def foo[A, B](a: A, ev1: SUB[A, Option[B]], ev2: SUB[B, Int]) =
     ev1 match { case SUB.Refl() =>
       ev2 match { case SUB.Refl() =>
         1 + "a"

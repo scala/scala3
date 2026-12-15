@@ -685,10 +685,10 @@ object Short extends AnyValCompanion {
     def abs: Short = java.lang.Math.abs(self.toInt).toShort
 
     /** Returns `this` if `this > that` or `that` otherwise. */
-    def max(that: Short): Short = java.lang.Math.max(self.toInt, that.toInt).toShort
+    infix def max(that: Short): Short = java.lang.Math.max(self.toInt, that.toInt).toShort
 
     /** Returns `this` if `this < that` or `that` otherwise. */
-    def min(that: Short): Short = java.lang.Math.min(self.toInt, that.toInt).toShort
+    infix def min(that: Short): Short = java.lang.Math.min(self.toInt, that.toInt).toShort
 
     /** Returns the sign of `this`.
       *

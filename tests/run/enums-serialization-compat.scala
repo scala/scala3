@@ -34,19 +34,19 @@ extension (ref: AnyRef) def aliases(compare: AnyRef) = assert(ref eq compare, co
   val in   = use(ObjectInputStream(read))
 
   val Seq(Red @ _, Green @ _, Blue @ _, Indigo @ _) = (1 to 4).map(_ => in.readObject)
-  Red    aliases JColor.Red
-  Green  aliases SColor.Green
-  Blue   aliases SColorTagged.Blue
-  Indigo aliases SColorTagged.Indigo
+  Red.aliases(JColor.Red)
+  Green.aliases(SColor.Green)
+  Blue.aliases(SColorTagged.Blue)
+  Indigo.aliases(SColorTagged.Indigo)
 
   val Seq(A @ _, C @ _, G @ _, T @ _) = (1 to 4).map(_ => in.readObject)
-  A aliases Nucleobase.A
-  C aliases Nucleobase.C
-  G aliases Nucleobase.G
-  T aliases Nucleobase.T
+  A.aliases(Nucleobase.A)
+  C.aliases(Nucleobase.C)
+  G.aliases(Nucleobase.G)
+  T.aliases(Nucleobase.T)
 
   val Seq(IntTag @ _, UnitTag @ _) = (1 to 2).map(_ => in.readObject)
-  IntTag  aliases MyClassTag.IntTag
-  UnitTag aliases MyClassTag.UnitTag
+  IntTag.aliases(MyClassTag.IntTag)
+  UnitTag.aliases(MyClassTag.UnitTag)
 
 }).get

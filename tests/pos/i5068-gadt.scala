@@ -3,7 +3,7 @@ object i5068 {
   sealed trait IsK[F[_], G[_]]
   final case class ReflK[F[_]]() extends IsK[F, F]
 
-  def foo[F[_], G[_]](r: F IsK G, a: Box[F]): Box[G] = r match { case ReflK() => a }
+  def foo[F[_], G[_]](r: IsK[F, G], a: Box[F]): Box[G] = r match { case ReflK() => a }
 }
 
 object i5068b {
@@ -14,7 +14,7 @@ object i5068b {
   final case class ReflK[ F[_[_[_], _], _, _[_]] ]() extends IsK[F, F]
 
   def foo[F[_[_[_], _], _, _[_]], G[_[_[_], _], _, _[_]]](
-    r: F IsK G,
+    r: IsK[F, G],
     a: Box[F]
   ): Box[G] = r match { case ReflK() => a }
 

@@ -21,6 +21,6 @@ object Test {
   import hlists.*
 
   val merged: HCons[Int,HCons[String,HNil]] = {
-    HCons(42, HNil) merge HCons("foo", HNil)
+    HCons(42, HNil).merge(HCons("foo", HNil))
   }
 }

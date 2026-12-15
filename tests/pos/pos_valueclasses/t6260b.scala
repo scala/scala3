@@ -2,4 +2,4 @@ package t6260b
 
 
 class X(val value: Object) extends AnyVal { def or(alt: => X): X = this }
-class Y { def f = new X("") or new X("") }
+class Y { def f = (new X("")).or(new X("")) }

@@ -15,11 +15,11 @@ class LispTokenizer(s: String) extends Iterator[String] {
   def next: String =
     if (hasNext) {
       val start = i
-      if (isDelimiter(s charAt i)) i += 1
+      if (isDelimiter(s.charAt(i))) i += 1
       else
         while {
           i = i + 1
-          !isDelimiter(s charAt i)
+          !isDelimiter(s.charAt(i))
         } do ()
       s.substring(start, i)
     } else sys.error("premature end of string")
@@ -163,7 +163,7 @@ object LispCaseClasses extends Lisp {
 
   def eval1(x: Data, env: Environment): Data = x match {
     case SYM(name) =>
-      env lookup name
+      env.lookup(name)
     case CONS(SYM("def"), CONS(SYM(name), CONS(y, CONS(z, NIL())))) =>
       eval(z, env.extendRec(name, (env1 => eval(y, env1))))
     case CONS(SYM("val"), CONS(SYM(name), CONS(y, CONS(z, NIL())))) =>
@@ -343,7 +343,7 @@ object LispAny extends Lisp {
 
   def eval1(x: Data, env: Environment): Data = x match {
     case Symbol(name) =>
-      env lookup name
+      env.lookup(name)
     case Symbol("def") :: Symbol(name) :: y :: z :: Nil =>
       eval(z, env.extendRec(name, (env1 => eval(y, env1))))
     case Symbol("val") :: Symbol(name) :: y :: z :: Nil =>

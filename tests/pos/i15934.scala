@@ -40,5 +40,5 @@ val _ = null.asInstanceOf[Any] match {
         }
         // needs recover to trigger failure
         .recover { case _ => new JReplicator.GetFailure(cmd.key) }
-    reply.foreach { cmd.replyTo tell _ } // error
+    reply.foreach { cmd.replyTo.tell(_) } // error
 }

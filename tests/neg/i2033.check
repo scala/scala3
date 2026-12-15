@@ -1,7 +1,13 @@
 -- Error: tests/neg/i2033.scala:7:30 -----------------------------------------------------------------------------------
-7 |    val arr = bos toByteArray ()  // error
+7 |    val arr = bos toByteArray ()  // error // error
   |                              ^^
   |can't supply unit value with infix notation because nullary method toByteArray in class ByteArrayOutputStream: (): Array[Byte] takes no arguments; use dotted invocation instead: (...).toByteArray()
+-- Error: tests/neg/i2033.scala:7:18 -----------------------------------------------------------------------------------
+7 |    val arr = bos toByteArray ()  // error // error
+  |                  ^^^^^^^^^^^
+  |                  Alphanumeric method toByteArray is not declared infix; it should not be used as infix operator.
+  |                  Instead, use method syntax .toByteArray(...) or backticked identifier `toByteArray`.
+  |                  The latter can be rewritten automatically under -rewrite -source 3.4-migration.
 -- [E007] Type Mismatch Error: tests/neg/i2033.scala:20:35 -------------------------------------------------------------
 20 |  val out = new ObjectOutputStream(println) // error
    |                                   ^^^^^^^
@@ -13,9 +19,3 @@
 6 |    val out = new ObjectOutputStream(println)
   |                                     ^^^^^^^
   |method println is eta-expanded even though java.io.OutputStream does not have the @FunctionalInterface annotation.
--- Warning: tests/neg/i2033.scala:7:18 ---------------------------------------------------------------------------------
-7 |    val arr = bos toByteArray ()  // error
-  |                  ^^^^^^^^^^^
-  |                  Alphanumeric method toByteArray is not declared infix; it should not be used as infix operator.
-  |                  Instead, use method syntax .toByteArray(...) or backticked identifier `toByteArray`.
-  |                  The latter can be rewritten automatically under -rewrite -source 3.4-migration.

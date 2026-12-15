@@ -19,10 +19,10 @@ end lib
 import lib.*
 
 @main def Test = {
-  assert((9 / 1 rescue 1) == 9)
-  assert((9 / 0 rescue 1) == 1)
-  assert(((9 / 0 rescue { case ex: NullPointerException => 5  }) rescue 10) == 10)
-  assert(((9 / 0 rescue { case ex: ArithmeticException => 5  }) rescue 10) == 5)
+  assert(((9 / 1).rescue(1)) == 9)
+  assert(((9 / 0).rescue(1)) == 1)
+  assert(((9 / 0 rescue { case ex: NullPointerException => 5  }).rescue(10)) == 10)
+  assert(((9 / 0 rescue { case ex: ArithmeticException => 5  }).rescue(10)) == 5)
 
   assert(
     {
@@ -53,7 +53,7 @@ import lib.*
 
   // should not catch fatal errors
   assert(
-    try { { throw new OutOfMemoryError(); true } rescue false }
+    try { { throw new OutOfMemoryError(); true }.rescue(false) }
     catch { case _: OutOfMemoryError => true }
   )
 
@@ -65,7 +65,7 @@ import lib.*
 
   // should not catch NonLocalReturns
   def foo(x: Int): Int = boundary {
-    { break[Int](4 * x) : Int } rescue 10
+    { break[Int](4 * x) : Int }.rescue(10)
   }
 
   // should catch specified exceptions, but not NonLocalReturn

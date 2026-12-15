@@ -8,6 +8,6 @@ trait L extends R
 
 def f(x: L): x.Data = ???
 
-def g[T <: R](x: T, ev: T SUB L): x.Data = ev match
+def g[T <: R](x: T, ev: SUB[T, L]): x.Data = ev match
   case SUB.Refl() =>
     f(x)

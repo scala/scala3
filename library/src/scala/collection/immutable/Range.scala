@@ -228,7 +228,7 @@ sealed abstract class Range(
    *  @param step the new step value for the range; must be non-zero
    *  @return a new range with a different step
    */
-  final def by(step: Int): Range = copy(start, end, step)
+  final infix def by(step: Int): Range = copy(start, end, step)
 
   // Check cannot be evaluated eagerly because we have a pattern where
   // ranges are constructed like: "x to y by z" The "x to y" piece
@@ -720,7 +720,7 @@ object Range {
   // As there is no appealing default step size for not-really-integral ranges,
   // we offer a partially constructed object.
   class Partial[T, U](private val f: T => U) extends AnyVal { self: Partial[T, U]^ =>
-    def by(x: T): U = f(x)
+    infix def by(x: T): U = f(x)
     override def toString() = "Range requires step"
   }
 

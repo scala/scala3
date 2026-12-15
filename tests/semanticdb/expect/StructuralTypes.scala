@@ -15,7 +15,7 @@ object StructuralTypes:
   val user = null.asInstanceOf[FooUser]
   user.name
   user.age
-  val fooBar = user foo 123
+  val fooBar = user.foo(123)
   val V: Object {
     def scalameta: String
   } = new:

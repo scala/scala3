@@ -13,8 +13,8 @@ object Test
   }
 
   def main(args: Array[String]): Unit = {
-    println(FromMono mainer null mkString)
-    println(FromPoly mainer null mkString)
+    println(FromMono.mainer(null) mkString)
+    println(FromPoly.mainer(null) mkString)
   }
 }
 

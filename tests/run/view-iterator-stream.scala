@@ -34,7 +34,7 @@ object Test {
   val toS : Perturber = Perturber("LazyList.from", LazyList.from(_))
   val toIS : Perturber = Perturber("IndexedSeq.from", IndexedSeq.from(_))
 
-  def p(ps: Perturber*): Perturber = if (ps.isEmpty) Id else ps.reduceLeft(_ and _)
+  def p(ps: Perturber*): Perturber = if (ps.isEmpty) Id else ps.reduceLeft(_.and(_))
   def drop(n: Int): Perturber = Perturber("drop " + n, _.iterator drop n)
   def take(n: Int): Perturber = Perturber("take " + n, _.iterator take n)
   def slice(from: Int, until: Int): Perturber =
@@ -54,7 +54,7 @@ object Test {
   def mkOps(n: Int) = List[Perturber](tds(n), dts(n), sdt(n), std(n))
   def runOps(n: Int) = {
     val xs: List[(String, List[String])] = mkOps(n) map { op =>
-      ("" + op, transforms map (_ show op(naturals)) sorted)
+      ("" + op, transforms map (_.show(op(naturals))) sorted)
     }
     for ((k, v) <- xs) {
       println("\n** " + k + " **\n")
