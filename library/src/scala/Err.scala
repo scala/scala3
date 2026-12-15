@@ -14,8 +14,10 @@ object Err:
     (if e == null then null else new runtime.Fail(e))
       .asInstanceOf[Maybe[Nothing, E]]
 
-  /** Will be replaced by compiler with specialized code */
-  def unapply[E](x: Maybe[Any, E]): Maybe[E, Nothing] = x.runtimeChecked match
+  // Note: `Err(...)` patterns are compiled by the pattern matcher to specialized code that
+  // does not call this method.
+  def unapply[E](x: Maybe[Any, E]): Maybe[E, Null] = x.runtimeChecked match
     case Err(e) => Ok(e)
+    case _ => null.asInstanceOf[Maybe[E, Null]]
 
 
