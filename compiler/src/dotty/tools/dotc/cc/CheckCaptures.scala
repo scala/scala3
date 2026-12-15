@@ -308,19 +308,12 @@ class CheckCaptures extends Recheck, SymTransformer:
       case _ =>
         false
 
-  override def transformSym(symd: SymDenotation)(using Context): SymDenotation =
-    val base = super.transformSym(symd)
-    val run = ctx.run
-    val matInfo = if run != null then run.lookupMaterializedInfo(symd.symbol) else null
-    if matInfo != null then
-      val sym = symd.symbol
-      if sym.isClass then
-        sym.thisType.asInstanceOf[ThisType].invalidateCaches()
-      else if sym.is(SelfName) && sym.owner.isClass then
-        sym.owner.thisType.asInstanceOf[ThisType].invalidateCaches()
-      base.copySymDenotation(info = matInfo)
-    else
-      base
+  /** Reified post-CC infos of definitions whose inferred types or self types were
+   *  materialized for pickling. Applied to pre-CC denotations at the end of `runOn`
+   *  so `Recheck.transformSym` (and un-updated symbols, as well as subsequent REPL
+   *  runs via `updateValidity`) all see the materialized types matching TASTy.
+   */
+  private val materializedInfos = EqHashMap[Symbol, Type]()
 
   def newRechecker()(using Context) = CaptureChecker(ctx)
 
@@ -329,13 +322,23 @@ class CheckCaptures extends Recheck, SymTransformer:
       super.run
 
   override def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
-    val run = runCtx.run
     try
       val res = super.runOn(units)
-      if run != null then run.applyAndClearMaterializedInfos(thisPhase)
+      if materializedInfos.size > 0 && thisPhase.prev.exists then
+        atPhase(thisPhase.prev):
+          val it = materializedInfos.iterator
+          while it.hasNext do
+            val (sym, matInfo) = it.next()
+            val d = sym.denot
+            if d.exists then
+              d.info = matInfo
+              if sym.isClass then
+                sym.thisType.asInstanceOf[ThisType].invalidateCaches()
+              else if sym.is(SelfName) && sym.owner.isClass then
+                sym.owner.thisType.asInstanceOf[ThisType].invalidateCaches()
       res
     finally
-      if run != null then run.clearMaterializedInfos()
+      materializedInfos.clear()
 
   val ccState1 = new CCState // Dotty problem: Rename to ccState ==> Crash in ExplicitOuter
 
@@ -2532,8 +2535,8 @@ class CheckCaptures extends Recheck, SymTransformer:
 
     private val setup: SetupAPI = thisPhase.prev.asInstanceOf[Setup]
 
-    /** Non-universal inferred self types of non-effectively-sealed classes to be pickled. */
-    private val inferredSelfTypes = EqHashMap[ClassSymbol, Type]()
+    /** Non-universal inferred self-type capture sets of non-effectively-sealed classes to be pickled. */
+    private val inferredSelfTypes = EqHashMap[ClassSymbol, CaptureSet]()
 
     override def checkUnit(unit: CompilationUnit)(using Context): Unit =
       capt.println(i"cc check ${unit.source}")
@@ -2566,7 +2569,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         postCheckWF(ccTree)
         setup.freezeInfos()
         if !ctx.reporter.errorsReported then
-          MaterializeCaptures(thisPhase, this).materialize(unit, ccTree, inferredSelfTypes)
+          MaterializeCaptures(thisPhase, this, materializedInfos.update).materialize(unit, ccTree, inferredSelfTypes)
         if ctx.settings.YccDebug.value then
           show(ccTree) // this does not print tree, but makes its variables visible for dependency printing
     end checkUnit
@@ -2607,13 +2610,16 @@ class CheckCaptures extends Recheck, SymTransformer:
             if !root.is(Module) then
               val selfType = root.asClass.classInfo.selfType
               interpolate(selfType, root, startingVariance = -1)
-              selfType match
+              def unwrapRefinements(tp: Type): Type = tp match
+                case RefinedType(parent, _, _) => unwrapRefinements(parent)
+                case _ => tp
+              unwrapRefinements(selfType) match
                 case CapturingType(_, refs: CaptureSet.Var)
                 if !root.isEffectivelySealed
                     && !refs.isUniversal
                     && !root.matchesExplicitRefsInBaseClass(refs)
                 =>
-                  inferredSelfTypes(root) = selfType
+                  inferredSelfTypes(root) = refs
                 case _ =>
               capt.println(i"checked $root with $selfType")
           parentTrees -= root
