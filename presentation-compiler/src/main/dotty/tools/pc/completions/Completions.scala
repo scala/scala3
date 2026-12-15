@@ -56,7 +56,7 @@ class Completions(
 
   given context: Context = ctx
 
-  private lazy val coursierComplete = new CoursierComplete(BuildInfo.scalaVersion)
+  private lazy val coursierComplete = new CoursierComplete(BuildInfo.version)
   private lazy val completionMode = Completion.completionMode(adjustedPath, completionPos.originalCursorPosition)
 
   private lazy val shouldAddSnippet =

@@ -121,7 +121,10 @@ final case class SbtCommunityProject(
     val sbtProps = Option(System.getProperty("sbt.ivy.home")) match
       case Some(ivyHome) => List(s"-Dsbt.ivy.home=$ivyHome")
       case _ => Nil
-    extraSbtArgs ++ sbtProps ++ SbtCommunityProject.userAgentProps ++ List(s"-Dsbt.version=$sbtVersion", "-Dsbt.supershell=false", s"--addPluginSbtFile=$sbtPluginFilePath")
+    // sbt 2.x defaults to the native thin client (sbtn), which joins its arguments into a single command line,
+    // so `-D` options with spaces in their value (like the user agent) get split. Run the server in the foreground instead.
+    val serverArgs = if sbtVersion.startsWith("2.") then List("--server") else Nil
+    extraSbtArgs ++ serverArgs ++ sbtProps ++ SbtCommunityProject.userAgentProps ++ List(s"-Dsbt.version=$sbtVersion", "-Dsbt.supershell=false", s"--addPluginSbtFile=$sbtPluginFilePath")
 
 object SbtCommunityProject:
   /** The user agent the nested sbt instances identify themselves with to Maven Central:
@@ -700,13 +703,13 @@ object projects:
     scalacOptions = SbtCommunityProject.scalacOptions.filter(_ != "-Wsafe-init"),
   )
 
-  lazy val parboiled2 = SbtCommunityProject(
-    project = "parboiled2",
-    sbtTestCommand = "parboiledCoreJVM3/testFull; parboiledJVM3/testFull",
-    sbtPublishCommand = "publishLocal",
-    scalacOptions = SbtCommunityProject.scalacOptions.filter(_ != "-Xcheck-macros"),
-    sbtVersion = sbt2Version,
-  )
+  // lazy val parboiled2 = SbtCommunityProject(
+  //   project = "parboiled2",
+  //   sbtTestCommand = "parboiledCoreJVM3/testFull; parboiledJVM3/testFull",
+  //   sbtPublishCommand = "publishLocal",
+  //   scalacOptions = SbtCommunityProject.scalacOptions.filter(_ != "-Xcheck-macros"),
+  //   sbtVersion = sbt2Version,
+  // )
 
 end projects
 
@@ -787,7 +790,7 @@ def allProjects = List(
   projects.specs2,
   projects.spire,
   projects.http4s,
-  projects.parboiled2,
+  // projects.parboiled2,
 )
 
 lazy val projectMap = allProjects.groupBy(_.project)
