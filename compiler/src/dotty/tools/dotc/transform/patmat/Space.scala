@@ -421,11 +421,14 @@ object SpaceEngine {
         val prod = Prod(erase(pat.tpe.stripAnnots, isValue = false), funRef, pats.map(project))
         // `Err.unapply` succeeds on `null`, which is how `Err(null)` is represented for
         // a maybe type with a nullable error type. Since such a maybe type decomposes
-        // into a space of its own for `null` (see `maybeParts`), `Err...)` has to cover
-        // it explicitly.
+        // into a space of its own for `null` (see `maybeParts`), `Err(p)` has to cover
+        // it explicitly, provided the argument pattern `p` matches `null`.
+        def argCoversNull = pats match
+          case p :: Nil => isWildcardArg(p) || isSubspace(nullSpace, project(p))
+          case _ => false
         pat.tpe.widen.dealias match
           case MaybeType(_, errTp)
-          if fun.symbol == defn.Err_unapply && errTp.canBeNull =>
+          if fun.symbol == defn.Err_unapply && errTp.canBeNull && argCoversNull =>
             Or(prod :: nullSpace :: Nil)
           case _ =>
             prod
