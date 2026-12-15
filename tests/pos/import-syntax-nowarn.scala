@@ -5,7 +5,7 @@
 
 import scala.annotation.nowarn
 
-@nowarn("msg=is no longer supported")
+@nowarn("id=E237")
 object O:
   import scala.collection.mutable._
   import scala.collection.immutable.{List => L}

@@ -1,4 +1,4 @@
-//> using options -Werror "-Wconf:msg=is no longer supported for a wildcard:s,msg=renaming .* is no longer supported:s"
+//> using options -Werror -Wconf:id=E237:s
 
 // The warnings about `_` and `=>` in imports and exports can be silenced with `-Wconf`
 

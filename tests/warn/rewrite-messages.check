@@ -1,4 +1,4 @@
--- Migration Warning: tests/warn/rewrite-messages.scala:3:18 -----------------------------------------------------------
+-- [E237] Syntax Migration Warning: tests/warn/rewrite-messages.scala:3:18 ---------------------------------------------
 3 |import scala.util._  // warn
   |                  ^
   |                  `_` is no longer supported for a wildcard import; use `*` instead
