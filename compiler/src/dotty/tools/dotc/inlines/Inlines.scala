@@ -779,6 +779,10 @@ object Inlines:
             return Intrinsics.codeOf(arg, call.srcPos)
           else if inlinedMethod == defn.Ok_apply && arg.tpe.isNotNullNorMaybe then
             return arg.cast(call.tpe).withSpan(call.span)
+          else if inlinedMethod == defn.Ok_apply && arg.tpe.widen.isNullType then
+            // Manual inlining would give us a warning about type-testing null, so just transform to `Valid(null)` directly.
+            val validNull = New(defn.ValidClass.typeRef, nullLiteral :: Nil).cast(call.tpe)
+            return (if isPureExpr(arg) then validNull else Block(arg :: Nil, validNull)).withSpan(call.span)
           else if inlinedMethod == defn.Err_apply then
             // `Err(e)` is `null` if `e` is `null` and `Fail(e)` otherwise. Decide
             // statically which case applies if the type of `e` tells us.
