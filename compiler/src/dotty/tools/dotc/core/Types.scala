@@ -387,7 +387,9 @@ object Types extends TypeUtils, TypeApplications {
       case tp: ThisType => true
       case tp: SuperType => true
       case tp: ClassInfo =>
-        !tp.cls.isNullableClass && !tp.isNothingType &&
+        !tp.cls.isNullableClass && !tp.isNothingType
+          // Singletons alone can be `null`
+          && tp.cls != defn.SingletonClass &&
           // values under MaybeCaseClass must be considered as Maybe
           !(norMaybe && defn.MaybeCaseClass.derivesFrom(tp.cls))
       case MaybeType(_, errArg) => !norMaybe && !errArg.canBeNull
