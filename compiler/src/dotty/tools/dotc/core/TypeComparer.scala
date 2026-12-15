@@ -852,13 +852,13 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             return recur(tp1, OrType(tp21, tp221, tp2.isSoft)) && recur(tp1, OrType(tp21, tp222, tp2.isSoft))
           case _ =>
         }
-        // T? <: T | Null if T disjoint from null or Err
+        // T ? E <: U | Null if T <: U, E <: Null, and T is disjoint from null and maybe types.
         tp2 match
           case OrNull(tp2a) =>
             tp1w match
-              case MaybeType(tp1a, errArg) =>
-                if errArg.isRef(defn.NullClass) && tp1a.isNotNullNorMaybe then
-                  return recur(tp1a, tp2a)
+              case MaybeType(tp1a, errArg) if tp1a.isNotNullNorMaybe =>
+                def viaOrNull = recur(errArg, defn.NullType) && recur(tp1a, tp2a)
+                return either(viaOrNull, either(recur(tp1, tp21), recur(tp1, tp22))) || fourthTry
               case _ =>
           case _ =>
         either(recur(tp1, tp21), recur(tp1, tp22)) || fourthTry
