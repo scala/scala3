@@ -1,0 +1,14 @@
+-- [E172] Type Error: tests/neg-custom-args/captures/ambiguous-given-capture-set-inline.scala:12:9 ---------------------
+12 |  inlined(x)  // error
+   |  ^^^^^^^^^^
+   |  Ambiguous given instances: both parameter y and parameter x match type C^{x}
+   |
+   |  Implementation restriction: capture sets are not considered when resolving given instances,
+   |  so alternatives that differ only in their capture sets are ambiguous.
+   |--------------------------------------------------------------------------------------------------------------------
+   |Inline stack trace
+   |- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   |This location contains code that was inlined from ambiguous-given-capture-set-inline.scala:9
+ 9 |  summonInline[C^{a}]
+   |  ^^^^^^^^^^^^^^^^^^^
+    --------------------------------------------------------------------------------------------------------------------

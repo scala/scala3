@@ -3,7 +3,7 @@ package dotc
 package config
 
 import io.*
-import classpath.{AggregateClassPath, ClassPath}
+import classpath.ClassPath
 import core.*
 import Symbols.*, Types.*, Contexts.*, StdNames.*
 import Flags.*
@@ -65,26 +65,20 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = None) ext
       val constructor = d.symbol
       !constructor.is(Private) && !constructor.info.takesParams
 
-  def addToClassPath(cPath: ClassPath)(using Context): Unit = classPath match {
-    case AggregateClassPath(entries) =>
-      currentClassPath = Some(AggregateClassPath(entries :+ cPath))
-    case cp: ClassPath =>
-      currentClassPath = Some(AggregateClassPath(cp :: cPath :: Nil))
-  }
+  def addToClassPath(cPath: ClassPath)(using Context): Unit =
+    currentClassPath = Some(ClassPath.add(classPath, cPath))
 
   /** Update classpath with a substituted subentry */
-  def updateClassPath(subst: Map[ClassPath, ClassPath]): Unit = currentClassPath.get match {
-    case AggregateClassPath(entries) =>
-      currentClassPath = Some(AggregateClassPath(entries map (e => subst.getOrElse(e, e))))
-    case cp: ClassPath =>
-      currentClassPath = Some(subst.getOrElse(cp, cp))
-  }
+  def updateClassPath(subst: Map[ClassPath, ClassPath]): Unit =
+    currentClassPath = Some(ClassPath.replace(currentClassPath.get, subst))
 
   def rootLoader(root: TermSymbol)(using Context): SymbolLoader = new SymbolLoaders.PackageLoader(root, classPath)
 
   /** Is the SAMType `cls` also a SAM under the rules of the JVM? */
   def isSam(cls: ClassSymbol)(using Context): Boolean =
     cls.isAllOf(NoInitsTrait) &&
+    // A lambda cannot pass arguments to trait parameters, e.g. empty varargs
+    !cls.paramAccessors.exists(_.isTerm) &&
     cls.superClass == defn.ObjectClass &&
     cls.directlyInheritedTraits.forall(_.is(NoInits)) &&
     !ExplicitOuter.needsOuterIfReferenced(cls) &&

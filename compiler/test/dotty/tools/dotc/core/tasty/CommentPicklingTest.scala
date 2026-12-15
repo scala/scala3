@@ -1,7 +1,7 @@
 package dotty.tools.dotc.core.tasty
 
 import dotty.tools.dotc.ast.tpd
-import dotty.tools.dotc.ast.tpd.TreeOps
+import dotty.tools.dotc.ast.tpd.find
 import dotty.tools.dotc.{Driver, Main}
 import dotty.tools.dotc.core.Comments.docCtx
 import dotty.tools.dotc.core.Contexts.Context

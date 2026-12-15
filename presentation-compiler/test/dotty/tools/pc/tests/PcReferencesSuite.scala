@@ -87,4 +87,33 @@ class PcReferencesSuite extends BasePCSuite with RangeReplace {
       """"|case class A()(implicit val fo@@o: Int)
           |""".stripMargin
     )
+
+  @Test def `prefix-member` =
+    check(
+      """|package example
+         |
+         |class User {
+         |  def unary_- : User = this
+         |}
+         |
+         |object Hello {
+         |  val user = User()
+         |  val a = <<@@->>user
+         |  val b = <<->>user
+         |}
+         |""".stripMargin
+    )
+
+  @Test def `select-long-qualifier` =
+    check(
+      s"""|object Main {
+          |  class A {
+          |    def foo = 1
+          |  }
+          |  val a = {
+          |${("//" + "x" * 64 + "\n") * 64}
+          |    A()
+          |  }.<<fo@@o>>
+          |}""".stripMargin
+    )
 }

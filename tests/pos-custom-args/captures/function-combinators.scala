@@ -24,5 +24,5 @@ def Test(using ctx1: Context, ctx2: Context) =
   val f2t = f2.tupled; val _: ((Int, Int)) ->{f2} Int = f2t
 
   val f3: (Int, Int, Int) => Int = ???
-  val f3c = f3.curried; val _: Int -> Int -> Int ->{f3} Int = f3c
+  val f3c = f3.curried; val _: Int ->{f3} Int ->{f3} Int ->{f3} Int = f3c
   val f3t = f3.tupled; val _: ((Int, Int, Int)) ->{f3} Int = f3t

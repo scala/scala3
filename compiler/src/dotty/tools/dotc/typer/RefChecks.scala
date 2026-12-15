@@ -11,6 +11,7 @@ import util.Spans.*
 import scala.collection.{mutable, immutable}
 import ast.*
 import MegaPhase.*
+import inlines.Inlines
 import config.Printers.{checks, noPrinter, capt}
 import Decorators.*
 import NullOpsDecorator.*
@@ -282,6 +283,33 @@ object RefChecks {
     // Disabled for capture checking since traits can get different parameter refinements
     def checkInheritedTraitParameters: Boolean = true
   end OverridingPairsChecker
+
+  def implementationOf(clazz: ClassSymbol, mbr: Symbol)(using Context): PreDenotation =
+    val mbrDenot = mbr.asSeenFrom(clazz.thisType)
+    def isConcrete(sym: Symbol) = sym.exists && !sym.isOneOf(NotConcrete)
+    clazz.nonPrivateMembersNamed(mbr.name)
+      .filterWithPredicate(
+        impl => isConcrete(impl.symbol)
+          && withMode(Mode.IgnoreCaptures)(mbrDenot.matchesLoosely(impl, alwaysCompareTypes = true)))
+
+  def hasJavaErasedOverriding(clazz: ClassSymbol, sym: Symbol)(using Context): Boolean =
+    !erasurePhase.exists || // can't do the test, assume the best
+      atPhase(erasurePhase.next) {
+        clazz.info.nonPrivateMember(sym.name).hasAltWith { alt =>
+          alt.symbol.is(JavaDefined, butNot = Deferred) &&
+            !sym.owner.derivesFrom(alt.symbol.owner) &&
+            alt.matches(sym)
+        }
+    }
+
+  def ignoreDeferred(clazz: ClassSymbol, mbr: Symbol, checkJavaErasedOverriding: Boolean = true)(using Context): Boolean =
+    mbr.isType
+    || mbr.isSuperAccessor // not yet synthesized
+    || checkJavaErasedOverriding && mbr.is(JavaDefined) && hasJavaErasedOverriding(clazz, mbr)
+    || mbr.is(Tracked)
+      // Tracked members correspond to existing val parameters, so they don't
+      // count as deferred. The val parameter could not implement the tracked
+      // refinement since it usually has a wider type.
 
   /** 1. Check all members of class `clazz` for overriding conditions.
    *  That is for overriding member M and overridden member O:
@@ -692,33 +720,9 @@ object RefChecks {
         else abstractErrors += msg
       }
 
-      def hasJavaErasedOverriding(sym: Symbol): Boolean =
-        !erasurePhase.exists || // can't do the test, assume the best
-          atPhase(erasurePhase.next) {
-            clazz.info.nonPrivateMember(sym.name).hasAltWith { alt =>
-              alt.symbol.is(JavaDefined, butNot = Deferred) &&
-                !sym.owner.derivesFrom(alt.symbol.owner) &&
-                alt.matches(sym)
-            }
-        }
+      def ignoreDeferred(mbr: Symbol): Boolean = RefChecks.ignoreDeferred(clazz, mbr)
 
-      def ignoreDeferred(mbr: Symbol) =
-        mbr.isType
-        || mbr.isSuperAccessor // not yet synthesized
-        || mbr.is(JavaDefined) && hasJavaErasedOverriding(mbr)
-        || mbr.is(Tracked)
-          // Tracked members correspond to existing val parameters, so they don't
-          // count as deferred. The val parameter could not implement the tracked
-          // refinement since it usually has a wider type.
-
-      def isImplemented(mbr: Symbol) =
-        val mbrDenot = mbr.asSeenFrom(clazz.thisType)
-        def isConcrete(sym: Symbol) = sym.exists && !sym.isOneOf(NotConcrete)
-        clazz.nonPrivateMembersNamed(mbr.name)
-          .filterWithPredicate(
-            impl => isConcrete(impl.symbol)
-              && withMode(Mode.IgnoreCaptures)(mbrDenot.matchesLoosely(impl, alwaysCompareTypes = true)))
-          .exists
+      def isImplemented(mbr: Symbol) = implementationOf(clazz, mbr).exists
 
       /** Filter out symbols from `syms` that are overridden by a symbol appearing later in the list.
        *  Symbols that are not overridden are kept. */
@@ -898,8 +902,8 @@ object RefChecks {
         //    (this is done for efficiency)
         //  - members in a prefix of inherited parents that all come from Java or Scala2
         //    (this is done to avoid false positives since Scala2's rules for checking are different)
-        val membersToCheck = new util.HashSet[Name](4096)
-        val seenClasses = new util.HashSet[Symbol](256)
+        val membersToCheck = new mutable.HashSet[Name](4096, mutable.HashSet.defaultLoadFactor)
+        val seenClasses = new mutable.HashSet[Symbol](256, mutable.HashSet.defaultLoadFactor)
         def addDecls(cls: Symbol): Unit =
           if (!seenClasses.contains(cls)) {
             seenClasses += cls
@@ -1089,11 +1093,11 @@ object RefChecks {
     then
       val cls = sym.owner.asClass
       for bc <- cls.baseClasses.tail do
-        var other = sym.matchingDecl(bc, cls.thisType)
+        var other = sym.matchingDeclAlternatives(bc, cls.thisType)
         if !other.exists && sym.targetName != sym.name then
-          other = sym.matchingDecl(bc, cls.thisType, sym.targetName)
+          other = sym.matchingDeclAlternatives(bc, cls.thisType, sym.targetName)
         if other.exists then
-          report.error(em"private $sym cannot override ${other.showLocated}", sym.srcPos)
+          report.error(em"private $sym cannot override ${other.alternatives.head.symbol.showLocated}", sym.srcPos)
   end checkNoPrivateOverrides
 
   def checkVolatile(sym: Symbol)(using Context): Unit =
@@ -1184,42 +1188,50 @@ object RefChecks {
   def checkExtensionMethods(sym: Symbol)(using Context): Unit =
     if sym.is(Extension) then atPhase(typerPhase):
       extension (tp: Type)
-        def explicit = Applications.stripImplicit(tp.stripPoly, wildcardOnly = true)
-        def hasImplicitParams = tp.stripPoly match { case mt: MethodType => mt.isImplicitMethod case _ => false }
-        def isParamLess = tp.stripPoly match { case mt: MethodType => false case _ => true }
+        def explicit = Applications.stripImplicit(tp.widen, wildcardOnly = true)
       val explicitInfo = sym.info.explicit // consider explicit value params
       def memberHidesMethod(member: Denotation): Boolean =
-        val methTp = explicitInfo.resultType // skip leading implicits and the "receiver" parameter
-        if methTp.isParamLess then
-          return true // extension without parens is always hidden by a member of same name
-        val memberIsImplicit = member.info.hasImplicitParams
-        inline def paramsCorrespond =
+        val methTp = explicitInfo.stripPoly.resultType // skip leading implicits and the "receiver" parameter
+        val memberIsImplicit = member.info.isImplicitMethod
+        // are the params of the extension subsumed by the params of the member?
+        // an unbounded type param always subsumes.
+        // the params must have the same opacity to conclude the extension is hidden.
+        inline def paramsCorrespond = {
           val paramTps =
-            if memberIsImplicit then methTp.stripPoly.firstParamTypes
+            if memberIsImplicit then methTp.firstParamTypes
             else methTp.explicit.firstParamTypes
-          val memberParamTps = member.info.stripPoly.firstParamTypes
+          val memberParamTps = member.info.firstParamTypes
           memberParamTps.corresponds(paramTps): (m, x) =>
                m.typeSymbol.denot.isOpaqueAlias == x.typeSymbol.denot.isOpaqueAlias
-            && (x frozen_<:< m)
-        memberIsImplicit && !methTp.hasImplicitParams || paramsCorrespond
-      def targetOfHiddenExtension: Symbol =
-        val receiver =
-          explicitInfo.firstParamTypes.head // required for extension method, the putative receiver
-            .dealiasKeepOpaques
-            .typeSymbol
-        val target =
-          if receiver.isOpaqueAlias then
-            val hi = receiver.info.hiBound.dealiasKeepOpaques
-            if hi.typeSymbol.isOpaqueAlias then NoType
-            else hi.typeSymbol.info // use upper bound if not also opaque
+            && (m.isInstanceOf[ParamRef] && (m eq m.hiBound) || (x.hiBound frozen_<:< m.hiBound))
+        }
+           methTp.isParameterless // extension without parens is always hidden by a member of same name
+        || memberIsImplicit && !methTp.isImplicitMethod // see above
+        || paramsCorrespond // match by type and opacity
+      // receiver to be reported, if it has a member that hides the extension
+      def targetOfHiddenExtension: (Symbol, Type) =
+        val receiver = explicitInfo.firstParamTypes.head // required for extension method; the nominal receiver
+        val target = // type to inspect for member that nullifies the extension
+          val dealiased = receiver.hiBound.typeSymbol.typeRef.dealiasKeepOpaques
+          if !dealiased.typeSymbol.exists then
+            NoType
+          else if dealiased.typeSymbol.isOpaqueAlias then
+            dealiased.typeSymbol.info match
+              case TypeBounds(lo, hi) if lo ne hi =>
+                if hi.typeSymbol.isOpaqueAlias then NoType
+                else hi.typeSymbol.info // use upper bound if not opaque
+              case _ => NoType
           else
-            receiver.info
+            dealiased.hiBound
         if target.exists then
           val member = target.nonPrivateMember(sym.name)
             .filterWithPredicate: member =>
               member.symbol.isPublic && memberHidesMethod(member)
-          if member.exists then receiver else NoSymbol // report the receiver not the target type where member was found
-        else NoSymbol
+          // report the receiver not the target type where member was found
+          if member.exists then
+            (receiver.hiBound.typeSymbol, target)
+          else (NoSymbol, NoType)
+        else (NoSymbol, NoType)
       if sym.is(HasDefaultParams) then
         val getterDenot =
           val receiverName = explicitInfo.firstParamNames.head
@@ -1229,9 +1241,9 @@ object RefChecks {
         if getterDenot.exists
         then report.warning(ExtensionHasDefault(sym), getterDenot.symbol.srcPos)
       if !sym.nextOverriddenSymbol.exists then
-        val target = targetOfHiddenExtension
-        if target.exists then
-          report.warning(ExtensionNullifiedByMember(sym, target), sym.srcPos)
+        val (receiver, target) = targetOfHiddenExtension
+        if receiver.exists then
+          report.warning(ExtensionNullifiedByMember(sym, receiver, target), sym.srcPos)
   end checkExtensionMethods
 
   /** Check that public (and protected) methods/fields do not expose flexible types. */
@@ -1471,7 +1483,7 @@ import RefChecks.*
  *  Unlike in Scala 2.x not-private members keep their name. It is
  *  up to the backend to find a unique expanded name for them. The
  *  rationale to do name changes that late is that they are very fragile.
-
+ *
  *  todo: But RefChecks is not done yet. It's still a somewhat dirty port from the Scala 2 version.
  *  todo: move untrivial logic to their own mini-phases
  */

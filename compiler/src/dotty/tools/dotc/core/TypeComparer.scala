@@ -26,10 +26,7 @@ import Capabilities.Capability
 import NameKinds.WildcardParamName
 import MatchTypes.isConcrete
 import reporting.Message.Note
-import reporting.IllegalVarianceInSpecializedTraitsNote
 import scala.util.boundary, boundary.break
-import dotty.tools.dotc.transform.Specialization
-import dotty.tools.dotc.transform.DesugarSpecializedTraits
 import scala.util.control.NonFatal
 
 /** Provides methods to compare types.
@@ -63,13 +60,13 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
     frozenConstraint = false
     if Config.checkTypeComparerReset then checkReset()
 
-  private var pendingSubTypes: util.MutableSet[(Type, Type)] | Null = null
+  private var pendingSubTypes: mutable.Set[(Type, Type)] | Null = null
   /** Tracks the `(tycon, args, other, fromBelow, constraint)` tuples currently
    *  being compared by [[compareAppliedTypeParamRef]] to guard against infinite recursion.
    *  See https://github.com/scala/scala3/issues/24537.
    */
   private var pendingAppliedTypeParamRefs:
-    util.MutableSet[(TypeParamRef, List[Type], AppliedType, Boolean, Constraint)] | Null = null
+    mutable.Set[(TypeParamRef, List[Type], AppliedType, Boolean, Constraint)] | Null = null
   private var appliedRecCount = 0
   private var appliedMonitored = false
 
@@ -77,7 +74,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
       tycon: TypeParamRef, args: List[Type], other: AppliedType, fromBelow: Boolean)(inline op: Boolean): Boolean =
     def monitoredAppliedTypeParamRef =
       if pendingAppliedTypeParamRefs == null then
-        pendingAppliedTypeParamRefs = util.HashSet[(TypeParamRef, List[Type], AppliedType, Boolean, Constraint)]()
+        pendingAppliedTypeParamRefs = mutable.Set.empty[(TypeParamRef, List[Type], AppliedType, Boolean, Constraint)]
       val key = (tycon, args, other, fromBelow, constraint)
       !pendingAppliedTypeParamRefs.nn.contains(key) && {
         pendingAppliedTypeParamRefs.nn += key
@@ -97,7 +94,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
   private var maxErrorLevel: Int = -1
   protected var errorNotes: List[(Int, Note)] = Nil
 
-  val undoLog = mutable.ArrayBuffer[() => Unit]()
+  val undoLog = mutable.ArrayBuffer.empty[() => Unit]
 
   private var needsGc = false
 
@@ -294,7 +291,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
     def monitoredIsSubType = {
       if (pendingSubTypes == null) {
-        pendingSubTypes = util.HashSet[(Type, Type)]()
+        pendingSubTypes = mutable.Set.empty[(Type, Type)]
         report.log(s"!!! deep subtype recursion involving ${tp1.show} <:< ${tp2.show}, constraint = ${state.constraint.show}")
         report.log(s"!!! constraint = ${constraint.show}")
         //if (ctx.settings.YnoDeepSubtypes.value) {
@@ -617,7 +614,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
       case info2: TypeBounds =>
         def compareGADT: Boolean =
           tp2.symbol.onGadtBounds(gbounds2 =>
-            isSubTypeWhenFrozen(tp1, gbounds2.lo)
+            isSubType(tp1, gbounds2.lo, whenFrozen = gbounds2.lo ne gbounds2.hi)
             || tp1.match
                 case tp1: NamedType if ctx.gadt.contains(tp1.symbol) =>
                   // Note: since we approximate constrained types only with their non-param bounds,
@@ -712,6 +709,10 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
               (info1, info2) match
                 case (info1: PolyType, info2: PolyType) =>
                   info1.paramNames.hasSameLengthAs(info2.paramNames)
+                  && info1.paramInfos.lazyZip(info2.paramInfos).forall: (bounds1, bounds2) =>
+                    // as in comparisons of capture variables, `caps.any` is the top capability
+                    CCState.withGlobalCapAsRoot:
+                      isSubType(bounds2.subst(info2, info1), bounds1)
                   && isSubInfo(info1.resultType, info2.resultType.subst(info2, info1))
                 case (info1: MethodType, info2: MethodType) =>
                   matchingMethodParams(info1, info2, precise = false)
@@ -730,7 +731,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
 
             if defn.isFunctionType(tp2) then
               if tp2.derivesFrom(defn.PolyFunctionClass) then
-                return isSubInfo(tp1.member(nme.apply).info, tp2.refinedInfo)
+                val refs1 = tp1.captureSet
+                return (refs1.isAlwaysEmpty || compareCaptures(tp1, refs1, tp2))
+                  && isSubInfo(tp1.member(nme.apply).info, tp2.refinedInfo)
               else
                 tp1w.widenDealias match
                   case tp1: RefinedType =>
@@ -1010,7 +1013,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
           case info1 @ TypeBounds(lo1, hi1) =>
             def compareGADT =
               tp1.symbol.onGadtBounds(gbounds1 =>
-                isSubTypeWhenFrozen(gbounds1.hi, tp2)
+                isSubType(gbounds1.hi, tp2, whenFrozen = gbounds1.lo ne gbounds1.hi)
                 || narrowGADTBounds(tp1, tp2, approx, isUpper = true))
               && (tp2.isAny || GADTusage(tp1.symbol))
 
@@ -1128,7 +1131,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         if tp1 ne tp1norm then recur(tp1norm, tp2)
         else either(recur(tp11, tp2), recur(tp12, tp2))
       case tp1: MatchType =>
-        def compareMatch = tp2 match {
+        inline def compareMatch = tp2 match {
           case tp2: MatchType =>
             // we allow a small number of scrutinee types to be widened:
             // * skolems, which may appear from type avoidance, but are widened in the inferred result type
@@ -1429,7 +1432,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             case _ =>
               false
           }
-          loop(tycon1, args1)
+          ctx.handleRecursive("check for a matching apply", tp1):
+            loop(tycon1, args1)
         case _ =>
           false
       }
@@ -1965,31 +1969,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                    && defn.isByNameFunction(arg2.dealias) =>
                  isSubArg(arg1res, arg2.argInfos.head)
               case _ =>
-                if v < 0 then
-                  val isValidSubtype = isSubType(arg2, arg1)
-                  // Specialized traits have special variance rules because they have special erasure
-                  if tp1.classSymbol.isSpecializedTrait
-                     && Specialization.traitParamIsSpecialized(tp1.classSymbol, tparam.paramRef.typeSymbol)
-                     && isValidSubtype
-                     && !(DesugarSpecializedTraits.isSameErasureBucket(arg1, arg2))
-                  then
-                    addErrorNote(IllegalVarianceInSpecializedTraitsNote())
-                    false
-                  else // Normal contravariance case
-                    isValidSubtype
-                else if v > 0 then
-                  val isValidSubtype = isSubType(arg1, arg2)
-                  // Specialized traits have special variance rules because they have special erasure
-                  if tp1.classSymbol.isSpecializedTrait
-                     && Specialization.traitParamIsSpecialized(tp1.classSymbol, tparam.paramRef.typeSymbol)
-                     && isValidSubtype
-                     && (arg1 ne arg2)
-                     && (arg1.classSymbol == defn.NothingClass)
-                  then
-                    addErrorNote(IllegalVarianceInSpecializedTraitsNote())
-                    false
-                  else // Normal covariance case
-                    isValidSubtype
+                if v < 0 then isSubType(arg2, arg1)
+                else if v > 0 then isSubType(arg1, arg2)
                 else isSameType(arg2, arg1)
 
         val arg1 = args1.head
@@ -2105,7 +2086,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
    *  Method name comes from the notion that we are keeping a constraint which is sufficient to satisfy
    *  one of subtyping relationships.
    */
-  private def sufficientEither(op1: => Boolean, op2: => Boolean): Boolean =
+  private inline def sufficientEither(inline op1: => Boolean, inline op2: => Boolean): Boolean =
     val preConstraint = constraint
     if op1 then tryAlso(preConstraint, op2) else op2
 
@@ -2114,7 +2095,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
    *  If that's the case, replace the current constraint with the
    *  constraint generated by `op`.
    */
-  private def tryAlso(preConstraint: Constraint, op: => Boolean): true =
+  private inline def tryAlso(preConstraint: Constraint, inline op: => Boolean): true =
     if constraint ne preConstraint then
       // check whether `op2` generates a weaker constraint than `op1`
       val leftConstraint = constraint
@@ -3125,7 +3106,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
   def provablyDisjoint(tp1: Type, tp2: Type)(using Context): Boolean =
     provablyDisjoint(tp1, tp2, null)
 
-  private def provablyDisjoint(tp1: Type, tp2: Type, pending: util.HashSet[(Type, Type)] | Null)(
+  private def provablyDisjoint(tp1: Type, tp2: Type, pending: mutable.Set[(Type, Type)] | Null)(
       using Context): Boolean = trace(i"provable disjoint $tp1, $tp2", matchTypes) {
     // println(s"provablyDisjoint(${tp1.show}, ${tp2.show})")
 
@@ -3271,7 +3252,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         val cls1 = tp1.classSymbol.asClass
         val cls2 = tp2.classSymbol.asClass
 
-        def isBaseTypeWithDisjointArguments(baseClass: ClassSymbol, pending: util.HashSet[(Type, Type)]): Boolean =
+        def isBaseTypeWithDisjointArguments(baseClass: ClassSymbol, pending: mutable.Set[(Type, Type)]): Boolean =
           if baseClass.typeParams.isEmpty then
             // A common mono base class can never be disjoint thanks to type params
             false
@@ -3304,7 +3285,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
              */
             val innerPending =
               if pending != null then pending
-              else util.HashSet[(Type, Type)]()
+              else mutable.Set.empty[(Type, Type)]
             innerPending += tpPair
 
             val cls2BaseClassSet = SymDenotations.BaseClassSet(cls2.classDenot.baseClasses)
@@ -3380,7 +3361,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         false
   end provablyDisjointClasses
 
-  private def provablyDisjointTypeArgs(cls: ClassSymbol, args1: List[Type], args2: List[Type], pending: util.HashSet[(Type, Type)])(using Context): Boolean =
+  private def provablyDisjointTypeArgs(cls: ClassSymbol, args1: List[Type], args2: List[Type], pending: mutable.Set[(Type, Type)])(using Context): Boolean =
     // sjrd: I will not be surprised when this causes further issues in the future.
     // This is a compromise to be able to fix #21295 without breaking the world.
     def cannotBeNothing(tp: Type): Boolean = tp match

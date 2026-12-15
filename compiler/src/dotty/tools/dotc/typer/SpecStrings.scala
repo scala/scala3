@@ -143,9 +143,9 @@ trait SpecStrings { this: Typer =>
 
         def extract(tree: untpd.Tree) =
           val prefix = Literal(Constant(str.take(opening + nquotes)))
-              .withSpan(strLit.span.withEnd(startOffset + opening + nquotes))
+              .withSpan(strLit.span.withEnd(startParse))
           val suffix = Literal(Constant(str.drop(closing)))
-              .withSpan(strLit.span.withStart(startOffset + closing))
+              .withSpan(strLit.span.withStart(endParse))
           untpd.Thicket(prefix, tree) :: extractBackquoted(suffix, nquotes)
 
         tryAnalyze(startParse, endParse, _.block(simplify = true), typed(_)) match

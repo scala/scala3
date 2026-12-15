@@ -67,7 +67,7 @@ class Namer { typer: Typer =>
   /** A partial map from unexpanded member and pattern defs and to their expansions.
    *  Populated during enterSyms, emptied during typer.
    */
-  //lazy val expandedTree = new mutable.HashMap[DefTree, Tree]
+  //lazy val expandedTree = mutable.Map.empty[DefTree, Tree]
   /*{
     override def default(tree: DefTree) = tree // can't have defaults on HashMaps :-(
   }*/
@@ -77,12 +77,12 @@ class Namer { typer: Typer =>
    *  with the same symbol is created (this can be when the symbol is completed
    *  or at the latest when the tree is typechecked.
    */
-  //lazy val symOfTree = new mutable.HashMap[Tree, Symbol]
+  //lazy val symOfTree = mutable.Map.empty[Tree, Symbol]
 
   /** A map from expanded trees to their typed versions.
    *  Populated when trees are typechecked during completion (using method typedAhead).
    */
-  // lazy val typedTree = new mutable.HashMap[Tree, tpd.Tree]
+  // lazy val typedTree = mutable.Map.empty[Tree, tpd.Tree]
 
   /** A map from method symbols to nested typers.
    *  Populated when methods are completed. Emptied when they are typechecked.
@@ -90,7 +90,7 @@ class Namer { typer: Typer =>
    *  one, so that trees that are shared between different DefDefs can be independently
    *  used as indices. It also contains a scope that contains nested parameters.
    */
-  lazy val nestedTyper: mutable.HashMap[Symbol, Typer] = new mutable.HashMap
+  lazy val nestedTyper: mutable.Map[Symbol, Typer] = mutable.Map.empty
 
   /** We are entering symbols coming from a SourceLoader */
   private var lateCompile = false
@@ -180,7 +180,7 @@ class Namer { typer: Typer =>
     if conflictsDetected then name.freshened else name
   end checkNoConflict
 
-  def checkDefName(name: Name, tree: Tree, flags: FlagSet)(using Context): Unit =
+  def checkDefName(name: Name, tree: NameTree, flags: FlagSet)(using Context): Unit =
     val isModule = name.is(ModuleClassName)
     // nme.raw.DOLLAR or $$, avoiding toString and toSimpleName but incurring toTermName
     // also matches "a" since it cannot contain "$"
@@ -194,20 +194,14 @@ class Namer { typer: Typer =>
             simple.length == 2 && simple.endsWith(str.EXPAND_SEPARATOR)
           }
       }
-    // Desugaring of objects / enum cases can drop the Backquoted attachment, so also
-    // treat names that are already enclosed in backticks in the source as exempt.
-    // After atNameSpan, span.point is either on the opening backtick (e.g. comma enum
-    // cases) or just after it (most other defs).
+    // desugaring can drop the Backquoted attachment
     def alreadyBackquotedInSource: Boolean =
       val span = tree.span
       if !span.exists || span.isSynthetic then false
       else
         val content = tree.source.textContent()
         val point = span.point
-        content.length > point && (
-          content(point) == '`'
-          || point > 0 && content(point - 1) == '`'
-        )
+        point > 0 && point <= content.length && content(point - 1) == '`'
     def exempt =
          isBackquoted(tree)
       || alreadyBackquotedInSource
@@ -222,7 +216,7 @@ class Namer { typer: Typer =>
       val last = simple.lastIndexOf('$', start = max - 1)
       if last >= 0 then
         val start = tree.span.point
-        val errPos = tree.srcPos.sourcePos.withSpan(Span(start, start + max, start))
+        val errPos = tree.srcPos.sourcePos.withSpan(SpanAfterStart(start, max, 0))
         if MigrationVersion.IdentifierDollars.needsPatch then
           patch(errPos.sourcePos.source, errPos.span.startPos, "`")
           patch(errPos.sourcePos.source, errPos.span.endPos, "`")
@@ -433,7 +427,11 @@ class Namer { typer: Typer =>
     def invalidate(name: TypeName) =
       if (!(definedNames contains name)) {
         val member = pkg.info.decl(name).asSymDenotation
-        if (member.isClass && !(member.is(Package))) member.markAbsent()
+        // Don't invalidate the module that `SymbolLoaders.enterToplevelsFromSource` entered for a class of this
+        // sourcepath file. The synthetic companion is later fully resolved by its loader (see `SymbolLoader.complete`).
+        val enteredFromThisSourcepathSource =
+          lateCompile && !member.isCompleted && member.symbol.associatedFile == ctx.compilationUnit.source.file
+        if (member.isClass && !(member.is(Package)) && !enteredFromThisSourcepathSource) member.markAbsent()
       }
     xstats foreach {
       case stat: TypeDef if stat.isClassDef =>
@@ -592,8 +590,8 @@ class Namer { typer: Typer =>
   def index(stats: List[Tree])(using Context): Context = {
 
     // module name -> (stat, moduleCls | moduleVal)
-    val moduleClsDef = mutable.Map[TypeName, (Tree, TypeDef)]()
-    val moduleValDef = mutable.Map[TermName, (Tree, ValDef)]()
+    val moduleClsDef = mutable.Map.empty[TypeName, (Tree, TypeDef)]
+    val moduleValDef = mutable.Map.empty[TermName, (Tree, ValDef)]
 
     /** Remove the subtree `tree` from the expanded tree of `mdef` */
     def removeInExpanded(mdef: Tree, tree: Tree): Unit = {
@@ -699,8 +697,8 @@ class Namer { typer: Typer =>
         }
     }
 
-    val classDef  = mutable.Map[TypeName, TypeDef]()
-    val moduleDef = mutable.Map[TypeName, TypeDef]()
+    val classDef  = mutable.Map.empty[TypeName, TypeDef]
+    val moduleDef = mutable.Map.empty[TypeName, TypeDef]
 
     /** Create links between companion object and companion class.
      *  Populate `moduleDef` and `classDef` as a side effect.
@@ -841,7 +839,7 @@ class Namer { typer: Typer =>
 
     unit.untpdTree =
       if (unit.isJava) new JavaParser(unit.source).parse()
-      else new Parser(unit.source).parse()
+      else ctx.base.lateCompilation.parsed(unit.source.file.nn, new Parser(unit.source).parse())
 
     atPhase(Phases.typerPhase) {
       inContext(PrepareInlineable.initContext(ctx)) {
@@ -881,9 +879,14 @@ class Namer { typer: Typer =>
     /** Stores the latest NotNullInfos (updated by `setNotNullInfos`) */
     private var myNotNullInfos: List[NotNullInfo] | Null = null
 
+    /** The context with which this completer was created, moved onto a later run if it is
+     *  the completer of a late-compiled file completed in that run. See `rebaseContextRunIfLateCompiled`.
+     */
+    private var myCreationCtx: Context = ictx
+
     /** The context with which this completer was created */
     given creationContext[Dummy_so_its_a_def]: Context =
-      if myNotNullInfos == null then ictx else ictx.withNotNullInfos(myNotNullInfos.nn)
+      if myNotNullInfos == null then myCreationCtx else myCreationCtx.withNotNullInfos(myNotNullInfos.nn)
 
     // make sure testing contexts are not captured by completers
     assert(!ictx.reporter.isInstanceOf[ExploringReporter])
@@ -931,9 +934,10 @@ class Namer { typer: Typer =>
           else levels(c.outer) + 1
         println(s"!!!completing ${denot.symbol.showLocated} in buried typerState, gap = ${levels(ctx)}")
       }
-      val creationRunId = creationContext.runId
-      if ctx.runId > creationRunId then
-        assert(ctx.mode.is(Mode.Interactive), s"completing $denot in wrong run ${ctx.runId}, was created in $creationRunId")
+      if ctx.runId > creationContext.runId then
+        assert(ctx.mode.is(Mode.Interactive), s"completing $denot in wrong run ${ctx.runId}, was created in ${creationContext.runId}")
+        rebaseContextRunIfLateCompiled()
+      if ctx.runId > creationContext.runId then // if the context wasn't rebased above
         denot.info = UnspecifiedErrorType
       else
         try
@@ -945,6 +949,20 @@ class Namer { typer: Typer =>
             denot.info = completer
             completer.complete(denot)
     }
+
+    /** If this is the completer of a late-compiled file, created in an earlier run of an interactive
+     *  compiler that keeps such files across runs, move its creation context onto the current run.
+     *  A no-op otherwise. See `LateCompilation.rebaseContextRun`.
+     */
+    def rebaseContextRunIfLateCompiled()(using Context): Unit =
+      if ctx.runId > myCreationCtx.runId then
+        myCreationCtx = LateCompilation.rebaseContextRun(myCreationCtx)
+        if myCreationCtx.runId == ctx.runId then rebaseDerivedContexts()
+
+    /** Move the contexts this completer derived from its creation context onto the current run,
+     *  after `rebaseContextRunIfLateCompiled` moved the creation context.
+     */
+    protected def rebaseDerivedContexts()(using Context): Unit = ()
 
     private var completedTypeParamSyms: List[TypeSymbol] | Null = null
 
@@ -966,7 +984,7 @@ class Namer { typer: Typer =>
               val ann =
                 if cls.is(JavaDefined) then Checking.checkNamedArgumentForJavaAnnotation(annotTree, cls.asClass)
                 else annotTree
-              val ann1 = Annotation.deferred(cls)(typedAheadExpr(ann)(using annotCtx))
+              val ann1 = Annotation.deferred(cls)(typedAheadExpr(ann)(using LateCompilation.rebaseContextRun(annotCtx)))
               sym.addAnnotation(ann1)
               ann
       case _ =>
@@ -1095,6 +1113,9 @@ class Namer { typer: Typer =>
     private var nestedCtx: Context | Null = null
     assert(!original.isClassDef)
 
+    override protected def rebaseDerivedContexts()(using Context): Unit =
+      if nestedCtx != null then nestedCtx = LateCompilation.rebaseContextRun(nestedCtx.nn)
+
     /** If completion of the owner of the to be completed symbol has not yet started,
      *  complete the owner first and check again. This prevents cyclic references
      *  where we need to complete a type parameter that has an owner that is not
@@ -1114,6 +1135,7 @@ class Namer { typer: Typer =>
       }
 
     override def completerTypeParams(sym: Symbol)(using Context): List[TypeSymbol] =
+      if myTypeParams == null then rebaseContextRunIfLateCompiled()
       initialize(myTypeParams, myTypeParams = _, {
         //println(i"completing type params of $sym in ${sym.owner}")
         val newScope = localContext(sym).setNewScope
@@ -1138,7 +1160,7 @@ class Namer { typer: Typer =>
     end completerTypeParams
 
     override final def typeSig(sym: Symbol): Type =
-      val tparamSyms = completerTypeParams(sym)(using ictx)
+      val tparamSyms = completerTypeParams(sym)(using creationContext)
       given ctx: Context = nestedCtx.nn
 
       def abstracted(tp: TypeBounds): TypeBounds =
@@ -1217,7 +1239,7 @@ class Namer { typer: Typer =>
       if (dummyInfo2 `ne` dummyInfo1) ensureUpToDate(sym.typeRef, dummyInfo2)
 
       if original.hasAttachment(Trees.CaptureVar) then
-        addDummyTermCaptureParam(sym)(using ictx)
+        addDummyTermCaptureParam(sym)(using creationContext)
 
       sym.info
     end typeSig
@@ -1227,9 +1249,17 @@ class Namer { typer: Typer =>
   extends Completer(original)(ictx), CompleterWithCleanup {
     withDecls(newScope(using ictx))
 
-    protected given completerCtx: Context = localContext(cls)
+    private var myCompleterCtx: Context | Null = null
+
+    protected given completerCtx[Dummy_so_its_a_def]: Context =
+      if myCompleterCtx == null then myCompleterCtx = localContext(cls)
+      myCompleterCtx.nn
 
     private var localCtx: Context = uninitialized
+
+    override protected def rebaseDerivedContexts()(using Context): Unit =
+      if myCompleterCtx != null then myCompleterCtx = LateCompilation.rebaseContextRun(myCompleterCtx.nn)
+      if localCtx != null then localCtx = LateCompilation.rebaseContextRun(localCtx)
 
     /** info to be used temporarily while completing the class, to avoid cyclic references. */
     private var tempInfo: TempClassInfo | Null = null
@@ -1487,11 +1517,16 @@ class Namer { typer: Typer =>
           .foreach(addForwarder(name, _, span)) // ignore if any are not added
 
       def addWildcardForwarders(seen: List[TermName], span: Span): Unit =
-        val nonContextual = mutable.HashSet(seen*)
+        val nonContextual = mutable.Set(seen*)
         val fromCaseClass = pathType.widen.classSymbols.exists(_.is(Case))
         def isCaseClassSynthesized(mbr: Symbol) =
           fromCaseClass && defn.caseClassSynthesized.contains(mbr)
-        for mbr <- pathType.membersBasedOnFlags(required = EmptyFlags, excluded = PrivateOrSynthetic) do
+        // `membersBasedOnFlags` follows the iteration order of a hash set of names,
+        // which can differ between compiler runs. Sort to make the order of the
+        // generated forwarders deterministic (#27766).
+        val mbrs = pathType.membersBasedOnFlags(required = EmptyFlags, excluded = PrivateOrSynthetic)
+          .sortBy(_.name)
+        for mbr <- mbrs do
           if !mbr.symbol.isSuperAccessor
               // Scala 2 superaccessors have neither Synthetic nor Artfact set, so we
               // need to filter them out here (by contrast, Scala 3 superaccessors are Artifacts)
@@ -1777,7 +1812,7 @@ class Namer { typer: Typer =>
        *  as an attachment on the ClassDef tree.
        */
       def enterParentRefinementSyms(refinements: List[(Name, Type)]) =
-        val refinedSyms = mutable.ListBuffer[Symbol]()
+        val refinedSyms = mutable.ListBuffer.empty[Symbol]
         for (name, tp) <- refinements do
           if decls.lookupEntry(name) == null then
             val flags = tp match
@@ -2093,7 +2128,7 @@ class Namer { typer: Typer =>
    */
   def completeTrailingParamss(ddef: DefDef, sym: Symbol, indexingCtor: Boolean)(using Context): Unit =
     // A map from context-bounded type parameters to associated evidence parameter names
-    val witnessNamesOfParam = mutable.Map[TypeDef, List[TermName]]()
+    val witnessNamesOfParam = mutable.Map.empty[TypeDef, List[TermName]]
     if !ddef.name.is(DefaultGetterName) && !sym.is(Synthetic) && (indexingCtor || !sym.isPrimaryConstructor) then
       for params <- ddef.paramss; case tdef: TypeDef <- params do
         for case WitnessNamesAnnot(ws) <- tdef.mods.annotations do
@@ -2138,7 +2173,9 @@ class Namer { typer: Typer =>
     lazy val accessorSyms = maybeParamAccessors(owningSym, psym)
 
     def infoDontForceAnnots = psym.infoOrCompleter match
-      case completer: this.Completer => completer.typeSigOnly(psym)
+      case completer: this.Completer =>
+        completer.rebaseContextRunIfLateCompiled()
+        completer.typeSigOnly(psym)
       case tpe => tpe
 
     !psym.is(Tracked)
@@ -2197,6 +2234,7 @@ class Namer { typer: Typer =>
           assert(ctx.reporter.errorsReported)
           NoType
         else bcs.tail.foldLeft(NoType: Type) { (tp, cls) =>
+          @scala.annotation.tailrec
           def instantiatedResType(info: Type, paramss: List[List[Symbol]]): Type = info match
             case info: PolyType =>
               paramss match
@@ -2214,14 +2252,21 @@ class Namer { typer: Typer =>
               if paramss.isEmpty then info.widenExpr
               else NoType
 
-          val iDenot = cls.info.nonPrivateDecl(sym.name).matchingDenotation(site, schema, sym.targetName)
-          val iSym = iDenot.symbol
-          if iSym.is(Tracked) then isTracked = true
-          val iRawInfo = iDenot.info
-          val iResType = instantiatedResType(iRawInfo, paramss).asSeenFrom(site, cls)
-          if (iResType.exists)
-            typr.println(i"using inherited type for ${mdef.name}; raw: $iRawInfo, inherited: $iResType")
-          tp & iResType
+          val iDenot = cls.info.nonPrivateDecl(sym.name).matchingAlternatives(site, schema, sym.targetName)
+
+          def inheritedResType(iDenot: Denotation): Type = iDenot match
+            case iDenot: MultiDenotation =>
+              inheritedResType(iDenot.denot1) & inheritedResType(iDenot.denot2)
+            case iDenot: SingleDenotation =>
+              val iSym = iDenot.symbol
+              if iSym.is(Tracked) then isTracked = true
+              val iRawInfo = iDenot.info
+              val iResType = instantiatedResType(iRawInfo, paramss).asSeenFrom(site, cls)
+              if (iResType.exists)
+                typr.println(i"using inherited type for ${mdef.name}; raw: $iRawInfo, inherited: $iResType")
+              iResType
+
+          tp & inheritedResType(iDenot)
         }
     end inherited
 

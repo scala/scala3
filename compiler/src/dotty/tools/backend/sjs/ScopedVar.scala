@@ -33,7 +33,7 @@ object ScopedVar {
     }
   }
 
-  implicit def toValue[T <: AnyRef](scVar: ScopedVar[T]): T = scVar.get
+  def toValue[T <: AnyRef](scVar: ScopedVar[T]): T = scVar.get
 
   def withScopedVars[T](ass: Assignment[?]*)(body: => T): T = {
     val stack = ass.map(_.push())

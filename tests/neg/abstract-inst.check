@@ -1,0 +1,30 @@
+-- [E006] Not Found Error: tests/neg/abstract-inst.scala:6:2 -----------------------------------------------------------
+6 |  Foo()  // error
+  |  ^^^
+  |  class Foo is abstract, cannot be instantiated
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: tests/neg/abstract-inst.scala:7:2 -----------------------------------------------------------
+7 |  Bar()  // error
+  |  ^^^
+  |  trait Bar is abstract, cannot be instantiated
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: tests/neg/abstract-inst.scala:8:2 -----------------------------------------------------------
+8 |  bar()  // error
+  |  ^^^
+  |  Not found: bar - did you mean Bar?
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: tests/neg/abstract-inst.scala:10:10 ---------------------------------------------------------
+10 |  println(Foo)  // error
+   |          ^^^
+   |          class Foo does not have a companion object
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E006] Not Found Error: tests/neg/abstract-inst.scala:11:10 ---------------------------------------------------------
+11 |  println(Bar)  // error
+   |          ^^^
+   |          trait Bar does not have a companion object
+   |
+   | longer explanation available when compiling with `-explain`

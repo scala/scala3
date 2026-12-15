@@ -10,35 +10,47 @@ object Cleaner {
   import Regexes._
   import java.util.regex.Matcher
 
-  // Tags that are considered safe enough and do not need escaping
-  private val SafeTags = Set(
-    "a", "abbr", "address", "area", "blockquote", "br", "b", "caption", "cite", "code", "col", "colgroup",
-    "dd", "del", "dfn", "em", "hr", "img", "ins", "i", "kbd", "label", "legend", "pre", "q", "samp",
-    "small", "span", "strong", "sub", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "var"
-  )
-
   private def cleanHtml(text: String): String = {
     val result = StringBuilder()
     var index = 0
-    var insideCode = false
+    var insideInlineCode = false
+    var insideFencedCode = false
     var insideLink = false
     while (index < text.length) {
-      if (insideCode) {
-        result.append(text(index))
-        if (index >= 2 && text(index) == '`' && text(index - 1) == '`' && text(index - 2) == '`') {
-          insideCode = false
+      if (insideInlineCode) {
+        if (text(index) == '`') {
+          insideInlineCode = false
+          index += 1
+          result.append("`")
+        } else {
+          result.append(text(index))
+          index += 1
         }
-        index += 1
+      } else if (insideFencedCode) {
+        if (index <= text.length - 3 && text(index) == '`' && text(index + 1) == '`' && text(index + 2) == '`') {
+          insideFencedCode = false
+          index += 3
+          result.append("```")
+        } else {
+          result.append(text(index))
+          index += 1
+        }
       } else if (insideLink) {
         result.append(text(index))
         if (index >= 1 && text(index) == ']' && text(index - 1) == ']') {
           insideLink = false
         }
         index += 1
-      } else if (index <= text.length - 3 && text(index) == '`' && text(index + 1) == '`' && text(index + 2) == '`') {
-        result.append("```")
-        insideCode = true
-        index += 3
+      } else if (index <= text.length - 1 && text(index) == '`') {
+        result.append("`")
+        index += 1
+        if (index <= text.length - 2 && text(index) == '`' && text(index + 1) == '`') {
+          result.append("``")
+          index += 2
+          insideFencedCode = true
+        } else {
+          insideInlineCode = true
+        }
       } else if (index <= text.length - 2 && text(index) == '[' && text(index + 1) == '[') {
         result.append("[[")
         insideLink = true
@@ -69,11 +81,9 @@ object Cleaner {
             case "li" => "\n *  - "
             case "/li" => ""
             case other =>
-              val simple = if (other(0) == '/') other.substring(1) else other
-              if (SafeTags(simple)) {
-                s"$safeTagMarker${text.substring(index, endOfTagIndex + 1)}$safeTagMarker"
-              } else {
-                ""
+              SafeHtml.safeTag(text.substring(index, endOfTagIndex + 1)) match {
+                case Some(tag) => s"$safeTagMarker$tag$safeTagMarker"
+                case None => ""
               }
           })
           index = endOfTagIndex + 1

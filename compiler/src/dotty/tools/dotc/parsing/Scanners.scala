@@ -184,7 +184,7 @@ object Scanners {
         errorButContinue(em"trailing separator is not allowed", offset + litBuf.length - 1)
   }
 
-  class Scanner(source: SourceFile, override val startFrom: Offset = 0, limit: Offset = -1, profile: Profile = NoProfile, allowIndent: Boolean = true)(using Context)
+  class Scanner(source: SourceFile, override val startFrom: Offset = 0, limit: Offset = -1, profile: Profile = Profile.None, allowIndent: Boolean = true)(using Context)
       extends ScannerCommon(source, limit) {
     val keepComments = !ctx.settings.XdropComments.value
 
@@ -1738,7 +1738,7 @@ object Scanners {
     knownWidth = width
 
     /** Other indendation widths > width of lines in the same region */
-    var otherIndentWidths: Set[IndentWidth] = Set()
+    var otherIndentWidths: Set[IndentWidth] = Set.empty
 
     override def coversIndent(w: IndentWidth) = width == w || otherIndentWidths.contains(w)
   end Indented

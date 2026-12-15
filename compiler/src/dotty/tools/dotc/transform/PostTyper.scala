@@ -12,7 +12,7 @@ import typer.ErrorReporting.errorTree
 import Types.*, Contexts.*, Names.*, Flags.*, DenotTransformers.*, Phases.*
 import SymDenotations.*, StdNames.*, Annotations.*, Trees.*, Scopes.*
 import Decorators.*
-import Symbols.*, NameOps.*
+import Denotations.*, Symbols.*, NameOps.*
 import ContextFunctionResults.annotateContextResults
 import config.Printers.typr
 import config.Feature
@@ -62,6 +62,8 @@ object PostTyper {
  *  (11) Minimizes `call` fields of `Inlined` nodes to just point to the toplevel
  *       class from which code was inlined.
  *
+ *  (12) eliminate self symbol in ClassInfo
+ *
  *  The reason for making this a macro transform is that some functions (in particular
  *  super and protected accessors and instantiation checks) are naturally top-down and
  *  don't lend themselves to the bottom-up approach of a mini phase. The other two functions
@@ -69,7 +71,7 @@ object PostTyper {
  *  mini-phase or subfunction of a macro phase equally well. But taken by themselves
  *  they do not warrant their own group of miniphases before pickling.
  */
-class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
+class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
   import tpd.*
 
   override def phaseName: String = PostTyper.name
@@ -83,14 +85,6 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
   }
 
   override def changesMembers: Boolean = true // the phase adds super accessors and synthetic members
-
-  /**
-   * Serializable and AbstractFunction1 are added for companion objects of case classes in scala2-library
-   */
-  override def changesParents: Boolean =
-    if !initContextCalled then
-      throw new Exception("Calling changesParents before initContext, should call initContext first")
-    compilingScala2StdLib
 
   override def transformPhase(using Context): Phase = thisPhase.next
 
@@ -110,28 +104,16 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
       SafeRefs.checker.traverse(unit.tpdTree)
     super.run
 
-  /**
-   * Used to check that `changesParents` is called after `initContext`.
-   *
-   * This contract is easy to break and results in subtle bugs.
-   */
-  private var initContextCalled = false
-
-  private var compilingScala2StdLib = false
-  override def initContext(ctx: FreshContext): Unit =
-    initContextCalled = true
-    compilingScala2StdLib = Feature.shouldBehaveAsScala2(using ctx)
-
   /** The anonymous function symbols that need an explicified result type
    *  if their right hand side is also a closure. This is the case if
    *  the closure's type forms part of the type of a valdef or defdef
    *  that has a polymorphic closure type.
    */
-  private val closuresNeedingExplicify = mutable.Set[Symbol]()
+  private val closuresNeedingExplicify = mutable.Set.empty[Symbol]
 
-  val superAcc: SuperAccessors = new SuperAccessors(thisPhase)
-  val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
-  val beanProps: BeanProperties = new BeanProperties(thisPhase)
+  private val superAcc: SuperAccessors = new SuperAccessors(thisPhase)
+  private val synthMbr: SyntheticMembers = new SyntheticMembers(thisPhase)
+  private val beanProps: BeanProperties = new BeanProperties(thisPhase)
 
   private def newPart(tree: Tree): Option[New] = methPart(tree) match {
     case Select(nu: New, _) => Some(nu)
@@ -148,7 +130,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
 
     private val seenUnrolledMethods: util.EqHashMap[Symbol, Boolean] = new util.EqHashMap[Symbol, Boolean]
 
-    private var noCheckNews: Set[New] = Set()
+    private var noCheckNews: Set[New] = Set.empty
 
     def isValidUnrolledMethod(method: Symbol, origin: SrcPos)(using Context): Boolean =
       seenUnrolledMethods.getOrElseUpdate(method, {
@@ -283,10 +265,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
                 andAlso = defn.NonBeanParamAccessorAnnots)
             else
               sym.keepAnnotationsCarrying(thisPhase, Set(defn.GetterMetaAnnot, defn.FieldMetaAnnot), orNoneOf = defn.NonBeanMetaAnnots)
-          if sym.isScala2Macro && !ctx.settings.XignoreScala2Macros.value &&
-             sym != defn.StringContext_raw &&
-             sym != defn.StringContext_f &&
-             sym != defn.StringContext_s then
+          if sym.isScala2Macro && !ctx.settings.XignoreScala2Macros.value then
             if !sym.owner.unforcedDecls.exists(p => !p.isScala2Macro && p.name == sym.name && p.signature == sym.signature)
                // Allow scala.reflect.materializeClassTag to be able to compile scala/reflect/package.scala
                // This should be removed on Scala 3.x
@@ -360,7 +339,10 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
 
     /** Under cc, mark the type of InferredTypeTree arguments of inline method
      *  with a @caps.inferred annotation. This tells Setup to prepare the marked
-     *  types in the body of the inline expansion as inferred types.
+     *  types as inferred types. The mark is needed where the call is read from
+     *  TASTy as part of the body of a transparent inline method, since that body
+     *  is expanded before capture checking and its type trees are not
+     *  InferredTypeTrees anymore.
      */
     private def markInferred(tpt: Tree)(using Context): Tree = tpt match
       case NamedArg(id, arg) =>
@@ -399,22 +381,6 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
       if !tree.symbol.is(Package) then tree
       else errorTree(tree, em"${tree.symbol} cannot be used as a type")
 
-    /** Make result types of ValDefs and DefDefs that override some other definitions
-     *  declared types rather than InferredTypes. This is necessary since we otherwise
-     *  clean retains annotations from such types. But for an overriding symbol the
-     *  retains annotations come from the explicitly declared parent types, so should
-     *  be kept.
-     *  TODO: If the overridden type is an InferredType, we should probably clean retains
-     *  from both types as well.
-     */
-    private def makeOverrideTypeDeclared(symbol: Symbol, tpt: Tree)(using Context): Tree =
-      tpt match
-        case tpt: InferredTypeTree
-        if Feature.ccEnabled && symbol.allOverriddenSymbols.hasNext =>
-          TypeTree(tpt.tpe, inferred = false).withSpan(tpt.span).withAttachmentsFrom(tpt)
-        case _ =>
-          tpt
-
     /** Under ccEnabled, If the (return-) type of the ValDef or DefDef is an InferredType,
      *  make (some parts of) it non-inferred types so that embedded retains annotations
      *  are kept. Specifically:
@@ -447,6 +413,92 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
       case tpt =>
         tpt
 
+    /** For a definition like `val b = Box([C^] => (f: File^{C}) => f)`, where a closure
+     *  argument `e` determines an inferred type argument `T`, make the formals of `T`
+     *  declared as in `makeFormalsDeclared`, taking them from `e`. Otherwise capture
+     *  checking infers them as capture set variables, which stay empty since `T` is used
+     *  invariantly. Also make the bounds of polymorphic function types in the type of the
+     *  definition declared, since inferred bounds do not box the capturing types nested in
+     *  them, as the type of `e` does in a bound such as `T <: () -> File^{a}`.
+     *
+     *  This is done only if `T` comes from `e` alone, and only for definitions with inferred
+     *  types that are not visible in other compilation units, since pickled types do not keep
+     *  the capture sets of the formals. Returns the new type and right hand side, if any.
+     */
+    private def explicifyClosureTypeArgs(tree: ValOrDefDef)(using Context): Option[(Tree, Tree)] =
+      val sym = tree.symbol
+      // Is the right hand side typed against an expected type, so that `T` could come
+      // from it instead of from `e`? See `Namer.inferredType`.
+      def rhsHasExpectedType =
+        sym.is(Synthetic)                   // anonymous functions, lifted arguments
+        || sym.allOverriddenSymbols.hasNext // the type of the overridden member
+        || sym.name.is(DefaultGetterName)   // the type of the parameter
+      tree.rhs match
+        case app @ Apply(fn @ TypeApply(fn0, targs), args)
+        if Feature.ccEnabled
+            && tree.tpt.isInstanceOf[InferredTypeTree]
+            && sym.isExemptFromExplicitChecks
+            && !rhsHasExpectedType
+            && app.tpe.widen =:= tree.tpt.tpe => // the type of the definition is replaced below
+          fn0.tpe.widen match
+            case poly @ PolyType(_, mt: MethodType) if args.hasSameLengthAs(mt.paramInfos) =>
+              def mentions(tp: Type, prefs: List[TypeParamRef]) = tp.existsPart(prefs.contains)
+
+              def hasExplicitParams(tree: Tree): Boolean = tree match
+                case closureDef(mdef) =>
+                  mdef.termParamss.forall(_.forall(!_.tpt.isInstanceOf[InferredTypeTree]))
+                  && hasExplicitParams(mdef.rhs)
+                case _ => true
+
+              /** The closure argument whose formal parameter type is `pref`, `pref | Null` or
+               *  `pref*` with a single argument, provided that no other formal parameter type
+               *  mentions `pref`, that the result type mentions `pref`, and that no bound relates
+               *  `pref` to a type parameter. EmptyTree otherwise. If the result type does not
+               *  mention `pref`, as in `def indexOf[B >: A](elem: B): Int`, the type of the
+               *  definition does not keep the formals of `T`.
+               */
+              def closureArgFor(pref: TypeParamRef): Tree =
+                val i = mt.paramInfos.indexWhere(mentions(_, pref :: Nil))
+                if i < 0
+                    || mt.paramInfos.drop(i + 1).exists(mentions(_, pref :: Nil))
+                    || !mentions(mt.resultType, pref :: Nil)
+                    || poly.paramInfos.exists(mentions(_, pref :: Nil))
+                    || mentions(poly.paramInfos(pref.paramNum), poly.paramRefs)
+                then EmptyTree
+                else (mt.paramInfos(i), args(i)) match
+                  case (`pref` | SimpleOrNull(`pref`), arg @ closureDef(_)) => arg
+                  case (formal, Typed(SeqLiteral((arg @ closureDef(_)) :: Nil, _), _))
+                  if formal.isRepeatedParam && formal.argTypes == pref :: Nil => arg
+                  case _ => EmptyTree
+
+              val targs1 = targs.zipWithConserve(poly.paramRefs): (targ, pref) =>
+                val closure = closureArgFor(pref)
+                // `T` is the type of the closure, whose parameter types are not inferred either
+                if targ.isInstanceOf[InferredTypeTree] && !closure.isEmpty
+                    && closure.tpe.widen =:= targ.tpe && hasExplicitParams(closure)
+                then
+                  val ctpe = closure.tpe.widen
+                  val tpe1 = makeFormalsDeclared(ctpe, closure)
+                  if tpe1 ne ctpe
+                  then TypeTree(tpe1, inferred = true).withSpan(targ.span).withAttachmentsFrom(targ)
+                  else targ
+                else targ
+
+              val declaredBoundsOnly = new TypeMap:
+                def apply(t: Type) = t match
+                  case AnnotatedType(parent, annot) if annot.symbol == defn.DeclaredAnnot => apply(parent)
+                  case t: PolyType => t.derivedLambdaType(resType = apply(t.resType))
+                  case _ => mapOver(t)
+
+              if targs1 eq targs then None
+              else
+                val rhs1 = cpy.Apply(app)(cpy.TypeApply(fn)(fn0, targs1), args)
+                val tpt1 = TypeTree(declaredBoundsOnly(rhs1.tpe.widen), inferred = true)
+                  .withSpan(tree.tpt.span).withAttachmentsFrom(tree.tpt)
+                Some((tpt1, rhs1))
+            case _ => None
+        case _ => None
+
     /** Insert a `@caps.declared` annotation on all parameter infos
      *  of a function type `tp` corresponding to a closure `rhs` that contain
      *  a "retains" annotation. TypeBound infos of type parameters get
@@ -468,11 +520,11 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
 
         tp match
           case FunctionOrMethod(formals, res) =>
-            val rhs1 = formals match
-              case (_: TypeBounds) :: _ => rhs
-              case _ => mdef.rhs
+            // A polymorphic closure `[X] => (x: A) => b` is an anonymous function with
+            // type parameters `X` whose right hand side is the closure `(x: A) => b`,
+            // so the result type `res` always corresponds to `mdef.rhs`.
             val formals1 = formals.mapConserve(makeFormalDeclared)
-            tp.derivedFunctionOrMethod(formals1, makeFormalsDeclared(res, rhs1))
+            tp.derivedFunctionOrMethod(formals1, makeFormalsDeclared(res, mdef.rhs))
           case _ => tp
       case _ => tp
 
@@ -625,6 +677,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
           if tree.symbol == defn.QuotedTypeModule_of then
             ctx.compilationUnit.needsStaging = true
           registerNeedsInlining(tree)
+          CrossVersionChecks.checkSignaturePolymorphicCast(tree)
           val tree1 @ TypeApply(fn, args) = normalizeTypeArgs(tree)
           for arg <- args do
             checkInferredWellFormed(arg)
@@ -632,7 +685,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
             // Make an exception for ChildAnnot, which should really have AnyKind bounds
             Checking.checkBounds(args, fn.tpe.widen.asInstanceOf[PolyType])
           val args1 =
-            if Feature.ccEnabled && fn.symbol.isInlineMethod
+            if Feature.ccEnabled && Inlines.inInlineMethod
             then transform(args).mapConserve(markInferred)
             else transform(args)
           val fn1 = fn match
@@ -670,14 +723,16 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
         case tree: ValDef =>
           annotateExperimentalCompanion(tree.symbol)
           registerIfHasMacroAnnotations(tree)
-          val tree1 = cpy.ValDef(tree)(tpt = explicifyTpt(tree))
+          val (tpt1, rhs1) = explicifyClosureTypeArgs(tree).getOrElse((explicifyTpt(tree), tree.rhs))
+          val tree1 = cpy.ValDef(tree)(tpt = tpt1, rhs = rhs1)
           if tree1.removeAttachment(desugar.UntupledParam).isDefined then
             checkStableSelection(tree.rhs)
           processValOrDefDef(super.transform(tree1))
         case tree: DefDef =>
           registerIfHasMacroAnnotations(tree)
           annotateContextResults(tree)
-          val tree1 = cpy.DefDef(tree)(tpt = explicifyTpt(tree))
+          val (tpt1, rhs1) = explicifyClosureTypeArgs(tree).getOrElse((explicifyTpt(tree), tree.rhs))
+          val tree1 = cpy.DefDef(tree)(tpt = tpt1, rhs = rhs1)
           processValOrDefDef(superAcc.wrapDefDef(tree1)(super.transform(tree1).asInstanceOf[DefDef]))
         case tree: TypeDef =>
           val sym = tree.symbol
@@ -719,7 +774,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
                 if sym.isOpaqueAlias then
                   VarianceChecker.checkLambda(rhs, TypeBounds.upper(sym.opaqueAlias))
               case _ =>
-          processMemberDef(super.transform(scala2LibPatch(tree)))
+          processMemberDef(super.transform(tree))
         case tree: Bind =>
           val sym = tree.symbol
           if sym.isType && !sym.name.is(WildcardParamName) then
@@ -810,45 +865,17 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
     private def annotateExperimentalCompanion(sym: Symbol)(using Context): Unit =
       if sym.is(Module) then
         ExperimentalAnnotation.copy(sym.companionClass).foreach(sym.addAnnotation)
-
-    // It needs to run at the phase of the postTyper --- otherwise, the test of the symbols will use
-    // the transformed denotation with added `Serializable` and `AbstractFunction1`.
-    private def scala2LibPatch(tree: TypeDef)(using Context) = atPhase(thisPhase):
-      val sym = tree.symbol
-      if compilingScala2StdLib && sym.is(ModuleClass) then
-        // Add Serializable to companion objects of serializable classes,
-        // and add AbstractFunction1 to companion objects of case classes with 1 parameter.
-        tree.rhs match
-          case impl: Template =>
-            var parents1 = impl.parents
-            val companionClass = sym.companionClass
-            if !sym.derivesFrom(defn.SerializableClass) && companionClass.derivesFrom(defn.SerializableClass) then
-              parents1 = parents1 :+ TypeTree(defn.SerializableType)
-            argTypeOfCaseClassThatNeedsAbstractFunction1(sym) match
-              case Some(args) if parents1.head.symbol.owner == defn.ObjectClass =>
-                parents1 = New(defn.AbstractFunctionClass(1).typeRef).select(nme.CONSTRUCTOR).appliedToTypes(args).ensureApplied :: parents1.tail
-              case _ =>
-            val impl1 = cpy.Template(impl)(parents = parents1)
-            cpy.TypeDef(tree)(rhs = impl1)
-      else tree
   }
 
-  protected override def infoMayChange(sym: Symbol)(using Context): Boolean =
-    compilingScala2StdLib && sym.isAllOf(ModuleClass, butNot = Package)
-
-  def transformInfo(tp: Type, sym: Symbol)(using Context): Type = tp match
-    case info: ClassInfo =>
-      var parents1 = info.parents
-      val companionClass = sym.companionClass
-      if !sym.derivesFrom(defn.SerializableClass) && companionClass.derivesFrom(defn.SerializableClass) then
-        parents1 = parents1 :+ defn.SerializableType
-      argTypeOfCaseClassThatNeedsAbstractFunction1(sym) match
-        case Some(args) if parents1.head.typeSymbol == defn.ObjectClass =>
-          parents1 = defn.AbstractFunctionClass(1).typeRef.appliedTo(args) :: parents1.tail
-        case _ =>
-      if parents1 ne info.parents then info.derivedClassInfo(declaredParents = parents1)
-      else tp
-    case _ => tp
+  /** eliminate self symbol in ClassInfo */
+  def transform(ref: SingleDenotation)(using Context): SingleDenotation = ref match
+    case ref: ClassDenotation =>
+      ref.infoOrCompleter match
+        case cinfo @ ClassInfo(_, _, _, _, self: Symbol) =>
+          ref.copySymDenotation(info = cinfo.derivedClassInfo(selfInfo = self.info))
+            .copyCaches(ref, ctx.phase.next)
+        case _ => ref
+    case _ => ref
 
   private def argTypeOfCaseClassThatNeedsAbstractFunction1(sym: Symbol)(using Context): Option[List[Type]] =
     val companionClass = sym.companionClass

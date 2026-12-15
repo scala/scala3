@@ -21,7 +21,7 @@ import Names.*
 import StdNames.*
 import ProtoTypes.*
 import ErrorReporting.*
-import Inferencing.{fullyDefinedType, isFullyDefined}
+import Inferencing.{fullyDefinedType, isFullyDefined, ForceDegree}
 import Scopes.newScope
 import Typer.BindingPrec
 import BindingPrec.*
@@ -86,6 +86,9 @@ object Implicits:
 
   def strictEquality(using Context): Boolean =
     ctx.mode.is(Mode.StrictEquality) || Feature.enabled(nme.strictEquality)
+
+  def relaxedNullChecks(using Context): Boolean =
+    Feature.enabled(Feature.relaxedNullChecks)
 
   /** A common base class of contextual implicits and of-type implicits which
    *  represents a set of references to implicit definitions.
@@ -558,6 +561,21 @@ object Implicits:
     def priorityChangeWarningNote(using Context): String =
       priorityChangeWarnings.map(_.ambiguousNote).mkString
 
+    /** A note shown if the expected type asks for a specific capture set.
+     *  Implicit search runs at typer, where capturing information is unknown.
+     *  Therefore, alternatives that differ only in their capture sets are ambiguous.
+     */
+    def captureSetNote(using Context): String =
+      def asksForCaptureSet = expectedType.existsPart:
+        case AnnotatedType(_, ann: cc.RetainingAnnotation) => ann.retainedType.termSymbol != defn.Caps_any
+        case _ => false
+      if Feature.ccEnabled && asksForCaptureSet then
+        i"""
+           |
+           |Implementation restriction: capture sets are not considered when resolving given instances,
+           |so alternatives that differ only in their capture sets are ambiguous."""
+      else ""
+
     def msg(using Context): Message =
       var str1 = err.refStr(alt1.ref)
       var str2 = err.refStr(alt2.ref)
@@ -652,7 +670,7 @@ trait ImplicitRunInfo:
     object collectParts extends TypeTraverser:
 
       private var parts: mutable.LinkedHashSet[Type] = uninitialized
-      private val partSeen = util.HashSet[Type]()
+      private val partSeen = mutable.Set.empty[Type]
 
       def traverse(t: Type) = ctx.handleRecursive("collectParts of", t):
         if partSeen.contains(t) then ()
@@ -688,14 +706,14 @@ trait ImplicitRunInfo:
               traverseChildren(t)
 
       def apply(tp: Type): collection.Set[Type] =
-        parts = mutable.LinkedHashSet()
-        partSeen.clear(resetToInitial = false)
+        parts = mutable.LinkedHashSet.empty
+        partSeen.clear()
         traverse(tp)
         parts
     end collectParts
 
-    val seen = util.HashSet[Type]()
-    val incomplete = util.HashSet[Type]()
+    val seen = mutable.Set.empty[Type]
+    val incomplete = mutable.Set.empty[Type]
 
     def collectCompanions(tp: Type, parts: collection.Set[Type]): TermRefSet =
       val companions = new TermRefSet
@@ -826,7 +844,7 @@ trait ImplicitRunInfo:
         record(i"implicitScope")
         val liftToAnchors = new TypeMap:
           override def stopAt = StopAt.Static
-          private val seen = util.HashSet[Type]()
+          private val seen = mutable.Set.empty[Type]
 
           override def derivedTypeBounds(tp: TypeBounds, lo: Type, hi: Type): Type =
             if lo.exists && hi.exists then super.derivedTypeBounds(tp, lo, hi)
@@ -1043,8 +1061,9 @@ trait Implicits:
    *   - if one of T, U is a subtype of the lifted version of the other,
    *     unless strict equality is set.
    *   - if the strictEqualityPatternMatching (SIP-67) conditions apply
+   *   - if one of the sides is Null and the other is a supertype of Null
    */
-  def assumedCanEqual(ltp: Type, rtp: Type, leftTree: Tree = EmptyTree)(using Context): Boolean = {
+  def assumedCanEqual(ltp: Type, rtp: Type, leftTree: Tree = EmptyTree, rightTree: Tree = EmptyTree)(using Context): Boolean = {
     // Map all non-opaque abstract types to their upper bound.
     // This is done to check whether such types might plausibly be comparable to each other.
     val lift = new TypeMap {
@@ -1076,8 +1095,13 @@ trait Implicits:
     || rtp.isError
     || locally:
       if strictEquality then
+        def isNull(t: Tree) = t match
+          case Literal(Constants.Constant(null)) => true
+          case _ => false
         (leftTree.symbol.isAllOf(Flags.EnumValue) || leftTree.symbol.is(Flags.Module)) &&
           ltp <:< rtp
+        || relaxedNullChecks && isNull(leftTree) && ltp <:< rtp
+        || relaxedNullChecks && isNull(rightTree) && rtp <:< ltp
       else
         ltp <:< lift(rtp) || rtp <:< lift(ltp)
   }
@@ -1085,9 +1109,10 @@ trait Implicits:
   /** Check that equality tests between types `ltp` and `left.tpe` make sense.
    * `left` is required to check for the condition for language.strictEqualityPatternMatching (SIP-67)
    */
-  def checkCanEqual(left: Tree, rtp: Type, span: Span)(using Context): Unit =
+  def checkCanEqual(left: Tree, right: Tree, span: Span)(using Context): Unit =
     val ltp = left.tpe.widen
-    if !ctx.isAfterTyper && !assumedCanEqual(ltp, rtp, left) then
+    val rtp = right.tpe.widen
+    if !ctx.isAfterTyper && !assumedCanEqual(ltp, rtp, left, right) then
       val res = implicitArgTree(defn.CanEqualClass.typeRef.appliedTo(ltp, rtp), span)
       implicits.println(i"CanEqual witness found for $ltp / $rtp: $res: ${res.tpe}")
 
@@ -1329,7 +1354,7 @@ trait Implicits:
       // A map that associates a priority change warning (between -source 3.6 and 3.7)
       // with the candidate refs mentioned in the warning. We report the associated
       // message if one of the critical candidates is part of the result of the implicit search.
-      val priorityChangeWarnings = mutable.ListBuffer[(/*critical:*/ List[TermRef], GivenSearchPriorityWarning)]()
+      val priorityChangeWarnings = mutable.ListBuffer.empty[(/*critical:*/ List[TermRef], GivenSearchPriorityWarning)]
 
       val sv = Feature.sourceVersion
       val isLastOldVersion = sv.stable == SourceVersion.`3.6`

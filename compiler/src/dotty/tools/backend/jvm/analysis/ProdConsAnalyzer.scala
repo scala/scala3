@@ -11,7 +11,7 @@ import org.objectweb.asm.Opcodes.*
 import org.objectweb.asm.tree.*
 import org.objectweb.asm.tree.analysis.*
 import org.objectweb.asm.{MethodVisitor, Type}
-import dotty.tools.backend.jvm.BCodeUtils.{FrameExtensions, isLoad, isStore, isLoadOrStore}
+import dotty.tools.backend.jvm.BCodeUtils.{getValue, peekStack, stackTop, isLoad, isStore, isLoadOrStore}
 
 /**
  * This class provides additional queries over ASM's built-in `SourceValue` analysis.
@@ -415,8 +415,8 @@ class ProdConsAnalyzer private[analysis] (methodNode: MethodNode, classInternalN
     res
   }
 
-  private val _initialProducersCache:  mutable.HashMap[(AbstractInsnNode, Int), Set[AbstractInsnNode]] = mutable.HashMap.empty
-  private val _ultimateConsumersCache: mutable.HashMap[(AbstractInsnNode, Int), Set[AbstractInsnNode]] = mutable.HashMap.empty
+  private val _initialProducersCache = mutable.Map.empty[(AbstractInsnNode, Int), Set[AbstractInsnNode]]
+  private val _ultimateConsumersCache = mutable.Map.empty[(AbstractInsnNode, Int), Set[AbstractInsnNode]]
 }
 
 /**

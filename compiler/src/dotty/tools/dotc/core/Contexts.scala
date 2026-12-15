@@ -14,7 +14,7 @@ import Uniques.*
 import ast.Trees.*
 import Flags.ParamAccessor
 import ast.untpd
-import util.{HashSet, NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile}
+import util.{NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile}
 import typer.{Implicits, ImportInfo, Nullables, SearchHistory, SearchRoot, TypeAssigner, Typer}
 import inlines.Inliner
 import Nullables.*
@@ -27,7 +27,7 @@ import io.{AbstractFile, PlainFile, Path}
 import scala.io.Codec
 import collection.mutable
 import printing.*
-import config.{JavaPlatform, SJSPlatform, Platform, ScalaSettings}
+import config.{JavaPlatform, SJSPlatform, Platform, ScalaSettings, AllScalaSettings}
 import StdNames.nme
 import compiletime.uninitialized
 import scala.annotation.internal.sharable
@@ -470,7 +470,8 @@ object Contexts {
 
     /** A new context that summarizes an import statement */
     def importContext(imp: Import[?], sym: Symbol): FreshContext =
-       fresh.setImportInfo(ImportInfo(sym, imp.selectors, imp.expr))
+       fresh.setImportInfo(ImportInfo(sym, imp.selectors, imp.expr,
+         isJavaModuleImport = imp.hasAttachment(untpd.FromJavaModuleImport)))
 
     /** Is the debug option set? */
     def debug: Boolean = base.settings.Ydebug.value
@@ -580,10 +581,10 @@ object Contexts {
       s"""Context(
          |${outersIterator.map(ctx => cinfo(using ctx)).mkString("\n\n")})""".stripMargin
 
-    def settings: ScalaSettings            = base.settings
+    def settings: AllScalaSettings         = base.settings
     def definitions: Definitions           = base.definitions
     def platform: Platform                 = base.platform
-    def pendingUnderlying: util.HashSet[Type]      = base.pendingUnderlying
+    def pendingUnderlying: mutable.Set[Type]       = base.pendingUnderlying
     def uniqueNamedTypes: Uniques.NamedTypeUniques = base.uniqueNamedTypes
     def uniques: util.WeakHashSet[Type]            = base.uniques
 
@@ -636,7 +637,7 @@ object Contexts {
 
     private var _gadtState: GadtState = uninitialized
     final def gadtState: GadtState = _gadtState
-    
+
     private var _inlineTraitState: InlineTraitState = uninitialized
     final def inlineTraitState: InlineTraitState = _inlineTraitState
 
@@ -820,7 +821,7 @@ object Contexts {
       c._typerState = TyperState.initialState()
       c._owner = NoSymbol
       c._tree = untpd.EmptyTree
-      c._moreProperties = Map(MessageLimiter -> DefaultMessageLimiter())
+      c._moreProperties = Map(MessageLimiter -> MessageLimiter.Default())
       c._scope = EmptyScope
       c._source = NoSource
       c._store = initialStore
@@ -949,12 +950,14 @@ object Contexts {
 
   /** A context base defines state and associated methods that exist once per
    *  logical compiler instance.
+   *
+   *  @param settings the settings group of this compiler instance, e.g. `ScalaSettings` or `ReplSettings`
    */
-  class ContextBase extends ContextState
-                       with Phases.PhasesBase
-                       with Plugins {
+  class ContextBase(val settings: AllScalaSettings) extends ContextState
+                                                       with Phases.PhasesBase
+                                                       with Plugins {
 
-    val settings: ScalaSettings = ScalaSettings
+    def this() = this(ScalaSettings)
 
     /** The initial context */
     val initialCtx: Context = FreshContext.initial(this: @unchecked, settings)
@@ -977,6 +980,9 @@ object Contexts {
 
     /** The loader that loads the members of _root_ */
     def rootLoader(root: TermSymbol)(using Context): SymbolLoader = platform.rootLoader(root)
+
+    /** How source files loaded on demand are processed */
+    def lateCompilation: LateCompilation = LateCompilation.Default
 
     /** The standard definitions */
     val definitions: Definitions = new Definitions
@@ -1055,12 +1061,12 @@ object Contexts {
     def nextSymId: Int = { _nextSymId += 1; _nextSymId }
 
     /** Sources and Files that were loaded */
-    val sources: util.HashMap[AbstractFile, SourceFile] = util.HashMap[AbstractFile, SourceFile]()
-    val files: util.HashMap[String, AbstractFile] = util.HashMap()
+    val sources: mutable.Map[AbstractFile, SourceFile] = mutable.Map.empty
+    val files: mutable.Map[String, AbstractFile] = mutable.Map.empty
 
     /** Cache for magic offset header lookups, scoped to this compiler instance
      *  so that concurrent compilers in the same classloader don't share stale entries. */
-    private[dotc] val magicHeaderCache: util.HashMap[SourceFile, WrappedSourceFile.MagicHeaderInfo] = util.HashMap()
+    private[dotc] val magicHeaderCache: mutable.Map[SourceFile, WrappedSourceFile.MagicHeaderInfo] = mutable.Map.empty
 
     /** Was best effort file used during compilation? */
     private[core] var usedBestEffortTasty = false
@@ -1104,13 +1110,13 @@ object Contexts {
 
     /** The set of named types on which a currently active invocation
      *  of underlying during a controlled operation exists. */
-    private[core] val pendingUnderlying: util.HashSet[Type] = util.HashSet[Type]()
+    private[core] val pendingUnderlying: mutable.Set[Type] = mutable.Set.empty
 
     /** A map from ErrorType to associated message. We use this map
      *  instead of storing messages directly in ErrorTypes in order
      *  to avoid space leaks - the message usually captures a context.
      */
-    private[core] val errorTypeMsg: mutable.Map[Types.ErrorType, Message] = mutable.Map()
+    private[core] val errorTypeMsg: mutable.Map[Types.ErrorType, Message] = mutable.Map.empty
 
     // Phases state
 
@@ -1125,7 +1131,10 @@ object Contexts {
     /** Next denotation transformer id */
     private[core] var nextDenotTransformerId: Array[Periods.PhaseId] = uninitialized
 
-    private[core] var denotTransformers: Array[DenotTransformer] = uninitialized
+    /** For each phase id with a linked denotation transformer, what `goForward` needs to know about it; null for
+     *  other phase ids
+     */
+    private[core] var denotTransformers: Array[DenotTransformerInfo] = uninitialized
 
     /** Flag to suppress inlining, set after overflow */
     private[dotc] var stopInlining: Boolean = false

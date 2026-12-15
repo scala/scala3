@@ -14,7 +14,7 @@ import core.Decorators.toMessage
 import dotty.tools.io.*
 
 import java.net.URI
-import java.nio.file.Files
+import java.nio.file.{Files, FileSystemException, Paths}
 import scala.util.Using
 import scala.io.Codec
 
@@ -78,7 +78,8 @@ class ScalaSettingsTests:
     assertTrue("Has the feature", set.contains("dynamics"))
 
   @Test def `WConf setting is parsed`: Unit =
-    import reporting.{Action, Diagnostic, NoExplanation}
+    import reporting.{Diagnostic, NoExplanation}
+    import reporting.WConf.Action
     val sets = ScalaSettings
     val args = List("-Wconf:cat=deprecation:s,cat=feature:e", "-Wconf:msg=a problem\\.:s")
     val sumy = ArgsSummary(sets.defaultState, args, errors = Nil, warnings = Nil)
@@ -135,17 +136,18 @@ class ScalaSettingsTests:
     for
       test <- tests
       (old: Setting[?], fwd: Setting[?]) = test.take(2): @unchecked
-      SettingAlias(alias, _) <- old.aliases
+      alias <- old.allFullNames
     do
-      assert(old.deprecation.isDefined)
-      val argString = if test.size > 2 then s"$alias:${test(2)}" else alias
+      assert(old.deprecationMessage != "")
+      val argString = if test.size > 2 then s"$alias${test(2)}" else alias
       val argSummary = ArgsSummary(settings.defaultState, arguments = argString :: Nil, errors = Nil, warnings = Nil)
       val conf = settings.processArguments(argSummary, processAll = true, skipped = Nil)
       def problem = s"Setting alias $argString was not forwarded to ${fwd.name}"
       assert(!fwd.isDefaultIn(conf.sstate), problem)
 
   @Test def `i18367 rightmost WConf flags take precedence over flags to the left`: Unit =
-    import reporting.{Action, Diagnostic}
+    import reporting.Diagnostic
+    import reporting.WConf.Action
     val sets = ScalaSettings
     val args = List("-Wconf:cat=deprecation:e", "-Wconf:cat=deprecation:s")
     val sumy = ArgsSummary(sets.defaultState, args, errors = Nil, warnings = Nil)
@@ -158,7 +160,7 @@ class ScalaSettingsTests:
 
 
   private def wconfSrcFilterTest(argsStr: String,
-                                 warning: reporting.Diagnostic.Warning): Either[List[String], reporting.Action] =
+                                 warning: reporting.Diagnostic.Warning): Either[List[String], reporting.WConf.Action] =
     import reporting.Diagnostic
     val settings = ScalaSettings
     val args = ArgsSummary(settings.defaultState, List(argsStr), errors = Nil, warnings = Nil)
@@ -167,72 +169,183 @@ class ScalaSettingsTests:
     val wconf = reporting.WConf.fromSettings(wconfStr)
     wconf.map(_.action(warning))
 
+  private def diagnosticWarning(source: util.SourceFile) = reporting.Diagnostic.Warning(
+    "A warning".toMessage,
+    util.SourcePosition(source = source, span = util.Spans.Span(1L))
+  )
+
+  private def virtualFile(uri: String) =
+    util.SourceFile.virtual(new URI(uri), "")
+
+  private def plainFile(path: Path) =
+    util.SourceFile(new PlainFile(path), new PlainDirectory(Directory(".")), Codec.UTF8)
+
   @Test def `WConf src filter silences warnings from a matching path for virtual file`: Unit =
     val result = wconfSrcFilterTest(
       argsStr = "-Wconf:src=path/.*:s",
-      warning = reporting.Diagnostic.Warning(
-        "A warning".toMessage,
-        util.SourcePosition(
-          source = util.SourceFile.virtual(new URI("file:///some/path/file.scala"), ""),
-          span = util.Spans.Span(1L)
-        )
-      )
+      warning = diagnosticWarning(virtualFile("file:///some/path/file.scala"))
     )
-    assertEquals(result, Right(reporting.Action.Silent))
+    assertEquals(result, Right(reporting.WConf.Action.Silent))
 
   @Test def `WConf src filter doesn't silence warnings from a non-matching path`: Unit =
     val result = wconfSrcFilterTest(
       argsStr = "-Wconf:src=another/.*:s",
-      warning = reporting.Diagnostic.Warning(
-        "A warning".toMessage,
-        util.SourcePosition(
-          source = util.SourceFile.virtual(new URI("file:///some/path/file.scala"), ""),
-          span = util.Spans.Span(1L)
-        )
-      )
+      warning = diagnosticWarning(virtualFile("file:///some/path/file.scala"))
     )
-    assertEquals(Right(reporting.Action.Default), result)
+    assertEquals(Right(reporting.WConf.Action.Default), result)
 
   @Test def `WConf src filter silences warnings from a matching path for real file`: Unit =
     val result = Using.resource(Files.createTempFile("myfile", ".scala").nn) { file =>
       wconfSrcFilterTest(
         argsStr = "-Wconf:src=myfile.*?\\.scala:s",
-        warning = reporting.Diagnostic.Warning(
-          "A warning".toMessage,
-          util.SourcePosition(
-            source = util.SourceFile(new PlainFile(Path(file)), new PlainDirectory(Directory(".")), Codec.UTF8),
-            span = util.Spans.Span(1L)
-          )
-        )
+        warning = diagnosticWarning(plainFile(Path(file)))
       )
     }(using Files.deleteIfExists(_))
-    assertEquals(result, Right(reporting.Action.Silent))
+    assertEquals(result, Right(reporting.WConf.Action.Silent))
 
   @Test def `WConf src filter doesn't silence warnings from a non-matching path for real file`: Unit =
     val result = Using.resource(Files.createTempFile("myfile", ".scala").nn) { file =>
       wconfSrcFilterTest(
         argsStr = "-Wconf:src=another.*?\\.scala:s",
-        warning = reporting.Diagnostic.Warning(
-          "A warning".toMessage,
-          util.SourcePosition(
-            source = util.SourceFile(new PlainFile(Path(file)), new PlainDirectory(Directory(".")), Codec.UTF8),
-            span = util.Spans.Span(1L)
-          )
-        )
+        warning = diagnosticWarning(plainFile(Path(file)))
       )
     }(using Files.deleteIfExists(_))
-    assertEquals(Right(reporting.Action.Default), result)
+    assertEquals(Right(reporting.WConf.Action.Default), result)
+
+  @Test def `Wconf src filter matches symbolic links without resolving them`: Unit =
+    try
+      val result = Using.Manager { use =>
+        def f(file: java.nio.file.Path) = use(file)(using Files.deleteIfExists(_))
+
+        val tempDir = f(Files.createTempDirectory("wconf-src-symlink-test"))
+        val externalDir = f(Files.createDirectory(Paths.get(tempDir.toString, "external")))
+        val cacheDir = f(Files.createDirectory(Paths.get(tempDir.toString, "cache")))
+        val actualFile = f(Files.createFile(Paths.get(cacheDir.toString, "myfile.scala")))
+        val symlinkPath = Paths.get(externalDir.toString, "myfile.scala")
+        val symlink = f(Files.createSymbolicLink(symlinkPath, actualFile)) // may bail early if unsupported
+
+        wconfSrcFilterTest(
+          argsStr = "-Wconf:src=external/.*\\.scala:s",
+          warning = diagnosticWarning(plainFile(Path(symlink)))
+        )
+      }.get
+      assertEquals(Right(reporting.WConf.Action.Silent), result)
+    // Symbolic links may be unsupported, or disabled on Windows without the required privilege
+    catch case _: (UnsupportedOperationException | FileSystemException) => ()
+
+  @Test def `Wconf src filter normalizes paths`: Unit =
+    val path = Path("foo/./bar/../quux/../baz/File.scala")
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=foo/baz/.*\\.scala:s",
+      warning = diagnosticWarning(plainFile(path))
+    )
+    assertEquals(result, Right(reporting.WConf.Action.Silent))
+
+  @Test def `Wconf src filter only matches entire directory path components`: Unit =
+    val path = Path("foobar/File.scala")
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=bar/.*\\.scala:s",
+      warning = diagnosticWarning(plainFile(path))
+    )
+    assertEquals(Right(reporting.WConf.Action.Default), result)
+
+  @Test def `Wconf src filter only matches exact path endings`: Unit =
+    val path = Path("foobar/File.scala++")
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=foobar/.*\\.scala:s",
+      warning = diagnosticWarning(plainFile(path))
+    )
+    assertEquals(Right(reporting.WConf.Action.Default), result)
+
+  @Test def `Wconf src filter matches a pattern starting with a slash at any segment`: Unit =
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=/path/.*:s",
+      warning = diagnosticWarning(virtualFile("file:///some/path/file.scala"))
+    )
+    assertEquals(Right(reporting.WConf.Action.Silent), result)
+
+  @Test def `Wconf src filter accepts a pattern ending with a dollar`: Unit =
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=path/file\\.scala$:s",
+      warning = diagnosticWarning(virtualFile("file:///some/path/file.scala"))
+    )
+    assertEquals(Right(reporting.WConf.Action.Silent), result)
+
+  @Test def `Wconf src filter with a leading caret matches from the start of the path`: Unit =
+    // On Windows the path starts with a drive letter; `\x3A` is a `:`, which `-Wconf` would split on
+    def resultFor(uri: String) = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=^(/[A-Za-z]\\x3A)?/some/path/.*:s",
+      warning = diagnosticWarning(virtualFile(uri))
+    )
+    assertEquals(Right(reporting.WConf.Action.Silent), resultFor("file:///some/path/file.scala"))
+    assertEquals(Right(reporting.WConf.Action.Silent), resultFor("file:///D:/some/path/file.scala"))
+    assertEquals(Right(reporting.WConf.Action.Default), resultFor("file:///other/some/path/file.scala"))
+
+  @Test def `Wconf src filter with a leading inline flag and slash matches`: Unit =
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=(?i)/SOME/PATH/.*:s",
+      warning = diagnosticWarning(virtualFile("file:///some/path/file.scala"))
+    )
+    assertEquals(Right(reporting.WConf.Action.Silent), result)
+
+  @Test def `Wconf src filter anchors every branch of an alternation`: Unit =
+    def resultFor(pattern: String) = wconfSrcFilterTest(
+      argsStr = s"-Wconf:src=$pattern:s",
+      warning = diagnosticWarning(virtualFile("file:///some/path/myfile.scala"))
+    )
+    assertEquals(Right(reporting.WConf.Action.Default), resultFor("other\\.scala|file\\.scala"))
+    assertEquals(Right(reporting.WConf.Action.Default), resultFor("(other|file)\\.scala"))
+    assertEquals(Right(reporting.WConf.Action.Silent), resultFor("other\\.scala|myfile\\.scala"))
+
+  @Test def `Wconf src filter with an unterminated quote matches`: Unit =
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=\\Qfile.scala:s",
+      warning = diagnosticWarning(virtualFile("file:///some/path/file.scala"))
+    )
+    assertEquals(Right(reporting.WConf.Action.Silent), result)
+
+  @Test def `Wconf src filter ending with an escaped dollar is anchored at the end`: Unit =
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=file\\$:s",
+      warning = diagnosticWarning(virtualFile("file:///some/path/file$Bar.scala"))
+    )
+    assertEquals(Right(reporting.WConf.Action.Default), result)
+
+  @Test def `Wconf src filter matching everything also matches a warning without a position`: Unit =
+    // The path of a position-less warning is empty
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=.*:s",
+      warning = reporting.Diagnostic.Warning("A warning".toMessage, util.NoSourcePosition)
+    )
+    assertEquals(Right(reporting.WConf.Action.Silent), result)
+
+  @Test def `Wconf src filter resolves a relative virtual path against the working directory`: Unit =
+    // `VirtualFile.jpath` is `Path.of(path)`, so `Foo.scala` is matched as `<cwd>/Foo.scala`
+    val result = wconfSrcFilterTest(
+      argsStr = "-Wconf:src=Foo\\.scala:s",
+      warning = diagnosticWarning(util.SourceFile.virtual("Foo.scala", ""))
+    )
+    assertEquals(Right(reporting.WConf.Action.Silent), result)
+
+  @Test def `Wconf src filter matches against the URI-encoded path`: Unit =
+    def resultFor(pattern: String) = wconfSrcFilterTest(
+      argsStr = s"-Wconf:src=$pattern:s",
+      warning = diagnosticWarning(plainFile(Path("my dir/File.scala")))
+    )
+    assertEquals(Right(reporting.WConf.Action.Default), resultFor("my dir/.*"))
+    assertEquals(Right(reporting.WConf.Action.Silent), resultFor("my%20dir/.*"))
+
+  @Test def `nowarn src filter matches like the Wconf one`: Unit =
+    // `@nowarn("...")` parses its filters with `WConf.parseFilters` as well
+    def matchesBar(uri: String) =
+      reporting.WConf.parseFilters("src=bar/.*").map(_.forall(_.matches(diagnosticWarning(virtualFile(uri)))))
+    assertEquals(Right(true), matchesBar("file:///w/bar/A.scala"))
+    assertEquals(Right(false), matchesBar("file:///w/foobar/A.scala"))
 
   @Test def `WConf src filter reports an error on an invalid regex`: Unit =
     val result = wconfSrcFilterTest(
       argsStr = """-Wconf:src=\:s""",
-      warning = reporting.Diagnostic.Warning(
-        "A warning".toMessage,
-        util.SourcePosition(
-          source = util.SourceFile.virtual(new URI("file:///some/path/file.scala"), ""),
-          span = util.Spans.Span(1L)
-        )
-      ),
+      warning = diagnosticWarning(virtualFile("file:///some/path/file.scala"))
     )
     assertTrue(
       result.left.exists(errors =>
@@ -246,13 +359,13 @@ class ScalaSettingsTests:
       warning = reporting.Diagnostic.DeprecationWarning(
         "A warning".toMessage,
         util.SourcePosition(
-          source = util.SourceFile.virtual(new URI("file:///some/path/file.scala"), ""),
+          source = virtualFile("file:///some/path/file.scala"),
           span = util.Spans.Span(1L)
         ),
         origin="",
       )
     )
-    assertEquals(result, Right(reporting.Action.Error))
+    assertEquals(result, Right(reporting.WConf.Action.Error))
 
   @Test def `illegal source versions are not accepted when parsing the settings`: Unit =
     for source <- SourceVersion.illegalInSettings do

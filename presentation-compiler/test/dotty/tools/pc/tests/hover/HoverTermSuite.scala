@@ -725,6 +725,37 @@ class HoverTermSuite extends BaseHoverSuite:
       "extension [T](a: T) def *:[U <: Tuple](b: Wrap[U]): Wrap[T *: U]".hover
     )
 
+  @Test def `prefix-extension`: Unit =
+    check(
+      """|object Main:
+         |  class Vec
+         |  extension (v: Vec) def unary_~ : Vec = v
+         |  val vec = Vec()
+         |  val a = <<@@~>>vec
+         |""".stripMargin,
+      "extension (v: Vec) def unary_~: Vec".hover
+    )
+
+  @Test def `prefix-extension-qualifier`: Unit =
+    check(
+      """|object Main:
+         |  class Vec
+         |  extension (v: Vec) def unary_~ : Vec = v
+         |  val vec = Vec()
+         |  val a = ~<<v@@ec>>
+         |""".stripMargin,
+      "val vec: Vec".hover
+    )
+
+  @Test def `prefix-parens`: Unit =
+    check(
+      """|object Main:
+         |  val x = 1
+         |  val a = !@@(x == 1)
+         |""".stripMargin,
+      "def unary_!: Boolean".hover
+    )
+
   @Test def `dont-ignore-???-in-path`: Unit =
     check(
       """object Obj:

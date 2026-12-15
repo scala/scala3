@@ -12,6 +12,7 @@ import dotty.tools.dotc.printing.Formatting.*
 import dotty.tools.dotc.reporting.BadFormatInterpolation
 import dotty.tools.dotc.transform.MegaPhase.MiniPhase
 import dotty.tools.dotc.typer.ConstFold
+import scala.Conversion.into
 
 /** MiniPhase to transform s and raw string interpolators from using StringContext to string
  *  concatenation. Since string concatenation uses the Java String builder, we get a performance
@@ -220,5 +221,5 @@ object StringInterpolatorOpt:
     sym == defn.StringContext_raw
 
   extension (sc: StringContext)
-    def bfi(args: Shown*)(using Context): BadFormatInterpolation =
+    def bfi(args: into[Shown]*)(using Context): BadFormatInterpolation =
       BadFormatInterpolation(i(sc)(args*))

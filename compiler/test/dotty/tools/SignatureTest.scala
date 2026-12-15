@@ -17,7 +17,7 @@ import dotc.core.StdNames.*
 import dotc.core.Signature
 import dotc.typer.ProtoTypes.constrained
 import dotc.typer.Inferencing.isFullyDefined
-import dotc.typer.ForceDegree
+import dotc.typer.Inferencing.ForceDegree
 import dotc.util.NoSourcePosition
 
 import java.io.File

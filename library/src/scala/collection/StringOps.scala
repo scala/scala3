@@ -1212,8 +1212,8 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *  in this string, going left to right. Returns the initial value if this string is
    *  empty.
    *
-   *  If `x,,1,,`, `x,,2,,`, ..., `x,,n,,` are the chars in this string, the
-   *  result is `op( op( ... op( op(z, x,,1,,), x,,2,,) ... ), x,,n,,)`.
+   *  If <code>x<sub>1</sub></code>, <code>x<sub>2</sub></code>, ..., <code>x<sub>n</sub></code> are the chars in this string, the
+   *  result is <code>op( op( ... op( op(z, x<sub>1</sub>), x<sub>2</sub>) ... ), x<sub>n</sub>)</code>.
    *
    *  @tparam   B       The result type of the binary operator.
    *  @param    z       An initial value.
@@ -1236,8 +1236,8 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *  initial value `z`, going right to left. Returns the initial value if this string is
    *  empty.
    *
-   *  If `x,,1,,`, `x,,2,,`, ..., `x,,n,,` are the chars in this string, the
-   *  result is `op(x,,1,,, op(x,,2,,, op( ... op(x,,n,,, z) ... )))`.
+   *  If <code>x<sub>1</sub></code>, <code>x<sub>2</sub></code>, ..., <code>x<sub>n</sub></code> are the chars in this string, the
+   *  result is <code>op(x<sub>1</sub>, op(x<sub>2</sub>, op( ... op(x<sub>n</sub>, z) ... )))</code>.
    *
    *  @tparam   B       The result type of the binary operator.
    *  @param    z       An initial value.
@@ -1728,6 +1728,8 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *  The sort is stable. That is, elements that are equal (as determined by
    *  `lt`) appear in the same order in the sorted sequence as in the original.
    *
+   *  **Capture Checking notes**: `lt` defaults to allowing only pure functions. See [[scala.math.Ordering]].
+   *
    *  @param  lt  the comparison function which tests whether
    *              its first argument precedes its second argument in
    *              the desired ordering.
@@ -1735,13 +1737,15 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *              sorted according to the comparison function `lt`.
    *  @note       $unicodeunaware
    */
-  def sortWith(lt: (Char, Char) => Boolean): String = new WrappedString(s).sortWith(lt).unwrap
+  def sortWith(lt: (Char, Char) -> Boolean): String = new WrappedString(s).sortWith(lt).unwrap
 
   /** Sorts this string according to the Ordering which results from transforming
    *  an implicitly given Ordering with a transformation function.
    *
    *  The sort is stable. That is, elements that are equal (as determined by
    *  `ord.compare`) appear in the same order in the sorted sequence as in the original.
+   *
+   *  **Capture Checking notes**: `f` defaults to allowing only pure functions. See [[scala.math.Ordering]].
    *
    *  @see [[scala.math.Ordering]]
    *  @tparam  B the target type of the transformation `f`, and the type where
@@ -1754,7 +1758,7 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *           `ord.lt(f(x), f(y))`.
    *  @note    $unicodeunaware
    */
-  def sortBy[B](f: Char => B)(implicit ord: Ordering[B]): String = new WrappedString(s).sortBy(f)(using ord).unwrap
+  def sortBy[B](f: Char -> B)(implicit ord: Ordering[B]): String = new WrappedString(s).sortBy(f)(using ord).unwrap
 
   /** Partitions this string into a map of strings according to some discriminator function.
    *

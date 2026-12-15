@@ -75,8 +75,8 @@ class MixinOps(cls: ClassSymbol, thisPhase: DenotTransformer)(using Context) {
     lazy val competingMethods =
       cls.baseClasses.iterator
         .filter(_ ne meth.owner)
-        .map(base => meth.overriddenSymbol(base, cls))
-        .filter(_.exists)
+        .flatMap(base => meth.matchingDeclAlternatives(base, cls.thisType).alternatives)
+        .map(_.symbol)
     lazy val mixinSuperTraits = mixin.baseClasses.filter(_.is(Trait))
     lazy val needsForwarder = competingMethods.exists(m => {
       !m.owner.is(Trait) ||

@@ -40,11 +40,9 @@ object AbstractFileClassLoader:
       case _ => throw new IllegalArgumentException(s"Invalid interrupt instrumentation value: $string")
     }
 
-class AbstractFileClassLoader(root: AbstractFile, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
-  extends io.AbstractFileClassLoader(root, parent):
+class AbstractFileClassLoader(root: AbstractFile, jarVersion: String, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
+  extends io.AbstractFileClassLoader(root, jarVersion, parent):
   private val stopReplName = classOf[StopRepl].getName
-
-  def this(root: AbstractFile, parent: ClassLoader) = this(root, parent, InterruptInstrumentation.fromString(ScalaSettings.XreplInterruptInstrumentation.default))
 
   override protected def defineClass(name: String, bytes: Array[Byte]): Class[?] =
     if interruptInstrumentation.isOneOf(InterruptInstrumentation.Enabled, InterruptInstrumentation.Local) then defineClassInstrumented(name, bytes)
@@ -56,6 +54,8 @@ class AbstractFileClassLoader(root: AbstractFile, parent: ClassLoader, interrupt
   }
 
   private def ownStopRepl(name: String): Class[?] = getClassLoadingLock(name).synchronized:
+    // Re-check under the lock: `loadClass` checks without it, so concurrent loads would
+    // otherwise all reach `defineClass` and every one but the first would fail.
     val loaded = findLoadedClass(name)
     if loaded != null then loaded
     else
@@ -70,43 +70,41 @@ class AbstractFileClassLoader(root: AbstractFile, parent: ClassLoader, interrupt
         defineClass(name, bytes, 0, bytes.length)
       finally is.close()
 
-  override def loadClass(name: String): Class[?] =
-    if interruptInstrumentation.isOneOf(InterruptInstrumentation.Disabled, InterruptInstrumentation.Local) then
+  // Child classloaders (e.g. in `scala.quoted.staging`) delegate through this overload.
+  // Overriding only `loadClass(name)` would let them mix original and instrumented classes.
+  override protected def loadClass(name: String, resolve: Boolean): Class[?] = getClassLoadingLock(name).synchronized:
+    val loaded = findLoadedClass(name)
+    if loaded != null then loaded
+    else if interruptInstrumentation.isOneOf(InterruptInstrumentation.Disabled, InterruptInstrumentation.Local) then
+      // `local` delegates what it does not instrument, so the flag would come from the
+      // parent and be shared: cancelling one session would end the others.
       if interruptInstrumentation == InterruptInstrumentation.Local && name == stopReplName then
-        return ownStopRepl(name)
-      return super.loadClass(name)
-
-    val loaded = findLoadedClass(name) // Check if already loaded
-    if loaded != null then return loaded
-
-    name match {
-      // Don't instrument JDK classes. These are often restricted to load from a single classloader
-      // due to the JDK module system, and so instrumenting them and loading the modified copy of the class
-      // results in runtime exceptions
-      case s"java.$_" => super.loadClass(name)
-      case s"javax.$_" => super.loadClass(name)
-      case s"sun.$_" => super.loadClass(name)
-      case s"jdk.$_" => super.loadClass(name)
-      case s"org.xml.sax.$_" => super.loadClass(name) // XML SAX API (part of java.xml module)
-      case s"org.w3c.dom.$_" => super.loadClass(name) // W3C DOM API (part of java.xml module)
-      case s"com.sun.org.apache.$_" => super.loadClass(name) // Internal Xerces implementation
-      // Don't instrument StopRepl, which would otherwise cause infinite recursion
-      case `stopReplName` => ownStopRepl(name)
-
-      case _ =>
+        ownStopRepl(name)
+      else
         try findClass(name)
-        catch case _: ClassNotFoundException =>
+        catch case _: ClassNotFoundException => super.loadClass(name, resolve)
+    else
+      name match
+        // Don't instrument JDK classes. These are often restricted to load from a single classloader
+        // due to the JDK module system, and so instrumenting them and loading the modified copy of the class
+        // results in runtime exceptions
+        case s"java.$_" => super.loadClass(name, resolve)
+        case s"javax.$_" => super.loadClass(name, resolve)
+        case s"sun.$_" => super.loadClass(name, resolve)
+        case s"jdk.$_" => super.loadClass(name, resolve)
+        case s"org.xml.sax.$_" => super.loadClass(name, resolve) // XML SAX API (part of java.xml module)
+        case s"org.w3c.dom.$_" => super.loadClass(name, resolve) // W3C DOM API (part of java.xml module)
+        case s"com.sun.org.apache.$_" => super.loadClass(name, resolve) // Internal Xerces implementation
+        // Don't instrument StopRepl, which would otherwise cause infinite recursion
+        case `stopReplName` => ownStopRepl(name)
+        case _ =>
           // Not in REPL output, try to load from parent and instrument it
-          try
-            val resourceName = name.replace('.', '/') + ".class"
-            getParent.getResourceAsStream(resourceName) match {
-              case null => super.loadClass(name)
-              case is =>
-                try defineClassInstrumented(name, is.readAllBytes())
-                finally is.close()
-            }
-          catch
-            case ex: Exception => super.loadClass(name)
-    }
+          val resourceName = name.replace('.', '/') + ".class"
+          getParent.getResourceAsStream(resourceName) match {
+            case null => super.loadClass(name, resolve)
+            case is =>
+              try defineClassInstrumented(name, is.readAllBytes())
+              finally is.close()
+          }
 
 end AbstractFileClassLoader

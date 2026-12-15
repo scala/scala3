@@ -149,10 +149,15 @@ object Build {
       } yield Credentials("Sonatype Nexus Repository Manager", "central.sonatype.com", username, password)
     ).toList,
     PgpKeys.pgpPassphrase := sys.env.get("PGP_PW").map(_.toCharArray()),
+    // BouncyCastle signs with the primary key by default, but CI has only the signing subkey
+    PgpKeys.pgpSigningKey := sys.env.get("SCALA_PGP_FINGERPRINT").filter(_.nonEmpty),
     PgpKeys.useGpgPinentry := true,
 
     // Do not cut off the bottom of large stack traces (default is 1024)
     javaOptions ++= "-XX:MaxJavaStackTraceDepth=1000000" :: Nil,
+
+    // Tests resolve dependencies with coursier, so they need to identify themselves to Maven Central too
+    javaOptions ++= UserAgent.javaOptions,
 
     excludeLintKeys ++= Set(
       // We set these settings in `commonSettings`, if a project
@@ -363,6 +368,9 @@ object Build {
       docScalaInstance
     },
     Compile / doc / scalacOptions ++= ScaladocOptions.scalacOptionsDocSettings(),
+    // `-siteroot` defaults to `./docs`, which sbt resolves against the repo root, so without
+    // this every javadoc JAR would bundle the repo's static site (blog, reference, PDFs).
+    Compile / doc / scalacOptions ++= Seq("-siteroot", (baseDirectory.value / "docs").getPath),
   )
 
   // Settings used when compiling dotty with a non-bootstrapped dotty
@@ -598,7 +606,7 @@ object Build {
            |usage: testCompilation [--help] [--from-tasty] [--update-checkfiles] [--failed] [--enable-coverage-phase] [<filter>]
            |
            |By default runs tests in dotty.tools.dotc.*CompilationTests and dotty.tools.dotc.coverage.*,
-           |excluding tests tagged with dotty.SlowTests.
+           |excluding "slow" tests.
            |
            |  --help                show this message
            |  --from-tasty          runs tests in dotty.tools.dotc.FromTastyTests
@@ -628,7 +636,7 @@ object Build {
         else if (coverage) "dotty.tools.dotc.coverage.*"
         else if (coverageFlag) compilationTests
         else s"$compilationTests dotty.tools.dotc.coverage.*"
-      val cmd = s" $test -- --exclude-categories=dotty.SlowTests" +
+      val cmd = s" $test -- -Ddotty.tests.quick=TRUE " +
         (if (enableCoveragePhase) " --include-categories=dotty.CoverageCompilationTests" else "") +
         (if (updateCheckfile) " -Ddotty.tests.updateCheckfiles=TRUE" else "") +
         (if (rerunFailed) " -Ddotty.tests.rerunFailed=TRUE" else "") +
@@ -839,7 +847,7 @@ object Build {
         s"-Dplugin.scalaVersion=${dottyVersion}",
         s"-Dplugin.scala2Version=${Versions.scala2Version}",
         s"-Dplugin.scalaJSVersion=${scalaJSVersion}",
-      ),
+      ) ++ UserAgent.javaOptions,
       scriptedBufferLog := true,
       scripted := scripted.dependsOn(
         (`scala3-sbt-bridge-bootstrapped` / publishLocalBin),
@@ -904,6 +912,7 @@ object Build {
     // when compiling a project that depends on scala3-staging (see sbt-test/sbt-dotty/quoted-example-project),
     // but we always need it to be present on the JVM classpath at runtime.
     .dependsOn(`scala3-compiler-bootstrapped` % "provided; compile->runtime; test->test")
+    .dependsOn(`scala3-repl` % "provided; compile->runtime; test->test")
     .settings(publishSettings)
     .settings(
       name          := "scala3-staging",
@@ -916,6 +925,7 @@ object Build {
       // Add the source directories for the sbt-bridge (boostrapped)
       Compile / unmanagedSourceDirectories := Seq(baseDirectory.value / "src"),
       Test    / unmanagedSourceDirectories := Seq(baseDirectory.value / "test"),
+      Test    / unmanagedResourceDirectories := Seq(baseDirectory.value / "test-resources"),
       // Packaging configuration of `scala3-staging`
       Compile / packageBin / publishArtifact := true,
       Compile / packageDoc / publishArtifact := true,
@@ -925,6 +935,22 @@ object Build {
       publish / skip := false,
       // Configure to use the non-bootstrapped compiler
       bootstrappedScalaInstanceSettings,
+      Test / classLoaderLayeringStrategy := ClassLoaderLayeringStrategy.Raw,
+      // scriptsDir needs staging/test-resources on a directory classpath.
+      Test / exportJars := false,
+      Test / javaOptions ++= Def.uncached {
+        given FileConverter = fileConverter.value
+        val externalDeps = (ThisProject / Runtime / externalDependencyClasspath).value
+        Seq(
+          s"-Ddotty.tests.classes.compilerInterface=${findArtifactPath(externalDeps, "compiler-interface")}",
+          s"-Ddotty.tests.classes.dottyCompiler=${(`scala3-compiler-bootstrapped` / Compile / packageBin).value.toFile.getAbsolutePath}",
+          s"-Ddotty.tests.classes.dottyInterfaces=${(`scala3-interfaces` / Compile / packageBin).value.toFile.getAbsolutePath}",
+          s"-Ddotty.tests.classes.dottyStaging=${(ThisProject / Compile / packageBin).value.toFile.getAbsolutePath}",
+          s"-Ddotty.tests.classes.asm=${findArtifactPath(externalDeps, "asm")}",
+          s"-Ddotty.tests.classes.scalaLibrary=${(`scala-library-bootstrapped` / Compile / packageBin).value.toFile.getAbsolutePath}",
+          s"-Ddotty.tests.classes.tastyCore=${(`tasty-core-bootstrapped` / Compile / packageBin).value.toFile.getAbsolutePath}",
+        )
+      },
       bspEnabled := false,
     )
 
@@ -1089,7 +1115,7 @@ object Build {
       Compile / unmanagedSourceDirectories   += baseDirectory.value / "src-non-bootstrapped",
       Compile / unmanagedResourceDirectories := Seq(baseDirectory.value / "resources"),
       Compile / compile / scalacOptions ++= Seq(
-        "-opt", "-opt-inline:**,!java.**",
+        "-opt",
         // Needed so that the library sources are visible when `dotty.tools.dotc.core.Definitions#init` is called
         "-sourcepath", (Compile / sourceDirectories).value.map(_.getCanonicalPath).distinct.mkString(File.pathSeparator),
       ),
@@ -1103,6 +1129,7 @@ object Build {
       commonMiMaSettings,
       mimaForwardIssueFilters := MiMaFilters.ScalaLibrary.ForwardsBreakingChanges,
       mimaBackwardIssueFilters := MiMaFilters.ScalaLibrary.BackwardsBreakingChanges,
+      mimaBinaryApi ++= MiMaFilters.ScalaLibrary.BinaryApiTracking,
       customMimaReportBinaryIssues("MiMaFilters.ScalaLibrary"),
       scala2LibraryClasspath := Def.uncached {
         given FileConverter = fileConverter.value
@@ -1198,6 +1225,7 @@ object Build {
       commonMiMaSettings,
       mimaForwardIssueFilters := MiMaFilters.ScalaLibrary.ForwardsBreakingChanges,
       mimaBackwardIssueFilters := MiMaFilters.ScalaLibrary.BackwardsBreakingChanges,
+      mimaBinaryApi ++= MiMaFilters.ScalaLibrary.BinaryApiTracking,
       customMimaReportBinaryIssues("MiMaFilters.ScalaLibrary"),
       scala2LibraryClasspath := Def.uncached {
         given FileConverter = fileConverter.value
@@ -1618,9 +1646,7 @@ object Build {
           val sjsSources = (trgDir ** "*.scala").get().toSet
           sjsSources.foreach(f => {
             val lines = IO.readLines(f)
-            val linesWithPackage = Shading.replacePackage(lines) {
-              case "org.scalajs.ir" => "dotty.tools.sjs.ir"
-            }
+            val linesWithPackage = Shading.replacePackage(lines, "org.scalajs.ir", "dotty.tools.sjs.ir")
             IO.writeLines(f, linesWithPackage)
           })
           sjsSources
@@ -1751,9 +1777,7 @@ object Build {
           val sjsSources = (trgDir ** "*.scala").get().toSet
           sjsSources.foreach(f => {
             val lines = IO.readLines(f)
-            val linesWithPackage = Shading.replacePackage(lines) {
-              case "org.scalajs.ir" => "dotty.tools.sjs.ir"
-            }
+            val linesWithPackage = Shading.replacePackage(lines, "org.scalajs.ir", "dotty.tools.sjs.ir")
             IO.writeLines(f, linesWithPackage)
           })
           sjsSources
@@ -1822,13 +1846,12 @@ object Build {
       ),
       Test / unmanagedSourceDirectories := Seq(baseDirectory.value / "test"),
       // All the dependencies needed by the doctool
-      libraryDependencies ++= Dependencies.flexmarkDeps ++ Seq(
+      libraryDependencies ++= Dependencies.liqpDependencyOverrides ++ Dependencies.flexmarkDeps ++ Seq(
         Dependencies.liqp,
         Dependencies.jsoup, // Needed to process .html files for static site
         Dependencies.jacksonDataformatYaml,
         Dependencies.sbtJunitInterface % Test,
       ),
-      dependencyOverrides ++= Dependencies.liqpDependencyOverrides,
       Compile / scalacOptions += "-experimental",
       // Packaging configuration of the stdlib
       Compile / packageBin / publishArtifact := true,
@@ -2053,7 +2076,7 @@ object Build {
         scalaJSLibrary :: scalaJSJavalib :: scalaJSScalalib :: scalaJSCommonDom :: Nil
       },
       Compile / buildInfoPackage := "dotty.tools.pc.buildinfo",
-      Compile / buildInfoKeys := Seq(BuildInfoKey(scalaVersion)),
+      Compile / buildInfoKeys := Seq(BuildInfoKey(version)),
       Test / buildInfoPackage := "dotty.tools.pc.tests.buildinfo",
       Test / buildInfoKeys := Seq(
         BuildInfoKey(scalaVersion),
@@ -2247,6 +2270,7 @@ object Build {
             "isNoModule" -> (moduleKind == ModuleKind.NoModule),
             "isESModule" -> (moduleKind == ModuleKind.ESModule),
             "isCommonJSModule" -> (moduleKind == ModuleKind.CommonJSModule),
+            "isWasmModule" -> (moduleKind == ModuleKind.WasmModule),
             "usesClosureCompiler" -> linkerConfig.closureCompiler,
             "hasMinifiedNames" -> (linkerConfig.closureCompiler || linkerConfig.minify),
             "compliantAsInstanceOfs" -> (sems.asInstanceOfs == CheckedBehavior.Compliant),
@@ -2260,6 +2284,7 @@ object Build {
             "esVersion" -> linkerConfig.esFeatures.esVersion.edition,
             "useECMAScript2015Semantics" -> linkerConfig.esFeatures.useECMAScript2015Semantics,
             "isWebAssembly" -> linkerConfig.esFeatures.useWebAssembly,
+            "hasWasmCustomDescriptors" -> linkerConfig.wasmFeatures.experimentalUseCustomDescriptors,
         )
       }.taskValue,
 
@@ -2283,15 +2308,22 @@ object Build {
           case FullOptStage => (Test / fullLinkJS / scalaJSLinkerConfig).value
         }
 
-        val isWebAssembly = linkerConfig.esFeatures.useWebAssembly
+        val isWasmNoJS = linkerConfig.moduleKind == ModuleKind.WasmModule
+        val isWebAssembly = isWasmNoJS || linkerConfig.esFeatures.useWebAssembly
 
         val b = List.newBuilder[File]
 
-        if (linkerConfig.moduleKind != ModuleKind.NoModule && !linkerConfig.closureCompiler && !isWebAssembly)
-          b += baseDirectory.value / "test-require-multi-modules"
+        b += baseDirectory.value / "shared/test"
 
-        if (linkerConfig.esFeatures.esVersion >= ESVersion.ES2017)
-          b += baseDirectory.value / "test-require-async-await"
+        if (!isWasmNoJS) {
+          b += baseDirectory.value / "js/test"
+
+          if (linkerConfig.moduleKind != ModuleKind.NoModule && !linkerConfig.closureCompiler && !isWebAssembly)
+            b += baseDirectory.value / "js/test-require-multi-modules"
+
+          if (linkerConfig.esFeatures.esVersion >= ESVersion.ES2017)
+            b += baseDirectory.value / "js/test-require-async-await"
+        }
 
         b.result()
       },
@@ -2319,13 +2351,14 @@ object Build {
         val moduleKind = linkerConfig.moduleKind
         val hasModules = moduleKind != ModuleKind.NoModule
         val hasAsyncAwait = linkerConfig.esFeatures.esVersion >= ESVersion.ES2017
-        val isWebAssembly = linkerConfig.esFeatures.useWebAssembly
+        val isWasmNoJS = moduleKind == ModuleKind.WasmModule
+        val isWebAssembly = isWasmNoJS || linkerConfig.esFeatures.useWebAssembly
 
         def conditionally(cond: Boolean, subdir: String): Seq[File] =
           if (!cond) Nil
           else (dir / subdir ** "*.scala").get()
 
-        (
+        val sharedTests0: Seq[File] = (
           (dir / "shared/src/test/scala" ** (("*.scala": FileFilter)
             -- "ReflectiveCallTest.scala" // uses many forms of structural calls that are not allowed in Scala 3 anymore
             -- "UTF16Test.scala" // refutable pattern match
@@ -2333,18 +2366,27 @@ object Build {
             -- "ClassDiffersOnlyInCaseTest.scala" // looks like the Scala 3 compiler itself does not deal with that
             )).get()
 
-          ++ (dir / "shared/src/test/require-sam" ** "*.scala").get()
-          ++ (dir / "shared/src/test/require-jdk8" ** "*.scala").get()
-          ++ (dir / "shared/src/test/require-jdk7" ** "*.scala").get()
+          ++ (dir / "js-wasm/src/test/" ** "*.scala").get()
+        )
 
-          ++ (dir / "js/src/test/scala" ** (("*.scala": FileFilter)
+        val sharedTests: Seq[File] = if (!isWasmNoJS) {
+          sharedTests0
+        } else {
+          // Not yet supported on WasmModule
+          sharedTests0.filterNot { f =>
+            f.getName() == "URITest.scala" ||
+              f.getPath().replace('\\', '/').contains("/javalib/util/regex/")
+          }
+        }
+
+        def jsTests: Seq[File] = (
+          (dir / "js/src/test/scala" ** (("*.scala": FileFilter)
             -- "StackTraceTest.scala" // would require `npm install source-map-support`
             -- "UnionTypeTest.scala" // requires the Scala 2 macro defined in Typechecking*.scala
             -- "OptimizerTest.scala" // something crashes the optimizer, TODO investigate
             -- "TypedArrayConversionTest.scala" // #24321
             )).get()
 
-          ++ (dir / "js/src/test/require-2.12" ** "*.scala").get()
           ++ (dir / "js/src/test/require-new-target" ** "*.scala").get()
           ++ (dir / "js/src/test/require-sam" ** "*.scala").get()
           ++ (dir / "js/src/test/scala-new-collections" ** "*.scala").get()
@@ -2358,6 +2400,12 @@ object Build {
           ++ conditionally(hasAsyncAwait, "js/src/test/require-async-await")
           ++ conditionally(hasAsyncAwait && isWebAssembly, "js/src/test/require-orphan-await")
         )
+
+        if (isWasmNoJS) {
+          sharedTests
+        } else {
+          sharedTests ++ jsTests
+        }
       },
 
       /* For some reason, in Scala 3, the implementation of IterableDefaultTest
@@ -2377,6 +2425,7 @@ object Build {
           case ModuleKind.NoModule       => Nil
           case ModuleKind.CommonJSModule => (testDir / "resources-commonjs" ** "*.js").get()
           case ModuleKind.ESModule       => (testDir / "resources-esmodule" ** "*.js").get()
+          case ModuleKind.WasmModule     => Nil
         }
 
         common ++ moduleSpecific
@@ -2390,6 +2439,55 @@ object Build {
       Test / loadedTestFrameworks := Def.uncached {
         (Test / loadedTestFrameworks).dependsOn(Test / copyResources).value
       },
+    )
+
+  lazy val sjsWasmInteropTests: Project = project.in(file("tests/wasm-interop-tests"))
+    .enablePlugins(DottyJSPlugin)
+    .dependsOn(`scala-library-sjs`)
+    .settings(
+      regularScalaJSProjectSettings,
+
+      bspEnabled := false,
+
+      scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.WasmModule)),
+
+      Test / jsEnv := Def.uncached {
+        import org.scalajs.jsenv.nodejs.NodeJSEnv
+
+        val helperModulesDir = target.value / "helpers-modules"
+
+        val storageTypesAndTheirModuleBytes: List[(String, Array[Byte])] = List(
+          "i8" -> build.WasmGCArrayAccessModules.i8ArrayModuleBytes,
+          "i16" -> build.WasmGCArrayAccessModules.i16ArrayModuleBytes,
+          "i32" -> build.WasmGCArrayAccessModules.i32ArrayModuleBytes,
+          "i64" -> build.WasmGCArrayAccessModules.i64ArrayModuleBytes,
+          "f32" -> build.WasmGCArrayAccessModules.f32ArrayModuleBytes,
+          "f64" -> build.WasmGCArrayAccessModules.f64ArrayModuleBytes,
+        )
+
+        for ((storageType, moduleBytes) <- storageTypesAndTheirModuleBytes) {
+          val f = helperModulesDir / s"${storageType}ArrayAccess.wasm"
+          IO.write(f, moduleBytes)
+        }
+
+        val linkerOutput = (Compile / fastLinkJSOutput).value
+        val config = NodeJSEnv.Config()
+          .withEnv(Map(
+            "SCALAJS_LINKER_OUTPUT" -> linkerOutput.toString(),
+            "HELPER_MODULES_DIR" -> helperModulesDir.toString(),
+          ))
+        new NodeJSEnv(config)
+      },
+
+      Test / jsEnvInput := Def.uncached {
+        val resourceDir = (Test / resourceDirectory).value
+        val f = (resourceDir / "runtests.mjs").toPath
+        org.scalajs.jsenv.Input.ESModule(f) :: Nil
+      },
+
+      // let me run Test/run
+      Test / fork := false,
+      Test / scalaJSUseMainModuleInitializer := true,
     )
 
   lazy val sjsCompilerTests = project.in(file("sjs-compiler-tests")).

@@ -677,6 +677,17 @@ class InsertInferredTypeSuite extends BaseCodeActionSuite:
          |""".stripMargin
     )
 
+  @Test def `backticks-8` =
+    checkEdit(
+      """|object O{
+         |  List(1).map((<<`aa`>>: Int) => aa)
+         |}""".stripMargin,
+      """|object O{
+         |  List(1).map((`aa`: Int) => aa)
+         |}
+         |""".stripMargin
+    )
+
   @Test def `literal-types1` =
     checkEdit(
       """|object O {

@@ -1,0 +1,24 @@
+-- Error: tests/neg/i22197.scala:7:16 ----------------------------------------------------------------------------------
+7 |given () => Arg => Ret = ??? // error
+  |                ^^
+  |                Bad arrow in given signature. Function types must be wrapped in parens.
+-- Error: tests/neg/i22197.scala:8:22 ----------------------------------------------------------------------------------
+8 |given what: () => Arg => Ret = ??? // error
+  |                      ^^
+  |                      Bad arrow in given signature. Function types must be wrapped in parens.
+-- [E040] Syntax Error: tests/neg/i22197.scala:9:21 --------------------------------------------------------------------
+9 |given what4: Arg => () => Ret = ??? // error
+  |                     ^
+  |                     an identifier expected, but ')' found
+-- Error: tests/neg/i22197.scala:23:18 ---------------------------------------------------------------------------------
+23 |  given () => Arg => Ret = ??? // error
+   |                  ^^
+   |                  Bad arrow in given signature. Function types must be wrapped in parens.
+-- Error: tests/neg/i22197.scala:24:24 ---------------------------------------------------------------------------------
+24 |  given what: () => Arg => Ret = ??? // error
+   |                        ^^
+   |                        Bad arrow in given signature. Function types must be wrapped in parens.
+-- [E040] Syntax Error: tests/neg/i22197.scala:25:23 -------------------------------------------------------------------
+25 |  given what4: Arg => () => Ret = ??? // error
+   |                       ^
+   |                       an identifier expected, but ')' found

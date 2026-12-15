@@ -14,7 +14,6 @@ import dotty.tools.dotc.core.StdNames.*
 import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.util.SourcePosition
-import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.pc.PcSymbolSearch.*
 import dotty.tools.pc.utils.InteractiveEnrichments.*
 
@@ -89,7 +88,7 @@ trait PcSymbolSearch:
        *  object.val@@ue
        *  ```
        */
-      case (sel: Select) :: _ if selectNameSpan(sel).contains(pos.span) =>
+      case (sel: Select) :: _ if sel.nameSpan.contains(pos.span) =>
         Some(symbolAlternatives(sel.symbol), pos.withSpan(sel.nameSpan))
       /* named argument:
        *  ```
@@ -252,26 +251,12 @@ trait PcSymbolSearch:
 end PcSymbolSearch
 
 object PcSymbolSearch:
-  // NOTE: Connected to https://github.com/lampepfl/dotty/issues/16771
-  // `sel.nameSpan` is calculated incorrectly in (1 + 2).toString
-  // See test DocumentHighlightSuite.select-parentheses
-  def selectNameSpan(sel: Select): Span =
-    val span = sel.span
-    if span.exists then
-      val point = span.point
-      if sel.name.toTermName == nme.ERROR then Span(point)
-      else if sel.qualifier.span.start > span.point then // right associative
-        val realName = sel.name.stripModuleClassSuffix.lastPart
-        Span(span.start, span.start + realName.length, point)
-      else Span(point, span.end, point)
-    else span
-
   def collectTrees(trees: Iterable[Positioned]): Iterable[Tree] =
     trees.collect { case t: Tree => t }
 
   def namePos(tree: Tree)(using Context): SourcePosition =
     tree match
-      case sel: Select => sel.sourcePos.withSpan(selectNameSpan(sel))
+      case sel: Select => sel.sourcePos.withSpan(sel.nameSpan)
       case _ => tree.sourcePos
 
   def isGeneratedGiven(df: NamedDefTree, sourceText: String)(using Context) =

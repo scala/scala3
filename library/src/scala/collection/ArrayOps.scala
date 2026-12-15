@@ -296,7 +296,7 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
   /** Method mirroring [[SeqOps.sizeIs]] for consistency, except it returns an `Int`
    *  because `size` is known and comparison is constant-time.
    *
-   *  These operations are equivalent to [[sizeCompare(Int) `sizeCompare(Int)`]], and
+   *  These operations are equivalent to [[sizeCompare(Int) sizeCompare(Int)]], and
    *  allow the following more readable usages:
    *
    *  ```
@@ -315,7 +315,7 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
   /** Method mirroring [[SeqOps.lengthIs]] for consistency, except it returns an `Int`
    *  because `length` is known and comparison is constant-time.
    *
-   *  These operations are equivalent to [[lengthCompare(Int) `lengthCompare(Int)`]], and
+   *  These operations are equivalent to [[lengthCompare(Int) lengthCompare(Int)]], and
    *  allow the following more readable usages:
    *
    *  ```
@@ -628,7 +628,7 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
    *  @return     an array consisting of the elements of this array
    *              sorted according to the ordering `ord`.
    */
-  def sorted[B >: A](implicit ord: Ordering[B]^): Array[A] = {
+  def sorted[B >: A](implicit ord: Ordering[B]): Array[A] = {
     val len = xs.length
     def boxed = if(len < ArrayOps.MaxStableSortLength) {
       val a = xs.clone()
@@ -670,16 +670,20 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
    *  The sort is stable. That is, elements that are equal (as determined by
    *  `lt`) appear in the same order in the sorted sequence as in the original.
    *
+   *  **Capture Checking notes**: `lt` defaults to allowing only pure functions. See [[scala.math.Ordering]].
+   *
    *  @param  lt  the comparison function which tests whether
    *              its first argument precedes its second argument in
    *              the desired ordering.
    *  @return     an array consisting of the elements of this array
    *              sorted according to the comparison function `lt`.
    */
-  def sortWith(lt: (A, A) => Boolean): Array[A] = sorted(using Ordering.fromLessThan(lt))
+  def sortWith(lt: (A, A) -> Boolean): Array[A] = sorted(using Ordering.fromLessThan(lt))
 
   /** Sorts this array according to the Ordering which results from transforming
    *  an implicitly given Ordering with a transformation function.
+   *
+   *  **Capture Checking notes**: `f` defaults to allowing only pure functions. See [[scala.math.Ordering]].
    *
    *  @see [[scala.math.Ordering]]
    *  @tparam  B the target type of the transformation `f`, and the type where
@@ -691,7 +695,7 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
    *           sorted according to the ordering where `x < y` if
    *           `ord.lt(f(x), f(y))`.
    */
-  def sortBy[B](f: A => B)(implicit ord: Ordering[B]): Array[A] = sorted(using ord.on(f))
+  def sortBy[B](f: A -> B)(implicit ord: Ordering[B]): Array[A] = sorted(using ord.on(f))
 
   /** Creates a non-strict filter of this array.
    *
@@ -809,8 +813,8 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
    *  all elements of this array, going left to right. Returns the initial value
    *  if this array is empty.
    *
-   *  If `x,,1,,`, `x,,2,,`, ..., `x,,n,,` are the elements of this array, the
-   *  result is `op( op( ... op( op(z, x,,1,,), x,,2,,) ... ), x,,n,,)`.
+   *  If <code>x<sub>1</sub></code>, <code>x<sub>2</sub></code>, ..., <code>x<sub>n</sub></code> are the elements of this array, the
+   *  result is <code>op( op( ... op( op(z, x<sub>1</sub>), x<sub>2</sub>) ... ), x<sub>n</sub>)</code>.
    *
    *  @tparam   B       The result type of the binary operator.
    *  @param    z       An initial value.
@@ -819,7 +823,7 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
    *                     going left to right. Returns `z` if this array is empty.
    */
   def foldLeft[B](z: B)(op: (B, A) => B): B = {
-    def f[@specialized(Specializable.Everything) T](xs: Array[T], op: (Any, Any) => Any, z: Any): Any = {
+    inline def f[T](xs: Array[T], op: (Any, Any) => Any, z: Any): Any = {
       val length = xs.length
       var v: Any = z
       var i = 0
@@ -912,8 +916,8 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
    *  the given initial value `z`, going right to left. Returns the initial
    *  value if this array is empty.
    *
-   *  If `x,,1,,`, `x,,2,,`, ..., `x,,n,,` are the elements of this array, the
-   *  result is `op(x,,1,,, op(x,,2,,, op( ... op(x,,n,,, z) ... )))`.
+   *  If <code>x<sub>1</sub></code>, <code>x<sub>2</sub></code>, ..., <code>x<sub>n</sub></code> are the elements of this array, the
+   *  result is <code>op(x<sub>1</sub>, op(x<sub>2</sub>, op( ... op(x<sub>n</sub>, z) ... )))</code>.
    *
    *  @tparam   B       The result type of the binary operator.
    *  @param    z       An initial value.
@@ -923,7 +927,7 @@ final class ArrayOps[A](private val xs: Array[A]) extends AnyVal {
    *                     is empty.
    */
   def foldRight[B](z: B)(op: (A, B) => B): B = {
-    def f[@specialized(Specializable.Everything) T](xs: Array[T], op: (Any, Any) => Any, z: Any): Any = {
+    inline def f[T](xs: Array[T], op: (Any, Any) => Any, z: Any): Any = {
       var v = z
       var i = xs.length - 1
       while(i >= 0) {

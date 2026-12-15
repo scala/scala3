@@ -628,7 +628,7 @@ final class JSExportsGen(jsCodeGen: JSCodeGen)(using Context) {
    */
   private def genApplyForSingleExported(formalArgsRegistry: FormalArgsRegistry,
       exported: Exported, static: Boolean): js.Tree = {
-    if (currentClassSym.isJSType && exported.sym.owner != currentClassSym.get) {
+    if (currentClassSym.get.isJSType && exported.sym.owner != currentClassSym.get) {
       assert(!static, s"nonsensical JS super call in static export of ${exported.sym}")
       genApplyForSingleExportedJSSuperCall(formalArgsRegistry, exported)
     } else {
@@ -647,7 +647,7 @@ final class JSExportsGen(jsCodeGen: JSCodeGen)(using Context) {
     val allArgs = formalArgsRegistry.genAllArgsRefsForForwarder()
 
     val superClass = {
-      val superClassSym = currentClassSym.asClass.superClass
+      val superClassSym = currentClassSym.get.asClass.superClass
       if (superClassSym.isNestedJSClass)
         js.VarRef(JSSuperClassParamName)(jstpe.AnyType)
       else

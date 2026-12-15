@@ -71,17 +71,41 @@ case class DocFlexmarkRenderer(renderLink: (DocLink, String) => String)
       override def render(node: DocLinkNode, c: NodeRendererContext, html: HtmlWriter): Unit =
         html.raw(renderLink(node.target, node.body))
 
+    // Checks comment HTML again because the cleaner skips code and links,
+    // and flexmark may parse those differently.
+    private def inlineHtml[N <: Node](cls: Class[N]) = NodeRenderingHandler[N](cls, (node, _, html) =>
+      val chars = node.getChars.toString
+      // The footnote separator is Scaladoc's own markup, not the comment's.
+      html.raw(if chars == FootnoteSeparatorExtension.separator then chars else SafeHtml.sanitize(chars))
+    )
+
+    private def blockHtml[N <: Node](cls: Class[N]) = NodeRenderingHandler[N](cls, (node, _, html) =>
+      html.line()
+      html.rawPre(SafeHtml.sanitize(node.getChars.toString))
+      html.line()
+    )
+
     object Render extends NodeRenderer:
       override def getNodeRenderingHandlers: JSet[NodeRenderingHandler[?]] =
         JSet(
           new NodeRenderingHandler(classOf[DocLinkNode], Handler),
+          inlineHtml(classOf[HtmlInline]),
+          inlineHtml(classOf[HtmlInlineComment]),
+          blockHtml(classOf[HtmlBlock]),
+          blockHtml(classOf[HtmlCommentBlock]),
         )
+
+    // Covers markdown links and images. Flexmark's own check misses schemes in upper case or written with entities.
+    object UrlCheck extends IndependentAttributeProviderFactory:
+      override def apply(context: LinkResolverContext): AttributeProvider = (_, _, attributes) =>
+        for key <- List("href", "src") if attributes.contains(key) && !SafeHtml.isSafeUrl(attributes.getValue(key).nn) do
+          attributes.remove(key)
 
     object Factory extends NodeRendererFactory:
       override def apply(options: DataHolder): NodeRenderer = Render
 
     def extend(htmlRendererBuilder: HtmlRenderer.Builder, tpe: String): Unit =
-      htmlRendererBuilder.nodeRendererFactory(Factory)
+      htmlRendererBuilder.nodeRendererFactory(Factory).attributeProviderFactory(UrlCheck)
 
 object DocFlexmarkRenderer:
   def render(node: Node)(renderLink: (DocLink, String) => String) =

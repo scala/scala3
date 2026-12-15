@@ -1,0 +1,56 @@
+-- [E030] Match case Unreachable Warning: tests/warn/backquoted-positions.scala:19:10 ----------------------------------
+19 |    case `oo` @ Some(_) => oo.get // warn
+   |         ^^^^^^^^^^^^^^
+   |         Unreachable case
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:5:12 --------------------------------------------
+5 |    xs.map(`aa` => 1) // warn
+  |            ^^
+  |            unused explicit parameter
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:6:13 --------------------------------------------
+6 |    xs.map((`bb`: Int) => 1) // warn
+  |             ^^
+  |             unused explicit parameter
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:7:13 --------------------------------------------
+7 |    ps.map((`cc`, `dd`) => 1) // warn // warn
+  |             ^^
+  |             unused explicit parameter
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:7:19 --------------------------------------------
+7 |    ps.map((`cc`, `dd`) => 1) // warn // warn
+  |                   ^^
+  |                   unused explicit parameter
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:9:9 ---------------------------------------------
+9 |    val `ee`, `ff` = 1 // warn // warn
+  |         ^^
+  |         unused pattern variable
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:9:15 --------------------------------------------
+9 |    val `ee`, `ff` = 1 // warn // warn
+  |               ^^
+  |               unused pattern variable
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:10:9 --------------------------------------------
+10 |    for `gg` <- List(1) do println() // warn
+   |         ^^
+   |         unused pattern variable
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:11:9 --------------------------------------------
+11 |    val `ii` @ Some(_) = Option(1): @unchecked // warn
+   |         ^^
+   |         unused pattern variable
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:12:9 --------------------------------------------
+12 |    val `jj` @ Some(kk) = Option(1): @unchecked // warn // warn
+   |         ^^
+   |         unused pattern variable
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:12:20 -------------------------------------------
+12 |    val `jj` @ Some(kk) = Option(1): @unchecked // warn // warn
+   |                    ^^
+   |                    unused pattern variable
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:13:28 -------------------------------------------
+13 |  def bound[T: Ordering as `hh`](x: T) = x.toString // warn
+   |                            ^^
+   |                            unused implicit parameter
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:15:20 -------------------------------------------
+15 |    o match { case `mm` @ Some(_) => 1; case _ => 2 } // warn
+   |                    ^^
+   |                    unused pattern variable
+-- [E198] Unused Symbol Warning: tests/warn/backquoted-positions.scala:16:20 -------------------------------------------
+16 |    a match { case `nn`: Int => 1; case _ => 2 } // warn
+   |                    ^^
+   |                    unused pattern variable

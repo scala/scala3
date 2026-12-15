@@ -5,57 +5,61 @@ package reporting
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.util.{NoSourcePosition, SourcePosition}
 import dotty.tools.dotc.interfaces.SourceFile
-import dotty.tools.dotc.reporting.MessageFilter.SourcePattern
 
 import java.util.regex.PatternSyntaxException
 import scala.PartialFunction.cond
 import scala.annotation.internal.sharable
 import scala.util.matching.Regex
 
-enum MessageFilter:
-  def matches(message: Diagnostic): Boolean =
-    import Diagnostic.*
-    this match
-    case Any => true
-    case Configuration => message.isInstanceOf[ConfigurationWarning]
-    case Deprecated => message.isInstanceOf[DeprecationWarning]
-    case Feature => message.isInstanceOf[FeatureWarning]
-    case Unchecked => message.isInstanceOf[UncheckedWarning]
-    case MessageID(errorId) => message.msg.errorId == errorId
-    case MessagePattern(pattern) =>
-      val noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
-      pattern.findFirstIn(noHighlight).nonEmpty
-    case SourcePattern(pattern) =>
-      val source = message.position.orElse(NoSourcePosition).source()
-      val path = source.jfile()
-        .map(_.toPath.toAbsolutePath.toUri.normalize().getRawPath)
-        .orElse(source.path())
-      pattern.findFirstIn(path).nonEmpty
-    case Origin(pattern) =>
-      message match
-      case message: OriginWarning if message.origin != OriginWarning.NoOrigin =>
-        pattern.findFirstIn(message.origin).nonEmpty
-      case _ => false
-    case None => false
-
-  case Any, Configuration, Deprecated, Feature, Unchecked, None
-  case MessagePattern(pattern: Regex)
-  case MessageID(errorId: ErrorMessageID)
-  case SourcePattern(pattern: Regex)
-  case Origin(pattern: Regex)
-
-enum Action:
-  case Error, Warning, Verbose, Info, Silent, Default
-
-final case class WConf(confs: List[(List[MessageFilter], Action)]):
-  def action(message: Diagnostic): Action =
+final case class WConf(confs: List[(List[WConf.MessageFilter], WConf.Action)]):
+  def action(message: Diagnostic): WConf.Action =
     confs.collectFirst:
       case (filters, action) if filters.forall(_.matches(message)) => action
-    .getOrElse(Action.Default)
+    .getOrElse(WConf.Action.Default)
 
 object WConf:
   import Action.*
   import MessageFilter.*
+
+  enum MessageFilter:
+    def matches(message: Diagnostic): Boolean =
+      import Diagnostic.*
+      this match
+      case Any => true
+      case Configuration => message.isInstanceOf[ConfigurationWarning]
+      case Deprecated => message.isInstanceOf[DeprecationWarning]
+      case Feature => message.isInstanceOf[FeatureWarning]
+      case Unchecked => message.isInstanceOf[UncheckedWarning]
+      case MessageID(errorId) => message.msg.errorId == errorId
+      case MessagePattern(pattern) =>
+        val noHighlight = message.msg.message.replaceAll("\\e\\[[\\d;]*[^\\d;]", "")
+        pattern.findFirstIn(noHighlight).nonEmpty
+      case SourcePattern(pattern) =>
+        val source = message.position.orElse(NoSourcePosition).source()
+        val path = source.jfile()
+          .map(_.toPath.toAbsolutePath.toUri.normalize().getRawPath)
+          .orElse(source.path())
+        matchesPathSuffix(pattern, path)
+      case Origin(pattern) =>
+        message match
+        case message: OriginWarning if message.origin != OriginWarning.NoOrigin =>
+          pattern.findFirstIn(message.origin).nonEmpty
+        case _ => false
+      case None => false
+
+    private def matchesPathSuffix(pattern: Regex, path: String): Boolean =
+      val matcher = pattern.pattern.matcher(path).useAnchoringBounds(false).useTransparentBounds(true)
+      val starts = Iterator.single(0) ++ path.indices.iterator.filter(path(_) == '/').flatMap(i => Iterator(i, i + 1))
+      starts.exists(start => matcher.region(start, path.length).matches())
+
+    case Any, Configuration, Deprecated, Feature, Unchecked, None
+    case MessagePattern(pattern: Regex)
+    case MessageID(errorId: ErrorMessageID)
+    case SourcePattern(pattern: Regex)
+    case Origin(pattern: Regex)
+
+  enum Action:
+    case Error, Warning, Verbose, Info, Silent, Default
 
   private type Conf = (List[MessageFilter], Action)
 
@@ -142,23 +146,23 @@ object WConf:
       if (parseErrorss.nonEmpty) Left(parseErrorss.flatten)
       else Right(WConf(configs))
 
-class Suppression(val annotPos: SourcePosition, val filters: List[MessageFilter], val start: Int, val end: Int, val verbose: Boolean):
-  inline def unusedState = 0
-  inline def usedState = 1
-  inline def supersededState = 2
-  private var _used = unusedState
-  def used: Boolean = _used == usedState
-  def superseded: Boolean = _used == supersededState
-  def markUsed(): Unit =
-    _used = usedState
-  def markSuperseded(): Unit =
-    _used = supersededState
-  def matches(dia: Diagnostic): Boolean =
-    val pos = dia.pos
-    def posMatches =
-         start <= pos.start && pos.end <= end
-      || pos.inlinePosStack.exists(p => start <= p.start && p.end <= end)
-    pos.exists && posMatches && filters.forall(_.matches(dia))
+  class Suppression(val annotPos: SourcePosition, val filters: List[MessageFilter], val start: Int, val end: Int, val verbose: Boolean):
+    inline def unusedState = 0
+    inline def usedState = 1
+    inline def supersededState = 2
+    private var _used = unusedState
+    def used: Boolean = _used == usedState
+    def superseded: Boolean = _used == supersededState
+    def markUsed(): Unit =
+      _used = usedState
+    def markSuperseded(): Unit =
+      _used = supersededState
+    def matches(dia: Diagnostic): Boolean =
+      val pos = dia.pos
+      def posMatches =
+          start <= pos.start && pos.end <= end
+        || pos.inlinePosStack.exists(p => start <= p.start && p.end <= end)
+      pos.exists && posMatches && filters.forall(_.matches(dia))
 
-  override def toString = s"Suppress in ${annotPos.source} $start..$end [${filters.mkString(", ")}]"
-end Suppression
+    override def toString = s"Suppress in ${annotPos.source} $start..$end [${filters.mkString(", ")}]"
+end WConf

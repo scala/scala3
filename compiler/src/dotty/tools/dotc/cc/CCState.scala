@@ -21,7 +21,7 @@ class CCState:
   /** Warnings relating to upper approximations of capture sets with
    *  existentially bound variables.
    */
-  val approxWarnings: mutable.ListBuffer[Message] = mutable.ListBuffer()
+  val approxWarnings: mutable.ListBuffer[Message] = mutable.ListBuffer.empty
 
   // ------ BiTypeMap adjustment -----------------------
 
@@ -101,11 +101,6 @@ class CCState:
   private var collapseLocalCaps: Boolean = false
 
   private var discardUses: Boolean = false
-
-  /** A switch allowing to ignore classifiers in subsumption checks for
-   *  asInstanceOf applications created by pattern-matches.
-   */
-  var ignoreClassifiers = false
 
   // ------- Caches for symbols --------------------------------------------------
 

@@ -65,9 +65,8 @@ jobs:
     secrets: inherit
 
   test_windows_full:
-    runs-on: [self-hosted, Windows]
-    if: "github.event_name == 'schedule' && github.repository == 'scala/scala3'
-         || github.event_name == 'push' && github.repository == 'scala/scala3'
+    runs-on: windows-latest
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'scala/scala3'
          || (
            github.event_name == 'pull_request'
            && !contains(github.event.pull_request.body, '[skip ci]')
@@ -75,18 +74,25 @@ jobs:
          )"
 
     steps:
-      - name: Reset existing repo
-        shell: cmd
-        run: |
-          git config --global --add safe.directory $GITHUB_WORKSPACE
-          git -c "http.https://github.com/.extraheader=" fetch --recurse-submodules=no "https://github.com/scala/scala3" && git reset --hard FETCH_HEAD || true
-
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - name: Git Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'corretto'
+          check-latest: true
+          java-version: 17
+          cache: 'sbt'
+
+      - uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1.5.16
+
       - name: Test
-        run: sbt ";scala3-bootstrapped/compile ;scala3-compiler-bootstrapped/test"
-        shell: cmd
+        run: ./project/scripts/sbt ";scala3-bootstrapped/compile ;scala3-compiler-bootstrapped/test"
+        shell: bash
 
   publish_release:
     permissions:
@@ -109,6 +115,7 @@ jobs:
       HAS_SIGNING_KEY: ${{ secrets.PGP_SECRET != '' }}
       PGP_PW: ${{ secrets.PGP_PW }}  # PGP passphrase
       PGP_SECRET: ${{ secrets.PGP_SECRET }}  # Export your private and public PGP key to an *.asc file, take the file's contents as a string
+      SCALA_PGP_FINGERPRINT: ${{ vars.SCALA_PGP_FINGERPRINT }}
       SONATYPE_PW: ${{ secrets.SONATYPE_PW_ORGSCALALANG }}
       SONATYPE_USER: ${{ secrets.SONATYPE_USER_ORGSCALALANG }}
 
@@ -120,13 +127,14 @@ jobs:
       ## WARNING: DO NOT CHANGE THE JAVA VERSION HERE. SCALA 3.8.0+ IS DISTRIBUTED USING JAVA 17. ##
       ##############################################################################################
       - name: Set up JDK 17
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: 'temurin'
+          distribution: 'corretto'
+          check-latest: true
           java-version: 17
           cache: 'sbt'
 
-      - uses: sbt/setup-sbt@6158cb0903b8ceeae04f830055f3155e1b6a5ad7 # v1.5.11
+      - uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1.5.16
 
       # Extract the release tag
       - name: Extract the release tag
@@ -328,13 +336,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 17
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: 'temurin'
+          distribution: 'corretto'
+          check-latest: true
           java-version: 17
           cache: 'sbt'
 
-      - uses: sbt/setup-sbt@6158cb0903b8ceeae04f830055f3155e1b6a5ad7 # v1.5.11
+      - uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1.5.16
 
       # The dependency submission action would also submit the snapshot to
       # GitHub, the plugin is loaded directly to only generate it. The plugin
@@ -348,7 +357,7 @@ jobs:
           ./project/scripts/sbt 'githubGenerateSnapshot {"ignoredModules":[],"ignoredConfigs":[],"onResolveFailure":"error","correlator":"release-sbom"}'
 
       - name: Install unpack
-        uses: carabiner-dev/actions/install/unpack@d41fe10fe88deaf493ce026007da73738b9f570c # v1.3.0
+        uses: carabiner-dev/actions/install/unpack@2f56fd66c5ef961f72bca3dbacbbfbd9acc717ee # v1.3.2
         with:
           version: v0.3.3  # first release with the sbt decomposer
 
@@ -418,7 +427,7 @@ jobs:
 
       - name: Generate the provenance attestation
         id: provenance
-        uses: carabiner-dev/actions/slsa/generate@d41fe10fe88deaf493ce026007da73738b9f570c # v1.3.0
+        uses: carabiner-dev/actions/slsa/generate@2f56fd66c5ef961f72bca3dbacbbfbd9acc717ee # v1.3.2
         with:
           # publish_release has finished by the time this job starts, naming it
           # keeps tejolote from waiting on the unrelated jobs of the run
@@ -523,8 +532,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: coursier/cache-action@95e5b1029b6b86e7bac033ee44a0697d8a527d2d # v8.1.1
-      - uses: VirtusLab/scala-cli-setup@3f5bf11a33bb88343238780c18257c8fa43789e1 # v1.18.0
+      - uses: coursier/cache-action@ee0650f98295f27a505e4bfd284c9bfaa913a465 # v9.0.1
+      - uses: VirtusLab/scala-cli-setup@9d61091a7d9d19f69faa59b31cdbc6ef2537eccc # v1.19.0
+        with:
+          jvm: corretto:17
       - name: Check formatting
         run: |
           if ! scala-cli format --check; then

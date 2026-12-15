@@ -1,0 +1,4 @@
+-- Error: tests/neg/i18773-private.scala:6:14 --------------------------------------------------------------------------
+6 |  private def observe(bi: BigInt): DiscreteAccumulator = this // error
+  |              ^
+  |              private method observe cannot override method observe in trait Accumulator

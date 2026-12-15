@@ -375,7 +375,9 @@ object SymbolLoaders {
     // e.g. scala-parallel-collections adds both classes to scala.collection
     // and the new scala.collection.parallel sub-package.
     for p <- jarClasspath.packages(fullPackageName) do
-      val subPackageName = PackageNameUtils.separateClassName(p).toTermName
+      val subPackageName =
+        if fullPackageName == ClassPath.RootPackage then p.toTermName
+        else p.substring(p.lastIndexOf('.') + 1).toTermName
       val subPackage = packageClass.info.decl(subPackageName).orElse:
         // package does not exist in symbol table, create a new symbol
         enterPackage(packageClass, subPackageName, (module, modcls) => new PackageLoader(module, fullClasspath))
@@ -553,7 +555,7 @@ class SourcefileLoader(srcfile: AbstractFile) extends SymbolLoader {
   def description(using Context): String = "source file " + srcfile.toString
   def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(srcfile)
   def doComplete(root: SymDenotation)(using Context): Unit =
-    ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.settings.YretainTrees.value)
+    ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.base.lateCompilation.typeCheck)
 }
 
 /** A NoCompleter which is also a SymbolLoader. */

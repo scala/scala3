@@ -13,6 +13,7 @@
 package scala
 package runtime
 
+import language.experimental.captureChecking
 import scala.language.`2.13`
 import scala.collection.immutable.Range
 
@@ -30,8 +31,8 @@ final class RichInt(val self: Int) extends AnyVal with ScalaNumberProxy[Int] wit
   override def byteValue   = self.toByte
   override def shortValue  = self.toShort
 
-  /** Returns `**true**` if this number has no decimal component.
-   *  Always `**true**` for `RichInt`.
+  /** Returns `true` if this number has no decimal component.
+   *  Always `true` for `RichInt`.
    */
   @deprecated("isWhole on an integer type is always true", "2.12.15")
   def isWhole = true

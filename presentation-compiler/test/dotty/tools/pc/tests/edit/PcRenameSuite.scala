@@ -103,15 +103,24 @@ class PcRenameSuite extends BasePcRenameSuite:
     )
 
   @Test def `colon-bad` =
-    check(
+    checkEdit(
       """|class User{
-         |  def <<:@@:>>(name : String) = name
+         |  def :@@:(name : String) = name
          |}
          |object Main{
          |  val user = new User()
-         |  "" <<::>> user
+         |  "" :: user
          |}
-         |""".stripMargin
+         |""".stripMargin,
+      """|class User{
+         |  def ::(name : String) = name
+         |}
+         |object Main{
+         |  val user = new User()
+         |  "" :: user
+         |}
+         |""".stripMargin,
+      newName = "newName"
     )
 
   @Test def `colon-good` =
@@ -248,6 +257,47 @@ class PcRenameSuite extends BasePcRenameSuite:
          |}
          |""".stripMargin,
       newName = "`greeting`"
+    )
+
+  @Test def `backtick-lambda-param` =
+    check(
+      """|List(1).map(<<`aa`>> => <<a@@a>>)
+         |""".stripMargin
+    )
+
+  @Test def `backtick-binder` =
+    check(
+      """|Option(1) match { case <<`aa`>> @ Some(_) => <<a@@a>>; case None => None }
+         |""".stripMargin
+    )
+
+  @Test def `backtick-context-bound` =
+    check(
+      """|def cb[T: Ordering as <<`ord`>>](x: T) = <<o@@rd>>.compare(x, x)
+         |""".stripMargin
+    )
+
+  @Test def `erased-lambda-param` =
+    check(
+      """|import scala.language.experimental.erasedDefinitions
+         |object Main {
+         |  def g(erased y: Int) = 0
+         |  val f = (erased <<ev>>: Int) => g(<<e@@v>>)
+         |}
+         |""".stripMargin,
+      wrap = false
+    )
+
+  @Test def `quote-type-binder` =
+    check(
+      """|import scala.quoted.*
+         |object Main {
+         |  def q(e: Expr[Any])(using Quotes) = e match
+         |    case '{ type <<tt>>; List.empty[`<<t@@t>>`] } => 1
+         |    case _ => 0
+         |}
+         |""".stripMargin,
+      wrap = false
     )
 
   @Test def `params1` =
@@ -544,4 +594,195 @@ class PcRenameSuite extends BasePcRenameSuite:
         |  1
         |""".stripMargin,
       wrap = false
+    )
+
+  @Test def `prefix-member` =
+    checkEdit(
+      """|class User {
+         |  def unary_@@- : User = this
+         |}
+         |val user = User()
+         |-user
+         |""".stripMargin,
+      """|class User {
+         |  def unary_+ : User = this
+         |}
+         |val user = User()
+         |+user
+         |""".stripMargin,
+      newName = "unary_+"
+    )
+
+  @Test def `select-long-qualifier` =
+    check(
+      s"""|class A {
+          |  def <<fo@@o>> = 1
+          |}
+          |{
+          |${("//" + "x" * 64 + "\n") * 64}
+          |  A()
+          |}.<<foo>>
+          |""".stripMargin
+    )
+
+  @Test def `prefix-member-at-use` =
+    checkEdit(
+      """|class User {
+         |  def unary_- : User = this
+         |}
+         |val user = User()
+         |@@-user
+         |""".stripMargin,
+      """|class User {
+         |  def unary_+ : User = this
+         |}
+         |val user = User()
+         |+user
+         |""".stripMargin,
+      newName = "unary_+"
+    )
+
+  @Test def `prefix-member-to-alphanumeric` =
+    checkEdit(
+      """|class User {
+         |  def unary_@@- : User = this
+         |}
+         |val user = User()
+         |-user
+         |""".stripMargin,
+      """|class User {
+         |  def unary_- : User = this
+         |}
+         |val user = User()
+         |-user
+         |""".stripMargin,
+      newName = "neg"
+    )
+
+  @Test def `prefix-member-to-non-prefix-op` =
+    checkEdit(
+      """|class User {
+         |  def unary_@@- : User = this
+         |}
+         |val user = User()
+         |-user
+         |""".stripMargin,
+      """|class User {
+         |  def unary_- : User = this
+         |}
+         |val user = User()
+         |-user
+         |""".stripMargin,
+      newName = "unary_*"
+    )
+
+  @Test def `prefix-member-selected` =
+    check(
+      """|class User {
+         |  def <<unary_@@->> : User = this
+         |}
+         |val user = User()
+         |user.<<unary_->>
+         |""".stripMargin,
+      newName = "unary_+"
+    )
+
+  @Test def `prefix-extension` =
+    checkEdit(
+      """|class Vec
+         |extension (v: Vec) def unary_@@~ : Vec = v
+         |val vec = Vec()
+         |~vec
+         |""".stripMargin,
+      """|class Vec
+         |extension (v: Vec) def unary_- : Vec = v
+         |val vec = Vec()
+         |-vec
+         |""".stripMargin,
+      newName = "unary_-"
+    )
+
+  @Test def `alphanumeric-to-prefix-member` =
+    check(
+      """|class User {
+         |  def <<n@@eg>> = this
+         |}
+         |val user = User()
+         |user.<<neg>>
+         |""".stripMargin,
+      newName = "unary_-"
+    )
+
+  @Test def `right-assoc-to-alphanumeric` =
+    checkEdit(
+      """|class User {
+         |  def +@@:(n: Int): User = this
+         |}
+         |val user = User()
+         |1 +: user
+         |""".stripMargin,
+      """|class User {
+         |  def +:(n: Int): User = this
+         |}
+         |val user = User()
+         |1 +: user
+         |""".stripMargin,
+      newName = "prepend"
+    )
+
+  @Test def `right-assoc-to-right-assoc` =
+    check(
+      """|class User {
+         |  def <<+@@:>>(n: Int): User = this
+         |}
+         |val user = User()
+         |1 <<+:>> user
+         |""".stripMargin,
+      newName = "++:"
+    )
+
+  @Test def `right-assoc-selected-to-alphanumeric` =
+    check(
+      """|class User {
+         |  def <<+@@:>>(n: Int): User = this
+         |}
+         |val user = User()
+         |user.<<+:>>(1)
+         |""".stripMargin,
+      newName = "prepend"
+    )
+
+  @Test def `alphanumeric-infix-to-right-assoc` =
+    checkEdit(
+      """|class User {
+         |  def prep@@end(n: Int): User = this
+         |}
+         |val user = User()
+         |user prepend 1
+         |""".stripMargin,
+      """|class User {
+         |  def prepend(n: Int): User = this
+         |}
+         |val user = User()
+         |user prepend 1
+         |""".stripMargin,
+      newName = "+:"
+    )
+
+  @Test def `class-ending-in-colon-new` =
+    check(
+      """|class <<+@@:>>[T](h: T)
+         |val c = new <<+:>>(1)
+         |""".stripMargin,
+      newName = "Cons"
+    )
+
+  @Test def `alphanumeric-bare-call-to-right-assoc` =
+    check(
+      """|class User {
+         |  def <<prep@@end>>(n: Int): User = this
+         |  def twice: User = <<prepend>>(1)
+         |}
+         |""".stripMargin,
+      newName = "+:"
     )

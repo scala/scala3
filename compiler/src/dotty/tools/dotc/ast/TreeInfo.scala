@@ -11,6 +11,7 @@ import typer.ConstFold
 import reporting.trace
 import config.Feature
 import util.SrcPos
+import util.Spans.Span
 
 import Decorators.*
 import Constants.Constant
@@ -204,6 +205,14 @@ trait TreeInfo[T <: Untyped] { self: Trees.Instance[T] =>
 
   /** Is tree a backquoted identifier or definition */
   def isBackquoted(tree: Tree): Boolean = tree.hasAttachment(Backquoted)
+
+  def spanOffsetIfBackquoted(tree: Tree): Int =
+    if isBackquoted(tree) then 1 else 0
+
+  /** `span` with its point on the `name`. */
+  def withNamePoint(span: Span, name: NameTree): Span =
+    val nameSpan = name.span
+    if nameSpan.exists then span.withPoint(nameSpan.point(isBackquoted(name))) else span
 
   /** Is tree a variable pattern? */
   def isVarPattern(pat: Tree): Boolean = unsplice(pat) match {

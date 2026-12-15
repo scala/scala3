@@ -12,6 +12,7 @@
 
 package scala
 
+import language.experimental.captureChecking
 import scala.language.`2.13`
 
 /** `Int`, a 32-bit signed integer (equivalent to Java's `int` primitive type) is a
@@ -21,6 +22,8 @@ import scala.language.`2.13`
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Int private extends AnyVal {
+  this: Int =>
+
   def toByte: Byte
   def toShort: Short
   def toChar: Char
@@ -646,8 +649,8 @@ object Int extends AnyValCompanion {
   implicit def int2double(x: Int): Double = x.toDouble
 
   extension (self: Int) {
-    /** Returns `'''true'''` if this number has no decimal component.
-      * Always `'''true'''` for `Int`.
+    /** Returns `true` if this number has no decimal component.
+      * Always `true` for `Int`.
       */
     @deprecated("isWhole on Int is always true", "2.12.15")
     def isWhole: Boolean = true

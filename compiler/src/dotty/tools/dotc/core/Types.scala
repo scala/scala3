@@ -48,7 +48,7 @@ import scala.annotation.internal.sharable
 import scala.annotation.threadUnsafe
 import scala.util.control.NonFatal
 
-object Types extends TypeUtils {
+object Types extends TypeUtils, TypeApplications {
 
   @sharable private var nextId = 0
 
@@ -1041,8 +1041,9 @@ object Types extends TypeUtils {
     /** The set of names of members of this type that pass the given name filter
      *  when seen as members of `pre`. More precisely, these are all
      *  of members `name` such that `keepOnly(pre, name)` is `true`.
-     *  @note: OK to use a Set[Name] here because Name hashcodes are replayable,
-     *         hence the Set will always give the same names in the same order.
+     *  @note: Names hash by identity, so the iteration order of the returned Set
+     *         can differ between compiler runs. Callers whose output depends on
+     *         the order of the names (e.g. generated code) must sort them first.
      */
     final def memberNames(keepOnly: NameFilter, pre: Type = this)(using Context): Set[Name] = this match {
       case tp: ClassInfo =>
@@ -1058,11 +1059,11 @@ object Types extends TypeUtils {
       case tp: OrType =>
         tp.tp1.memberNames(keepOnly, pre) & tp.tp2.memberNames(keepOnly, pre)
       case _ =>
-        Set()
+        Set.empty
     }
 
     def memberDenots(keepOnly: NameFilter, f: (Name, mutable.Buffer[SingleDenotation]) => Unit)(using Context): Seq[SingleDenotation] = {
-      val buf = mutable.ListBuffer[SingleDenotation]()
+      val buf = mutable.ListBuffer.empty[SingleDenotation]
       for (name <- memberNames(keepOnly)) f(name, buf)
       buf.toList
     }
@@ -2593,8 +2594,12 @@ object Types extends TypeUtils {
           case arg: TypeBounds =>
             val v = param.paramVarianceSign
             val pbounds = param.paramInfo
-            if (v > 0 && pbounds.loBound.dealiasKeepAnnots.isExactlyNothing) TypeAlias(arg.hiBound & rebase(pbounds.hiBound))
-            else if (v < 0 && pbounds.hiBound.dealiasKeepAnnots.isExactlyAny) TypeAlias(arg.loBound | rebase(pbounds.loBound))
+            if (v > 0 && pbounds.loBound.dealiasKeepAnnots.isExactlyNothing
+                && !pbounds.hiBound.existsPart(_.isInstanceOf[LazyRef], forceLazy = false))
+              TypeAlias(arg.hiBound & rebase(pbounds.hiBound))
+            else if (v < 0 && pbounds.hiBound.dealiasKeepAnnots.isExactlyAny
+                && !pbounds.loBound.existsPart(_.isInstanceOf[LazyRef], forceLazy = false))
+              TypeAlias(arg.loBound | rebase(pbounds.loBound))
             else arg recoverable_& rebase(pbounds)
           case arg => TypeAlias(arg)
         }
@@ -2937,6 +2942,7 @@ object Types extends TypeUtils {
     override def iso(that: Any, bs: BinderPairs): Boolean = that match {
       case that: NamedType =>
         designator.equals(that.designator) &&
+        isTerm == that.isTerm &&
         prefix.equals(that.prefix, bs)
       case _ =>
         false
@@ -3859,11 +3865,12 @@ object Types extends TypeUtils {
     def integrate(tparams: List[ParamInfo], tp: Type)(using Context): Type =
       (tparams: @unchecked) match {
         case LambdaParam(lam, _) :: _ => tp.subst(lam, this) // This is where the precondition is necessary.
-        case params: List[Symbol @unchecked] => IntegrateMap(params, paramRefs)(tp)
+        case params: List[Symbol @unchecked] => IntegrateMap(params)(tp)
       }
 
-    /** A map that replaces references to symbols in `params` by the types in
-     *  `paramRefs`.
+    /** A map that replaces references to symbols in `from` by the corresponding
+     *  types in `paramRefs`. It is a bijection whose inverse maps these parameter
+     *  references back to references to `from`.
      *
      *  It is similar to [[Substituters#subst]] but avoids reloading denotations
      *  of named types by overriding `derivedSelect`.
@@ -3876,7 +3883,9 @@ object Types extends TypeUtils {
      *  result in a [[NoDenotation]], which would make later disambiguation of
      *  overloads impossible. See `tests/pos/annot-17242.scala` for example.
      */
-    private class IntegrateMap(from: List[Symbol], to: List[Type])(using Context) extends TypeMap:
+    private class IntegrateMap(from: List[Symbol])(using Context) extends BiTypeMap:
+      thisMap =>
+
       override def apply(tp: Type) =
         // Same implementation as in `SubstMap`, except the `derivedSelect` in
         // the `NamedType` case, and the default case that just calls `mapOver`.
@@ -3884,7 +3893,7 @@ object Types extends TypeUtils {
           case tp: NamedType =>
             val sym = tp.symbol
             var fs = from
-            var ts = to
+            var ts = paramRefs
             while (fs.nonEmpty && ts.nonEmpty) {
               if (fs.head eq sym) return ts.head
               fs = fs.tail
@@ -3894,6 +3903,12 @@ object Types extends TypeUtils {
             else derivedSelect(tp, apply(tp.prefix))
           case _: BoundType | _: ThisType => tp
           case _ => mapOver(tp)
+
+      object inverse extends BiTypeMap:
+        def apply(tp: Type) = tp match
+          case tp: ParamRef if tp.binder eq self => from(tp.paramNum).namedType
+          case _ => mapOver(tp)
+        def inverse = thisMap
 
       override final def derivedSelect(tp: NamedType, pre: Type): Type =
         if tp.prefix eq pre then tp
@@ -4086,6 +4101,9 @@ object Types extends TypeUtils {
                 if tp.annot.refersToParamOf(thisLambdaType) then TrueDeps
                 else compute(status, tp.parent, theAcc)
           case _: ThisType | _: BoundType | NoPrefix => status
+          case tp: LambdaType =>
+            val status1 = tp.paramInfos.foldLeft(status)(compute(_, _, theAcc))
+            compute(status1, tp.resType, theAcc)
           case t: LazyRef =>
             if t.completed then compute(status, t.ref, theAcc)
             else Unknown
@@ -4209,7 +4227,7 @@ object Types extends TypeUtils {
   abstract class LambdaTypeCompanion[N <: Name, PInfo <: Type, LT <: LambdaType] {
     def syntheticParamName(n: Int): N
 
-    @sharable private val memoizedNames = util.HashMap[Int, List[N]]()
+    @sharable private val memoizedNames = mutable.Map.empty[Int, List[N]]
     def syntheticParamNames(n: Int): List[N] = synchronized {
       memoizedNames.getOrElseUpdate(n, (0 until n).map(syntheticParamName).toList)
     }
@@ -5188,7 +5206,7 @@ object Types extends TypeUtils {
     def underlying(using Context): Type = bound
 
     private var myReduced: Type | Null = null
-    private var reductionContext: util.MutableMap[Type, Type] | Null = null
+    private var reductionContext: mutable.Map[Type, Type] | Null = null
 
     private def thisMatchType = this
 
@@ -5208,9 +5226,9 @@ object Types extends TypeUtils {
 
       def setReductionContext(): Unit =
         new TypeTraverser:
-          var footprint: Set[Type] = Set()
+          var footprint: Set[Type] = Set.empty
           var deep: Boolean = true
-          val seen = util.HashSet[Type]()
+          val seen = mutable.Set.empty[Type]
           def traverse(tp: Type) =
             if !seen.contains(tp) then
               seen += tp
@@ -5234,7 +5252,7 @@ object Types extends TypeUtils {
           traverse(scrutinee)
           deep = false
           cases.foreach(traverse)
-          reductionContext = util.HashMap()
+          reductionContext = mutable.Map.empty
           for tp <- footprint do
             reductionContext.nn(tp) = contextInfo(tp)
           matchTypes.println(i"footprint for $thisMatchType $hashCode: ${footprint.toList.map(x => (x, contextInfo(x)))}%, %")
@@ -6025,37 +6043,41 @@ object Types extends TypeUtils {
         approxWildcardArgs(tp)
     end samParent
 
-    def samClass(tp: Type)(using Context): Symbol = tp match
-      case tp: ClassInfo =>
-        val cls = tp.cls
-        def takesNoArgs(tp: Type) =
-          !tp.classSymbol.primaryConstructor.exists
-              // e.g. `ContextFunctionN` does not have constructors
-          || tp.applicableConstructors(argTypes = Nil, adaptVarargs = true).lengthCompare(1) == 0
-              // we require a unique constructor so that SAM expansion is deterministic
-        val noArgsNeeded: Boolean =
-          takesNoArgs(tp)
-          && (!cls.is(Trait) || takesNoArgs(tp.parents.head))
-        def isInstantiable =
-          !cls.isOneOf(FinalOrSealed) && (tp.appliedRef <:< tp.selfType)
-        if noArgsNeeded && isInstantiable then cls
-        else NoSymbol
-      case tp: AppliedType =>
-        samClass(tp.superType)
-      case tp: TypeRef =>
-        samClass(tp.underlying)
-      case tp: RefinedType =>
-        samClass(tp.underlying)
-      case tp: TypeBounds =>
-        samClass(tp.underlying)
-      case tp: TypeVar =>
-        samClass(tp.underlying)
-      case tp: AnnotatedType =>
-        samClass(tp.underlying)
-      case _ =>
-        NoSymbol
-
     def unapply(tp: Type)(using Context): Option[(MethodType, Type)] =
+      deconstruct(tp, false)
+
+    /** Optionally ignores `final` and `sealed`, so that error messages can point to this specific problem. */
+    def deconstruct(tp: Type, ignoreFinalOrSealed: Boolean)(using Context): Option[(MethodType, Type)] =
+      def samClass(tp: Type)(using Context): Symbol = tp match {
+        case tp: ClassInfo =>
+          val cls = tp.cls
+          def takesNoArgs(tp: Type) =
+            !tp.classSymbol.primaryConstructor.exists
+              // e.g. `ContextFunctionN` does not have constructors
+              || tp.applicableConstructors(argTypes = Nil, adaptVarargs = true).lengthCompare(1) == 0
+          // we require a unique constructor so that SAM expansion is deterministic
+          val noArgsNeeded: Boolean =
+            takesNoArgs(tp)
+              && (!cls.is(Trait) || takesNoArgs(tp.parents.head))
+          def isInstantiable =
+            (ignoreFinalOrSealed || !cls.isOneOf(FinalOrSealed)) && (tp.appliedRef <:< tp.selfType)
+          if noArgsNeeded && isInstantiable then cls
+          else NoSymbol
+        case tp: AppliedType =>
+          samClass(tp.superType)
+        case tp: TypeRef =>
+          samClass(tp.underlying)
+        case tp: RefinedType =>
+          samClass(tp.underlying)
+        case tp: TypeBounds =>
+          samClass(tp.underlying)
+        case tp: TypeVar =>
+          samClass(tp.underlying)
+        case tp: AnnotatedType =>
+          samClass(tp.underlying)
+        case _ =>
+          NoSymbol
+      }
       val cls = samClass(tp)
       if cls.exists then
         val absMems =
@@ -6160,13 +6182,15 @@ object Types extends TypeUtils {
    *  results if there is a change.
    */
   trait FollowAliasesMap(using Context) extends TypeMap:
-    def mapFollowingAliases(t: Type): Type =
-      val t1 = t.dealiasKeepAnnotsAndOpaques
-      if t1 ne t then
-        val t2 = apply(t1)
-        if t2 ne t1 then t2
-        else t
-      else mapOver(t)
+    def mapFollowingAliases(t: Type): Type = t match
+      case t: LazyRef => mapOver(t)
+      case _ =>
+        val t1 = t.dealiasKeepAnnotsAndOpaques
+        if t1 ne t then
+          val t2 = apply(t1)
+          if t2 ne t1 then t2
+          else t
+        else mapOver(t)
 
   abstract class TypeMap(implicit protected var mapCtx: Context)
   extends VariantTraversal with (Type => Type) { thisMap =>
@@ -6950,7 +6974,7 @@ object Types extends TypeUtils {
   class NamedPartsAccumulator(p: NamedType => Boolean)(using Context)
   extends TypeAccumulator[List[NamedType]]:
     def maybeAdd(xs: List[NamedType], tp: NamedType): List[NamedType] = if p(tp) then tp :: xs else xs
-    val seen = util.HashSet[Type]()
+    val seen = mutable.Set.empty[Type]
     def apply(xs: List[NamedType], tp: Type): List[NamedType] =
       if seen.contains(tp) then xs
       else
@@ -6988,7 +7012,7 @@ object Types extends TypeUtils {
   }
 
   class TypeSizeAccumulator(using Context) extends TypeAccumulator[Int] {
-    var seen = util.HashSet[Type](initialCapacity = 8)
+    var seen = new mutable.HashSet[Type](initialCapacity = 8, mutable.HashSet.defaultLoadFactor)
     def apply(n: Int, tp: Type): Int =
       tp match {
         case tp: AppliedType if defn.isTupleNType(tp) =>
@@ -7020,7 +7044,7 @@ object Types extends TypeUtils {
   }
 
   class CoveringSetAccumulator(using Context) extends TypeAccumulator[Set[Symbol]] {
-    var seen = util.HashSet[Type](initialCapacity = 8)
+    var seen = new mutable.HashSet[Type](initialCapacity = 8, mutable.HashSet.defaultLoadFactor)
     def apply(cs: Set[Symbol], tp: Type): Set[Symbol] =
       if seen.contains(tp) then cs
       else {
@@ -7180,8 +7204,6 @@ object Types extends TypeUtils {
   }
 
   // ----- Helpers and Decorator implicits --------------------------------------
-
-  implicit def decorateTypeApplications(tpe: Type): TypeApplications = new TypeApplications(tpe)
 
   extension (tps1: List[Type]) {
     @tailrec def hashIsStable: Boolean =

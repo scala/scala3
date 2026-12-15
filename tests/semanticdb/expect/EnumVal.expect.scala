@@ -1,6 +1,6 @@
 package enumVal
 
-import scala.runtime.EnumValue/*->scala::runtime::EnumValue.*/
+import scala.runtime.EnumValue/*->scala::runtime::EnumValue#*/
 
 
 trait A/*<-enumVal::A#*/
