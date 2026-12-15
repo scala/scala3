@@ -458,12 +458,12 @@ object SpaceEngine {
   /** The spaces a maybe type `T ? E` decomposes into: the `Ok` values, which
    *  are represented by `T ? Nothing`, and the `Err` values. The latter consist of
    *  `null` if `E` can be `null` (`Err(null)` is represented as `null` itself), and
-   *  of `Nothing ? E` unless `E` is `Null`.
+   *  of `Nothing ? E'` (where `E'` is `E` without `Null`), unless `E` is `Null`.
    */
   private def maybeParts(resTp: Type, errTp: Type)(using Context): List[Type] =
     val okPart = MaybeType(resTp, defn.NothingType)
     val nullPart = ConstantType(Constant(null))
-    val failPart = MaybeType(defn.NothingType, errTp)
+    val failPart = MaybeType(defn.NothingType, errTp.stripNull())
     if errTp.isNullType then okPart :: nullPart :: Nil
     else if errTp.canBeNull then okPart :: nullPart :: failPart :: Nil
     else okPart :: failPart :: Nil
