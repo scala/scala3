@@ -147,6 +147,38 @@ class InlineSelfHost(val f: IOFile^):
   transparent inline def mkSelfUnpicklableChained(g: IOFile^) =
     mkSelfUnpicklable(g)
 
+  // Local class with `self =>` referencing `self` directly and hitting `!reified.exists`.
+  transparent inline def mkSelfRef(g: IOFile^) =
+    class Outer:
+      private val priv2: IOFile^{g} = g
+      final class Local extends Useable:
+        self =>
+        def use() = priv2.read()
+        def getSelf(): Local^{self} = self
+      def mk() =
+        val loc = new Local
+        () => loc.getSelf().use()
+    new Outer().mk()
+
+  // Forward reference to an `@caps.inferred` def returning an invariant `Inv`
+  // inside `transparent inline def` (verifies `Setup.toTypeTree` restores inferred status).
+  transparent inline def mkForwardInferred(g: IOFile^) =
+    class Outer:
+      private val priv2: IOFile^{g} = g
+      private def expect(b: Inv[() ->{priv2} Int]): Int = b.x()
+      def caller(): Int = expect(helper())
+      def helper() = Inv(() => priv2.read())
+      def mk() = () => caller()
+    new Outer().mk()
+
+// Top-level class with `self =>` AND `opaque type` across separate compilation.
+final class SelfOpaque(val f: IOFile^) extends Useable:
+  self =>
+  opaque type Token = Int
+  def makeToken(): Token = f.read()
+  def readToken(t: Token): Int = t
+  def use(): Int = readToken(makeToken())
+
 // RefinedType edge cases:
 // 1. Alias carrying `@retainsCap` with strict subtype `rawWiden <: mbrInfo`.
 type FnAlias = () => Int

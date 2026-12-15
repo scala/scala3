@@ -670,6 +670,83 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
   private def isSetupOwner(sym: Symbol)(using Context): Boolean =
     sym.name.is(TryOwnerName) || byNameOwnerSyms.contains(sym)
 
+  /** Symbols currently having their inherited override CC types computed (cycle guard). */
+  private var completingOverrides: SimpleIdentitySet[Symbol] = SimpleIdentitySet.empty
+
+  /** Compute the inherited CC result type of an overriding member `sym` whose
+   *  result type was left inferred by `PostTyper` because at least one overridden
+   *  member had an unmaterialized inferred type in the same run.
+   *  Mirrors `Namer.inferredResultType` by intersecting all overridden members'
+   *  instantiated CC result types as seen from `sym.owner.thisType`, snapshotting
+   *  any unfrozen capture set variables to constants and rebinding `ov`'s own
+   *  `ResultCap`/`LocalCap` roots to fresh `LocalCap`s for `sym`.
+   */
+  private def inheritedOverrideResultType(sym: Symbol, paramSymss: List[List[Symbol]])(using Context): Type =
+    if completingOverrides.contains(sym) then NoType
+    else
+      val saved = completingOverrides
+      completingOverrides += sym
+      try
+        val site = sym.owner.thisType
+        val overridden = atPhase(thisPhase.prev)(sym.allOverriddenSymbols.toList)
+        val inherited = overridden.foldLeft(NoType: Type): (acc, ov) =>
+          if completingOverrides.contains(ov) then acc
+          else
+            var ovBinders: SimpleIdentitySet[MethodicType] = SimpleIdentitySet.empty
+            @scala.annotation.tailrec
+            def instantiatedResType(info: Type, pss: List[List[Symbol]]): Type = info match
+              case info: PolyType =>
+                pss match
+                  case tparams :: rest if info.paramNames.length == tparams.length =>
+                    instantiatedResType(info.instantiate(tparams.map(_.typeRef)), rest)
+                  case _ => NoType
+              case info: MethodType =>
+                pss match
+                  case vparams :: rest if info.paramNames.length == vparams.length =>
+                    if info.marksExistentialScope then ovBinders += info
+                    instantiatedResType(info.instantiate(vparams.map(_.termRef)), rest)
+                  case _ => NoType
+              case info: ExprType if pss.isEmpty =>
+                ovBinders += info
+                info.resType
+              case _ =>
+                if pss.isEmpty then info else NoType
+
+            val rawRes = instantiatedResType(ov.info, paramSymss)
+            if !rawRes.exists || rawRes.isError then acc
+            else
+              def restrictGlobal(cls: Symbol): Capability = cls match
+                case cls: ClassSymbol => GlobalAny.restrict(cls)
+                case _ => GlobalAny
+              def mapCap(c: Capability): Capability = c match
+                case c: ResultCap if ovBinders.contains(c.binder) =>
+                  restrictGlobal(c.classifier)
+                case c: LocalCap if c.ccOwner.isContainedIn(ov) || (c.origin match
+                    case Origin.InDecl(s, _) => s == ov
+                    case _ => false) =>
+                  restrictGlobal(c.hiddenSet.classifier)
+                case c: DerivedCapability =>
+                  c.derivedCapability(mapCap(c.underlying))
+                case c => c
+
+              val snapshot = new TypeMap:
+                def apply(t: Type): Type = t match
+                  case t @ CapturingType(parent, refs) =>
+                    val elems1 = refs.elems.map(mapCap)
+                    val refs1 =
+                      if refs.isConst && elems1 == refs.elems then refs
+                      else CaptureSet(elems1.toList*)
+                    t.derivedCapturingType(this(parent), refs1)
+                  case _ => mapOver(t)
+
+              val ovRes = snapshot(rawRes).asSeenFrom(site, ov.owner)
+              acc & ovRes
+        if inherited.exists then
+          inContext(ctx.withOwner(sym)):
+            globalCapToLocal(inherited, Origin.InDecl(sym))
+        else NoType
+      finally completingOverrides = saved
+
   /** A transformer that builds a local normalized tree for capture checking,
    *  records `nuType`s on type trees, and updates symbol infos.
    *  The local normalizations are:
@@ -682,7 +759,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
     /** Collapse a type tree to a fresh `TypeTree`, preserving inferred status and span. */
     private def toTypeTree(tree: Tree)(using Context): TypeTree =
-      TypeTree(tree.tpe, inferred = tree.isInstanceOf[InferredTypeTree])
+      TypeTree(tree.tpe, inferred = tree.isInstanceOf[InferredTypeTree] || tree.tpe.hasAnnotation(defn.InferredAnnot))
         .withSpan(tree.span)
         .withAttachmentsFrom(tree)
 
@@ -969,10 +1046,18 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                   && !sym.is(Param) && !sym.is(ParamAccessor)
               then
                 val prevInfo = sym.info
+                val isInheritedOverride =
+                  sym.owner.isClass
+                  && !sym.isInlineVal
+                  && !sym.is(Tracked)
+                  && atPhase(thisPhase.prev)(sym.allOverriddenSymbols.hasNext)
                 new LazyType:
                   def complete(denot: SymDenotation)(using Context) =
                     assert(ctx.phase == thisPhase.next, i"$sym")
                     sym.info = prevInfo // set info provisionally so we can analyze the symbol in recheck
+                    if isInheritedOverride then
+                      val inherited = inheritedOverrideResultType(sym, paramSymss)
+                      if inherited.exists then tree.tpt.updNuType(inherited)
                     completeDef(tree, sym, this)
                     sym.info = newInfo
                       .showing(i"new info of $sym = $result", capt)
@@ -1009,12 +1094,12 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         val cinfo @ ClassInfo(prefix, _, ps, decls, selfInfo) = cls.classInfo
 
         // Is self info inferred, i.e. only the name is given but not the type?
-        def selfInfoIsInferred =
-          impl.self.tpt.isInstanceOf[InferredTypeTree]
-          || impl.self.tpt.tpe.hasAnnotation(defn.InferredAnnot)
+        // Note: `toTypeTree` already marks `@caps.inferred` self types as `InferredTypeTree`.
+        def selfInfoIsInferred = impl.self.tpt.isInstanceOf[InferredTypeTree]
 
         def stripInferred(tp: Type): Type = tp match
           case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => stripInferred(parent)
+          case tp @ AnnotatedType(parent, ann) => tp.derivedAnnotatedType(stripInferred(parent), ann)
           case tp @ RefinedType(parent, _, _) => tp.derivedRefinedType(parent = stripInferred(parent))
           case tp @ AndType(tp1, tp2) => AndType.make(stripInferred(tp1), stripInferred(tp2))
           case _ => tp

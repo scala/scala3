@@ -69,6 +69,18 @@ def testInline(f: IOFile^, ish: InlineSelfHost^, s: SubFn^): Unit =
   val u2Ok: () ->{f} Int = u2Fn
   val u2Bad: () -> Int = u2Fn // error
 
+  val u3Fn = ish.mkSelfRef(f)
+  val u3Ok: () ->{f} Int = u3Fn
+  val u3Bad: () -> Int = u3Fn // error
+
+  val u4Fn = ish.mkForwardInferred(f)
+  val u4Ok: () ->{f} Int = u4Fn
+  val u4Bad: () -> Int = u4Fn // error
+
+  val so = new SelfOpaque(f)
+  val soOk: () ->{f} Int = () => so.use()
+  val soBad: () -> Int = () => so.use() // error
+
   val ah = RefinedEdge.mkAliasHolder(s)
   val ahOk: () ->{s} Int = ah.f
   val ahBad: () -> Int = ah.f // error

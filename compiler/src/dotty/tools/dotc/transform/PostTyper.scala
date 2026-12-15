@@ -401,9 +401,14 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
      */
     private def overridesOnlyExplicit(sym: Symbol)(using Context): Boolean =
       def isUnmaterializedInferred(s: Symbol): Boolean =
-        inferredMembers.contains(s) && !overridesOnlyExplicit(s)
-      val overridden = sym.allOverriddenSymbols.toList
-      overridden.nonEmpty && !overridden.exists(isUnmaterializedInferred)
+        inferredMembers.contains(s)
+        && (!s.allOverriddenSymbols.hasNext || s.is(Tracked) || s.isInlineVal)
+      val overridden = sym.allOverriddenSymbols
+      var found = false
+      while overridden.hasNext do
+        found = true
+        if isUnmaterializedInferred(overridden.next()) then return false
+      found
 
     /** Under ccEnabled, If the (return-) type of the ValDef or DefDef is an InferredType,
      *  make (some parts of) it non-inferred types so that embedded retains annotations

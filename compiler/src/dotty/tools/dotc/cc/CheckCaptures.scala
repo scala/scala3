@@ -241,6 +241,9 @@ object CheckCaptures:
       /** Set new type of the tree if none was installed yet. */
       def setNuType(tpe: Type): Unit
 
+      /** Set new type of the tree unconditionally. */
+      def updNuType(tpe: Type): Unit
+
       /** The new type of the tree, or if none was installed, the original type */
       def nuType(using Context): Type
 

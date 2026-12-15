@@ -335,11 +335,11 @@ class MaterializeCaptures(
               val pre1 = mapVarMirror(pre)
               if pre1 eq pre then c else TypeRef(pre1, sym)
             case _ => c
+          val isAlias = sym.exists && c1.info.isTypeAlias && !sym.isOpaqueAlias
           def expandOrWiden(fallback: => List[Type]): List[Type] =
-            if sym.exists && c1.info.isTypeAlias && !sym.isOpaqueAlias then
-              tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse(fallback)
-            else if variance > 0 then
-              tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse(List(defn.Caps_any.termRef))
+            if isAlias || variance > 0 then
+              tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse:
+                if variance > 0 then List(defn.Caps_any.termRef) else fallback
             else fallback
           if !sym.exists || !isPicklablePrefix(c1.prefix, sym) then
             expandOrWiden(unpicklableFallback(c))
@@ -368,10 +368,13 @@ class MaterializeCaptures(
           val union = elems.reduce((a, b) => OrType(a, b, soft = false))
           RetainingAnnotation(annotCls, union)
 
+      def reifyCapElems(css: List[CaptureSet], parent: Type): List[Type] =
+        normalizeCapElems(css.flatMap(_.elems.toList.flatMap(reifyCap(_, parent))))
+
       def wrapWithRetains(parent1: Type, refs: CaptureSet): Type =
         if refs eq CaptureSet.Fluid then parent1
         else
-          val elems = normalizeCapElems(refs.elems.toList.flatMap(reifyCap(_, parent1)))
+          val elems = reifyCapElems(refs :: Nil, parent1)
           if elems.isEmpty then
             parent1 match
               case AnnotatedType(_, _: RetainingAnnotation) => parent1
@@ -380,8 +383,7 @@ class MaterializeCaptures(
               case _ => parent1
           else parent1 match
             case AnnotatedType(p, prevAnn: RetainingAnnotation) if prevAnn.isStrict =>
-              val prevElems = prevAnn.retainedType.retainedElementsRaw
-              val all = normalizeCapElems(prevElems ++ elems)
+              val all = normalizeCapElems(prevAnn.retainedType.retainedElementsRaw ++ elems)
               AnnotatedType(p, mkRetainingAnnot(defn.RetainsAnnot, all))
             case _ =>
               AnnotatedType(parent1, mkRetainingAnnot(defn.RetainsAnnot, elems))
@@ -475,11 +477,9 @@ class MaterializeCaptures(
           val res0 = this(ccRes)
           val res1 = annots.foldLeft(res0)((t, ann) => AnnotatedType(t, ann))
           val nonFluid = css.filterNot(_ eq CaptureSet.Fluid)
-          if nonFluid.isEmpty then ExprType(res1)
-          else
-            val elems = normalizeCapElems(nonFluid.flatMap(_.elems.toList.flatMap(reifyCap(_, res1))))
-            if elems.isEmpty then ExprType(res1)
-            else ExprType(AnnotatedType(res1, mkRetainingAnnot(defn.RetainsByNameAnnot, elems)))
+          val elems = if nonFluid.isEmpty then Nil else reifyCapElems(nonFluid, res1)
+          if elems.isEmpty then ExprType(res1)
+          else ExprType(AnnotatedType(res1, mkRetainingAnnot(defn.RetainsByNameAnnot, elems)))
 
       def apply(tp0: Type): Type =
         val tp = tp0.stripTypeVar
@@ -533,7 +533,11 @@ class MaterializeCaptures(
                       else
                         val rawWiden = ref.widen.stripCapturing
                         val base =
-                          if atPhase(ccPhase.prev)(!(rawWiden =:= mbrInfo)) then mbrInfo.stripCapturing
+                          if atPhase(ccPhase.prev)(!(rawWiden =:= mbrInfo)) then
+                            val mbrSym = mbrInfo.dealias.typeSymbol
+                            val bt = if mbrSym.isClass then rawWiden.baseType(mbrSym) else NoType
+                            if bt.exists && atPhase(ccPhase.prev)(bt =:= mbrInfo) then bt
+                            else mbrInfo.stripCapturing
                           else rawWiden
                         if base.isSingleton then base
                         else CapturingType(base, ref.captureSet)
@@ -665,12 +669,17 @@ class MaterializeCaptures(
           TypeTree(AnnotatedType(tpe, Annotation(defn.InferredAnnot, tpt.span)))
             .withSpan(tpt.span).withAttachmentsFrom(tpt)
 
+      private def stripTopInferred(tp: Type)(using Context): Type = tp match
+        case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => stripTopInferred(parent)
+        case _ => tp
+
       private def updateTpt(tpt: Tree, sym: Symbol)(using Context): (Tree, Boolean) =
         tpt match
-          case tpt: InferredTypeTree if shouldMaterialize(sym, inInline) =>
+          case tpt: TypeTree
+          if (tpt.isInferred || tpt.tpe.hasAnnotation(defn.InferredAnnot)) && shouldMaterialize(sym, inInline) =>
             val ccTpe = inferredTypes.lookup(sym)
             if ccTpe != null then
-              val origCleaned = stripDecl(tpt.tpe)
+              val origCleaned = stripDecl(stripTopInferred(tpt.tpe))
               val initVar = if sym.is(Mutable) then 0 else 1
               val isMember = isNonLocalMember(sym)
               val reified = reifyCapturingType(
