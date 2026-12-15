@@ -20,7 +20,7 @@ import dotty.tools.dotc.transform.Splicer.checkEscapedVariables
 import dotty.tools.dotc.transform.{Inlining, Staging, Splicing, PickleQuotes}
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.dotc.util.{SourceFile, NoSourcePosition}
-import dotty.tools.io.{Path, VirtualFile}
+import dotty.tools.nio.*
 
 import scala.quoted.runtime.impl._
 
@@ -73,7 +73,10 @@ private class QuoteCompiler extends Compiler:
           implicit val unitCtx: Context = SpliceScope.setSpliceScope(new RunScope)(using ctx1)
 
           val pos = Span(0)
-          val compUnitInfo = CompilationUnitInfo(new VirtualFile("<quote>", Array.emptyByteArray))
+          val fileContainer = FileContainer.createInMemory("<quote-container>")
+          val file = fileContainer.getOrCreateFile("<quote>")
+          // TODO: can we pass `null` as a file instead?
+          val compUnitInfo = CompilationUnitInfo(file)
 
           // Places the contents of expr in a compilable tree for a class with the following format.
           // `package __root__ { class ' { def apply: Any = <expr> } }`

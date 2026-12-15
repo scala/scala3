@@ -25,8 +25,8 @@ import dotty.tools.dotc.quoted.*
 import dotty.tools.dotc.typer.ImportInfo.withRootImports
 import dotty.tools.dotc.util.SrcPos
 import dotty.tools.dotc.reporting.Message
-import dotty.tools.io.AbstractFileClassLoader
 import dotty.tools.dotc.core.CyclicReference
+import dotty.tools.nio.FileContainerClassLoader
 
 /** Tree interpreter for metaprogramming constructs */
 class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
@@ -35,7 +35,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
 
   val classLoader =
     if ctx.owner.topLevelClass.name.startsWith(str.REPL_SESSION_LINE) then
-        new AbstractFileClassLoader(ctx.settings.outputDir.value, ctx.settings.javaOutputVersion.value, classLoader0)
+        new FileContainerClassLoader(ctx.settings.outputDir.value, ctx.settings.javaOutputVersion.value, classLoader0)
     else classLoader0
 
   /** Local variable environment */
@@ -204,7 +204,7 @@ class Interpreter(pos: SrcPos, classLoader0: ClassLoader)(using Context):
     }
 
   private def loadReplLineClass(moduleClass: Symbol): Class[?] = {
-    val lineClassloader = new AbstractFileClassLoader(ctx.settings.outputDir.value, ctx.settings.javaOutputVersion.value, classLoader)
+    val lineClassloader = new FileContainerClassLoader(ctx.settings.outputDir.value, ctx.settings.javaOutputVersion.value, classLoader)
     lineClassloader.loadClass(moduleClass.name.firstPart.toString)
   }
 
@@ -407,7 +407,7 @@ object Interpreter:
               |  A possible cause is if the origin of this symbol was built with pipelined compilation;
               |  in which case, this problem may go away by disabling pipelining for that origin.
               |
-              |  $sym is defined in file ${sym.associatedFile}""", pos)
+              |  $sym is defined in file ${sym.associatedFile.nn.path}""", pos)
     else if ctx.settings.YnoSuspendedUnits.value then
       throw StopInterpretation(em"suspension triggered by a dependency on missing ${sym.showLocated} not allowed with -Yno-suspended-units", pos)
     else

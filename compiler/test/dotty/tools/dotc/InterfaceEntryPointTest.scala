@@ -6,7 +6,6 @@ import org.junit.Assert.*
 import org.junit.experimental.categories.Category
 import interfaces.*
 import scala.collection.mutable.ListBuffer
-import java.nio.file.*
 
 /** Test that demonstrates how to use dotty-interfaces
  *
@@ -23,14 +22,11 @@ import java.nio.file.*
 class InterfaceEntryPointTest {
   @Test def runCompilerFromInterface = {
     val sources =
-      List("tests/pos/HelloWorld.scala").map(p => Paths.get(p).toAbsolutePath().toString)
-    val out = Paths.get("out/").toAbsolutePath()
-    if (Files.notExists(out))
-      Files.createDirectory(out)
+      List("tests/pos/HelloWorld.scala")
 
     val args = sources ++ List(
       "-d",
-      out.toString,
+      "out",
       "-classpath", "", // Avoid the default "."
       "-usejavacp"
     )
@@ -68,10 +64,8 @@ class InterfaceEntryPointTest {
     private val pathsBuffer = new ListBuffer[String]
     def paths = pathsBuffer.toList
 
-    override def onSourceCompiled(source: SourceFile): Unit = {
-      if (source.jfile.isPresent)
-        pathsBuffer += source.jfile.get.getPath
-    }
+    override def onSourceCompiled(source: SourceFile): Unit =
+      pathsBuffer += source.path
   }
 }
 

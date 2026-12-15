@@ -13,6 +13,7 @@ import core.*, core.Decorators.*
 import Contexts.*, Names.*, NameOps.*, Symbols.*, SymDenotations.*, Trees.*, Types.*
 import reporting.*
 import util.*
+import nio.File
 
 private class InteractiveContextBase(
     sourcePackage: CachedLogicalPackage,
@@ -47,7 +48,7 @@ class InteractiveDriver(
 
   private val lateCompilation: LateCompilation = new LateCompilation:
     def typeCheck(using Context): Boolean = !lazySourcePath
-    override def parsed(file: io.AbstractFile, tree: untpd.Tree)(using Context): untpd.Tree =
+    override def parsed(file: File, tree: untpd.Tree)(using Context): untpd.Tree =
       transformLateTree(tree)
     override def completeInLaterRuns: Boolean = lazySourcePath
 

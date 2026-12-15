@@ -126,7 +126,7 @@ private[worksheet] final class WorksheetSession(
           diagnostics = outcome.diagnostics,
           dependencies = outcome.dependencies,
           repositories = outcome.repositories,
-          extraClasspath = outcome.classpath.map(_.toPath),
+          extraClasspath = outcome.classpath.map(_.path),
           directiveLines = declared.lines
         )
 

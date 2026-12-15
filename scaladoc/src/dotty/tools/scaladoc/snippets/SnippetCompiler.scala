@@ -1,19 +1,18 @@
 package dotty.tools.scaladoc
 package snippets
 
-import dotty.tools.io
-import dotty.tools.io.{AbstractFile, VirtualFile}
+import dotty.tools.nio.*
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.config.Settings.Setting.*
 import dotty.tools.dotc.reporting.{Reporter, StoreReporter}
 import dotty.tools.dotc.util.{SourceFile, SourcePosition}
 import dotty.tools.dotc.util.Spans.NoSpan
-import java.nio.charset.StandardCharsets
+import scala.io.Codec
 
 class SnippetCompiler(
   val snippetCompilerSettings: Seq[SnippetCompilerSetting[?]],
-  target: AbstractFile = io.virtualDirectory("(memory)")
+  target: FileContainer = FileContainer.createInMemory("(memory)")
 ):
   def compile(
     snippet: SnippetSource,
@@ -22,7 +21,10 @@ class SnippetCompiler(
     sourceFile: SourceFile
   ): SnippetCompilationResult =
     val driver = new SnippetDriver(snippetCompilerSettings, target)
-    val files = List(new VirtualFile("(snippet)", wrappedSnippet.snippet.getBytes(StandardCharsets.UTF_8)))
+    val fileContainer = FileContainer.createInMemory("(snippet-container)")
+    val file = fileContainer.getOrCreateFile("(snippet)")
+    file.writeText(wrappedSnippet.snippet, Codec.UTF8)
+    val files = List(file)
     val reporter = driver.processFiles(arg.scalacOptions, files)
     val diagnostics = reporter.pendingMessages
     val observed = SnippetExpectations.observe(diagnostics, wrappedSnippet, sourceFile)
@@ -56,7 +58,7 @@ class SnippetCompiler(
     val t = Option.when(!reporter.hasErrors)(target)
     SnippetCompilationResult(wrappedSnippet, succeeded, t, messages)
 
-final class SnippetDriver(snippetCompilerSettings: Seq[SnippetCompilerSetting[?]], target: AbstractFile) extends Driver:
+final class SnippetDriver(snippetCompilerSettings: Seq[SnippetCompilerSetting[?]], target: FileContainer) extends Driver:
   protected override def sourcesRequired: Boolean = false
 
   protected override def initCtx =
@@ -75,7 +77,7 @@ final class SnippetDriver(snippetCompilerSettings: Seq[SnippetCompilerSetting[?]
     // don't print any diagnostics, keep them for later
     rootCtx.setReporter(new StoreReporter())
 
-  def processFiles(args: Iterable[String], files: List[AbstractFile]): Reporter = {
+  def processFiles(args: Iterable[String], files: List[File]): Reporter = {
     setup(args.toArray, initCtx.fresh) match
       case Some((_, compileCtx)) =>
         doCompile(newCompiler(using compileCtx), files)(using compileCtx)

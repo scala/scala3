@@ -4,7 +4,7 @@ package snippets
 import dotty.tools.dotc.config.Settings._
 import dotty.tools.dotc.fromtasty.TastyFileUtil
 import dotty.tools.dotc.util.SourceFile
-import dotty.tools.io.AbstractFile
+import dotty.tools.nio.File
 
 class SnippetChecker(val args: Scaladoc.Args)(using cctx: CompilerContext):
   private val sep = System.getProperty("path.separator")
@@ -12,8 +12,8 @@ class SnippetChecker(val args: Scaladoc.Args)(using cctx: CompilerContext):
   private val fullClasspath = List(
     args.tastyFiles
       .map(_.getAbsolutePath())
-      .map(AbstractFile.getFile(_).nn)
-      .filter(t => t.exists && t.ext.isTasty)
+      .flatMap(File.getOnDisk)
+      .filter(t => t.extension.isTasty)
       .flatMap(t => TastyFileUtil.getClassPath(t))
       .distinct
       .mkString(sep),
