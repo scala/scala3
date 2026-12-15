@@ -65,9 +65,9 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
       if !ignoreTree(tree) then
         def loopOverPrefixes(prefix: Type, depth: Int): Unit =
           if depth < 10 && prefix.exists && !prefix.classSymbol.isEffectiveRoot then
-            resolveUsage(prefix.classSymbol, nme.NO_NAME, NoPrefix, tree.srcPos, resolvingImports)
+            resolveUsage(prefix.classSymbol, nme.NO_NAME, NoPrefix, tree.srcPos, resolvingImports && !tree.hasAttachment(ImplicitArg))
             loopOverPrefixes(prefix.normalizedPrefix, depth + 1)
-        if tree.srcPos.isZeroExtentSynthetic && !tree.hasAttachment(ImplicitArg) then
+        if tree.srcPos.isZeroExtentSynthetic then
           loopOverPrefixes(tree.typeOpt.normalizedPrefix, depth = 0)
         resolveUsage(tree.symbol, name, tree.typeOpt.importPrefix.skipPackageObject, tree.srcPos, resolvingImports)
     else if tree.hasType then
