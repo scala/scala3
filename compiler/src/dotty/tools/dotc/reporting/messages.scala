@@ -1543,7 +1543,7 @@ class AmbiguousReference(
         | - Definitions in an enclosing scope take precedence over inherited definitions,
         |   which can result in ambiguities in nested classes.
         | - When importing, you can avoid naming conflicts by renaming:
-        |   ${hl("import")} scala.{$name => ${name.show}Tick}
+        |   ${hl("import")} scala.{$name as ${name.show}Tick}
         |"""
 }
 
