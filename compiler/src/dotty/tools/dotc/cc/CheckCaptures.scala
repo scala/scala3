@@ -2566,7 +2566,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         checkOverrides.traverse(ccTree)
         postCheck(ccTree)
         checkSelfTypes(ccTree)
-        postCheckWF(ccTree)
+        postCheckWF()
         setup.freezeInfos()
         if !ctx.reporter.errorsReported then
           MaterializeCaptures(thisPhase, this, materializedInfos.update).materialize(unit, ccTree, inferredSelfTypes)
@@ -2824,7 +2824,7 @@ class CheckCaptures extends Recheck, SymTransformer:
      *   - Check all explicitly written capturing types for well-formedness using `checkWellFormedPost`.
      *   - Run `todoAtPostCheck` actions (e.g., inferred field root checks and classifier checks).
      */
-    def postCheckWF(unit: tpd.Tree)(using Context): Unit =
+    def postCheckWF()(using Context): Unit =
       for chk <- todoAtPostCheck do chk()
       setup.postCheck()
   end CaptureChecker

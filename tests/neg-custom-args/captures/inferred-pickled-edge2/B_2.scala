@@ -56,7 +56,28 @@ def testMore(o: PureObj, eh: EmptyCapHost, ish: InlineSelfHost^): Unit =
   val cf = CleanupTest.test()
   val cfBad: IOFile -> Int = cf // error
 
-def testInline(f: IOFile^): Unit =
+def testInline(f: IOFile^, ish: InlineSelfHost^, s: SubFn^): Unit =
   O.okInline()
   val tf: IOFile^{f} = O.okTransInline(f)
   val tfBad: IOFile^{} = O.okTransInline(f) // error // error
+
+  val u1Fn = ish.mkSelfUnpicklable(f)
+  val u1Ok: () ->{f} Int = u1Fn
+  val u1Bad: () -> Int = u1Fn // error
+
+  val u2Fn = ish.mkSelfUnpicklableChained(f)
+  val u2Ok: () ->{f} Int = u2Fn
+  val u2Bad: () -> Int = u2Fn // error
+
+  val ah = RefinedEdge.mkAliasHolder(s)
+  val ahOk: () ->{s} Int = ah.f
+  val ahBad: () -> Int = ah.f // error
+
+  val gsh = RefinedEdge.mkGenSingHolder(f)
+  val gshExact: RefinedEdge.GenSingHolder[f.type] = gsh
+  val gshOk: IOFile^{f} = gsh.x
+  val gshBad: IOFile^{} = gsh.x // error
+
+  val sh = RefinedEdge.mkSubHolder(f)
+  val shOk: RefinedEdge.BaseCap^{f} = sh.x
+  val shBad: RefinedEdge.BaseCap^{} = sh.x // error

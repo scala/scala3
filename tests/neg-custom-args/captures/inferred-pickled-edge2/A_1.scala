@@ -130,6 +130,47 @@ class InlineSelfHost(val f: IOFile^):
       def use() = priv.read()
     new Local
 
+  // Hits `!reified.exists` on `Local`'s `self =>` because `priv2` is private to
+  // the local enclosing class `Outer` (outside `Local`'s access boundary), forcing
+  // the `@caps.inferred` fallback on `impl.self.tpt`.
+  transparent inline def mkSelfUnpicklable(g: IOFile^) =
+    class Outer:
+      private val priv2: IOFile^{g} = g
+      final class Local extends Useable:
+        self =>
+        def use() = priv2.read()
+      def mk() =
+        val loc = new Local
+        () => loc.use()
+    new Outer().mk()
+
+  transparent inline def mkSelfUnpicklableChained(g: IOFile^) =
+    mkSelfUnpicklable(g)
+
+// RefinedType edge cases:
+// 1. Alias carrying `@retainsCap` with strict subtype `rawWiden <: mbrInfo`.
+type FnAlias = () => Int
+trait SubFn extends (() => Int)
+class AliasHolder(val f: FnAlias)
+object RefinedEdge:
+  def mkAliasHolder(s: SubFn^) = AliasHolder(s)
+
+  // 2. Unbounded generic `T` instantiated to singleton `f.type`, refined with local alias.
+  class GenSingHolder[T](val x: T)
+  def mkGenSingHolder(f: IOFile^) =
+    val local: f.type = f
+    GenSingHolder[f.type](local)
+
+  // 3. Local subclass passed to capturing parameter must widen to `mbrInfo` without leaking local class.
+  trait BaseCap:
+    def read(): Int
+  class SubHolder(val x: BaseCap^)
+  def mkSubHolder(f: IOFile^) =
+    class LocalSub extends BaseCap:
+      def read() = f.read()
+    val s = new LocalSub
+    SubHolder(s)
+
 // CleanupRetains through `@retainsCap` on inferred local function type.
 object CleanupTest:
   def id[T](x: T): T = x

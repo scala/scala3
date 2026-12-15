@@ -877,15 +877,20 @@ class ReplCompilerTests extends ReplTest:
     .andThen:
       storedOutput() // discard
       run("""class File extends ExclusiveCapability
+            |class Pair(val f: () => File^)
             |class VarHolder(val f: File^) extends Stateful {
             |  var fn = () => f
+            |  var curPair = Pair(() => f)
             |}""".stripMargin)
     .andThen:
       assertTrue(storedOutput().contains("// defined class VarHolder"))
       run("""def okVar(vh: VarHolder^): Unit = {
             |  vh.fn = () => vh.f
             |  vh.fn_=(() => vh.f)
+            |  vh.curPair = Pair(() => vh.f)
+            |  vh.curPair_=(Pair(() => vh.f))
             |  val _: () ->{vh.f} File^{vh.f} = vh.fn
+            |  val _: () ->{vh.f} File^{vh.f} = vh.curPair.f
             |}""".stripMargin)
     .andThen:
       val out = storedOutput().trim
@@ -903,6 +908,13 @@ class ReplCompilerTests extends ReplTest:
     .andThen:
       val out = storedOutput()
       assertTrue(s"expected capture error for var setter, got:\n$out",
+        out.contains("not included in the allowed capture set") || out.contains("cannot flow into capture set"))
+      run("""def badPairSetter(vh: VarHolder^, other: File^): Unit = {
+            |  vh.curPair_=(Pair(() => other))
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for curPair setter, got:\n$out",
         out.contains("not included in the allowed capture set") || out.contains("cannot flow into capture set"))
 
   @Test def `i16250 nested global language imports error`: Unit = initially:

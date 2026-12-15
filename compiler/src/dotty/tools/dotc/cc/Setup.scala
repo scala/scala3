@@ -1009,7 +1009,15 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         val cinfo @ ClassInfo(prefix, _, ps, decls, selfInfo) = cls.classInfo
 
         // Is self info inferred, i.e. only the name is given but not the type?
-        def selfInfoIsInferred = impl.self.tpt.isInstanceOf[InferredTypeTree]
+        def selfInfoIsInferred =
+          impl.self.tpt.isInstanceOf[InferredTypeTree]
+          || impl.self.tpt.tpe.hasAnnotation(defn.InferredAnnot)
+
+        def stripInferred(tp: Type): Type = tp match
+          case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => stripInferred(parent)
+          case tp @ RefinedType(parent, _, _) => tp.derivedRefinedType(parent = stripInferred(parent))
+          case tp @ AndType(tp1, tp2) => AndType.make(stripInferred(tp1), stripInferred(tp2))
+          case _ => tp
 
         // Compute new self type
         val selfInfo1 =
@@ -1019,10 +1027,12 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             selfInfo
           else if cls.isPureClass then
             // is cls is known to be pure, nothing needs to be added to self type
-            selfInfo
+            selfInfo match
+              case tp: Type => stripInferred(tp)
+              case _ => selfInfo
           else if !cls.isEffectivelySealed && !cls.baseClassHasExplicitNonUniversalSelfType then
             // assume {caps.any} for completely unconstrained self types of publicly extensible classes
-            CapturingType(cinfo.selfType, CaptureSet.universal)
+            CapturingType(stripInferred(cinfo.selfType), CaptureSet.universal)
           else {
             // Infer the self type for the rest, which is all classes without explicit
             // self types (to which we also add nested module classes), provided they are
@@ -1039,7 +1049,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             def addCs(tp: Type): Type = tp match
               case tp @ RefinedType(parent, _, _) => tp.derivedRefinedType(parent = addCs(parent))
               case _ => CapturingType(tp, cs)
-            addCs(cinfo.selfType)
+            addCs(stripInferred(cinfo.selfType))
           }
 
         // Compute new parent types

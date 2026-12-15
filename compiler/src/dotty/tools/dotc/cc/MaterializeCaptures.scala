@@ -83,6 +83,13 @@ class MaterializeCaptures(
         if dealiased ne tp then refinedClassSymbol(dealiased)
         else tp.typeSymbol
 
+    /** Parameter accessor of `parent`'s underlying class matching `rname`, or `NoSymbol`. */
+    def paramAccessorOf(parent: Type, rname: Name): Symbol =
+      val cls = refinedClassSymbol(parent)
+      if cls.isClass && !defn.isFunctionClass(cls) then
+        cls.info.decl(rname).suchThat(_.is(ParamAccessor)).symbol
+      else NoSymbol
+
     /** Parameter accessors explicitly refined in `origType` before capture checking,
      *  mapped to the explicitly written refinement infos.
      */
@@ -93,10 +100,8 @@ class MaterializeCaptures(
           var seenAliases: SimpleIdentitySet[Symbol] = SimpleIdentitySet.empty
           def collect(tp: Type): Unit = tp.foreachPart:
             case RefinedType(parent, rname, rinfo) =>
-              val cls = refinedClassSymbol(parent)
-              if cls.isClass && !defn.isFunctionClass(cls) then
-                val mbr = cls.info.decl(rname).suchThat(_.is(ParamAccessor)).symbol
-                if mbr.exists then acc(mbr) = rinfo :: acc.getOrElse(mbr, Nil)
+              val mbr = paramAccessorOf(parent, rname)
+              if mbr.exists then acc(mbr) = rinfo :: acc.getOrElse(mbr, Nil)
             case tr: TypeRef if !tr.symbol.isClass && !seenAliases.contains(tr.symbol) =>
               val dealiased = tr.dealias
               if dealiased ne tr then
@@ -330,17 +335,16 @@ class MaterializeCaptures(
               val pre1 = mapVarMirror(pre)
               if pre1 eq pre then c else TypeRef(pre1, sym)
             case _ => c
-          def expandAlias: Option[List[Type]] =
+          def expandOrWiden(fallback: => List[Type]): List[Type] =
             if sym.exists && c1.info.isTypeAlias && !sym.isOpaqueAlias then
-              tryExpandCapSet(c, parent, allowGlobalCap = true)
-            else None
-          def widenTypeRef: List[Type] =
-            tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse(List(defn.Caps_any.termRef))
+              tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse(fallback)
+            else if variance > 0 then
+              tryExpandCapSet(c, parent, allowGlobalCap = true).getOrElse(List(defn.Caps_any.termRef))
+            else fallback
           if !sym.exists || !isPicklablePrefix(c1.prefix, sym) then
-            expandAlias.getOrElse:
-              if variance > 0 then widenTypeRef else unpicklableFallback(c)
+            expandOrWiden(unpicklableFallback(c))
           else if leakedPrivateIn(c1).exists then
-            expandAlias.getOrElse(checkPrivateLeak(c1, c1)(widenTypeRef))
+            expandOrWiden(checkPrivateLeak(c1, c1)(List(defn.Caps_any.termRef)))
           else
             List(c1)
         case c: TypeParamRef =>
@@ -500,11 +504,7 @@ class MaterializeCaptures(
                     else rt.derivedRefinedType(parent.derivedAppliedType(tycon, args.init :+ res1), nme.apply, mt1)
                   case res => res
             case tp @ RefinedType(parent, rname, rinfo) =>
-              val cls = refinedClassSymbol(parent)
-              val origMbr =
-                if cls.isClass && !defn.isFunctionClass(cls) then
-                  atPhase(ccPhase.prev)(cls.info.decl(rname).suchThat(_.is(ParamAccessor)).symbol)
-                else NoSymbol
+              val origMbr = atPhase(ccPhase.prev)(paramAccessorOf(parent, rname))
               val isExplicit =
                 origMbr.exists
                 && explicitRefinedMembers.get(origMbr).exists: origInfos =>
@@ -533,9 +533,10 @@ class MaterializeCaptures(
                       else
                         val rawWiden = ref.widen.stripCapturing
                         val base =
-                          if atPhase(ccPhase.prev)(!(rawWiden =:= mbrInfo)) then mbrInfo.stripAnnots
+                          if atPhase(ccPhase.prev)(!(rawWiden =:= mbrInfo)) then mbrInfo.stripCapturing
                           else rawWiden
-                        CapturingType(base, ref.captureSet)
+                        if base.isSingleton then base
+                        else CapturingType(base, ref.captureSet)
                     case _ => rinfo
                   val rinfo1 = this(widenedRinfo)
                   if rinfo1 =:= mbrInfo && !rinfo1.existsPart(_.isInstanceOf[AnnotatedType]) then
@@ -583,7 +584,7 @@ class MaterializeCaptures(
               |contains unpicklable capability $capsStr in an invariant position.""",
           defSym.srcPos)
       if unpicklableRefinements.nonEmpty then
-        val mbrsStr = unpicklableRefinements.map(_.name.show).mkString(", ")
+        val mbrsStr = unpicklableRefinements.reverse.map(_.name.show).mkString(", ")
         report.error(
           em"""${defSym.showLocated} needs an explicit type annotation because its inferred type $ccType
               |refines private parameter $mbrsStr in a non-covariant position.""",
@@ -712,6 +713,10 @@ class MaterializeCaptures(
                     case _ =>
             case _ =>
 
+      private def recordStrippedDecl(sym: Symbol)(using Context): Unit =
+        val cleaned = stripDecl(sym.info)
+        if cleaned ne sym.info then recordInfo(sym, cleaned)
+
       override def transform(tree: Tree)(using Context): Tree = tree match
         case tree: ValDef =>
           val sym = tree.symbol
@@ -720,9 +725,7 @@ class MaterializeCaptures(
             if materialized then
               recordInfo(sym, tpt1.tpe)
               if sym.is(Mutable) then materializeSetter(sym, tpt1.tpe)
-            else
-              val cleaned = stripDecl(sym.info)
-              if cleaned ne sym.info then recordInfo(sym, cleaned)
+            else recordStrippedDecl(sym)
           val rhs1 = transform(tree.rhs)
           cpy.ValDef(tree)(tpt = tpt1, rhs = rhs1)
         case tree: DefDef =>
@@ -744,9 +747,7 @@ class MaterializeCaptures(
               if materialized then
                 val newInfo = updateMethodResult(sym.info, tree.paramss, tpt1.tpe)
                 if newInfo ne sym.info then recordInfo(sym, newInfo)
-              else
-                val cleaned = stripDecl(sym.info)
-                if cleaned ne sym.info then recordInfo(sym, cleaned)
+              else recordStrippedDecl(sym)
             val rhs1 = transform(tree.rhs)
             cpy.DefDef(tree)(paramss = paramss1, tpt = tpt1, rhs = rhs1)
           finally inInline = savedInline
@@ -761,7 +762,8 @@ class MaterializeCaptures(
               val recorded = inferredSelfTypes.lookup(cls)
               if recorded != null then recorded
               else if !impl.self.isEmpty
-                  && impl.self.tpt.isInstanceOf[InferredTypeTree]
+                  && (impl.self.tpt.isInstanceOf[InferredTypeTree]
+                      || impl.self.tpt.tpe.hasAnnotation(defn.InferredAnnot))
                   && !cls.is(ModuleClass)
                   && !cls.isPureClass
               then
@@ -775,15 +777,16 @@ class MaterializeCaptures(
               val selfBase =
                 if !impl1.self.isEmpty && impl1.self.tpt.tpe.exists then impl1.self.tpt.tpe
                 else cls.appliedRef
+              def selfTptSpan =
+                if impl1.self.tpt.span.exists then impl1.self.tpt.span else impl1.self.span
               val reified = reifyCapturingType(
                 CapturingType(selfBase, selfRefs), selfBase, cls,
                 initialVariance = -1, reportErrors = !cls.isLocal
               )(using ccCtx)
               if !reified.exists then
                 if !impl1.self.isEmpty then
-                  val tptSpan = if impl1.self.tpt.span.exists then impl1.self.tpt.span else impl1.self.span
                   cpy.Template(impl1)(self = cpy.ValDef(impl1.self)(
-                    tpt = markInferredTpt(impl1.self.tpt.withSpan(tptSpan), stripDecl(selfBase))))
+                    tpt = markInferredTpt(impl1.self.tpt.withSpan(selfTptSpan), stripDecl(selfBase))))
                 else impl1
               else
                 val cinfo = cls.classInfo
@@ -800,9 +803,8 @@ class MaterializeCaptures(
                       .withType(NoType)
                       .withSpan(impl1.span.startPos)
                   else
-                    val tptSpan = if impl1.self.tpt.span.exists then impl1.self.tpt.span else impl1.self.span
                     cpy.ValDef(impl1.self)(
-                      tpt = TypeTree(reified).withSpan(tptSpan).withAttachmentsFrom(impl1.self.tpt))
+                      tpt = TypeTree(reified).withSpan(selfTptSpan).withAttachmentsFrom(impl1.self.tpt))
                 cpy.Template(impl1)(self = self1)
             else impl1
           cpy.TypeDef(tree)(rhs = impl2)

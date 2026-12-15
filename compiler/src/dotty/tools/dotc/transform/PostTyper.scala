@@ -16,7 +16,7 @@ import Denotations.*, Symbols.*, NameOps.*
 import ContextFunctionResults.annotateContextResults
 import config.Printers.typr
 import config.Feature
-import util.{SrcPos, Stats}
+import util.{EqHashSet, SrcPos, Stats}
 import reporting.*
 import NameKinds.{WildcardParamName, TempResultName}
 import typer.Applications.{spread, HasSpreads}
@@ -94,7 +94,13 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
   override def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
     if Feature.ccEnabledSomewhere then
       SafeRefs.init()(using ctx.withPhase(thisPhase))
-    super.runOn(units)
+      for unit <- units do
+        unit.tpdTree.foreachSubTree:
+          case vd: ValOrDefDef if vd.tpt.isInstanceOf[InferredTypeTree] && vd.symbol.exists && vd.symbol.owner.isClass =>
+            inferredMembers += vd.symbol
+          case _ =>
+    try super.runOn(units)
+    finally inferredMembers.clear()
 
   override def run(using Context): Unit =
     val unit = ctx.compilationUnit
@@ -103,6 +109,12 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
       // yet been replaced with InlineCallTraces.
       SafeRefs.checker.traverse(unit.tpdTree)
     super.run
+
+  /** Class members in the current run whose result types are inferred (`InferredTypeTree`).
+   *  Populated across all units before `PostTyper` transforms any unit so `explicifyTpt`
+   *  can tell whether an overridden member's captures are still unmaterialized.
+   */
+  private val inferredMembers = EqHashSet[Symbol]()
 
   /** The anonymous function symbols that need an explicified result type
    *  if their right hand side is also a closure. This is the case if
@@ -381,12 +393,27 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
       if !tree.symbol.is(Package) then tree
       else errorTree(tree, em"${tree.symbol} cannot be used as a type")
 
+    /** Does `sym` override at least one member, and do all of its overridden members
+     *  already have known capture types (explicitly written or materialized from a
+     *  prior run, rather than unmaterialized inferred types in the current run)?
+     *  Note: `Namer.inferredResultType` intersects all overridden result types, so
+     *  even a single unmaterialized inferred ancestor can drop `@retains` annotations.
+     */
+    private def overridesOnlyExplicit(sym: Symbol)(using Context): Boolean =
+      def isUnmaterializedInferred(s: Symbol): Boolean =
+        inferredMembers.contains(s) && !overridesOnlyExplicit(s)
+      val overridden = sym.allOverriddenSymbols.toList
+      overridden.nonEmpty && !overridden.exists(isUnmaterializedInferred)
+
     /** Under ccEnabled, If the (return-) type of the ValDef or DefDef is an InferredType,
      *  make (some parts of) it non-inferred types so that embedded retains annotations
      *  are kept. Specifically:
-     *   (1) If definition overrides some other declaration, make its type non-inferred.
-     *       For an overriding symbol the retains annotations come from the explicitly
-     *       declared parent types, so should be kept.
+     *   (1) If definition overrides some other declaration whose capture type is already
+     *       known (explicitly declared or materialized in a previous run), make its type
+     *       non-inferred so retains annotations inherited from the parent are kept. If an
+     *       overridden declaration has an unmaterialized inferred type in the current run,
+     *       leave this definition inferred so capture checking infers and checks it
+     *       consistently with separate compilation.
      *   (2) If the definition is not a closure, but its right hand side is a
      *       closure, make all parameter types corresponding to nested closures
      *       non-inferred by adding `@caps.declared` annotations.
@@ -398,7 +425,7 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
      */
     private def explicifyTpt(tree: ValOrDefDef)(using Context): Tree = tree.tpt match
       case tpt: InferredTypeTree if Feature.ccEnabled =>
-        if tree.symbol.allOverriddenSymbols.hasNext then // (1)
+        if overridesOnlyExplicit(tree.symbol) then // (1)
           tpd.cpy.TypeTree(tpt)(inferred = false)
         else tree.rhs match
           case closureDef(mdef)
