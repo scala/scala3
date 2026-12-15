@@ -60,6 +60,8 @@ class CCState:
   def start(): Unit =
     iterCount = 1
     fieldsWithExplicitTypes.clear()
+    varMirrors.clear()
+    varMirrorOrigins.clear()
 
   private var mySepCheck = false
 

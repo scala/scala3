@@ -33,3 +33,20 @@ class PrivBox2(m1: Ref^, m2: Ref^):
 class PrivRefHolder(val r1: Ref^, val r2: Ref^) extends Mutable:
   val box = Box(PrivBox2(r1, r2)) // error: refines private parameter in non-covariant position
   update def get1: Ref^{r1} = box.x.get1
+
+class PrivBoxFn(m: () => Ref^):
+  def get: () ->{m} Ref^ = m
+
+object PrivFnTest:
+  def holder(r1: Ref^) = // error: refines private parameter in non-covariant position
+    Box(PrivBoxFn(??? : () ->{caps.any} Ref^{r1}))
+
+class BoxProj[X]:
+  class Inner:
+    def get: X = ???
+    def set(x: X): Unit = ()
+
+class TypeProjLeak extends Mutable:
+  private val f: Ref^ = Ref()
+  def mkBox[X](x: X): BoxProj[X]#Inner = ???
+  val leaked = mkBox(f) // error: refers to private value f inside NamedType prefix

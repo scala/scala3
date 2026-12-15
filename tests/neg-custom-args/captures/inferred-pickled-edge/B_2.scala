@@ -2,7 +2,7 @@ package q
 import p.*
 import caps.*
 
-def test(f: File^, o: OuterPrivObj^) =
+def test(f: File^, o: OuterPrivObj^, ra: Ref^, rb: Ref^) =
   val w: Inv[? <: Ref^] = O.okWild()
   val wBad: Inv[? <: Ref^{}] = O.okWild() // error
 
@@ -13,6 +13,8 @@ def test(f: File^, o: OuterPrivObj^) =
 
   val po: () ->{o} Unit = o.pubPrivObj
   val poBad: () -> Unit = o.pubPrivObj // error
+  val pn: () ->{o} Unit = o.pubNested
+  val pnBad: () -> Unit = o.pubNested // error
 
   val bni: ((=> Int) => Int) | Int = O.byNameOrInt(true, x => x)
 
@@ -22,3 +24,11 @@ def test(f: File^, o: OuterPrivObj^) =
   val ons = new OpaqueNamedSelf(f)
   val _: () ->{f} File^{f} = ons.g
   val _: () -> File = ons.g // error
+
+  val in = ProjTest.mkInner(ra)
+  val _: Ref^{ra} = in.get
+  in.set(rb) // error
+
+  val da = new DefaultArgCap(f)
+  val _: () ->{f} File^{f} = da.foo()
+  val _: () -> File^{f} = da.foo() // error

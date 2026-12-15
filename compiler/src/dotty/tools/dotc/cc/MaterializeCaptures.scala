@@ -74,8 +74,8 @@ class MaterializeCaptures(
     def leakedPrivateIn(tp: NamedType): Symbol =
       if leaksPrivate(tp.symbol) then tp.symbol
       else tp.prefix match
-        case pre: TermRef => leakedPrivateIn(pre)
-        case pre: ThisType if leaksPrivate(pre.cls) => pre.cls
+        case pre: NamedType => leakedPrivateIn(pre)
+        case pre: ThisType => leakedPrivateIn(pre.tref)
         case _ => NoSymbol
 
     def isPicklableThis(cls: ClassSymbol): Boolean =
@@ -145,21 +145,23 @@ class MaterializeCaptures(
             else Some(expanded)
           finally seenExpanded = saved
 
-    def reifyThisType(pre: ThisType): List[Type] =
+    def reifyThisType(pre: ThisType, parent: Type): List[Type] =
       if !isPicklableThis(pre.cls) then
         unpicklableFallback(pre)
+      else if pre.cls.is(ModuleClass) then
+        reifyTermRef(pre.cls.sourceModule.termRef, parent)
       else
-        val tpe = if pre.cls.is(ModuleClass) then pre.cls.sourceModule.termRef else pre
-        if leaksPrivate(pre.cls) then
-          if variance > 0 then List(defn.Caps_any.termRef)
+        val leaked = leakedPrivateIn(pre.tref)
+        if leaked.exists then
+          if variance > 0 then widenPrefix(pre.tref.prefix, pre, parent)
           else
-            if !leakedPrivates.contains(pre.cls) then leakedPrivates += pre.cls
-            List(tpe)
-        else List(tpe)
+            if !leakedPrivates.contains(leaked) then leakedPrivates += leaked
+            List(pre)
+        else List(pre)
 
     def widenPrefix(prefix: Type, fallbackCap: Capability, parent: Type): List[Type] = prefix match
       case pre: ThisType if pre.cls.derivesFromCapability && !pre.cls.isPackageObject =>
-        reifyThisType(pre)
+        reifyThisType(pre, parent)
       case pre: TermRef if pre.symbol != defSym =>
         reifyTermRef(pre, parent)
       case pre: TermParamRef if boundBinders.contains(pre.binder) =>
@@ -254,7 +256,7 @@ class MaterializeCaptures(
       case c: TermRef =>
         reifyTermRef(c, parent)
       case c: ThisType =>
-        reifyThisType(c)
+        reifyThisType(c, parent)
       case c: TermParamRef =>
         if boundBinders.contains(c.binder) then List(c)
         else unpicklableFallback(c)
@@ -299,7 +301,7 @@ class MaterializeCaptures(
         if elems.isEmpty then
           parent1 match
             case AnnotatedType(_, _: RetainingAnnotation) => parent1
-            case _ if parent1.derivesFromCapability && !parent1.isSingleton =>
+            case _ if parent1.derivesFromCapability && parent1.typeParams.isEmpty && !parent1.isSingleton =>
               AnnotatedType(parent1, RetainingAnnotation(defn.RetainsAnnot, defn.NothingType))
             case _ => parent1
         else parent1 match
@@ -413,7 +415,7 @@ class MaterializeCaptures(
           else NoSymbol
         if origMbr.exists && !hasExplicitRefinement(orig, rname) then
           if atPhase(ccPhase.prev)(origMbr.is(Private)) then
-            if variance <= 0 && !rinfo.captureSet.isUniversal then
+            if variance <= 0 && !(parent.memberInfo(origMbr) frozen_<:< rinfo) then
               if !unpicklableRefinements.contains(origMbr) then unpicklableRefinements += origMbr
             reify(parent, orig)
           else
@@ -437,6 +439,11 @@ class MaterializeCaptures(
             case RefinedType(op, `rname`, or) => (op, or)
             case _ => (NoType, NoType)
           tp.derivedRefinedType(reify(parent, origParent), rname, reify(rinfo, origRinfo))
+      case tp @ FlexibleType(hi) =>
+        val origHi = origU match
+          case FlexibleType(ohi) => ohi
+          case _ => NoType
+        tp.derivedFlexibleType(reify(hi, origHi))
       case tp @ AppliedType(tycon, args) =>
         val origArgs = origU match
           case AppliedType(_, oargs) if oargs.hasSameLengthAs(args) => oargs
@@ -509,6 +516,18 @@ class MaterializeCaptures(
           case ExprType(r) => r
           case _ => NoType
         tp.derivedExprType(reify(tp.resType, origRes))
+      case tp: NamedType =>
+        val pre = tp.prefix
+        if (pre eq NoPrefix) || tp.symbol.is(Package) || tp.symbol.isStatic then tp
+        else
+          val origPre = origU match
+            case ont: NamedType if ont.symbol == tp.symbol => ont.prefix
+            case _ => NoType
+          tp.derivedSelect(atVariance(variance max 0)(reify(pre, origPre)))
+      case tp @ SuperType(thistp, supertp) =>
+        tp.derivedSuperType(reify(thistp, NoType), reify(supertp, NoType))
+      case tp: SkolemType =>
+        tp.derivedSkolemType(reify(tp.info, NoType))
       case tp: LazyRef =>
         reify(tp.ref, orig)
       case _ =>
@@ -587,10 +606,6 @@ class MaterializeCaptures(
         case _ =>
           newRes
 
-    def unwrapRefinements(tp: Type): Type = tp match
-      case RefinedType(parent, _, _) => unwrapRefinements(parent)
-      case _ => tp
-
     def replaceRefinedBase(tp: Type, newBase: Type): Type = tp match
       case tp @ RefinedType(parent, rname, rinfo) =>
         tp.derivedRefinedType(replaceRefinedBase(parent, newBase), rname, rinfo)
@@ -659,7 +674,7 @@ class MaterializeCaptures(
                   && !cls.is(ModuleClass)
                   && !cls.isPureClass
               then
-                unwrapRefinements(inContext(ccCtx)(cls.classInfo.selfType)) match
+                MaterializeCaptures.unwrapRefinements(inContext(ccCtx)(cls.classInfo.selfType)) match
                   case CapturingType(_, refs) => refs
                   case _ => null
               else null
@@ -670,7 +685,7 @@ class MaterializeCaptures(
                 if !impl1.self.isEmpty && impl1.self.tpt.tpe.exists then impl1.self.tpt.tpe
                 else cls.appliedRef
               val reified = reifyCapturingType(
-                CapturingType(selfBase, selfRefs), NoType, cls, initialVariance = -1)(using ccCtx)
+                CapturingType(selfBase, selfRefs), selfBase, cls, initialVariance = -1)(using ccCtx)
               val cinfo = cls.classInfo
               cinfo.selfInfo match
                 case selfSym: Symbol =>
@@ -712,3 +727,8 @@ class MaterializeCaptures(
     unit.tpdTree = atPhase(ccPhase.prev)(updater.transform(unit.tpdTree))
   end materialize
 end MaterializeCaptures
+
+object MaterializeCaptures:
+  def unwrapRefinements(tp: Type)(using Context): Type = tp match
+    case RefinedType(parent, _, _) => unwrapRefinements(parent)
+    case _ => tp

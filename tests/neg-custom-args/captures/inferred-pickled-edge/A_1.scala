@@ -35,9 +35,25 @@ class OuterPrivObj extends Mutable:
   private object PrivCap extends Mutable:
     var x = 0
     update def bump(): Unit = x += 1
+    object Nested extends Mutable:
+      var y = 0
+      update def inc(): Unit = y += 1
   val pubPrivObj = () => PrivCap.bump()
+  val pubNested = () => PrivCap.Nested.inc()
 
 class OpaqueNamedSelf(f: File^):
   self =>
   opaque type T = Int
   val g = () => f
+
+class BoxProj[X]:
+  class Inner:
+    def get: X = ???
+    def set(x: X): Unit = ()
+
+object ProjTest:
+  def mkBox[X](x: X): BoxProj[X]#Inner = ???
+  def mkInner(r: Ref^) = mkBox(r)
+
+class DefaultArgCap(val f: File^):
+  def foo(g: () ->{f} File^{f} = () => f) = g
