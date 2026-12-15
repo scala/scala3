@@ -440,7 +440,11 @@ object language {
     @compileTimeOnly("`magic` can only be used at compile time in import statements")
     object magic
 
-    
+    /** Experimental support for maybe types `T?` and result types `T ? E`.
+     */
+    @compileTimeOnly("`errorHandling` can only be used at compile time in import statements")
+    object errorHandling
+
     /** Experimental support for inline traits
       */
     @compileTimeOnly("`inlineTraits` can only be used at compile time in import statements")

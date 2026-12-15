@@ -1,0 +1,7 @@
+-- [E007] Type Mismatch Error: tests/neg/maybe-multiple.scala:5:23 -----------------------------------------------------
+5 |  val s2: (String?)? = s // error
+  |                       ^
+  |                       Found:    (s : String?)
+  |                       Required: String??
+  |
+  | longer explanation available when compiling with `-explain`
