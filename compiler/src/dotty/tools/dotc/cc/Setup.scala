@@ -338,7 +338,9 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
   /** Transform the type of an InferredTypeTree by performing the following transformation
     * steps everywhere in the type:
-    *  1. Drop retains annotations
+    *  1. Drop retains annotations (except on formals/bounds of closures passed via
+    *     `closureRhs` or `PolyType` bounds in `declaredBoundPolys`, which are transformed
+    *     as explicit types)
     *  2. Turn plain function types into dependent function types, so that
     *     we can refer to their parameters in capture sets. Currently this is
     *     only done at the toplevel, i.e. for function types that are not
@@ -351,18 +353,53 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
     *  5. Perform normalizeCaptures
     *
     *  Polytype bounds are only cleaned using step 1, but not otherwise transformed.
-    *  @param tp            the type to transform
-    *  @param sym           the definition to which this type belongs
-    *  @param typeArgFormal if `tp` is an an inferred type argument, the formal parameter info,
-    *                       otherwise NotType
+    *  @param tp                 the type to transform
+    *  @param sym                the definition to which this type belongs
+    *  @param typeArgFormal      if `tp` is an inferred type argument, the formal parameter info,
+    *                            otherwise NoType
+    *  @param closureRhs         if non-empty, a closure RHS whose formal parameter types and
+    *                            polymorphic bounds should be transformed as explicit types
+    *  @param declaredBoundPolys `PolyType`s whose type parameter bounds came from closure
+    *                            type arguments and should be transformed as explicit types
+    *  @param onClosure          callback invoked for each closure symbol traversed along `closureRhs`
     */
-  private def transformInferredType(tp: Type, sym: Symbol, typeArgFormal: Type = NoType, initialVariance: Int = 1)(using Context): Type = {
+  private def transformInferredType(
+    tp: Type,
+    sym: Symbol,
+    typeArgFormal: Type = NoType,
+    initialVariance: Int = 1,
+    closureRhs: Tree = EmptyTree,
+    declaredBoundPolys: SimpleIdentitySet[PolyType] = SimpleIdentitySet.empty,
+    onClosure: Symbol => Unit = _ => ()
+  )(using Context): Type = {
 
-    def mapInferred(inCaptureRefinement: Boolean): TypeMap = new TypeMap with SetupTypeMap {
+    def containsRetains(t: Type): Boolean = t.existsPart:
+      case AnnotatedType(_, _: RetainingAnnotation) => true
+      case _ => false
+
+    def mapInferred(
+      inCaptureRefinement: Boolean,
+      initClosure: Tree = EmptyTree,
+      boundPolys: SimpleIdentitySet[PolyType] = SimpleIdentitySet.empty
+    ): TypeMap = new TypeMap with SetupTypeMap {
       override def toString = "map inferred"
 
       variance = initialVariance
       var refiningNames: Set[Name] = Set()
+      private var curClosure: Tree = initClosure
+
+      private inline def withClosure[T](next: Tree)(op: => T): T =
+        val saved = curClosure
+        curClosure = next
+        try op finally curClosure = saved
+
+      private inline def withoutClosure[T](op: => T): T =
+        withClosure(EmptyTree)(op)
+
+      private def mapDeclaredFormal(formal: Type, inBounds: Boolean = false): Type =
+        if containsRetains(formal) then
+          transformExplicitType(formal, sym, initialVariance = variance, inBounds = inBounds)
+        else apply(formal)
 
       /** Refine a possibly applied class type C where the class has tracked parameters
        *  x_1: T_1, ..., x_n: T_n to C { val x_1: T_1^{CV_1}, ..., val x_n: T_n^{CV_n} }
@@ -409,16 +446,35 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       override def mapRefinedFunction(tp: Type, rinfo: MethodType): Type =
         addVar(super.mapRefinedFunction(tp, rinfo), tp)
 
-      /** Are we mapping a polymorphic type? Then the declared parts we see are bounds
-       *  of its type parameters, since its result type is a method type, which resets
-       *  this flag.
-       */
-      var inBounds = false
-
-      override protected def mapOverLambda(tp: LambdaType) =
-        val saved = inBounds
-        inBounds = tp.isInstanceOf[PolyType]
-        try super.mapOverLambda(tp) finally inBounds = saved
+      override protected def mapOverLambda(tp: LambdaType) = tp match
+        case pt: PolyType if (curClosure match
+            case closureDef(_) => true
+            case _ => boundPolys.contains(pt)) =>
+          val nextClosure = curClosure match
+            case closureDef(mdef) =>
+              onClosure(mdef.symbol)
+              mdef.rhs
+            case _ => EmptyTree
+          val bounds1 = withoutClosure:
+            atVariance(-variance):
+              pt.paramInfos.mapConserve:
+                case tb @ TypeBounds(lo, hi) =>
+                  val lo1 = atVariance(-variance)(mapDeclaredFormal(lo, inBounds = true))
+                  val hi1 = mapDeclaredFormal(hi, inBounds = true)
+                  addVar(tb.derivedTypeBounds(lo1, hi1), tb).bounds
+          val res1 = withClosure(nextClosure)(apply(pt.resType))
+          derivedLambdaType(pt)(bounds1, res1)
+        case mt: MethodType =>
+          curClosure match
+            case closureDef(mdef) =>
+              onClosure(mdef.symbol)
+              val formals1 = withoutClosure(atVariance(-variance)(mt.paramInfos.mapConserve(mapDeclaredFormal(_))))
+              val res1 = withClosure(mdef.rhs)(apply(mt.resType))
+              derivedLambdaType(mt)(formals1, res1)
+            case _ =>
+              withoutClosure(super.mapOverLambda(mt))
+        case _ =>
+          withoutClosure(super.mapOverLambda(tp))
 
       def innerApply(tp: Type) =
         tp match
@@ -426,21 +482,35 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           if annot.symbol.isRetains || annot.symbol == defn.InferredAnnot =>
             // Drop explicit retains and @inferred annotations
             addVar(apply(parent), tp)
-          case AnnotatedType(parent, annot)
-          if annot.symbol == defn.DeclaredAnnot =>
-            transformExplicitType(parent, sym, initialVariance = variance, inBounds = inBounds)
           case tp @ RefinedType(parent, rname, rinfo) =>
             val saved = refiningNames
             refiningNames += rname
-            val parent1 = try this(parent) finally refiningNames = saved
-            addVar(tp.derivedRefinedType(parent1, rname, this(rinfo)), tp)
+            val parent1 = try withoutClosure(this(parent)) finally refiningNames = saved
+            val rinfo1 =
+              if rname == nme.apply && rinfo.isInstanceOf[PolyType] then this(rinfo)
+              else withoutClosure(this(rinfo))
+            addVar(tp.derivedRefinedType(parent1, rname, rinfo1), tp)
+          case tp @ AppliedType(tycon, args)
+          if defn.isNonRefinedFunction(tp) && !curClosure.isEmpty =>
+            curClosure match
+              case closureDef(mdef) =>
+                onClosure(mdef.symbol)
+                val formals1 = withoutClosure:
+                  atVariance(-variance):
+                    args.init.mapConserve(arg => mapDeclaredFormal(Recheck.mapExprType(arg)))
+                val res1 = withClosure(mdef.rhs)(apply(Recheck.mapExprType(args.last)))
+                addVar(tp.derivedAppliedType(tycon, formals1 :+ res1), tp)
+              case _ =>
+                addVar(withoutClosure(mapFollowingAliases(tp)), tp)
+          case tp: LambdaType =>
+            addVar(mapOverLambda(tp), tp)
           case _ =>
-            addVar(mapFollowingAliases(tp), tp)
+            addVar(withoutClosure(mapFollowingAliases(tp)), tp)
     }
 
     printOnAssertionError(i"error while mapping inferred $tp"):
       ccState.withNoVarsMapped:
-        mapInferred(inCaptureRefinement = false)(tp)
+        mapInferred(inCaptureRefinement = false, initClosure = closureRhs, boundPolys = declaredBoundPolys)(tp)
       .tap: tp1 =>
         if tp1 ne tp then capt.println(i"expanded inferred in ${ctx.owner}: $tp  -->  $tp1")
   }
@@ -670,28 +740,94 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
   private def isSetupOwner(sym: Symbol)(using Context): Boolean =
     sym.name.is(TryOwnerName) || byNameOwnerSyms.contains(sym)
 
-  /** Symbols currently having their inherited override CC types computed (cycle guard). */
-  private var completingOverrides: SimpleIdentitySet[Symbol] = SimpleIdentitySet.empty
+  /** Symbols currently having their CC info completed (cycle guard). */
+  private var completingDefs: SimpleIdentitySet[Symbol] = SimpleIdentitySet.empty
+
+  /** Dual of `boxDeeply`: unbox top-level capturing types and function result
+   *  capturing types produced when instantiating a generic parent's type parameter
+   *  via `asSeenFrom`, and lift capture sets out of unions/refinements (matching
+   *  `SetupTypeMap.normalizeCaptures`), while keeping capturing types nested in
+   *  non-function type arguments (e.g. `Box[File^]`) boxed.
+   */
+  private def unboxDeeply(t: Type)(using Context): Type = t.dealiasKeepAnnotsAndOpaques match
+    case t @ CapturingType(parent, refs) =>
+      val parent1 = unboxDeeply(parent)
+      if t.isBoxed && !refs.isAlwaysEmpty then CapturingType(parent1, refs, boxed = false)
+      else t.derivedCapturingType(parent1, refs)
+    case t @ AnnotatedType(parent, ann) =>
+      t.derivedAnnotatedType(unboxDeeply(parent), ann)
+    case t1 @ OrType(tp1, tp2) =>
+      val u1 = unboxDeeply(tp1)
+      val u2 = unboxDeeply(tp2)
+      (u1, u2) match
+        case (CapturingType(p1, r1), CapturingType(p2, r2)) =>
+          CapturingType(OrType(p1, p2, t1.isSoft), r1 ++ r2, boxed = false)
+        case (CapturingType(p1, r1), _) =>
+          CapturingType(OrType(p1, u2, t1.isSoft), r1, boxed = false)
+        case (_, CapturingType(p2, r2)) =>
+          CapturingType(OrType(u1, p2, t1.isSoft), r2, boxed = false)
+        case _ =>
+          if (u1 eq tp1) && (u2 eq tp2) then t
+          else t1.derivedOrType(u1, u2)
+    case t1 @ AndType(tp1, tp2) =>
+      val u1 = unboxDeeply(tp1)
+      val u2 = unboxDeeply(tp2)
+      if (u1 eq tp1) && (u2 eq tp2) then t
+      else t1.derivedAndType(u1, u2)
+    case t1 @ AppliedType(tycon, args) if defn.isNonRefinedFunction(t1) =>
+      val res = args.last
+      val unboxedRes = unboxDeeply(res)
+      if unboxedRes eq res then t
+      else t1.derivedAppliedType(tycon, args.init :+ unboxedRes)
+    case t1 @ defn.RefinedFunctionOf(rinfo: MethodType) =>
+      val unboxedRinfo = unboxDeeply(rinfo)
+      if unboxedRinfo eq rinfo then t
+      else unboxedRinfo.toFunctionType(alwaysDependent = true)
+    case t1 @ defn.RefinedFunctionOf(rinfo: PolyType) =>
+      val unboxedRinfo = unboxDeeply(rinfo)
+      if unboxedRinfo eq rinfo then t
+      else t1.derivedRefinedType(refinedInfo = unboxedRinfo)
+    case t1 @ RefinedType(parent, rname, rinfo) =>
+      unboxDeeply(parent) match
+        case CapturingType(parent1, refs) =>
+          CapturingType(t1.derivedRefinedType(parent1, rname, rinfo), refs, boxed = false)
+        case parent1 =>
+          if parent1 eq parent then t
+          else t1.derivedRefinedType(parent1, rname, rinfo)
+    case t1: RecType =>
+      unboxDeeply(t1.parent) match
+        case CapturingType(parent1, refs) =>
+          CapturingType(t1.derivedRecType(parent1), refs, boxed = false)
+        case parent1 =>
+          if parent1 eq t1.parent then t
+          else t1.derivedRecType(parent1)
+    case t1: MethodOrPoly =>
+      val res = t1.resType
+      val unboxedRes = unboxDeeply(res)
+      if unboxedRes eq res then t
+      else t1.derivedLambdaType(resType = unboxedRes)
+    case _ => t
 
   /** Compute the inherited CC result type of an overriding member `sym` whose
-   *  result type was left inferred by `PostTyper` because at least one overridden
-   *  member had an unmaterialized inferred type in the same run.
+   *  result type is inferred (`InferredTypeTree`).
    *  Mirrors `Namer.inferredResultType` by intersecting all overridden members'
    *  instantiated CC result types as seen from `sym.owner.thisType`, snapshotting
    *  any unfrozen capture set variables to constants and rebinding `ov`'s own
    *  `ResultCap`/`LocalCap` roots to fresh `LocalCap`s for `sym`.
    */
   private def inheritedOverrideResultType(sym: Symbol, paramSymss: List[List[Symbol]])(using Context): Type =
-    if completingOverrides.contains(sym) then NoType
+    if completingDefs.contains(sym) then NoType
     else
-      val saved = completingOverrides
-      completingOverrides += sym
+      val saved = completingDefs
+      completingDefs += sym
       try
         val site = sym.owner.thisType
         val overridden = atPhase(thisPhase.prev)(sym.allOverriddenSymbols.toList)
-        val inherited = overridden.foldLeft(NoType: Type): (acc, ov) =>
-          if completingOverrides.contains(ov) then acc
-          else
+        // If any overridden member is currently mid-completion (holding a provisional
+        // pre-CC info), fall back to inferring `sym` from its own RHS.
+        if overridden.exists(completingDefs.contains) then NoType
+        else
+          val inherited = overridden.foldLeft(NoType: Type): (acc, ov) =>
             var ovBinders: SimpleIdentitySet[MethodicType] = SimpleIdentitySet.empty
             @scala.annotation.tailrec
             def instantiatedResType(info: Type, pss: List[List[Symbol]]): Type = info match
@@ -715,37 +851,60 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             val rawRes = instantiatedResType(ov.info, paramSymss)
             if !rawRes.exists || rawRes.isError then acc
             else
-              def restrictGlobal(cls: Symbol): Capability = cls match
-                case cls: ClassSymbol => GlobalAny.restrict(cls)
+              def restrictGlobal(cls: Symbol, defaultCls: Symbol): Capability = cls match
+                case cls: ClassSymbol if !cls.isTopClassifier && cls != defaultCls =>
+                  GlobalAny.restrict(cls)
                 case _ => GlobalAny
-              def mapCap(c: Capability): Capability = c match
-                case c: ResultCap if ovBinders.contains(c.binder) =>
-                  restrictGlobal(c.classifier)
-                case c: LocalCap if c.ccOwner.isContainedIn(ov) || (c.origin match
-                    case Origin.InDecl(s, _) => s == ov
-                    case _ => false) =>
-                  restrictGlobal(c.hiddenSet.classifier)
-                case c: DerivedCapability =>
-                  c.derivedCapability(mapCap(c.underlying))
-                case c => c
 
               val snapshot = new TypeMap:
+                private var inNestedFun = false
+                private def mapCap(c: Capability, defaultCls: Symbol): Capability = c match
+                  case c: ResultCap if ovBinders.contains(c.binder) || !inNestedFun =>
+                    restrictGlobal(c.classifier, defaultCls)
+                  case c: LocalCap if c.ccOwner.isContainedIn(ov) || (c.origin match
+                      case Origin.InDecl(s, _) => s == ov
+                      case _ => false) =>
+                    restrictGlobal(c.hiddenSet.classifier, defaultCls)
+                  case c: DerivedCapability =>
+                    c.derivedCapability(mapCap(c.underlying, defaultCls))
+                  case c => c
+
+                private inline def withinNestedBinder(t: Type): Type =
+                  val saved = inNestedFun
+                  inNestedFun = true
+                  try mapOver(t) finally inNestedFun = saved
+
                 def apply(t: Type): Type = t match
                   case t @ CapturingType(parent, refs) =>
-                    val elems1 = refs.elems.map(mapCap)
+                    val defaultCls = parent.inheritedClassifier
+                    val elems1 = refs.elems.map(mapCap(_, defaultCls))
                     val refs1 =
                       if refs.isConst && elems1 == refs.elems then refs
                       else CaptureSet(elems1.toList*)
                     t.derivedCapturingType(this(parent), refs1)
+                  case t: ExprType =>
+                    withinNestedBinder(t)
+                  case t @ FunctionOrMethod(_, _) if !t.isAliasFun =>
+                    withinNestedBinder(t)
                   case _ => mapOver(t)
 
-              val ovRes = snapshot(rawRes).asSeenFrom(site, ov.owner)
+              val ovRes = unboxDeeply(snapshot(rawRes).asSeenFrom(site, ov.owner))
               acc & ovRes
-        if inherited.exists then
-          inContext(ctx.withOwner(sym)):
-            globalCapToLocal(inherited, Origin.InDecl(sym))
-        else NoType
-      finally completingOverrides = saved
+          if inherited.exists then
+            inContext(ctx.withOwner(sym)):
+              globalCapToLocal(inherited, Origin.InDecl(sym))
+          else NoType
+      finally completingDefs = saved
+
+  /** Does `sym` inherit its result type from overridden members (matching `Namer.inferredResultType`)? */
+  private def isInheritedOverride(sym: Symbol)(using Context): Boolean =
+    sym.owner.isClass
+    && !sym.isInlineVal
+    && !sym.is(Tracked)
+    && atPhase(thisPhase.prev) {
+      val ovs = sym.allOverriddenSymbols.toList
+      ovs.nonEmpty && !ovs.exists(_.is(Tracked))
+    }
 
   /** A transformer that builds a local normalized tree for capture checking,
    *  records `nuType`s on type trees, and updates symbol infos.
@@ -757,9 +916,112 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
   def setupTransformer(checker: CheckerAPI) = new TreeMapWithPreciseStatContexts:
     import checker.*
 
+    /** Anonymous function symbols that are curried inner closures of a definition
+     *  whose closure formals are transformed as explicit types.
+     */
+    private val closuresNeedingDeclaredFormals = util.EqHashSet[Symbol]()
+
+    /** Inferred type argument trees determined by a single closure argument, mapped
+     *  to `(closure.tpe.widen, closure)` so `TypeApply` transforms them with declared
+     *  closure formals and bounds.
+     */
+    private val closureTypeArgs = util.EqHashMap[Tree, (Type, Tree)]()
+
+    private def isInferredTpt(tree: Tree)(using Context): Boolean =
+      tree.isInstanceOf[InferredTypeTree] || tree.tpe.hasAnnotation(defn.InferredAnnot)
+
+    private def stripInferred(tp: Type)(using Context): Type = tp match
+      case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => stripInferred(parent)
+      case _ => tp
+
+    /** For a definition like `val b = Box([C^] => (f: File^{C}) => f)`, where a closure
+     *  argument `e` determines an inferred type argument `T`, record `targ -> (e.tpe.widen, e)`
+     *  in `closureTypeArgs` so `TypeApply` transforms `T` with declared formals and bounds.
+     *  Otherwise capture checking infers them as capture set variables, which stay empty when
+     *  `T` is used invariantly. Returns `Some((tptType, declaredBoundPolys))` for `tree.tpt`,
+     *  so the bounds of polymorphic function types from `e` are also transformed as explicit
+     *  types (preserving boxing in bounds such as `T <: () -> File^{a}`).
+     */
+    private def recordClosureTypeArgs(tree: ValOrDefDef)(using Context): Option[(Type, SimpleIdentitySet[PolyType])] =
+      val sym = tree.symbol
+      if !isInferredTpt(tree.tpt) then None
+      else atPhase(thisPhase.prev):
+        // Is the right hand side typed against an expected type, so that `T` could come
+        // from it instead of from `e`? See `Namer.inferredResultType`.
+        def rhsHasExpectedType =
+          sym.is(Synthetic)                   // anonymous functions, lifted arguments
+          || sym.allOverriddenSymbols.hasNext // the type of the overridden member
+          || sym.name.is(DefaultGetterName)   // the type of the parameter
+        tree.rhs match
+          case app @ Apply(fn @ TypeApply(fn0, targs), args)
+          if !rhsHasExpectedType && app.tpe.widen =:= stripInferred(tree.tpt.tpe) =>
+            fn0.tpe.widen match
+              case poly @ PolyType(_, mt: MethodType) if args.hasSameLengthAs(mt.paramInfos) =>
+                def mentions(tp: Type, prefs: List[TypeParamRef]) = tp.existsPart(prefs.contains)
+
+                def hasExplicitParams(tree: Tree): Boolean = tree match
+                  case closureDef(mdef) =>
+                    mdef.termParamss.forall(_.forall(p => !isInferredTpt(p.tpt)))
+                    && hasExplicitParams(mdef.rhs)
+                  case _ => true
+
+                /** The closure argument whose formal parameter type is `pref`, `pref | Null` or
+                 *  `pref*` with a single argument, provided that no other formal parameter type
+                 *  mentions `pref`, that the result type mentions `pref`, and that no bound relates
+                 *  `pref` to a type parameter. EmptyTree otherwise. If the result type does not
+                 *  mention `pref`, as in `def indexOf[B >: A](elem: B): Int`, the type of the
+                 *  definition does not keep the formals of `T`.
+                 */
+                def closureArgFor(pref: TypeParamRef): Tree =
+                  val i = mt.paramInfos.indexWhere(mentions(_, pref :: Nil))
+                  if i < 0
+                      || mt.paramInfos.drop(i + 1).exists(mentions(_, pref :: Nil))
+                      || !mentions(mt.resultType, pref :: Nil)
+                      || poly.paramInfos.exists(mentions(_, pref :: Nil))
+                      || mentions(poly.paramInfos(pref.paramNum), poly.paramRefs)
+                  then EmptyTree
+                  else (mt.paramInfos(i), args(i)) match
+                    case (`pref` | SimpleOrNull(`pref`), arg @ closureDef(_)) => arg
+                    case (formal, Typed(SeqLiteral((arg @ closureDef(_)) :: Nil, _), _))
+                    if formal.isRepeatedParam && formal.argTypes == pref :: Nil => arg
+                    case _ => EmptyTree
+
+                var boundPolys: SimpleIdentitySet[PolyType] = SimpleIdentitySet.empty
+                def collectClosurePolys(tp: Type, rhs: Tree): Unit = rhs match
+                  case closureDef(mdef) =>
+                    tp match
+                      case pt: PolyType =>
+                        boundPolys += pt
+                        collectClosurePolys(pt.resType, mdef.rhs)
+                      case defn.RefinedFunctionOf(rinfo) =>
+                        collectClosurePolys(rinfo, rhs)
+                      case FunctionOrMethod(_, res) =>
+                        collectClosurePolys(res, mdef.rhs)
+                      case _ =>
+                  case _ =>
+
+                val targs1 = targs.zipWithConserve(poly.paramRefs): (targ, pref) =>
+                  val closure = closureArgFor(pref)
+                  // `T` is the type of the closure, whose parameter types are not inferred either
+                  if isInferredTpt(targ) && !closure.isEmpty
+                      && closure.tpe.widen =:= stripInferred(targ.tpe) && hasExplicitParams(closure)
+                  then
+                    val ctpe = closure.tpe.widen
+                    closureTypeArgs(targ) = (ctpe, closure)
+                    collectClosurePolys(ctpe, closure)
+                    TypeTree(ctpe, inferred = true).withSpan(targ.span).withAttachmentsFrom(targ)
+                  else targ
+
+                if targs1 eq targs then None
+                else
+                  val tptType = cpy.Apply(app)(cpy.TypeApply(fn)(fn0, targs1), args).tpe.widen
+                  Some((tptType, boundPolys))
+              case _ => None
+          case _ => None
+
     /** Collapse a type tree to a fresh `TypeTree`, preserving inferred status and span. */
     private def toTypeTree(tree: Tree)(using Context): TypeTree =
-      TypeTree(tree.tpe, inferred = tree.isInstanceOf[InferredTypeTree] || tree.tpe.hasAnnotation(defn.InferredAnnot))
+      TypeTree(tree.tpe, inferred = isInferredTpt(tree))
         .withSpan(tree.span)
         .withAttachmentsFrom(tree)
 
@@ -772,12 +1034,24 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
     /** Collapse `tree` to a fresh `TypeTree`, transform its type, and record it as its `nuType`.
      *  @pre !(boxed && sym.exists)
      */
-    private def transformTT(tree: Tree, sym: Symbol = NoSymbol, boxed: Boolean = false, typeArgFormal: Type = NoType)(using Context): TypeTree =
+    private def transformTT(
+      tree: Tree,
+      sym: Symbol = NoSymbol,
+      boxed: Boolean = false,
+      typeArgFormal: Type = NoType,
+      overrideTpe: Type = NoType,
+      closureRhs: Tree = EmptyTree,
+      declaredBoundPolys: SimpleIdentitySet[PolyType] = SimpleIdentitySet.empty
+    )(using Context): TypeTree =
       val tpt = toTypeTree(tree)
-      val tpe = if isByNameParam(sym) then Recheck.mapExprType(tpt.tpe) else tpt.tpe
+      val rawTpe = if overrideTpe.exists then overrideTpe else tpt.tpe
+      val tpe = if isByNameParam(sym) then Recheck.mapExprType(rawTpe) else rawTpe
       var transformed =
         if tpt.isInferred || sym.is(ModuleVal)
-        then transformInferredType(tpe, sym, typeArgFormal)
+        then transformInferredType(tpe, sym, typeArgFormal,
+          closureRhs = closureRhs,
+          declaredBoundPolys = declaredBoundPolys,
+          onClosure = closuresNeedingDeclaredFormals += _)
         else transformExplicitType(tpe, sym, tptToCheck = tpt)
       if boxed then transformed = transformed.boxDeeply
       tpt.setNuType(
@@ -786,12 +1060,18 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       tpt
 
     /** Transform the type of a val or var or the result type of a def */
-    def transformResultType(tpt: Tree, sym: Symbol)(using Context): TypeTree =
+    def transformResultType(
+      tpt: Tree,
+      sym: Symbol,
+      overrideTpe: Type = NoType,
+      closureRhs: Tree = EmptyTree,
+      declaredBoundPolys: SimpleIdentitySet[PolyType] = SimpleIdentitySet.empty
+    )(using Context): TypeTree =
       // First step: Transform the type and record it as knownType of tpt.
       val tpt1 =
         try
           inContext(ctx.addMode(Mode.CCPreciseOwner)):
-            transformTT(tpt, sym)
+            transformTT(tpt, sym, overrideTpe = overrideTpe, closureRhs = closureRhs, declaredBoundPolys = declaredBoundPolys)
         catch case ex: IllegalCaptureRef =>
           capt.println(i"fail while transforming result type $tpt of $sym")
           throw ex
@@ -809,6 +1089,24 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       addDescription.traverse(tpt1.nuType)
       tpt1
     end transformResultType
+
+    /** Transform the result type of a `ValDef` or `DefDef`, accounting for closure
+     *  RHS formals and closure-determined inferred type arguments.
+     */
+    private def transformDefResultType(tree: ValOrDefDef, sym: Symbol)(using Context): TypeTree =
+      recordClosureTypeArgs(tree) match
+        case Some((tptType, boundPolys)) =>
+          transformResultType(tree.tpt, sym, overrideTpe = tptType, declaredBoundPolys = boundPolys)
+        case None =>
+          val closureRhs =
+            if isInferredTpt(tree.tpt) then
+              tree.rhs match
+                case closureDef(_)
+                if !sym.isAnonymousFunction || closuresNeedingDeclaredFormals.remove(sym) =>
+                  tree.rhs
+                case _ => EmptyTree
+            else EmptyTree
+          transformResultType(tree.tpt, sym, closureRhs = closureRhs)
 
     /** Transform the qualifier of a `Select`, refreshing the selection type if the qualifier type changed. */
     private def transformSelect(tree: Select)(using Context): Select =
@@ -857,7 +1155,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           if isExcluded(meth) then
             return tree
           inContext(ctx.withOwner(meth)):
-            cpy.DefDef(tree)(name, transformParamss(paramss), transformResultType(tpt, meth), transform(tree.rhs))
+            cpy.DefDef(tree)(name, transformParamss(paramss), transformDefResultType(tree, meth), transform(tree.rhs))
 
         case EmptyValDef =>
           tree
@@ -866,7 +1164,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           val sym = tree.symbol
           val defCtx = if sym.isOneOf(TermParamOrAccessor) then ctx else ctx.withOwner(sym)
           inContext(defCtx):
-            cpy.ValDef(tree)(name, transformResultType(tpt, sym), transform(tree.rhs))
+            cpy.ValDef(tree)(name, transformDefResultType(tree, sym), transform(tree.rhs))
 
         case tree @ TypeApply(fn, args) =>
           val fn1 = transform(fn)
@@ -875,7 +1173,12 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case _ => args.map(_ => NoType)
           val args1 = args.zipWithConserve(formals): (arg, formal) =>
             if defn.isTypeTestOrCast(fn.symbol) then toCastTypeTree(arg)
-            else transformTT(arg, boxed = true, typeArgFormal = formal) // type arguments in type applications are boxed
+            else
+              closureTypeArgs.remove(arg) match
+                case (ctpe: Type, closure: Tree) =>
+                  transformTT(arg, boxed = true, typeArgFormal = formal, overrideTpe = ctpe, closureRhs = closure)
+                case null =>
+                  transformTT(arg, boxed = true, typeArgFormal = formal) // type arguments in type applications are boxed
           val app1 = cpy.TypeApply(tree)(fn1, args1)
           if app1.symbol == defn.Any_asInstanceOf && app1.tpe.widen.isInstanceOf[ExprType] then
             ElimByName.applyByName(app1)
@@ -1046,19 +1349,19 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                   && !sym.is(Param) && !sym.is(ParamAccessor)
               then
                 val prevInfo = sym.info
-                val isInheritedOverride =
-                  sym.owner.isClass
-                  && !sym.isInlineVal
-                  && !sym.is(Tracked)
-                  && atPhase(thisPhase.prev)(sym.allOverriddenSymbols.hasNext)
+                val inheritedOverride = isInheritedOverride(sym)
                 new LazyType:
                   def complete(denot: SymDenotation)(using Context) =
                     assert(ctx.phase == thisPhase.next, i"$sym")
-                    sym.info = prevInfo // set info provisionally so we can analyze the symbol in recheck
-                    if isInheritedOverride then
-                      val inherited = inheritedOverrideResultType(sym, paramSymss)
-                      if inherited.exists then tree.tpt.updNuType(inherited)
-                    completeDef(tree, sym, this)
+                    sym.info = prevInfo // set info provisionally so cycles don't throw CyclicReference
+                    val inherited = if inheritedOverride then inheritedOverrideResultType(sym, paramSymss) else NoType
+                    if inherited.exists then
+                      tree.tpt.updNuType(inherited)
+                    else
+                      val saved = completingDefs
+                      completingDefs += sym
+                      try completeDef(tree, sym, this)
+                      finally completingDefs = saved
                     sym.info = newInfo
                       .showing(i"new info of $sym = $result", capt)
               else if sym.is(Method) then
@@ -1086,7 +1389,8 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         ccState.fieldsWithExplicitTypes(cls) =
           for
             case vd @ ValDef(_, tpt: TypeTree, _) <- impl.body
-            if !tpt.isInferred && vd.symbol.exists && !vd.symbol.is(NonMember)
+            if vd.symbol.exists && !vd.symbol.is(NonMember)
+                && (!tpt.isInferred || isInheritedOverride(vd.symbol))
           yield
             vd.symbol
 

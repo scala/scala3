@@ -466,7 +466,7 @@ class MaterializeCaptures(
           case CapturingType(parent, cs) =>
             decompose(parent, annots, cs :: refs)
           case AnnotatedType(parent, ann) =>
-            if ann.symbol == defn.DeclaredAnnot || ann.symbol == defn.InferredAnnot then
+            if ann.symbol == defn.InferredAnnot then
               decompose(parent, annots, refs)
             else
               decompose(parent, ann :: annots, refs)
@@ -488,7 +488,7 @@ class MaterializeCaptures(
             case CapturingType(parent, refs) =>
               wrapWithRetains(this(parent), refs)
             case tp @ AnnotatedType(parent, ann) =>
-              if ann.symbol == defn.DeclaredAnnot || ann.symbol == defn.InferredAnnot then
+              if ann.symbol == defn.InferredAnnot then
                 this(parent)
               else
                 tp.derivedAnnotatedType(this(parent), ann)
@@ -596,13 +596,6 @@ class MaterializeCaptures(
       if origType.exists then origType else result
   end reifyCapturingType
 
-  /** Strip `@caps.declared` annotations that were only needed between PostTyper and Setup. */
-  private def stripDeclared(using Context) = new TypeMap:
-    def apply(t: Type): Type = t match
-      case AnnotatedType(parent, ann) if ann.symbol == defn.DeclaredAnnot => apply(parent)
-      case tp @ AnnotatedType(parent, ann) => tp.derivedAnnotatedType(apply(parent), ann)
-      case _ => mapOver(t)
-
   /** Write inferred capture types from `ccTree` back into `unit.tpdTree` before pickling
    *  and record the corresponding post-CC symbol infos via `recordInfo`.
    */
@@ -631,23 +624,21 @@ class MaterializeCaptures(
       && (isNonLocalMember(sym) || inInline)
 
     val ccCtx = ctx
-    // Construct `stripDecl` at `ccPhase.prev` so `TypeMap.mapOver` / `SubstBindingMap`
-    // does not match `RetainingAnnotation` via `CapturingType.unapply` when rebuilding
-    // `MethodType` / `PolyType` after stripping `@caps.declared`.
-    val stripDecl = atPhase(ccPhase.prev)(stripDeclared)
+    // Clean up Typer's `@retains` annotations on any remaining unmaterialized
+    // inferred TypeTrees before Pickler (PostTyper defers this under captureChecking
+    // so Setup can see original closure formal annotations).
+    val cleanRetains = atPhase(ccPhase.prev)(CleanupRetains())
 
     def updateMethodResult(info: Type, paramss: List[ParamClause], newRes: Type)(using Context): Type =
       (info, paramss) match
         case (pt: PolyType, tparams :: rest) if pt.paramNames.hasSameLengthAs(tparams) =>
           val pSyms = tparams.map(_.symbol)
           val res1 = updateMethodResult(pt.resType, rest, newRes)
-          val params1 = pt.paramInfos.mapConserve(stripDecl(_).bounds)
-          pt.derivedLambdaType(paramInfos = params1, resType = res1.subst(pSyms, pt.paramRefs))
+          pt.derivedLambdaType(resType = res1.subst(pSyms, pt.paramRefs))
         case (mt: MethodType, vparams :: rest) if mt.paramNames.hasSameLengthAs(vparams) =>
           val pSyms = vparams.map(_.symbol)
           val res1 = updateMethodResult(mt.resType, rest, newRes)
-          val params1 = mt.paramInfos.mapConserve(stripDecl)
-          mt.derivedLambdaType(paramInfos = params1, resType = res1.subst(pSyms, mt.paramRefs))
+          mt.derivedLambdaType(resType = res1.subst(pSyms, mt.paramRefs))
         case (et: ExprType, Nil) =>
           et.derivedExprType(newRes)
         case _ =>
@@ -679,7 +670,7 @@ class MaterializeCaptures(
           if (tpt.isInferred || tpt.tpe.hasAnnotation(defn.InferredAnnot)) && shouldMaterialize(sym, inInline) =>
             val ccTpe = inferredTypes.lookup(sym)
             if ccTpe != null then
-              val origCleaned = stripDecl(stripTopInferred(tpt.tpe))
+              val origCleaned = cleanRetains(stripTopInferred(tpt.tpe))
               val initVar = if sym.is(Mutable) then 0 else 1
               val isMember = isNonLocalMember(sym)
               val reified = reifyCapturingType(
@@ -722,19 +713,13 @@ class MaterializeCaptures(
                     case _ =>
             case _ =>
 
-      private def recordStrippedDecl(sym: Symbol)(using Context): Unit =
-        val cleaned = stripDecl(sym.info)
-        if cleaned ne sym.info then recordInfo(sym, cleaned)
-
       override def transform(tree: Tree)(using Context): Tree = tree match
         case tree: ValDef =>
           val sym = tree.symbol
           val (tpt1, materialized) = updateTpt(tree.tpt, sym)
-          if sym.exists && !sym.is(Param) then
-            if materialized then
-              recordInfo(sym, tpt1.tpe)
-              if sym.is(Mutable) then materializeSetter(sym, tpt1.tpe)
-            else recordStrippedDecl(sym)
+          if sym.exists && !sym.is(Param) && materialized then
+            recordInfo(sym, tpt1.tpe)
+            if sym.is(Mutable) then materializeSetter(sym, tpt1.tpe)
           val rhs1 = transform(tree.rhs)
           cpy.ValDef(tree)(tpt = tpt1, rhs = rhs1)
         case tree: DefDef =>
@@ -752,11 +737,9 @@ class MaterializeCaptures(
                   case _ => transformParamss(tree.paramss)
               else transformParamss(tree.paramss)
             val (tpt1, materialized) = updateTpt(tree.tpt, sym)
-            if sym.exists && !sym.isConstructor && setterParamTpe == null then
-              if materialized then
-                val newInfo = updateMethodResult(sym.info, tree.paramss, tpt1.tpe)
-                if newInfo ne sym.info then recordInfo(sym, newInfo)
-              else recordStrippedDecl(sym)
+            if sym.exists && !sym.isConstructor && setterParamTpe == null && materialized then
+              val newInfo = updateMethodResult(sym.info, tree.paramss, tpt1.tpe)
+              if newInfo ne sym.info then recordInfo(sym, newInfo)
             val rhs1 = transform(tree.rhs)
             cpy.DefDef(tree)(paramss = paramss1, tpt = tpt1, rhs = rhs1)
           finally inInline = savedInline
@@ -795,7 +778,7 @@ class MaterializeCaptures(
               if !reified.exists then
                 if !impl1.self.isEmpty then
                   cpy.Template(impl1)(self = cpy.ValDef(impl1.self)(
-                    tpt = markInferredTpt(impl1.self.tpt.withSpan(selfTptSpan), stripDecl(selfBase))))
+                    tpt = markInferredTpt(impl1.self.tpt.withSpan(selfTptSpan), cleanRetains(selfBase))))
                 else impl1
               else
                 val cinfo = cls.classInfo
@@ -818,9 +801,9 @@ class MaterializeCaptures(
             else impl1
           cpy.TypeDef(tree)(rhs = impl2)
         case tree @ Typed(expr, tpt: InferredTypeTree) if inInline =>
-          cpy.Typed(tree)(transform(expr), markInferredTpt(tpt, stripDecl(tpt.tpe)))
-        case tree: TypeTree =>
-          val tpe1 = stripDecl(tree.tpe)
+          cpy.Typed(tree)(transform(expr), markInferredTpt(tpt, cleanRetains(tpt.tpe)))
+        case tree: TypeTree if tree.isInferred || tree.tpe.hasAnnotation(defn.InferredAnnot) =>
+          val tpe1 = cleanRetains(tree.tpe)
           if tpe1 ne tree.tpe then tree.withType(tpe1) else tree
         case tree: New =>
           tree
