@@ -5,7 +5,7 @@ import dotty.tools.dotc.ast.tpd
 import dotty.tools.dotc.core.Constants.Constant
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.core.Decorators.toTermName
-import dotty.tools.dotc.core.Names.{Name, TermName, EmptyTermName}
+import dotty.tools.dotc.core.Names.{Name, TermName}
 import dotty.tools.dotc.core.StdNames.*
 import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Types.*
@@ -33,7 +33,7 @@ object InterceptedMethods {
 class InterceptedMethods extends MiniPhase {
   import tpd.*
 
-  /** Filters to quickly rule out nodes we no not need to consider */
+  /** Filters to quickly rule out nodes we do not need to consider */
   val interceptedParametricMethodNames: Set[Name] = Set(nme.NE, "toString".toTermName, "getClass".toTermName)
   val interceptedParameterlessMethodNames: Set[Name] = Set(nme.HASHHASH, nme.isEmpty)
 
@@ -49,8 +49,8 @@ class InterceptedMethods extends MiniPhase {
     transformRefTree(tree)
 
   private def transformRefTree(tree: RefTree)(using Context): Tree =
-    if interceptedParameterlessMethodNames.contains(tree.name) then
-      val sym = tree.symbol
+    val sym = tree.symbol
+    if interceptedParameterlessMethodNames.contains(sym.name) then
       def qual = tree match
         case id: Ident => tpd.desugarIdentPrefix(id)
         case sel: Select => sel.qualifier
@@ -91,14 +91,9 @@ class InterceptedMethods extends MiniPhase {
       case TypeApply(inner, _) => qualOf(inner)
     }
 
-    def methodName(tree: Tree): Name = tree match
-      case tree: GenericApply => methodName(tree.fun)
-      case tree: RefTree => tree.name
-      case _ => EmptyTermName
-
-    if interceptedParametricMethodNames.contains(methodName(tree.fun)) then
+    val sym = tree.fun.symbol
+    if interceptedParametricMethodNames.contains(sym.name) then
       lazy val qual = qualOf(tree.fun)
-      val sym = tree.fun.symbol
       if sym == defn.Any_!= then
         qual.select(defn.Any_==).appliedToTermArgs(tree.args).not.withSpan(tree.span)
       else if ctx.explicitNulls then
