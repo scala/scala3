@@ -910,29 +910,28 @@ object PatternMatcher {
             false
 
         override def apply(plan: SeqPlan): Plan = {
-          if Feature.errorHandlingEnabled then
-            plan.head = apply(plan.head)
-            plan.tail = apply(plan.tail)
-            plan.head match
-              case TestPlan(test1, scrut1, _, follow1) =>
-                def tryDropTest(plan: Plan) = plan match
-                  case TestPlan(test2, scrut2, _, follow2) =>
-                    (scrut1, scrut2) match
-                      case (_: Ident, _: Ident)
-                      if scrut1.symbol == scrut2.symbol
-                          && (isDual(test1, test2, scrut1) || isDual(test2, test1, scrut1))
-                          && isTestFree(follow1) =>
-                        follow2
-                      case _ => plan
-                  case _ =>
-                    plan
+          plan.head = apply(plan.head)
+          plan.tail = apply(plan.tail)
+          plan.head match
+            case TestPlan(test1, scrut1, _, follow1) =>
+              def tryDropTest(plan: Plan) = plan match
+                case TestPlan(test2, scrut2, _, follow2) =>
+                  (scrut1, scrut2) match
+                    case (_: Ident, _: Ident)
+                    if scrut1.symbol == scrut2.symbol
+                        && (isDual(test1, test2, scrut1) || isDual(test2, test1, scrut1))
+                        && isTestFree(follow1) =>
+                      follow2
+                    case _ => plan
+                case _ =>
+                  plan
 
-                plan.tail match
-                  case tail @ SeqPlan(tailHead, tailTail) =>
-                    tail.head = tryDropTest(tailHead)
-                  case tail =>
-                    plan.tail = tryDropTest(tail)
-              case _ =>
+              plan.tail match
+                case tail @ SeqPlan(tailHead, tailTail) =>
+                  tail.head = tryDropTest(tailHead)
+                case tail =>
+                  plan.tail = tryDropTest(tail)
+            case _ =>
           plan
         }
       }
