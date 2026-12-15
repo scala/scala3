@@ -38,6 +38,24 @@ def test(f: IOFile^, g: IOFile^, p: PrivCapAlias^, m: MutSetter^, r: Ref^): Unit
   m.cur = m.a
   m.cur = r // error
 
+def testMore(o: PureObj, eh: EmptyCapHost, ish: InlineSelfHost^): Unit =
+  val ioFn: () ->{caps.any.only[IO]} Int = o.leakFn()
+  val pureFn: () -> Int = o.leakFn() // error
+
+  val afFn = AnyPlusFreshIO.mk
+  val afG = afFn(1)
+  val afPure: () -> Int = afG // error
+
+  val emptyRes: () -> Int = eh.emptyFn
+
+  val loc = ish.mkSelf()
+  val locFn = () => loc.use()
+  val locOk: () ->{ish} Int = locFn
+  val locBad: () -> Int = locFn // error
+
+  val cf = CleanupTest.test()
+  val cfBad: IOFile -> Int = cf // error
+
 def testInline(f: IOFile^): Unit =
   O.okInline()
   val tf: IOFile^{f} = O.okTransInline(f)

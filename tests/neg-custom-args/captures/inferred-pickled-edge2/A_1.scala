@@ -82,3 +82,58 @@ class PrivCapAlias(val a: IOFile^):
 
 class MutSetter(val a: Ref^) extends Mutable:
   var cur = a
+
+// Non-capability TermRef prefix must not be widened to a pure object reference.
+object PureObj:
+  private type PrivIO^ <: CapSet^{caps.any.only[IO]}
+  private val secret: IOFile^{PrivIO} = ???
+class PureObj:
+  def leakFn() =
+    val s = PureObj.secret
+    () => s.read()
+
+// Class nested inside a local class in a non-inline method is still local.
+object NestedLocal:
+  def foo(): Unit =
+    class LocalOuter:
+      class NestedInner extends Mutable:
+        val b = Box(Ref())
+        val b2 = b
+    ()
+
+// `caps.any` alongside `caps.fresh.only[IO]` must preserve `caps.fresh.only[IO]`.
+object AnyPlusFreshIO:
+  def mk =
+    val local = Uncl()
+    (x: Int) =>
+      val freshIO = IOFile()
+      () =>
+        local.use()
+        freshIO.read()
+
+// Private abstract capset bounded by empty `CapSet^{}` stays pure.
+class EmptyCapHost:
+  private type Empty^ <: CapSet^{}
+  val emptyFn =
+    val fn: () ->{Empty} Int = ???
+    fn
+
+// Local class with `self =>` inside `transparent inline def`.
+trait Useable:
+  def use(): Int
+
+class InlineSelfHost(val f: IOFile^):
+  private val priv: IOFile^{f} = f
+  transparent inline def mkSelf() =
+    final class Local extends Useable:
+      self =>
+      def use() = priv.read()
+    new Local
+
+// CleanupRetains through `@retainsCap` on inferred local function type.
+object CleanupTest:
+  def id[T](x: T): T = x
+  def test() =
+    val local = IOFile()
+    val f = id((x: IOFile^{local}) => local.read())
+    f
