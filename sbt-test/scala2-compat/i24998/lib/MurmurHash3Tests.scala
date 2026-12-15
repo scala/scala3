@@ -8,6 +8,11 @@ object MurmurHash3Tests {
     arrayHashingTest()
   }
 
+  // Calls the private `avalanche` of the Scala 2 stdlib when `finalizeHash` is inlined
+  def finalizeHashTest() = {
+    assert(MurmurHash3.finalizeHash(0x12345678, 4) == 1169460110)
+  }
+
   def arrayHashTest() = {
     assert(MurmurHash3.arrayHash(Array(1: Byte, Seed)) != 0)
     assert(MurmurHash3.arrayHash(Array(1: Char, Seed)) != 0)
