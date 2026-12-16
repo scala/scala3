@@ -1040,8 +1040,26 @@ class CheckCaptures extends Recheck, SymTransformer:
       then
         arg.putAttachment(NoWiden, ())
       val instantiatedFormal = globalCapToLocal(formal, Origin.Formal(pref, meth))
-      val argType = recheck(arg, instantiatedFormal)
-        .showing(i"recheck arg $arg vs $instantiatedFormal = $result", capt)
+      // An argument of a parent constructor call that is passed to a parameter marked
+      // @untrackedCaptures or @constructorOnly does not become a tracked capture of the
+      // class instance. Like the argument of a `new` expression, it is evaluated when the
+      // instance is created, so it is checked in the environment enclosing the class.
+      // This also holds for constructor calls nested in parent arguments, as long as
+      // they are evaluated directly in the class environment (i.e. not in a closure).
+      val isUntrackedParentArg = ctx.property(ParentCallFrom) match
+        case Some(fromCls) if fromCls == curEnv.owner && meth.isConstructor =>
+          val param = meth.paramNamed(pref.paramName)
+          param.hasAnnotation(defn.UntrackedCapturesAnnot)
+          || param.hasAnnotation(defn.ConstructorOnlyAnnot)
+        case _ => false
+      val savedEnv = curEnv
+      if isUntrackedParentArg then curEnv = curEnv.outer
+      val argType =
+        try
+          recheck(arg, instantiatedFormal)
+            .showing(i"recheck arg $arg vs $instantiatedFormal = $result", capt)
+        finally
+          curEnv = savedEnv
       if formal.hasAnnotation(defn.ConsumeAnnot) then
         // The @consume annotation is added to `formal` when creating methods types.
         // See [[MethodTypeCompanion.adaptParamInfo]].
