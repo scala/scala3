@@ -916,8 +916,18 @@ object Types extends TypeUtils, TypeApplications {
           pdenot.asSingleDenotation.derivedSingleDenotation(pdenot.symbol, jointInfo)
         }
         else
-          if tp.isPrecise  then
-            pdenot.asSingleDenotation.derivedSingleDenotation(pdenot.symbol, rinfo)
+          if tp.isPrecise then
+            // The refinement overrides the member. If the member is overloaded, as for a
+            // tracked parameter `x` of a class that also inherits a method `x`, only the
+            // alternatives with the signature of the refinement are overridden.
+            def overriding(d: Denotation): Denotation = d match
+              case d: MultiDenotation =>
+                d.derivedUnionDenotation(overriding(d.denot1), overriding(d.denot2))
+              case d: SingleDenotation =>
+                if (d eq pdenot) || d.signature == rinfo.signature
+                then d.derivedSingleDenotation(d.symbol, rinfo)
+                else d
+            overriding(pdenot)
           else
             val isRefinedMethod = rinfo.isInstanceOf[MethodOrPoly]
             val joint = CCState.withCollapsedLocalCaps:
