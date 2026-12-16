@@ -1625,10 +1625,25 @@ class CheckCaptures extends Recheck, SymTransformer:
      *   - Interpolate contravariant capture set variables in result type unless
      *     def is anonymous.
      */
+    /** The definitions of the methods that are currently rechecked */
+    private val enclosingDefs = util.EqHashMap[Symbol, DefDef]()
+
+    /** The expected type of a returned expression is the type of the result type tree of
+     *  the method, like for the last expression of the method's body. We cannot use the
+     *  result type in the method's info, since there a root capability of the result type
+     *  is mapped to a bound `fresh`, which does not subsume any capabilities.
+     *  Context function types are excluded since they need to be instantiated.
+     */
+    override protected def returnProto(meth: Symbol)(using Context): Type =
+      enclosingDefs.lookup(meth) match
+        case tree: DefDef if tree.tpt.hasNuType && !defn.isContextFunctionType(tree.tpt.nuType) => tree.tpt.nuType
+        case _ => super.returnProto(meth)
+
     override def recheckDefDef(tree: DefDef, sym: Symbol)(using Context): Type =
       if Synthetics.isExcluded(sym) then sym.info
       else {
         val saved = curEnv
+        enclosingDefs(sym) = tree
         val localSet = sym.useSet
         if sym.isAnonymousFunction && !localSet.isConst then
           constrainClosureCaptures(sym, localSet)
@@ -1660,6 +1675,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             // with the body's type, and thereby make it impossible to define lambdas
             // that return fresh results.
             tree.tpt.updNuType(tree.rhs.nuType)
+          enclosingDefs.remove(sym)
           curEnv = saved
       }
 

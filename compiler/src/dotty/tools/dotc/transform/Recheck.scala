@@ -617,8 +617,11 @@ abstract class Recheck extends Phase, SymTransformer:
       else args.map(_.tpe.widen)
     end unapplyArgTypes
 
+    /** The expected type of the expression in a return from `meth` */
+    protected def returnProto(meth: Symbol)(using Context): Type = meth.returnProto
+
     def recheckReturn(tree: Return)(using Context): Type =
-      recheck(tree.expr, tree.from.symbol.returnProto)
+      recheck(tree.expr, returnProto(tree.from.symbol))
       defn.NothingType
 
     def recheckWhileDo(tree: WhileDo)(using Context): Type =
