@@ -2521,7 +2521,8 @@ class CheckCaptures extends Recheck, SymTransformer:
         t match
           case t: Template =>
             withCollapsedLocalCaps:
-              checkAllOverrides(ctx.owner.asClass, OverridingPairsCheckerCC(_, _, t))
+              inContext(ctx.addMode(Mode.CCConstrainCaptureVars)):
+                checkAllOverrides(ctx.owner.asClass, OverridingPairsCheckerCC(_, _, t))
           case _ =>
         traverseChildren(t)
     end checkOverrides

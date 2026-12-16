@@ -1024,7 +1024,7 @@ object CaptureSet:
       (cs eq this)
       || cs.isUniversal
       || isConst
-      || varState.canRecord && { includeDep(cs); true }
+      || varState.canRecordDependents && { includeDep(cs); true }
 
     override def disallowBadRoots(upto: Symbol)(handler: () => Context ?=> Unit)(using Context): Unit =
       rootLimit = upto
@@ -1670,6 +1670,11 @@ object CaptureSet:
      */
     def canRecord: Boolean = true
 
+    /** Record dependent sets of variables, return whether this was allowed.
+     *  By default, the same as `canRecord`.
+     */
+    def canRecordDependents: Boolean = canRecord
+
     /** Does this state allow additions of elements to capture set variables? */
     def isOpen = true
     def isSeparating = false
@@ -1733,6 +1738,15 @@ object CaptureSet:
       override def canRecord = false
       override def isOpen = false
       override def toString = "closed varState"
+
+    /** A closed state that allows to record dependent sets of variables, but no
+     *  new elements. Used for override checks, so that a variable that appears in
+     *  the type of an overriding member, such as an inferred self type, is
+     *  constrained by the type of the overridden member.
+     */
+    class Constraining extends Closed:
+      override def canRecordDependents = true
+      override def toString = "constraining varState"
 
     /** A closed state that allows a local root to subsume a reference `r`
      *  only if `r` is already present in the hidden set of the instance.
