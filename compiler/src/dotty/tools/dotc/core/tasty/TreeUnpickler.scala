@@ -1941,14 +1941,20 @@ class TreeUnpickler(reader: TastyReader,
   class LazyReader[T <: AnyRef](
       reader: TreeReader, owner: Symbol, mode: Mode, source: SourceFile,
       op: TreeReader => Context ?=> T) extends Trees.Lazy[T] {
+    // Cached, since copies of an unforced tree share this LazyReader,
+    // but `reader` can only be consumed once 
+    private var myResult: T | Null = null
+
     def complete(using Context): T = {
-      pickling.println(i"starting to read at ${reader.reader.currentAddr} with owner $owner")
-      atPhaseBeforeTransforms {
-        op(reader)(using ctx
-          .withOwner(owner)
-          .withModeBits(mode)
-          .withSource(source))
-      }
+      if myResult == null then
+        pickling.println(i"starting to read at ${reader.reader.currentAddr} with owner $owner")
+        myResult = atPhaseBeforeTransforms {
+          op(reader)(using ctx
+            .withOwner(owner)
+            .withModeBits(mode)
+            .withSource(source))
+        }
+      myResult.nn
     }
   }
 
