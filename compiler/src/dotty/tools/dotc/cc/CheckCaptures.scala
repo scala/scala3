@@ -2538,13 +2538,9 @@ class CheckCaptures extends Recheck, SymTransformer:
 
     private val setup: SetupAPI = thisPhase.prev.asInstanceOf[Setup]
 
-    /** Non-universal inferred self-type capture sets of non-effectively-sealed classes to be pickled. */
-    private val inferredSelfTypes = EqHashMap[ClassSymbol, CaptureSet]()
-
     override def checkUnit(unit: CompilationUnit)(using Context): Unit =
       capt.println(i"cc check ${unit.source}")
       ccState.start()
-      inferredSelfTypes.clear()
       var ccTree = setup.setupUnit(unit.tpdTree, this)
 
       if ctx.settings.YccPrintSetup.value then
@@ -2572,7 +2568,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         postCheckWF()
         setup.freezeInfos()
         if !ctx.reporter.errorsReported then
-          MaterializeCaptures(thisPhase, this, materializedInfos.update).materialize(unit, ccTree, inferredSelfTypes)
+          MaterializeCaptures(thisPhase, materializedInfos.update).materialize(unit)
         if ctx.settings.YccDebug.value then
           show(ccTree) // this does not print tree, but makes its variables visible for dependency printing
     end checkUnit
@@ -2582,9 +2578,7 @@ class CheckCaptures extends Recheck, SymTransformer:
     /** Check that self types of subclasses conform to self types of super classes.
      *  (See comment below how this is achieved). The check assumes that classes
      *  without an explicit self type have the universal capture set `{caps.any}` on the
-     *  self type. If a class without explicit self type is not `effectivelySealed`
-     *  and its inferred self type is non-universal, it is recorded so that it is
-     *  pickled into TASTy for subclasses in other compilation units.
+     *  self type.
      */
     def checkSelfTypes(unit: tpd.Tree)(using Context): Unit =
       val parentTrees = mutable.Map.empty[Symbol, List[Tree]]
@@ -2613,14 +2607,6 @@ class CheckCaptures extends Recheck, SymTransformer:
             if !root.is(Module) then
               val selfType = root.asClass.classInfo.selfType
               interpolate(selfType, root, startingVariance = -1)
-              selfType.stripRefinement match
-                case CapturingType(_, refs: CaptureSet.Var)
-                if !root.isEffectivelySealed
-                    && !refs.isUniversal
-                    && !root.matchesExplicitRefsInBaseClass(refs)
-                =>
-                  inferredSelfTypes(root) = refs
-                case _ =>
               capt.println(i"checked $root with $selfType")
           parentTrees -= root
     end checkSelfTypes

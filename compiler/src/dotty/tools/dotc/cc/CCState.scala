@@ -61,7 +61,6 @@ class CCState:
     iterCount = 1
     fieldsWithExplicitTypes.clear()
     varMirrors.clear()
-    varMirrorOrigins.clear()
 
   private var mySepCheck = false
 
@@ -93,9 +92,6 @@ class CCState:
 
   /** A cache for mirrors of local mutable vars */
   val varMirrors = util.EqHashMap[Symbol, Symbol]()
-
-  /** Reverse map from var mirror symbols back to their original local mutable var */
-  val varMirrorOrigins = util.EqHashMap[Symbol, Symbol]()
 
   // ------ Context info accessed from companion object when isCaptureCheckingOrSetup is true
 

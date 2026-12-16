@@ -20,18 +20,10 @@ class Holder(val f1: File^, val f2: File^):
   val priv = PrivBox(f1)
   val pub = PubBox(f1, f2)
 
-class Inv[X](val x: X)
-
 object O:
   def mk1(io: File^) = Some((f: File^{io}) => ())
   val l = List([C^] => (f: File^{C}) => f)
-  def mkInvFresh() = () => Inv(Ref())
-  def mkFunFresh() = () =>
-    val r = Ref()
-    Inv(() => r.get)
-  def mkOuterAndInnerFresh() = () =>
-    val r = Ref()
-    (Inv(r), () => Ref())
+  def mkFresh() = () => Ref()
 
 class Outer(val a: File^, val b: File^, val c: File^):
   trait Base1:

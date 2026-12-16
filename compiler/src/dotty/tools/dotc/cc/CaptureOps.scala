@@ -69,19 +69,7 @@ extension (tree: Tree)
       then defn.Caps_any.termRef
       else NoType
 
-  /** Is this an `InferredTypeTree` or a `TypeTree` marked with `@caps.inferred`? */
-  def isInferredTypeTree(using Context): Boolean =
-    tree.isInstanceOf[InferredTypeTree] || tree.tpe.hasAnnotation(defn.InferredAnnot)
-
 extension (tp: Type)
-
-  /** Strip `@caps.inferred` annotations from `tp` (including inside refinements and intersections). */
-  def stripInferredAnnot(using Context): Type = tp match
-    case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => parent.stripInferredAnnot
-    case tp @ AnnotatedType(parent, ann) => tp.derivedAnnotatedType(parent.stripInferredAnnot, ann)
-    case tp @ RefinedType(parent, _, _) => tp.derivedRefinedType(parent = parent.stripInferredAnnot)
-    case tp @ AndType(tp1, tp2) => AndType.make(tp1.stripInferredAnnot, tp2.stripInferredAnnot)
-    case _ => tp
 
   def toCapability(using Context): Capability = tp match
     case ReadOnlyCapability(tp1) =>
@@ -888,14 +876,11 @@ extension (sym: Symbol) {
     )
 
   def varMirror(using Context): Symbol =
-    ccState.varMirrors.getOrElseUpdate(sym, {
-      val mirror = sym.copy(
+    ccState.varMirrors.getOrElseUpdate(sym,
+      sym.copy(
         flags = Flags.EmptyFlags,
         info = defn.Caps_Var.typeRef.appliedTo(sym.info)
-            .capturing(LocalCap(sym, Origin.InDecl(sym))))
-      ccState.varMirrorOrigins(mirror) = sym
-      mirror
-    })
+            .capturing(LocalCap(sym, Origin.InDecl(sym)))))
 
   /** Do terminal capabilities in the type of this symbol contribute to the capture set
    *  of the enclosing class? This is the case for concrete, non-parameter fields

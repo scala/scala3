@@ -13,10 +13,4 @@ def useFromNonCC(c: Counter, h: Holder, f: File, o: Outer) =
   class Sub2 extends o.Sub
   val s = new Sub2
   val _: File = s.x()
-
-// Upcasting through a non-CC generic function extracts the Function0 parent type argument;
-// verifying that `caps.fresh` did not leak into that non-dependent parent.
-def id[T](x: () => T): () => T = x
-val liftedInvFresh = id(O.mkInvFresh())
-val liftedFunFresh = id(O.mkFunFresh())
-val liftedOuterInnerFresh = id(O.mkOuterAndInnerFresh())
+  val _: Ref = O.mkFresh()()
