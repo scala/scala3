@@ -413,24 +413,40 @@ extension (tp: Type)
         this(acc, upperBound)
     accumulate(true, tp)
 
-  /** Tests whether the type derives from capability class `cls`. */
-  def derivesFromCapTrait(cls: ClassSymbol)(using Context): Boolean = tp.dealiasKeepAnnots match
-    case tp: (TypeRef | AppliedType) =>
-      val sym = tp.typeSymbol
-      if sym.isClass
-      then (if sym.isArrayUnderStrictMut then defn.Caps_Mutable else sym).derivesFrom(cls)
-      else tp.superType.derivesFromCapTrait(cls)
-    case tp: (TypeProxy & ValueType) =>
-      tp.superType.derivesFromCapTrait(cls)
-    case tp: AndType =>
-      tp.tp1.derivesFromCapTrait(cls) || tp.tp2.derivesFromCapTrait(cls)
-    case tp: OrType =>
-      tp.tp1.derivesFromCapTrait(cls) && tp.tp2.derivesFromCapTrait(cls)
-    case _ =>
-      false
+  /** Tests whether the type derives from capability class `cls`.
+   *  @param keepOpaques  if true, opaque types are seen from the outside: they derive
+   *                      from `cls` only if their declared upper bound does, even if
+   *                      their prefix reveals the alias.
+   */
+  def derivesFromCapTrait(cls: ClassSymbol, keepOpaques: Boolean = false)(using Context): Boolean =
+    val dealiased = if keepOpaques then tp.dealiasKeepAnnotsAndOpaques else tp.dealiasKeepAnnots
+    dealiased match
+      case tp: (TypeRef | AppliedType) =>
+        val sym = tp.typeSymbol
+        if sym.isClass
+        then (if sym.isArrayUnderStrictMut then defn.Caps_Mutable else sym).derivesFrom(cls)
+        else if keepOpaques && sym.isOpaqueAlias then
+          val bound = sym.info.hiBound match
+            case hi: HKTypeLambda => hi.resType
+            case hi => hi
+          bound.derivesFromCapTrait(cls, keepOpaques)
+        else tp.superType.derivesFromCapTrait(cls, keepOpaques)
+      case tp: (TypeProxy & ValueType) =>
+        tp.superType.derivesFromCapTrait(cls, keepOpaques)
+      case tp: AndType =>
+        tp.tp1.derivesFromCapTrait(cls, keepOpaques) || tp.tp2.derivesFromCapTrait(cls, keepOpaques)
+      case tp: OrType =>
+        tp.tp1.derivesFromCapTrait(cls, keepOpaques) && tp.tp2.derivesFromCapTrait(cls, keepOpaques)
+      case _ =>
+        false
 
   def derivesFromStateful(using Context): Boolean = derivesFromCapTrait(defn.Caps_Stateful)
   def derivesFromCapability(using Context): Boolean = derivesFromCapTrait(defn.Caps_Capability)
+
+  /** Does this type derive from `Capability`, where opaque types are seen from the outside? */
+  def derivesFromCapabilityKeepOpaques(using Context): Boolean =
+    derivesFromCapTrait(defn.Caps_Capability, keepOpaques = true)
+
   def derivesFromCapSet(using Context) = tp.derivesFrom(defn.Caps_CapSet)
 
   def isArrayUnderStrictMut(using Context): Boolean = tp.classSymbol.isArrayUnderStrictMut
