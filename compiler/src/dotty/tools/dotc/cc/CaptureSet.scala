@@ -808,6 +808,8 @@ object CaptureSet:
   @sharable
   object Fluid extends Const(emptyRefs):
     override def isAlwaysEmpty(using Context) = false
+    override def associateWithStateful()(using Context): CaptureSet = this
+      // has no elements, but must not be replaced by `emptyOfStateful`
     override def addThisElem(elem: Capability)(using Context, VarState) = true
     override def toReader()(using Context) = true
     override def accountsFor(x: Capability)(using Context)(using VarState): Boolean = true
