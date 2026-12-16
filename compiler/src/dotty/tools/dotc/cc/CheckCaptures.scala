@@ -2613,7 +2613,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             if !root.is(Module) then
               val selfType = root.asClass.classInfo.selfType
               interpolate(selfType, root, startingVariance = -1)
-              MaterializeCaptures.unwrapRefinements(selfType) match
+              selfType.stripRefinement match
                 case CapturingType(_, refs: CaptureSet.Var)
                 if !root.isEffectivelySealed
                     && !refs.isUniversal

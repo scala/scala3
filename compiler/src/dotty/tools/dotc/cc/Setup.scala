@@ -309,32 +309,33 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
      *  add a redundant element to a capture set.
      */
     def normalizeCaptures(tp: Type)(using Context): Type = tp match
-      case tp @ RefinedType(parent @ CapturingType(parent1, refs), rname, rinfo) =>
-        CapturingType(tp.derivedRefinedType(parent1, rname, rinfo), refs, parent.isBoxed)
-      case tp: RecType =>
-        tp.parent match
-          case parent @ CapturingType(parent1, refs) =>
-            CapturingType(tp.derivedRecType(parent1), refs, parent.isBoxed)
-          case _ =>
-            tp // can return `tp` here since unlike RefinedTypes, RecTypes are never created
-               // by `mapInferred`. Hence if the underlying type admits capture variables
-               // a variable was already added, and the first case above would apply.
-      case tp @ OrType(tp1 @ CapturingType(parent1, refs1), tp2 @ CapturingType(parent2, refs2)) =>
-        assert(tp1.isBoxed == tp2.isBoxed)
-        CapturingType(OrType(parent1, parent2, tp.isSoft), refs1 ++ refs2, tp1.isBoxed)
-      case tp @ OrType(tp1 @ CapturingType(parent1, refs1), tp2) =>
-        CapturingType(OrType(parent1, tp2, tp.isSoft), refs1, tp1.isBoxed)
-      case tp @ OrType(tp1, tp2 @ CapturingType(parent2, refs2)) =>
-        CapturingType(OrType(tp1, parent2, tp.isSoft), refs2, tp2.isBoxed)
       case tp @ AppliedType(tycon, args)
       if !defn.isFunctionClass(tp.dealias.typeSymbol) && (tp.dealias eq tp) =>
         tp.derivedAppliedType(tycon, args.mapConserve(_.boxDeeply))
       case tp: RealTypeBounds =>
         tp.derivedTypeBounds(tp.lo, tp.hi.boxDeeply)
       case _ =>
-        tp
+        liftCaptures(tp, forceUnboxed = false)
 
   end SetupTypeMap
+
+  /** Lift capturing types out of refinements, recursive types, and union types. */
+  private def liftCaptures(tp: Type, forceUnboxed: Boolean)(using Context): Type = tp match
+    case tp @ RefinedType(parent @ CapturingType(parent1, refs), rname, rinfo) =>
+      CapturingType(tp.derivedRefinedType(parent1, rname, rinfo), refs, !forceUnboxed && parent.isBoxed)
+    case tp: RecType =>
+      tp.parent match
+        case parent @ CapturingType(parent1, refs) =>
+          CapturingType(tp.derivedRecType(parent1), refs, !forceUnboxed && parent.isBoxed)
+        case _ => tp
+    case tp @ OrType(tp1 @ CapturingType(parent1, refs1), tp2 @ CapturingType(parent2, refs2)) =>
+      if !forceUnboxed then assert(tp1.isBoxed == tp2.isBoxed)
+      CapturingType(OrType(parent1, parent2, tp.isSoft), refs1 ++ refs2, !forceUnboxed && tp1.isBoxed)
+    case tp @ OrType(tp1 @ CapturingType(parent1, refs1), tp2) =>
+      CapturingType(OrType(parent1, tp2, tp.isSoft), refs1, !forceUnboxed && tp1.isBoxed)
+    case tp @ OrType(tp1, tp2 @ CapturingType(parent2, refs2)) =>
+      CapturingType(OrType(tp1, parent2, tp.isSoft), refs2, !forceUnboxed && tp2.isBoxed)
+    case _ => tp
 
   /** Transform the type of an InferredTypeTree by performing the following transformation
     * steps everywhere in the type:
@@ -745,68 +746,36 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
   /** Dual of `boxDeeply`: unbox top-level capturing types and function result
    *  capturing types produced when instantiating a generic parent's type parameter
-   *  via `asSeenFrom`, and lift capture sets out of unions/refinements (matching
-   *  `SetupTypeMap.normalizeCaptures`), while keeping capturing types nested in
-   *  non-function type arguments (e.g. `Box[File^]`) boxed.
+   *  via `asSeenFrom`, and lift capture sets out of unions/refinements, while keeping
+   *  capturing types nested in non-function type arguments (e.g. `Box[File^]`) boxed.
    */
-  private def unboxDeeply(t: Type)(using Context): Type = t.dealiasKeepAnnotsAndOpaques match
-    case t @ CapturingType(parent, refs) =>
-      val parent1 = unboxDeeply(parent)
-      if t.isBoxed && !refs.isAlwaysEmpty then CapturingType(parent1, refs, boxed = false)
-      else t.derivedCapturingType(parent1, refs)
-    case t @ AnnotatedType(parent, ann) =>
-      t.derivedAnnotatedType(unboxDeeply(parent), ann)
-    case t1 @ OrType(tp1, tp2) =>
-      val u1 = unboxDeeply(tp1)
-      val u2 = unboxDeeply(tp2)
-      (u1, u2) match
-        case (CapturingType(p1, r1), CapturingType(p2, r2)) =>
-          CapturingType(OrType(p1, p2, t1.isSoft), r1 ++ r2, boxed = false)
-        case (CapturingType(p1, r1), _) =>
-          CapturingType(OrType(p1, u2, t1.isSoft), r1, boxed = false)
-        case (_, CapturingType(p2, r2)) =>
-          CapturingType(OrType(u1, p2, t1.isSoft), r2, boxed = false)
-        case _ =>
-          if (u1 eq tp1) && (u2 eq tp2) then t
-          else t1.derivedOrType(u1, u2)
-    case t1 @ AndType(tp1, tp2) =>
-      val u1 = unboxDeeply(tp1)
-      val u2 = unboxDeeply(tp2)
-      if (u1 eq tp1) && (u2 eq tp2) then t
-      else t1.derivedAndType(u1, u2)
-    case t1 @ AppliedType(tycon, args) if defn.isNonRefinedFunction(t1) =>
-      val res = args.last
-      val unboxedRes = unboxDeeply(res)
-      if unboxedRes eq res then t
-      else t1.derivedAppliedType(tycon, args.init :+ unboxedRes)
-    case t1 @ defn.RefinedFunctionOf(rinfo: MethodType) =>
-      val unboxedRinfo = unboxDeeply(rinfo)
-      if unboxedRinfo eq rinfo then t
-      else unboxedRinfo.toFunctionType(alwaysDependent = true)
-    case t1 @ defn.RefinedFunctionOf(rinfo: PolyType) =>
-      val unboxedRinfo = unboxDeeply(rinfo)
-      if unboxedRinfo eq rinfo then t
-      else t1.derivedRefinedType(refinedInfo = unboxedRinfo)
-    case t1 @ RefinedType(parent, rname, rinfo) =>
-      unboxDeeply(parent) match
-        case CapturingType(parent1, refs) =>
-          CapturingType(t1.derivedRefinedType(parent1, rname, rinfo), refs, boxed = false)
-        case parent1 =>
-          if parent1 eq parent then t
-          else t1.derivedRefinedType(parent1, rname, rinfo)
-    case t1: RecType =>
-      unboxDeeply(t1.parent) match
-        case CapturingType(parent1, refs) =>
-          CapturingType(t1.derivedRecType(parent1), refs, boxed = false)
-        case parent1 =>
-          if parent1 eq t1.parent then t
-          else t1.derivedRecType(parent1)
-    case t1: MethodOrPoly =>
-      val res = t1.resType
-      val unboxedRes = unboxDeeply(res)
-      if unboxedRes eq res then t
-      else t1.derivedLambdaType(resType = unboxedRes)
-    case _ => t
+  private def unboxDeeply(t: Type)(using Context): Type =
+    val t1 = t.dealiasKeepAnnotsAndOpaques match
+      case t @ CapturingType(parent, refs) =>
+        val parent1 = unboxDeeply(parent)
+        if t.isBoxed && !refs.isAlwaysEmpty then CapturingType(parent1, refs, boxed = false)
+        else t.derivedCapturingType(parent1, refs)
+      case t @ AnnotatedType(parent, ann) =>
+        t.derivedAnnotatedType(unboxDeeply(parent), ann)
+      case t @ OrType(tp1, tp2) =>
+        t.derivedOrType(unboxDeeply(tp1), unboxDeeply(tp2))
+      case t @ AndType(tp1, tp2) =>
+        t.derivedAndType(unboxDeeply(tp1), unboxDeeply(tp2))
+      case t @ AppliedType(tycon, args) if defn.isNonRefinedFunction(t) =>
+        t.derivedAppliedType(tycon, args.init :+ unboxDeeply(args.last))
+      case t @ defn.RefinedFunctionOf(rinfo: MethodType) =>
+        val rinfo1 = unboxDeeply(rinfo)
+        if rinfo1 eq rinfo then t else rinfo1.toFunctionType(alwaysDependent = true)
+      case t @ defn.RefinedFunctionOf(rinfo: PolyType) =>
+        t.derivedRefinedType(refinedInfo = unboxDeeply(rinfo))
+      case t @ RefinedType(parent, _, _) =>
+        t.derivedRefinedType(parent = unboxDeeply(parent))
+      case t: RecType =>
+        t.derivedRecType(unboxDeeply(t.parent))
+      case t: MethodOrPoly =>
+        t.derivedLambdaType(resType = unboxDeeply(t.resType))
+      case _ => t
+    liftCaptures(t1, forceUnboxed = true)
 
   /** Compute the inherited CC result type of an overriding member `sym` whose
    *  result type is inferred (`InferredTypeTree`).
@@ -927,13 +896,6 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
      */
     private val closureTypeArgs = util.EqHashMap[Tree, (Type, Tree)]()
 
-    private def isInferredTpt(tree: Tree)(using Context): Boolean =
-      tree.isInstanceOf[InferredTypeTree] || tree.tpe.hasAnnotation(defn.InferredAnnot)
-
-    private def stripInferred(tp: Type)(using Context): Type = tp match
-      case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => stripInferred(parent)
-      case _ => tp
-
     /** For a definition like `val b = Box([C^] => (f: File^{C}) => f)`, where a closure
      *  argument `e` determines an inferred type argument `T`, record `targ -> (e.tpe.widen, e)`
      *  in `closureTypeArgs` so `TypeApply` transforms `T` with declared formals and bounds.
@@ -944,7 +906,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
      */
     private def recordClosureTypeArgs(tree: ValOrDefDef)(using Context): Option[(Type, SimpleIdentitySet[PolyType])] =
       val sym = tree.symbol
-      if !isInferredTpt(tree.tpt) then None
+      if !tree.tpt.isInferredTypeTree then None
       else atPhase(thisPhase.prev):
         // Is the right hand side typed against an expected type, so that `T` could come
         // from it instead of from `e`? See `Namer.inferredResultType`.
@@ -954,14 +916,14 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           || sym.name.is(DefaultGetterName)   // the type of the parameter
         tree.rhs match
           case app @ Apply(fn @ TypeApply(fn0, targs), args)
-          if !rhsHasExpectedType && app.tpe.widen =:= stripInferred(tree.tpt.tpe) =>
+          if !rhsHasExpectedType && app.tpe.widen =:= tree.tpt.tpe.stripInferredAnnot =>
             fn0.tpe.widen match
               case poly @ PolyType(_, mt: MethodType) if args.hasSameLengthAs(mt.paramInfos) =>
                 def mentions(tp: Type, prefs: List[TypeParamRef]) = tp.existsPart(prefs.contains)
 
                 def hasExplicitParams(tree: Tree): Boolean = tree match
                   case closureDef(mdef) =>
-                    mdef.termParamss.forall(_.forall(p => !isInferredTpt(p.tpt)))
+                    mdef.termParamss.forall(_.forall(p => !p.tpt.isInferredTypeTree))
                     && hasExplicitParams(mdef.rhs)
                   case _ => true
 
@@ -1003,8 +965,8 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 val targs1 = targs.zipWithConserve(poly.paramRefs): (targ, pref) =>
                   val closure = closureArgFor(pref)
                   // `T` is the type of the closure, whose parameter types are not inferred either
-                  if isInferredTpt(targ) && !closure.isEmpty
-                      && closure.tpe.widen =:= stripInferred(targ.tpe) && hasExplicitParams(closure)
+                  if targ.isInferredTypeTree && !closure.isEmpty
+                      && closure.tpe.widen =:= targ.tpe.stripInferredAnnot && hasExplicitParams(closure)
                   then
                     val ctpe = closure.tpe.widen
                     closureTypeArgs(targ) = (ctpe, closure)
@@ -1021,7 +983,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
 
     /** Collapse a type tree to a fresh `TypeTree`, preserving inferred status and span. */
     private def toTypeTree(tree: Tree)(using Context): TypeTree =
-      TypeTree(tree.tpe, inferred = isInferredTpt(tree))
+      TypeTree(tree.tpe, inferred = tree.isInferredTypeTree)
         .withSpan(tree.span)
         .withAttachmentsFrom(tree)
 
@@ -1099,7 +1061,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           transformResultType(tree.tpt, sym, overrideTpe = tptType, declaredBoundPolys = boundPolys)
         case None =>
           val closureRhs =
-            if isInferredTpt(tree.tpt) then
+            if tree.tpt.isInferredTypeTree then
               tree.rhs match
                 case closureDef(_)
                 if !sym.isAnonymousFunction || closuresNeedingDeclaredFormals.remove(sym) =>
@@ -1401,13 +1363,6 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         // Note: `toTypeTree` already marks `@caps.inferred` self types as `InferredTypeTree`.
         def selfInfoIsInferred = impl.self.tpt.isInstanceOf[InferredTypeTree]
 
-        def stripInferred(tp: Type): Type = tp match
-          case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => stripInferred(parent)
-          case tp @ AnnotatedType(parent, ann) => tp.derivedAnnotatedType(stripInferred(parent), ann)
-          case tp @ RefinedType(parent, _, _) => tp.derivedRefinedType(parent = stripInferred(parent))
-          case tp @ AndType(tp1, tp2) => AndType.make(stripInferred(tp1), stripInferred(tp2))
-          case _ => tp
-
         // Compute new self type
         val selfInfo1 =
           if (selfInfo ne NoType) && !cls.is(ModuleClass) && !selfInfoIsInferred then
@@ -1417,11 +1372,11 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
           else if cls.isPureClass then
             // is cls is known to be pure, nothing needs to be added to self type
             selfInfo match
-              case tp: Type => stripInferred(tp)
+              case tp: Type => tp.stripInferredAnnot
               case _ => selfInfo
           else if !cls.isEffectivelySealed && !cls.baseClassHasExplicitNonUniversalSelfType then
             // assume {caps.any} for completely unconstrained self types of publicly extensible classes
-            CapturingType(stripInferred(cinfo.selfType), CaptureSet.universal)
+            CapturingType(cinfo.selfType.stripInferredAnnot, CaptureSet.universal)
           else {
             // Infer the self type for the rest, which is all classes without explicit
             // self types (to which we also add nested module classes), provided they are
@@ -1438,7 +1393,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             def addCs(tp: Type): Type = tp match
               case tp @ RefinedType(parent, _, _) => tp.derivedRefinedType(parent = addCs(parent))
               case _ => CapturingType(tp, cs)
-            addCs(stripInferred(cinfo.selfType))
+            addCs(cinfo.selfType.stripInferredAnnot)
           }
 
         // Compute new parent types

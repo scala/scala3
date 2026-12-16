@@ -69,7 +69,19 @@ extension (tree: Tree)
       then defn.Caps_any.termRef
       else NoType
 
+  /** Is this an `InferredTypeTree` or a `TypeTree` marked with `@caps.inferred`? */
+  def isInferredTypeTree(using Context): Boolean =
+    tree.isInstanceOf[InferredTypeTree] || tree.tpe.hasAnnotation(defn.InferredAnnot)
+
 extension (tp: Type)
+
+  /** Strip `@caps.inferred` annotations from `tp` (including inside refinements and intersections). */
+  def stripInferredAnnot(using Context): Type = tp match
+    case AnnotatedType(parent, ann) if ann.symbol == defn.InferredAnnot => parent.stripInferredAnnot
+    case tp @ AnnotatedType(parent, ann) => tp.derivedAnnotatedType(parent.stripInferredAnnot, ann)
+    case tp @ RefinedType(parent, _, _) => tp.derivedRefinedType(parent = parent.stripInferredAnnot)
+    case tp @ AndType(tp1, tp2) => AndType.make(tp1.stripInferredAnnot, tp2.stripInferredAnnot)
+    case _ => tp
 
   def toCapability(using Context): Capability = tp match
     case ReadOnlyCapability(tp1) =>
