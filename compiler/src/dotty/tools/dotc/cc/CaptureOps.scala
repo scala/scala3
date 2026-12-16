@@ -327,16 +327,17 @@ extension (tp: Type)
     || tp2.captureSet.isAlwaysEmpty
 
   /** If this type is a capturing type, the version with boxed statues as given by `boxed`.
-   *  If it is a TermRef of a capturing type, and the box status flips, widen to a capturing
-   *  type that captures the TermRef.
+   *  If it is a tracked singleton capability `x` of a capturing type, and the box status
+   *  flips, the capturing type `x.type^{x}` with the given box status.
    */
   def forceBoxStatus(boxed: Boolean)(using Context): Type = tp.widenDealias match
-    case tp @ CapturingType(parent, refs) if tp.isBoxed != boxed =>
-      val refs1 = tp match
-        case ref: Capability if ref.isTracked || ref.isInstanceOf[DerivedCapability] =>
-          ref.singletonCaptureSet
-        case _ => refs
-      CapturingType(parent, refs1, boxed)
+    case wtp @ CapturingType(parent, refs) if wtp.isBoxed != boxed =>
+      tp match
+        case ref: Capability
+        if tp.isSingleton && (ref.isTracked || ref.isInstanceOf[DerivedCapability]) =>
+          CapturingType(tp, ref.singletonCaptureSet, boxed)
+        case _ =>
+          CapturingType(parent, refs, boxed)
     case _ =>
       tp
 
