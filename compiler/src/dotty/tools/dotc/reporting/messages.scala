@@ -3639,7 +3639,7 @@ extends SyntaxMsg(DeprecatedImportWildcardID):
 class DeprecatedImportRename(exprName: String)(using Context)
 extends SyntaxMsg(DeprecatedImportRenameID):
   def msg(using Context) =
-    i"The $exprName renaming `a => b` is no longer supported ; use `a as b` instead"
+    i"The $exprName renaming `a => b` is no longer supported; use `a as b` instead"
       + Message.rewriteNotice("This construct", MigrationVersion.ImportRename.patchFrom)
 
   def explain(using Context) = ""
