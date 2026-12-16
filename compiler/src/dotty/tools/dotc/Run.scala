@@ -37,7 +37,7 @@ import scala.io.Codec
 
 import Run.Progress
 import Comments.docCtx
-import inlines.Inlines.InlineTraitState
+import inlines.TraitInlines.InlineTraitState
 import scala.compiletime.uninitialized
 import dotty.tools.dotc.transform.MegaPhase
 import dotty.tools.dotc.transform.Pickler

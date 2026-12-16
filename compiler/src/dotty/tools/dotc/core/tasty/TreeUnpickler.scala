@@ -1204,7 +1204,7 @@ class TreeUnpickler(reader: TastyReader,
           cls.addAnnotation(LazyBodyAnnotation { (ctx0: Context) ?=>
             inContext(inlinedTreeContext(cls)(using ctx0)) {
               // avoids space leaks by not capturing the current context
-              val inlinedMembers = strictStats.filter(member => inlines.Inlines.isInlineableFromInlineTrait(cls, member))
+              val inlinedMembers = strictStats.filter(member => inlines.TraitInlines.isInlineableFromInlineTrait(cls, member))
               Block(inlinedMembers, unitLiteral).withSpan(cls.span)
             }
           })

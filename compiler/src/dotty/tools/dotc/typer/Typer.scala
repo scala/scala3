@@ -29,7 +29,7 @@ import Inferencing.*
 import Dynamic.isDynamicExpansion
 import EtaExpansion.etaExpand
 import TypeComparer.CompareResult
-import inlines.{Inlines, PrepareInlineable}
+import inlines.{Inlines, PrepareInlineable, TraitInlines}
 import util.Spans.*
 import util.chaining.*
 import util.common.*
@@ -3618,7 +3618,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             innerInlTrait.srcPos
           )
         )
-        val membersToInline = body1.filter(member => Inlines.isInlineableFromInlineTrait(cls, member))
+        val membersToInline = body1.filter(member => TraitInlines.isInlineableFromInlineTrait(cls, member))
         membersToInline.foreach {
           case tdef: TypeDef if tdef.symbol.isClass =>
             def rec(paramss: List[List[Symbol]]): Unit = paramss match {
