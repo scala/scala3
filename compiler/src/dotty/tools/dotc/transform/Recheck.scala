@@ -33,6 +33,11 @@ object Recheck:
    */
   val RecheckedTypes = Property.Key[util.EqHashMap[Tree, Type]]
 
+  /** A context property that indicates we recheck a class parent of the
+   *  stored symbol (analogous to superCallContext in Typer).
+   */
+  val ParentCallFrom: Property.Key[Symbol] = Property.Key()
+
   /** If tree carries a RecheckedTypes attachment, use the associated `nuTypes`
    *  map to produce a new tree that contains at each node the type in the
    *  map as the node's .tpe field
@@ -312,7 +317,9 @@ abstract class Recheck extends Phase, SymTransformer:
 
     def recheckClassDef(tree: TypeDef, impl: Template, sym: ClassSymbol)(using Context): Type =
       recheck(impl.constr)
-      impl.parents.foreach(recheck(_))
+      val parentCallCtx = ctx.withProperty(ParentCallFrom, Some(sym))
+      impl.parents.foreach:
+        recheck(_)(using parentCallCtx)
       if !impl.self.isEmpty then recheck(impl.self.tpt)
       recheckStats(impl.body)
       sym.typeRef
