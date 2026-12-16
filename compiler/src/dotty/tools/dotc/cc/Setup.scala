@@ -173,7 +173,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
       val seen = mutable.Set.empty[Symbol]
       def apply(x: Boolean, tp: Type): Boolean =
         if x then true
-        else if tp.derivesFromCapability && variance >= 0 then true
+        else if tp.derivesFromCapabilityKeepOpaques && variance >= 0 then true
         else tp.dealiasKeepAnnots match
           case AnnotatedType(_, ann) if ann.symbol.isRetainsLike && variance >= 0 => true
           case t: TypeRef if t.symbol.isAbstractOrParamType && !seen.contains(t.symbol) =>
@@ -601,7 +601,7 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             mapConserveSuper(t)
           case t =>
             val t1 = normalizeCaptures(mapFollowingAliases(t))
-            if t.derivesFromCapability
+            if t.derivesFromCapabilityKeepOpaques
                 && t.typeParams.isEmpty
                 && !t.isSingleton
                 && (!sym.isConstructor || (t ne tp.finalResultType))
