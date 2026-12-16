@@ -226,7 +226,9 @@ object Mutability:
                       if barg ne iarg
                       aarg <- aargs.find(_ eq barg)
                     yield (aarg, iarg)
-                  if updates.nonEmpty then AppliedType(atycon, aargs.map(updates.toMap))
+                  if updates.nonEmpty then
+                    val updateMap = updates.toMap
+                    AppliedType(atycon, aargs.map(aarg => updateMap.getOrElse(aarg, aarg)))
                   else actual
                 else actual
               case _ => actual
