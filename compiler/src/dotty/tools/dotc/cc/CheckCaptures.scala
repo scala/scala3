@@ -747,8 +747,14 @@ class CheckCaptures extends Recheck, SymTransformer:
         //  - as a path if it is a member of some tracked object
         //  - by itself if it is not a method
         tree.tpe.stripped match
-          case TermRef(prefix: (TermRef | ThisType), _) if prefix.isTracked =>
-            markPathFree(prefix, PathSelectionProto(sym, pt, tree), tree)
+          case ref @ TermRef(prefix: (TermRef | ThisType), _) if prefix.isTracked =>
+            if sym.is(Lazy) && ctx.owner.isContainedIn(sym.owner.skipWeakOwner) then
+              // A lazy val or object in some enclosing scope. The call captures already
+              // cover its initialization, so we charge the lazy val itself instead of
+              // its prefix.
+              markPathFree(ref, pt, tree)
+            else
+              markPathFree(prefix, PathSelectionProto(sym, pt, tree), tree)
           case _ =>
             if !sym.is(Method) then
               markPathFree(sym.termRef, pt, tree)
