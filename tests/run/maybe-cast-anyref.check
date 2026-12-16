@@ -1,0 +1,4 @@
+Ok(Fail(inner))
+Ok(Fail(inner))
+Ok(Valid(null))
+Ok(Valid(null))
