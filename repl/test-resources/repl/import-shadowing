@@ -4,12 +4,12 @@ scala> object A { def f = 1 }
 scala> object B { def f = 2 }
 // defined object B
 
-scala> import A._
+scala> import A.*
 
 scala> val x0 = f
 val x0: Int = 1
 
-scala> import B._
+scala> import B.*
 
 scala> val x1 = f
 val x1: Int = 2
@@ -20,7 +20,7 @@ def f: Int
 scala> val x2 = f
 val x2: Int = 3
 
-scala> def f = 4; import A._
+scala> def f = 4; import A.*
 def f: Int
 
 scala> val x3 = f

@@ -9,14 +9,14 @@ import java.util.{
   AbstractMap,
   AbstractSet,
   Collections,
-  Collection => JCollection,
-  HashSet => JHashSet,
-  List => JList,
-  Map => JMap,
-  Set => JSet
+  Collection as JCollection,
+  HashSet as JHashSet,
+  List as JList,
+  Map as JMap,
+  Set as JSet
 }
-import java.lang.{Iterable => JIterable}
-import java.util.concurrent.{ConcurrentHashMap => JCMap}
+import java.lang.{Iterable as JIterable}
+import java.util.concurrent.{ConcurrentHashMap as JCMap}
 import scala.collection.{AbstractIterable, concurrent, mutable}
 import scala.jdk.CollectionConverters.*
 import JavaCollectionWrappers.*
@@ -43,7 +43,7 @@ object JTestMap {
 }
 
 class JTestMap(vs: (Int, String)*) extends AbstractMap[Int, String] {
-  import JTestMap._
+  import JTestMap.*
   override def entrySet(): JSet[JMap.Entry[Int, String]] = {
     val entrySet = new JHashSet[JMap.Entry[Int, String]](vs.size);
     vs.foreach { case (k, v) => entrySet.add(JTestMapEntry(k, v)) }

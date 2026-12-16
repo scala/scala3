@@ -26,7 +26,7 @@ class StreamConvertersTypingTest {
 
   @Test
   def keyValueSteppers(): Unit = {
-    import scala.jdk.StreamConverters._
+    import scala.jdk.StreamConverters.*
 
     // The steppers of LinkedHashMap and LinkedHashSet are not EfficientSplit, because they use
     // the default IterableOnce.stepper. We cannot use XTableStepper because that would not yield
@@ -106,7 +106,7 @@ class StreamConvertersTypingTest {
 
   @Test
   def convertStreamToScala(): Unit = {
-    import scala.jdk.StreamConverters._
+    import scala.jdk.StreamConverters.*
 
     for (par <- List(false, true)) {
       def is = { val s = Vector(1).asJavaSeqStream; if (par) s.parallel else s }
@@ -221,7 +221,7 @@ class StreamConvertersTypingTest {
   // check that `seqStream` and `parStream` extension methods are available and have the right type
   @Test
   def stepperSeqStreamParStreamMethods(): Unit = {
-    import java.util.stream._
+    import java.util.stream.*
 
     val il = List(1,2,3)
     val iv = Vector(1,2,3)
@@ -253,7 +253,7 @@ class StreamConvertersTypingTest {
     }
 
     locally {
-      import scala.jdk.StreamConverters._
+      import scala.jdk.StreamConverters.*
       val ils = il.stepper
       (ils: IntStepper /*with EfficientSubstep*/).nextStep(): Int
       val ivs = iv.stepper
@@ -391,7 +391,7 @@ class StreamConvertersTypingTest {
     def ps1: IntStepper & EfficientSplit = r.codePointStepper
 
     locally {
-      import scala.jdk.StreamConverters._
+      import scala.jdk.StreamConverters.*
       val rss = r.asJavaSeqStream
       (rss: IntStream).count()
       val rps = r.asJavaParStream
@@ -428,7 +428,7 @@ class StreamConvertersTypingTest {
     val sa = Accumulator("a", "b", "c")
 
     locally {
-      import scala.jdk.StreamConverters._
+      import scala.jdk.StreamConverters.*
 
       val ias = ia.stepper
       (ias: IntStepper & EfficientSplit).asJavaParStream.count()
@@ -462,8 +462,8 @@ class StreamConvertersTypingTest {
 
   @Test
   def arraySeqStepper(): Unit = {
-    import collection.{immutable => i, mutable => m}
-    import scala.jdk.StreamConverters._
+    import collection.{immutable as i, mutable as m}
+    import scala.jdk.StreamConverters.*
 
     val sa = Array("", "")
     val ia = Array(1, 2, 3)
@@ -537,8 +537,8 @@ class StreamConvertersTypingTest {
 
   @Test
   def arrayBufferStepper(): Unit = {
-    import collection.{mutable => m}
-    import scala.jdk.StreamConverters._
+    import collection.{mutable as m}
+    import scala.jdk.StreamConverters.*
 
     val sb = m.ArrayBuffer.from(Array("", ""))
     val ib = m.ArrayBuffer.from(Array(1, 2))

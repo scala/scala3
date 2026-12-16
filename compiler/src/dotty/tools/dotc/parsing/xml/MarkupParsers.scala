@@ -75,7 +75,7 @@ object MarkupParsers {
     def lookahead(): BufferedIterator[Char] =
       (input.buf drop input.charOffset).iterator.buffered
 
-    import parser.{ symbXMLBuilder => handle }
+    import parser.{ symbXMLBuilder as handle }
 
     def curOffset: Int = input.lastCharOffset
 

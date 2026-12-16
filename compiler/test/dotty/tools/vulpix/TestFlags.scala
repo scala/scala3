@@ -1,6 +1,6 @@
 package dotty.tools.vulpix
 
-import java.io.{File => JFile}
+import java.io.{File as JFile}
 
 final case class TestFlags(
   defaultClassPath: String,

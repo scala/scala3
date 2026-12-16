@@ -18,7 +18,7 @@ import java.util.ConcurrentModificationException
 import org.junit.Test
 
 import scala.annotation.nowarn
-import scala.annotation.unchecked.{uncheckedVariance => uV}
+import scala.annotation.unchecked.{uncheckedVariance as uV}
 import tools.AssertUtil.assertThrows
 
 abstract class MutationTrackingTest[+C <: Iterable[?]](factory: Factory[Int, C]) {

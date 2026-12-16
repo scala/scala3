@@ -4,9 +4,9 @@ import org.junit.Assert.{assertNotSame, assertSame}
 import org.junit.Test
 
 import scala.annotation.nowarn
-import scala.collection.{immutable => i, mutable => m}
+import scala.collection.{immutable as i, mutable as m}
 import scala.language.implicitConversions
-import scala.{collection => c}
+import scala.{collection as c}
 
 @nowarn("cat=deprecation")
 class ToConserveTest {

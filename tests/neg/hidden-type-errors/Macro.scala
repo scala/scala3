@@ -1,6 +1,6 @@
 package t12717
 
-import scala.quoted._
+import scala.quoted.*
 
 object A:
 
@@ -16,7 +16,7 @@ object X:
    }
 
    def doSomethingImpl[T:Type](x:Expr[T])(using Quotes):Expr[Any] =
-     import quotes.reflect._
+     import quotes.reflect.*
      val aTerm = '{A}.asTerm
      val xBar = Apply(Select.unique(aTerm,"bar"),List(x.asTerm))
      Apply(Select.unique(aTerm,"foo"), List(xBar)).asExpr

@@ -1,7 +1,7 @@
 //> using options -Werror -deprecation -feature
 
 import scala.deriving.Mirror
-import scala.compiletime._
+import scala.compiletime.*
 
 trait Schema[T]
 

@@ -1038,7 +1038,7 @@ object Inliner {
 
 class UndoLog(callGraph: OptimizerCallGraph) {
 
-  import java.util.{ArrayList => JArrayList}
+  import java.util.{ArrayList as JArrayList}
 
   private var actions = List.empty[() => Unit]
 

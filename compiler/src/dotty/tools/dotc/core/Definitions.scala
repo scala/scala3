@@ -2,7 +2,7 @@ package dotty.tools
 package dotc
 package core
 
-import scala.annotation.{threadUnsafe => tu}
+import scala.annotation.{threadUnsafe as tu}
 import Types.*, Contexts.*, Symbols.*, SymDenotations.*, StdNames.*, Names.*, Phases.*
 import Flags.*, Scopes.*, Decorators.*, NameOps.*, Periods.*, NullOpsDecorator.*
 import unpickleScala2.Scala2Unpickler.ensureConstructor

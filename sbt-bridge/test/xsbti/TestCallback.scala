@@ -7,8 +7,8 @@ import scala.collection.mutable.ArrayBuffer
 import xsbti.VirtualFileRef
 import xsbti.api.ClassLike
 import xsbti.api.DependencyContext
-import DependencyContext._
-import java.{util => ju}
+import DependencyContext.*
+import java.{util as ju}
 import ju.Optional
 
 class TestCallbackNoInc extends TestCallback {

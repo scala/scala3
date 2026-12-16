@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 
-import scala.util.matching.Regex._
-import scala.util.matching._
+import scala.util.matching.Regex.*
+import scala.util.matching.*
 
 class QueryParser:
   val kinds = Seq(

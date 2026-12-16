@@ -14,7 +14,7 @@ package scala
 package io
 
 import scala.collection.{AbstractIterator, BufferedIterator}
-import java.io.{Closeable, FileInputStream, FileNotFoundException, InputStream, PrintStream, File => JFile}
+import java.io.{Closeable, FileInputStream, FileNotFoundException, InputStream, PrintStream, File as JFile}
 import java.net.{URI, URL}
 
 import language.experimental.captureChecking

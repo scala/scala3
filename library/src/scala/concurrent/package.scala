@@ -31,7 +31,7 @@ import scala.util.Try
  * package is convenient:
  *
  * ```scala sc:compile
- * import scala.concurrent._
+ * import scala.concurrent.*
  * ```
  *
  * When using things like `Future`s, it is often required to have an implicit `ExecutionContext`

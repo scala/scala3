@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 
 import scala.scalajs.js
-import org.scalajs.dom._
+import org.scalajs.dom.*
 
 @js.native
 trait Scastie extends js.Object:

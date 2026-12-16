@@ -56,7 +56,7 @@ import scala.language.implicitConversions
  *  In all cases, converting from a source type to a target type and back
  *  again will return the original source object. For example:
     ```scala sc-hidden sc-name:import-java-converters
- *    import scala.collection.JavaConverters._
+ *    import scala.collection.JavaConverters.*
  *  ```
  *  ```scala sc-compile-with:import-java-converters
  *

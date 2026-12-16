@@ -1,22 +1,22 @@
 package dotty.tools.scaladoc.tasty
 
-import scala.jdk.CollectionConverters._
-import dotty.tools.scaladoc._
-import dotty.tools.scaladoc.{Signature => DSignature}
+import scala.jdk.CollectionConverters.*
+import dotty.tools.scaladoc.*
+import dotty.tools.scaladoc.{Signature as DSignature}
 import dotty.tools.scaladoc.Inkuire
 import dotty.tools.scaladoc.renderers.Resources
 
 import scala.util.Random
-import scala.quoted._
-import scala.util.chaining._
+import scala.quoted.*
+import scala.util.chaining.*
 
-import SymOps._
-import NameNormalizer._
-import SyntheticsSupport._
+import SymOps.*
+import NameNormalizer.*
+import SyntheticsSupport.*
 
 trait InkuireSupport(using DocContext) extends Resources:
   self: TastyParser =>
-  import qctx.reflect._
+  import qctx.reflect.*
 
   // Unused in InkuireSupport, required for Resources
   override def effectiveMembers: Map[DRI, Member] = Map.empty
@@ -324,7 +324,7 @@ trait InkuireSupport(using DocContext) extends Resources:
       case r: Refinement =>
         inner(r.info, vars) //TODO [Inkuire] Refinements
       case t @ AppliedType(tpe, typeList) =>
-        import dotty.tools.dotc.util.Chars._
+        import dotty.tools.dotc.util.Chars.*
         if t.isFunctionType then
           val name = s"Function${typeList.size-1}"
           Inkuire.Type(

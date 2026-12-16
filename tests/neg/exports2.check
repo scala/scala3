@@ -1,5 +1,5 @@
 -- [E164] Declaration Error: tests/neg/exports2.scala:8:11 -------------------------------------------------------------
-8 |  export A._            // error
+8 |  export A.*            // error
   |           ^
   |           error overriding method f in trait B of type => String;
   |             method f of type => String cannot override since it comes from an export

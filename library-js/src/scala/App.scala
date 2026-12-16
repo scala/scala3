@@ -12,7 +12,7 @@
 
 package scala
 
-import java.lang.System.{currentTimeMillis => currentTime}
+import java.lang.System.{currentTimeMillis as currentTime}
 
 import scala.language.`2.13`
 

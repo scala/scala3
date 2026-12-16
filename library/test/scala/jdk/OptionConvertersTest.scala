@@ -104,7 +104,7 @@ class OptionConvertersTest {
 
   @Test
   def nonExtensionConversions(): Unit = {
-    import scala.jdk.javaapi.{OptionConverters => conv}
+    import scala.jdk.javaapi.{OptionConverters as conv}
     assertEquals(conv.toScala(Optional.of("fish")), Option("fish"))
     assertEquals(conv.toScala(Optional.empty[String]), None)
     assertEquals(conv.toJava(Option("fish")), Optional.of("fish"))

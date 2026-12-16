@@ -7,7 +7,7 @@ sealed trait RecordInstances:
   case class Field[A]() extends Schema[A]
   case object Thing extends Schema[Int]
 
-import Schema._
+import Schema.*
 
 // Match not exhaustive error! (with fatal warnings :P)
 def handle[A](schema: Schema[A]) =

@@ -2,7 +2,7 @@ package scala.collection
 
 import org.hamcrest.CoreMatchers.*
 import org.hamcrest.MatcherAssert.*
-import org.junit.Assert.{assertThat => _, *}
+import org.junit.Assert.{assertThat as _, *}
 import org.junit.Test
 
 import scala.collection.immutable.*
