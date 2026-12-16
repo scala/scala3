@@ -2389,11 +2389,12 @@ class CheckCaptures extends Recheck, SymTransformer:
           case _ => widened
       case _ => widened
 
-    /** An actual singleton type should not be widened if the expected type is a
-     *  LhsProto, or a singleton type, or a path selection with a stable value
+    /** An actual singleton type, possibly with a capture set, should not be widened
+     *  if the expected type is a LhsProto, or a singleton type, or a path selection
+     *  with a stable value
      */
     private def noWiden(actual: Type, expected: Type)(using Context): Boolean =
-      actual.isSingleton
+      actual.stripCapturing.isSingleton
       && expected.match
           case expected: PathSelectionProto => !expected.selector.isOneOf(UnstableValueFlags)
           case _ => expected.stripCapturing.isSingleton || expected == LhsProto
