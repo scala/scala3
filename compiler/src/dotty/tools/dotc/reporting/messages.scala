@@ -3626,16 +3626,21 @@ class DeprecatedInfixNamedArgumentSyntax()(using Context) extends SyntaxMsg(Depr
 
   def explain(using Context) = ""
 
-/** `_` as a wildcard or `=>` as a renaming in an import or export selector */
-class DeprecatedImportSyntax(exprName: String, isRenaming: Boolean)(using Context)
-extends SyntaxMsg(DeprecatedImportSyntaxID):
+/** `_` as a wildcard in an import or export selector */
+class DeprecatedImportWildcard(exprName: String)(using Context)
+extends SyntaxMsg(DeprecatedImportWildcardID):
   def msg(using Context) =
-    val (text, migration) =
-      if isRenaming then
-        (i"The $exprName renaming `a => b` is no longer supported ; use `a as b` instead", MigrationVersion.ImportRename)
-      else
-        (i"`_` is no longer supported for a wildcard $exprName; use `*` instead", MigrationVersion.ImportWildcard)
-    text + Message.rewriteNotice("This construct", migration.patchFrom)
+    i"`_` is no longer supported for a wildcard $exprName; use `*` instead"
+      + Message.rewriteNotice("This construct", MigrationVersion.ImportWildcard.patchFrom)
+
+  def explain(using Context) = ""
+
+/** `=>` as a renaming in an import or export selector */
+class DeprecatedImportRename(exprName: String)(using Context)
+extends SyntaxMsg(DeprecatedImportRenameID):
+  def msg(using Context) =
+    i"The $exprName renaming `a => b` is no longer supported ; use `a as b` instead"
+      + Message.rewriteNotice("This construct", MigrationVersion.ImportRename.patchFrom)
 
   def explain(using Context) = ""
 

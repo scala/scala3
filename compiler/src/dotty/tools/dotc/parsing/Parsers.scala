@@ -4218,7 +4218,7 @@ object Parsers {
       def wildcardSelector() =
         if in.token == USCORE then
           report.errorOrMigrationWarning(
-            DeprecatedImportSyntax(exprName, isRenaming = false),
+            DeprecatedImportWildcard(exprName),
             in.sourcePos(),
             MigrationVersion.ImportWildcard)
           if MigrationVersion.ImportWildcard.needsPatch then
@@ -4238,7 +4238,7 @@ object Parsers {
         if in.token == ARROW || isIdent(nme.as) then
           if in.token == ARROW then
             report.errorOrMigrationWarning(
-              DeprecatedImportSyntax(exprName, isRenaming = true),
+              DeprecatedImportRename(exprName),
               in.sourcePos(),
               MigrationVersion.ImportRename)
             if MigrationVersion.ImportRename.needsPatch then
