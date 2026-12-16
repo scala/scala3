@@ -11,4 +11,8 @@ object Ok:
     else x
   }.asInstanceOf[Maybe[T, Nothing]]
 
-  def unapply(x: Maybe[Any, Any]): x.type = x
+  // Patterns `Ok(...)` are compiled by the pattern matcher to specialized code that
+  // does not call this method. It is still needed for typing, and for direct calls.
+  def unapply[T](x: Maybe[T, Any]): Maybe[T, Null] = x.runtimeChecked match
+    case Ok(y) => Ok(y)
+    case _ => null.asInstanceOf[Maybe[T, Null]]

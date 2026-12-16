@@ -13,6 +13,7 @@ import Annotations.*
 import Flags.*, Constants.*
 import Decorators.*
 import NameKinds.{PatMatStdBinderName, PatMatAltsName, PatMatResultName}
+import NullOpsDecorator.stripNull
 import config.Printers.patmatch
 import config.Feature
 import reporting.*
@@ -203,8 +204,14 @@ object PatternMatcher {
     case object NonEmptyTest extends Test                            // !scrutinee.isEmpty
     case object NonNullTest extends Test                             // scrutinee ne null
     case object GuardTest extends Test                               // scrutinee
-    case object IsOkTest extends Test                                // x != null, and possibly && !x.isInstanceOf[Fail]
-    case object IsErrTest extends Test                               // x == null, and possible || scrutinee.isInstanceOf[Fail]
+    /** Test for an `Ok(...)` pattern on a maybe type with result type `resTp` and error type `errTp`:
+     *  x != null, and possibly && !x.isInstanceOf[Fail]
+     */
+    case class IsOkTest(resTp: Type, errTp: Type) extends Test
+    /** Test for an `Err(...)` pattern on a maybe type with error type `errTp`:
+     *  x == null, or x.isInstanceOf[Fail], or both
+     */
+    case class IsErrTest(errTp: Type) extends Test
 
     val noLengthTest = LengthTest(0, exact = false)
 
@@ -385,30 +392,37 @@ object PatternMatcher {
             receiver.ensureConforms(defn.NonEmptyTupleTypeRef), // If scrutinee is a named tuple, cast to underlying tuple
             Literal(Constant(i)))
 
-      def getOfGetMatch(gm: Tree, isErrMatch: Boolean = false) =
-        val getSelection = gm.select(nme.get, _.info.isParameterless)
-        gm.tpe.widenDealias match
-          case MaybeType(res, errArg) =>
-            if isErrMatch then
-              if errArg.isNullType then
-                nullLiteral
-              else
-                val select = gm.asInstance(defn.FailClass.typeRef.appliedTo(defn.AnyType))
-                  .select(nme.elem)
-                if errArg.canBeNull then
-                  If(gm.nullTest(cond = true),
-                    nullLiteral.ensureConforms(errArg),
-                    select)
-                else select
+      /** The `get` of a get-match on `gm`. For `Ok` and `Err` patterns (`test` is an
+       *  `IsOkTest` or an `IsErrTest`), and for other extractors returning a maybe type,
+       *  extract the payload directly from the runtime representation instead.
+       */
+      def getOfGetMatch(gm: Tree, test: Test = NonEmptyTest) =
+        def okGet(res: Type) =
+          val tested =
+            if res.isNotNullNorMaybe then gm
             else
-              val tested =
-                if res.isNotNullNorMaybe then gm
-                else
-                  val validTpe = defn.ValidClass.typeRef
-                  If(gm.isInstance(validTpe), gm.asInstance(validTpe).select(nme.elem), gm)
-              tested.asInstance(getSelection.tpe.widen)
+              val validTpe = defn.ValidClass.typeRef
+              If(gm.isInstance(validTpe), gm.asInstance(validTpe).select(nme.elem), gm)
+          tested.asInstance(res)
+        def errGet(errArg: Type) =
+          if errArg.isNullType then
+            nullLiteral
+          else
+            val select = gm.asInstance(defn.FailClass.typeRef.appliedTo(defn.AnyType))
+              .select(nme.elem)
+              .asInstance(errArg)
+            if errArg.canBeNull then
+              If(gm.nullTest(cond = true),
+                nullLiteral.ensureConforms(errArg),
+                select)
+            else select
+        test match
+          case IsOkTest(res, _) => okGet(res)
+          case IsErrTest(errArg) => errGet(errArg)
           case _ =>
-            getSelection
+            gm.tpe.widenDealias match
+              case MaybeType(res, _) => okGet(res)
+              case _ => gm.select(nme.get, _.info.isParameterless)
 
       /** Plan for matching the result of an unapply against argument patterns `args` */
       def unapplyPlan(unapp: Tree, args: List[Tree]): Plan = {
@@ -448,10 +462,28 @@ object PatternMatcher {
           TestPlan(GuardTest, unapp, unapp.span, onSuccess)
         else
           unapp match
-            case Apply(fn, arg :: Nil) if fn.symbol == defn.Ok_unapply =>
-              unappResultPlan(unapp, args, arg.symbol, unappType, wasUnaryNamedTupleSelectArgForNamedTuple, IsOkTest)
-            case Apply(fn, arg :: Nil) if fn.symbol == defn.Err_unapply =>
-              unappResultPlan(unapp, args, arg.symbol, unappType, wasUnaryNamedTupleSelectArgForNamedTuple, IsErrTest)
+            case Apply(fn, arg :: Nil)
+            if fn.symbol == defn.Ok_unapply || fn.symbol == defn.Err_unapply =>
+              // `Ok.unapply[T](x)` and `Err.unapply[E](x)` return a `T ? Null` / `E ? Null`, where
+              // `T` / `E` is the type of the extracted component as inferred by the typer.
+              // The scrutinee is not necessarily a maybe type (it could be `(T ? E) | Null`,
+              // `Null`, or an abstract type refined by a GADT constraint), so do not rederive
+              // the component types from it later.
+              val MaybeType.Exact(componentTp, _) = unapp.tpe.widen.runtimeChecked
+              val test =
+                if fn.symbol == defn.Ok_unapply then
+                  // The error type is only used to optimize the test. Take it from the
+                  // scrutinee if possible, and otherwise assume that it can be anything.
+                  val errTp = arg.tpe.widen.stripNull().baseType(defn.MaybeClass) match
+                    case MaybeType.Exact(_, scrutErrTp) => scrutErrTp
+                    case _ => defn.AnyType
+                  IsOkTest(componentTp, errTp)
+                else IsErrTest(componentTp)
+              def plan(argSym: Symbol) =
+                unappResultPlan(unapp, args, argSym, unappType, wasUnaryNamedTupleSelectArgForNamedTuple, test)
+              arg match
+                case arg: Ident if arg.symbol.isTerm => plan(arg.symbol)
+                case _ => letAbstract(arg)(plan) // e.g. a cast inserted for a GADT constraint
             case _ =>
               letAbstract(unapp): unappResult =>
                 unappResultPlan(unapp, args, unappResult, unappType, wasUnaryNamedTupleSelectArgForNamedTuple, NonEmptyTest)
@@ -479,7 +511,7 @@ object PatternMatcher {
         else {
           assert(isGetMatch(unappType))
           val argsPlan = {
-            val get = getOfGetMatch(ref(unappResult), nonEmptyTest == IsErrTest)
+            val get = getOfGetMatch(ref(unappResult), nonEmptyTest)
             if (isUnapplySeq)
               letAbstract(get) { getResult =>
                 if unapplySeqTypeElemTp(get.tpe).exists then
@@ -901,9 +933,13 @@ object PatternMatcher {
           case SeqPlan(hd, tl) => isTestFree(hd) && isTestFree(tl)
 
         def isDual(test1: Test, test2: Test, scrut: Tree) = test1 match
-          case IsOkTest =>
+          case IsOkTest(_, _) =>
             test2 match
-              case IsErrTest => true
+              case IsErrTest(errTp) =>
+                // `IsOkTest` fails on `null`. If `IsErrTest` fails on `null` as well, the
+                // tests are dual only if the scrutinee cannot be `null`, which is not
+                // the case for scrutinees such as `(T ? E) | Null`.
+                errTp.canBeNull || !(defn.NullType <:< scrut.tpe.widen)
               case EqualTest(tree) => tree.tpe.isRef(defn.NullClass) && errorsAreNull(scrut)
               case _ => false
           case _ =>
@@ -940,24 +976,28 @@ object PatternMatcher {
 
     // ----- Generating trees from plans ---------------
 
+    /** The condition that a maybe value `scrutinee` with error type `errArg` is an `Ok` */
+    private def okCondition(scrutinee: Tree, errArg: Type): Tree =
+      val test = scrutinee.nullTest(cond = false)
+      if errArg.isNullType then test
+      else test.and(scrutinee.isInstance(defn.FailClass.typeRef).not)
+
     /** The condition a test plan rewrites to */
     private def emitCondition(plan: TestPlan): Tree =
       val scrutinee = plan.scrutinee
       (plan.test: @unchecked) match
-        case NonEmptyTest | IsOkTest =>
+        case IsOkTest(_, errArg) =>
+          okCondition(scrutinee, errArg)
+        case NonEmptyTest =>
           scrutinee.tpe.widenDealias match
             case MaybeType(_, errArg) =>
-              val test = scrutinee.nullTest(cond = false)
-              if errArg.isNullType
-              then test
-              else test.and(scrutinee.isInstance(defn.FailClass.typeRef).not)
+              okCondition(scrutinee, errArg)
             case _ =>
               constToLiteral(
                 scrutinee
                   .select(nme.isEmpty, _.info.isParameterless)
                   .select(nme.UNARY_!, _.info.isParameterless))
-        case IsErrTest =>
-          val MaybeType(_, errTp) = scrutinee.tpe.widen.runtimeChecked
+        case IsErrTest(errTp) =>
           val typeTest = scrutinee.isInstance(defn.FailClass.typeRef)
           if errTp <:< defn.NullType then scrutinee.nullTest(cond = true)
           else if errTp.canBeNull then scrutinee.nullTest(cond = true).or(typeTest)

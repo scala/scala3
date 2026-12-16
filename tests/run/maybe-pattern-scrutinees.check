@@ -1,0 +1,5 @@
+List(Ok(1), Err(x), Err(null))
+List(Ok(1), Err(x), Err(null))
+List(1, 0)
+List(Ok(2), Err(3))
+List(Ok(null), Ok(s), Err)
