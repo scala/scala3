@@ -31,10 +31,10 @@ class Buf[A] extends Stateful:
           elems = newelems
         }
       }
-      elems(end) = elem.asInstanceOf[AnyRef] // error
-        // cannot call update method on Array[A] since it is read-only.
-        // elems is of type Array[A] since the self type is pure, so this
-        // has type ArrayBuffer[A], which means that this.elems is read-only.
+      elems(end) = elem.asInstanceOf[AnyRef] // ok
+        // this.elems is read-only since the self type is pure, so that this
+        // has type ArrayBuffer[A]. But updates of an array through a field
+        // that is marked @untrackedCaptures are not checked.
       end += 1
       this
     }

@@ -830,10 +830,11 @@ class CheckCaptures extends Recheck, SymTransformer:
         case _ => denot
 
       // Don't allow update methods to be called unless the qualifier captures
-      // an exclusive reference.
+      // an exclusive reference, or it is an array stored in an @untrackedCaptures field.
       if tree.symbol.isUpdateMethod then
-        checkUpdate(qualType, tree.srcPos):
-          i"Cannot call update ${tree.symbol} of ${qualType.showRef}"
+        if !isUntrackedArrayUpdate(tree) then
+          checkUpdate(qualType, tree.srcPos):
+            i"Cannot call update ${tree.symbol} of ${qualType.showRef}"
       else if tree.symbol.isConstructor && tree.symbol.owner.isUpdateClass then
         // Creating an instance of an update class requires exclusive access
         // to the enclosing object. 
