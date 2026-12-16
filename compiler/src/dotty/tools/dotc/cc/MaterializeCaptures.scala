@@ -7,6 +7,7 @@ import Types.*, Symbols.*, Contexts.*, Annotations.*, Flags.*, Names.*, Decorato
 import Phases.Phase
 import DenotTransformers.DenotTransformer
 import StdNames.nme
+import NameOps.isReplWrapperName
 import ast.{tpd, untpd}
 import config.Printers.capt
 import util.{EqHashMap, SimpleIdentitySet}
@@ -669,6 +670,42 @@ class MaterializeCaptures(
                   tpt = TypeTree(reified).withSpan(selfTptSpan).withAttachmentsFrom(impl1.self.tpt))
             cpy.Template(impl1)(self = self1)
 
+      /** Materialize inferred `useSet` (and for exempt `ModuleClass`es, non-module field
+       *  captures) as a `@retains` annotation on `cls` so `Pickler` records them in TASTy
+       *  and separate compilation sees them via `CaptureOps.useSet` and `Setup.transformSym`.
+       */
+      private def materializeUseSet(cls: ClassSymbol)(using Context): Unit =
+        if !cls.isLocal && !cls.name.isReplWrapperName && !cls.hasAnnotation(defn.RetainsAnnot) then
+          val elems = inContext(ccCtx.withOwner(cls)):
+            if !cls.isExemptFromExplicitChecks then Nil
+            else
+              val uses = cls.useSet.elems
+              val fieldElems: SimpleIdentitySet[Capability] =
+                if cls.is(ModuleClass) && !cls.derivesFromCapability then
+                  val (fieldRefs, fields) = cls.capturesImpliedByFields(cls.appliedRef)
+                  if fields.forall(_.is(Module)) then SimpleIdentitySet.empty
+                  else fieldRefs.elems
+                else SimpleIdentitySet.empty
+              (uses ++ fieldElems).toList.filterNot: c =>
+                c.core match
+                  case t: ThisType => t.cls == cls
+                  case t: TermRef => cls.is(ModuleClass) && t.symbol == cls.sourceModule
+                  case _ => false
+          if elems.nonEmpty then
+            val reified = reifyCapturingType(
+              CapturingType(cls.appliedRef, CaptureSet(elems*)), cls.appliedRef, cls,
+              initialVariance = 1, reportErrors = false
+            )(using ccCtx.withOwner(cls))
+            reified match
+              case AnnotatedType(_, ann: RetainingAnnotation)
+              if !(ann.retainedType eq defn.NothingType) =>
+                val retainsAnn =
+                  if ann.symbol == defn.RetainsAnnot then ann
+                  else RetainingAnnotation(defn.RetainsAnnot, ann.retainedType)
+                capt.println(i"materialize useSet of $cls: $retainsAnn")
+                cls.addAnnotation(retainsAnn)
+              case _ =>
+
       override def transform(tree: Tree)(using Context): Tree = tree match
         case tree: ValDef =>
           val sym = tree.symbol
@@ -695,8 +732,10 @@ class MaterializeCaptures(
             cpy.DefDef(tree)(paramss = paramss1, tpt = tpt1, rhs = transform(tree.rhs))
           finally inInline = savedInline
         case tree @ TypeDef(_, impl: Template) if tree.symbol.isClass =>
+          val cls = tree.symbol.asClass
           val impl1 = transform(impl).asInstanceOf[Template]
-          cpy.TypeDef(tree)(rhs = materializeSelfType(tree.symbol.asClass, impl1))
+          materializeUseSet(cls)
+          cpy.TypeDef(tree)(rhs = materializeSelfType(cls, impl1))
         case tree @ Typed(expr, tpt: InferredTypeTree) if inInline =>
           cpy.Typed(tree)(transform(expr), markInferredTpt(tpt, cleanRetains(tpt.tpe)))
         case tree: TypeTree if tree.isInferredTypeTree =>
