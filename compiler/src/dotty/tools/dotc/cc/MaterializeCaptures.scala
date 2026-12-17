@@ -197,7 +197,7 @@ class MaterializeCaptures(
           val elems = reifyElems(refs :: Nil, parent1)
           if elems.isEmpty then parent1 match
             case AnnotatedType(_, _: RetainingAnnotation) => parent1
-            case _ if parent1.derivesFromCapability && parent1.typeParams.isEmpty && !parent1.isSingleton =>
+            case _ if parent1.derivesFromCapabilityKeepOpaques && parent1.typeParams.isEmpty && !parent1.isSingleton =>
               AnnotatedType(parent1, RetainingAnnotation(defn.RetainsAnnot, defn.NothingType))
             case _ => parent1
           else parent1 match
@@ -264,7 +264,7 @@ class MaterializeCaptures(
           val mbrInfo = atPhase(ccPhase.prev)(parent1.memberInfo(origMbr))
           val widenedRinfo = rinfo match
             case ref: TermRef =>
-              if (origMbr.info.isSingleton || mbrInfo.isSingleton)
+              if (atPhase(ccPhase.prev)(origMbr.is(Tracked)) || origMbr.info.isSingleton || mbrInfo.isSingleton)
                   && isPicklableTermRef(ref)
                   && !leakedPrivateIn(ref, allowLocalParamAccessor = false).exists
               then ref
