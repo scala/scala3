@@ -924,6 +924,10 @@ object Build {
     Compile / unmanagedResourceDirectories := Seq(baseDirectory.value / "resources"),
     Test    / unmanagedSourceDirectories   := Seq(baseDirectory.value / "test"),
     Test    / unmanagedResourceDirectories := Seq(baseDirectory.value / "test-resources"),
+    // The REPL only resolves from Maven Central by default, its tests fall back to a mirror of it.
+    // `coursier.repositories` is of no use to it, and makes coursier read its user agent before the REPL sets its own.
+    Test / javaOptions --= MavenCentralFallback.javaOptions,
+    Test / javaOptions += s"-Ddotty.tests.repl.fallbackRepositories=${MavenCentralFallback.googleMirror}",
     // All the dependencies needed by the REPL
     libraryDependencies ++= Seq(
       Dependencies.jlineReader,
