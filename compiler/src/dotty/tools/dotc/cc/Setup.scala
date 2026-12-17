@@ -223,8 +223,10 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
                 case None => sym.info
             else if isByNameParam(sym) then Recheck.mapExprType(sym.info)
             else sym.info
-          toResultInReturnType(sym):
+          val newInfo = toResultInReturnType(sym):
             transformExplicitType(oldInfo, sym)(using symCtx)
+          if sym.hasAnnotation(defn.UncheckedCapturesAnnot) then makeUnchecked(newInfo)
+          else newInfo
       if Synthetics.needsTransform(symd) then
         Synthetics.transform(symd, mappedInfo)
       else if sym.isClass && !sym.is(CaptureChecked) then
