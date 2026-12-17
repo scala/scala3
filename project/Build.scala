@@ -780,7 +780,7 @@ object Build {
         s"-Dplugin.scalaVersion=${dottyVersion}",
         s"-Dplugin.scala2Version=${Versions.scala2Version}",
         s"-Dplugin.scalaJSVersion=${scalaJSVersion}",
-      ) ++ UserAgent.javaOptions,
+      ) ++ UserAgent.javaOptions ++ MavenCentralFallback.sbtOptions((ThisBuild / baseDirectory).value),
       scriptedBufferLog := true,
       scripted := scripted.dependsOn(
         (`scala3-sbt-bridge-bootstrapped` / publishLocalBin),
@@ -2592,7 +2592,8 @@ object Build {
           case _ =>
             Seq()
         }
-        sbtProps
+        // Likewise for the fallback to a mirror of Maven Central
+        sbtProps ++ MavenCentralFallback.sbtOptions((ThisBuild / baseDirectory).value)
       }
     )
 
