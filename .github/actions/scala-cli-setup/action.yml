@@ -1,0 +1,38 @@
+name: Set up Scala CLI
+description: >
+  VirtusLab/scala-cli-setup, retried with Google's mirror of Maven Central if it fails, as when
+  Maven Central rate-limits us (HTTP 429).
+  Its `cs install` resolves Scala CLI from the repositories of its app descriptor (Maven Central)
+  only, so the mirror can't be a fallback repository there, as it is elsewhere (see
+  project/repositories). Rather, the retry rewrites Maven Central URLs to the mirror
+  (COURSIER_MIRRORS). The first attempt still goes to Maven Central, as the mirror lags it by up to
+  a week.
+inputs:
+  jvm:
+    description: The JVM to install (the `jvm` input of VirtusLab/scala-cli-setup, same default)
+    required: false
+    default: temurin:17
+  apps:
+    description: Extra applications to install (the `apps` input of VirtusLab/scala-cli-setup, same default)
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - id: maven-central
+      uses: VirtusLab/scala-cli-setup@0b57d2d7e6e84c3210bdd617e0b4267a67b6c8a5 # v1.20.0
+      continue-on-error: true
+      env:
+        # give up on a rate-limiting Maven Central after 30s (rather than 5 minutes on the CI), so
+        # that the retry below kicks in sooner
+        COURSIER_MAX_THROTTLE_WAIT: 30s
+      with:
+        jvm: ${{ inputs.jvm }}
+        apps: ${{ inputs.apps }}
+    - if: steps.maven-central.outcome == 'failure'
+      uses: VirtusLab/scala-cli-setup@0b57d2d7e6e84c3210bdd617e0b4267a67b6c8a5 # v1.20.0
+      env:
+        COURSIER_MIRRORS: ${{ github.action_path }}/google-maven-central-mirror.properties
+      with:
+        jvm: ${{ inputs.jvm }}
+        apps: ${{ inputs.apps }}
