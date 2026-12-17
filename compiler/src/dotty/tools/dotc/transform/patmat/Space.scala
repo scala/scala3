@@ -362,6 +362,7 @@ object SpaceEngine {
    */
   def intersectUnrelatedAtomicTypes(tp1: Type, tp2: Type)(sp: Typ | Prod)(using Context): Space = trace(i"intersectUnrelatedAtomicTypes($tp1, $tp2)(${sp.className})") {
     // Precondition: !isSubType(tp1, tp2) && !isSubType(tp2, tp1).
+    def isMaybe(tp: Type) = MaybeType.Exact.unapply(tp).isDefined
     def intersection = sp match
       case sp: Prod => sp.copy(AndType(tp1, tp2))
       case sp: Typ  => sp.copy(AndType(tp1, tp2))
@@ -372,6 +373,24 @@ object SpaceEngine {
       // unrelated numeric value classes can equal each other, so let's not consider type space intersection empty
       intersection
     else if isPrimToBox(tp1, tp2) || isPrimToBox(tp2, tp1) then intersection
+    else if isMaybe(tp1) != isMaybe(tp2) then
+      // A maybe type `T ? E` and a type `U` that is not a maybe type are not subtypes of
+      // each other, but the `Ok` values of `T ? E` may be represented by values of `T`,
+      // which can be values of `U`. The same holds if `U`
+      // is a supertype of `Valid` and `Fail`, such as `AnyRef`.
+      val (maybeTp, other) = if isMaybe(tp1) then (tp1, tp2) else (tp2, tp1)
+      val MaybeType.Exact(resTp, _) = maybeTp: @unchecked
+      if defn.MaybeCaseClass.typeRef <:< other then
+        sp match
+          case sp: Prod => sp.copy(maybeTp)
+          case sp: Typ => sp.copy(maybeTp)
+      else if resTp.isNotNullNorMaybe && TypeComparer.provablyDisjoint(resTp, other) then Empty
+      else
+        // `T ? E & U` would be considered uninhabited, so use `(T & U) ? Nothing` instead
+        val okTp = MaybeType(AndType(resTp, other), defn.NothingType)
+        sp match
+          case sp: Prod => sp.copy(okTp)
+          case sp: Typ => sp.copy(okTp)
     else if TypeComparer.provablyDisjoint(tp1, tp2) then Empty
     else intersection
   }
@@ -527,6 +546,15 @@ object SpaceEngine {
       case tp @ AppliedType(tycon, args) if tycon.typeSymbol.isPatternBound =>
         WildcardType
 
+      case MaybeType.Exact(resTp, errTp) if isTyped =>
+        // A type test against `T ? E` is a test against the erasure of `T ? E`, which
+        // depends on `T` and `E`, so keep them. A typed pattern does not match `null`,
+        // so it does not cover the `Err(null)` values.
+        val errTp1 = erase(errTp, inArray, isValue = false, isTyped = true)
+        MaybeType(
+          erase(resTp, inArray, isValue = false, isTyped = true),
+          if errTp1.isNullType then defn.NothingType else errTp1.stripNull())
+
       case tp @ AppliedType(tycon, args) =>
         val inArray = tycon.isRef(defn.ArrayClass) || tp.translucentSuperType.isRef(defn.ArrayClass)
         val args2 =
@@ -579,7 +607,28 @@ object SpaceEngine {
       tp1.isTupleXXLExtract(tp2) // See isTupleXXLExtract, fixes TupleXXL parameter type
       || tp1 <:< tp2
       || tp1.widenSingleton.isNullType && isNullableMaybe(tp2)
+      || isMaybeNothingUnder(tp1, tp2)
+      || isOkValueOfMaybe(tp1, tp2)
   }
+
+  /** Is `tp2` a maybe type `T ? E` and `tp1` a type of values that represent `Ok`s of it?
+   *  That holds if `tp1 <: T` and `tp1` is neither nullable nor a maybe type: such
+   *  values are not wrapped in a `Valid`, so a type test against `tp2` matches them,
+   *  even though `tp1` is not a subtype of `tp2`.
+   */
+  private def isOkValueOfMaybe(tp1: Type, tp2: Type)(using Context): Boolean = tp2 match
+    case MaybeType.Exact(resTp, _) =>
+      tp1.isNotNullNorMaybe && tp1 <:< resTp
+    case _ => false
+
+  /** Is `tp1` a maybe type `T ? Nothing` whose values are represented by values of `T`,
+   *  where `T <: tp2`? Then a type test against `tp2` covers `tp1`, even though
+   *  `tp1` is not a subtype of `tp2`.
+   */
+  private def isMaybeNothingUnder(tp1: Type, tp2: Type)(using Context): Boolean = tp1 match
+    case MaybeType.Exact(resTp, errTp) =>
+      errTp.isNothingType && resTp.isNotNullNorMaybe && resTp <:< tp2
+    case _ => false
 
   /** Is `tp` a maybe type `T ? E`, or bounded by one, where `E` can be `null`,
    *  so that `null` is one of its values? For a concrete maybe type this coincides

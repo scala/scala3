@@ -1007,7 +1007,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
    */
   private def eraseMaybe(tp: AppliedType)(using Context): Type =
     val arg :: errArg :: Nil = tp.args: @unchecked
-    if arg.isNotNull && arg.derivesFrom(defn.ObjectClass) && errArg.isBottomTypeAfterErasure
+    if arg.isNotNullObjectForErasure && errArg.isBottomTypeAfterErasure
     then apply(arg)
     else defn.ObjectType
 

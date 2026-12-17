@@ -142,6 +142,16 @@ object TypeTestsCasts {
           case defn.ArrayOf(tpE)   => recur(tpE, tpT)
           case _                   => recur(defn.AnyType, tpT)
         }
+      case MaybeType.Exact(resTp, _) if !erasure(P).isRef(defn.ObjectClass) =>
+        // `T ? E` erases to the erasure of `T` (see `TypeErasure.eraseMaybe`), and its
+        // values are then exactly the values of `T` besides `null`.
+        // So check the test as a test against `T`.
+        // If `X` is a maybe type `U ? F`, a value that passes the test is an `Ok` of `X`
+        // with type `U`. Otherwise it has type `X`. (It cannot be a `Valid` or a `Fail`, since
+        // the erasure of `T` is a class other than `Object`.)
+        X.widenDealias match
+          case MaybeType.Exact(xRes, _) => recur(xRes, resTp)
+          case _ => recur(X, resTp)
       case tpe @ AppliedType(tycon, targs) if !trustTypeApplication =>
         X.widenDealias match {
           case OrType(tp1, tp2) =>
@@ -224,6 +234,8 @@ object TypeTestsCasts {
                // it can happen in `(3: Boolean | Int).isInstanceOf[Int]`
             !testCls.isDerivedValueClass &&
                // we don't have the logic to handle derived value classes
+            foundCls != defn.MaybeClass &&
+               // a maybe value is represented by a value of its result type, `null` or a `Fail`
             !ctx.platform.typeMightBeSubtypeAtRuntime(foundCls, testCls)
 
           /** Check whether a runtime test that a value of `foundCls` can be a `testCls`

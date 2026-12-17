@@ -398,6 +398,31 @@ object Types extends TypeUtils, TypeApplications {
       case OrType(tp1, tp2) => tp1.isNotNull(norMaybe) && tp2.isNotNull(norMaybe)
       case _ => false
 
+    /** Is `tp` a type whose values are non-null instances of `Object`, assuming
+     *  explicit nulls? This decides the erasure of maybe types, so unlike `isNotNull`
+     *  it must not depend on the context: it ignores `Mode.SafeNulls`,
+     *  and looks through opaque aliases.
+     */
+    final def isNotNullObjectForErasure(using Context): Boolean = this match
+      case tp: TypeRef if tp.symbol.isClass =>
+        val cls = tp.symbol
+        cls.derivesFrom(defn.ObjectClass)
+        && cls != defn.NullClass && cls != defn.NothingClass
+      case FlexibleType(_) | MaybeType.Exact(_, _) =>
+        false
+      case tp: AppliedType if tp.tycon.typeSymbol.isClass =>
+        tp.tycon.isNotNullObjectForErasure
+      case tp: ConstantType =>
+        tp.value.value != null && tp.underlying.isNotNullObjectForErasure
+      case tp: TypeProxy =>
+        tp.translucentSuperType.isNotNullObjectForErasure
+      case AndType(tp1, tp2) =>
+        tp1.isNotNullObjectForErasure || tp2.isNotNullObjectForErasure
+      case OrType(tp1, tp2) =>
+        tp1.isNotNullObjectForErasure && tp2.isNotNullObjectForErasure
+      case _ =>
+        false
+
     /** Is this type guaranteed not to have `null` as a value? */
     final def isNotNull(using Context): Boolean = isNotNull(norMaybe = false)
 

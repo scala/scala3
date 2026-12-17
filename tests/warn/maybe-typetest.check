@@ -1,46 +1,62 @@
 -- [E165] Type Warning: tests/warn/maybe-typetest.scala:8:12 -----------------------------------------------------------
-8 |    case y: String? => println(y)       // warn typetest // warn unmatchable
+8 |    case y: String? => println(y)       // warn unmatchable
   |            ^^^^^^^
   |            pattern selector should be an instance of Matchable,
   |            but it has unmatchable type T instead
   |
   | longer explanation available when compiling with `-explain`
--- [E165] Type Warning: tests/warn/maybe-typetest.scala:14:12 ----------------------------------------------------------
-14 |    case y: Option[String] => println(y)// warn typetest // warn unmatchable
+-- [E165] Type Warning: tests/warn/maybe-typetest.scala:23:12 ----------------------------------------------------------
+23 |    case y: Option[String] => println(y)// warn typetest // warn unmatchable
    |            ^^^^^^^^^^^^^^
    |            pattern selector should be an instance of Matchable,
    |            but it has unmatchable type T instead
    |
    | longer explanation available when compiling with `-explain`
--- [E030] Match case Unreachable Warning: tests/warn/maybe-typetest.scala:12:9 -----------------------------------------
-12 |    case _ =>                           // warn unreachable
+-- [E030] Match case Unreachable Warning: tests/warn/maybe-typetest.scala:27:9 -----------------------------------------
+27 |    case _ =>                           // warn unreachable
    |         ^
    |         Unreachable case
--- [E030] Match case Unreachable Warning: tests/warn/maybe-typetest.scala:18:9 -----------------------------------------
-18 |    case _ =>                           // warn unreachable
+-- [E030] Match case Unreachable Warning: tests/warn/maybe-typetest.scala:44:7 -----------------------------------------
+44 |  case s: String => 1                   // warn unreachable
+   |       ^^^^^^^^^
+   |       Unreachable case
+-- [E030] Match case Unreachable Warning: tests/warn/maybe-typetest.scala:70:7 -----------------------------------------
+70 |  case _ => 2                           // warn unreachable
+   |       ^
+   |       Unreachable case
+-- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:17:9 ----------------------------------------
+17 |    case y: Int? => println(y)          // warn typetest
    |         ^
-   |         Unreachable case
--- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:8:9 -----------------------------------------
-8 |    case y: String? => println(y)       // warn typetest // warn unmatchable
-  |         ^
-  |      the type test for String? cannot be checked at runtime because its type arguments can't be determined from T
-  |
-  | longer explanation available when compiling with `-explain`
--- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:11:9 ----------------------------------------
-11 |    case y: String? => println(y)       // warn typetest?
-   |         ^
-   |the type test for String? cannot be checked at runtime because its type arguments can't be determined from T ? Nothing
+   |the type test for Int? cannot be checked at runtime because its type arguments can't be determined from T ? Nothing
    |
    | longer explanation available when compiling with `-explain`
--- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:14:9 ----------------------------------------
-14 |    case y: Option[String] => println(y)// warn typetest // warn unmatchable
+-- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:20:9 ----------------------------------------
+20 |    case y: (String ? Int) => println(y) // warn typetest
+   |         ^
+   |the type test for String ? Int cannot be checked at runtime because its type arguments can't be determined from T ? Nothing
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:23:9 ----------------------------------------
+23 |    case y: Option[String] => println(y)// warn typetest // warn unmatchable
    |         ^
    |the type test for Option[String] cannot be checked at runtime because its type arguments can't be determined from T
    |
    | longer explanation available when compiling with `-explain`
--- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:17:9 ----------------------------------------
-17 |    case y: Option[String] => println(y)// warn typetest
+-- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:26:9 ----------------------------------------
+26 |    case y: Option[String] => println(y)// warn typetest
    |         ^
    |the type test for Option[String] cannot be checked at runtime because its type arguments can't be determined from Some[T]
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:55:7 ----------------------------------------
+55 |  case y: List[Int]? => 1                // warn typetest
+   |       ^
+   |the type test for List[Int]? cannot be checked at runtime because its type arguments can't be determined from Seq[Any]
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E092] Pattern Match Unchecked Warning: tests/warn/maybe-typetest.scala:63:7 ----------------------------------------
+63 |  case y: List[Int]? => 1                // warn typetest
+   |       ^
+   |the type test for List[Int]? cannot be checked at runtime because its type arguments can't be determined from Seq[Any]
    |
    | longer explanation available when compiling with `-explain`
