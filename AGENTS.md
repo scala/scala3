@@ -54,6 +54,19 @@ Test annotations (magic comments):
 - `// anypos-error` - Expect an error with position that can't be annotated
 - `// scalajs: --skip` - Skip this test for Scala.js
 
+## Dependencies
+
+The artifacts the build and its sbt plugins depend on are pinned, with their hashes, in `project/dependencies.lock`. The CI fails if the resolved artifacts differ from it.
+
+After adding, removing or bumping a dependency (including sbt plugins, the reference compiler, Scala 2 and Scala.js):
+- `sbt --client dependencyLockWrite` - Regenerate the lock file
+- `sbt --client dependencyLockVerify` - Check its hashes against the checksums published on Maven Central
+- Commit `project/dependencies.lock` with the change; its diff should only show the artifacts you meant to change and their transitive dependencies
+
+`sbt --client dependencyLockCheck` checks the resolved artifacts against the lock file. Never edit the lock file by hand, and do not regenerate it to silence a hash mismatch of an artifact you did not change.
+
+See `docs/_docs/contributing/procedures/dependencies.md`.
+
 ## Bootstrapping
 
 The compiler has two configurations:
