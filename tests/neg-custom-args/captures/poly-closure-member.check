@@ -4,5 +4,5 @@
   |          value l needs an explicit type because the inferred type does not conform to
   |          the type that is externally visible in other compilation units.
   |
-  |           Inferred type          : List[[C^] -> (f: p.File^{C}) ->'s1 p.File^{f}]
-  |           Externally visible type: List[[C^] -> (f: p.File) -> p.File]
+  |           Inferred type          : List[[C^] => (f: p.File^{C}) ->'s1 p.File^{f}]
+  |           Externally visible type: List[[C^] => (f: p.File) -> p.File]

@@ -245,10 +245,9 @@ trait TypesSupport:
         def parsePolyFunction(info: TypeRepr): SSignature = info match {
           case t: PolyType =>
             val paramBounds = getParamBounds(t)
-            val rest = inner(t.resType, skipThisTypePrefix)
-            // Type application is pure, the capture sets belong to the function in `rest`
-            val arrow = if ccEnabled then ccToggle(keyword(" -> ").l, keyword(" => ").l, CaptureHints.polyArrow) else keyword(" => ").l
-            plain("[").l ++ paramBounds ++ plain("]").l ++ arrow ++ rest
+            val method = t.resType.asInstanceOf[MethodType]
+            val rest = parseDependentFunctionType(method)
+            plain("[").l ++ paramBounds ++ plain("]").l ++ keyword(" => ").l ++ rest
           case other => noSupported(s"Not supported type in refinement $info")
         }
 
