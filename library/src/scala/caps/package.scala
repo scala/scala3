@@ -216,7 +216,9 @@ object unsafe:
    *      has type A. The `b` field does not contribute its `any`.
    *
    *   3. Allows a field to be declarewd in a class that does not extend Stateful,
-   *      and suppresses checks for updates to the field.
+   *      and suppresses checks for updates to the field. If the field holds an
+   *      array, checks for updates to the elements of the array through the field
+   *      are suppressed as well.
    *
    *  @note This should go into annotations. For now it is here, so that we
    *  can experiment with it quickly between minor releases

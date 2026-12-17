@@ -3841,7 +3841,10 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       val argType =
         if (arg1.isInstanceOf[Bind]) arg1.tpe.widen // bound symbol is not accessible outside of Bind node
         else arg1.tpe.widenIfUnstable
-      val annotatedTpt = TypeTree(AnnotatedType(argType, Annotation(annot1)))
+      // The type is computed from the type of `arg1`, so it counts as inferred.
+      // This matters for capture checking, which checks explicitly written types
+      // for well-formedness, but recomputes captures in inferred types.
+      val annotatedTpt = TypeTree(AnnotatedType(argType, Annotation(annot1)), inferred = true)
       assignType(cpy.Typed(tree)(arg2, annotatedTpt), annotatedTpt)
     }
   }

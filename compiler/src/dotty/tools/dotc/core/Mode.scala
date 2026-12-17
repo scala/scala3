@@ -161,6 +161,14 @@ object Mode {
   /** We are synthesizing the receiver of an extension method */
   val SynthesizeExtMethodReceiver: Mode = newMode(23, "SynthesizeExtMethodReceiver")
 
+  /** Allow frozen subtype comparisons to record dependent sets of capture set
+   *  variables. Used for override checks during capture checking.
+   *  Reuses the value of SynthesizeExtMethodReceiver to save Mode bits.
+   *  This is OK since SynthesizeExtMethodReceiver is only set and tested during Typer,
+   *  and CCConstrainCaptureVars only has an effect during phase CheckCaptures.
+   */
+  val CCConstrainCaptureVars = SynthesizeExtMethodReceiver
+
   /** Are we trying to find a hidden implicit? */
   val FindHiddenImplicits: Mode = newMode(24, "FindHiddenImplicits")
 

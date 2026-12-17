@@ -747,8 +747,14 @@ class CheckCaptures extends Recheck, SymTransformer:
         //  - as a path if it is a member of some tracked object
         //  - by itself if it is not a method
         tree.tpe.stripped match
-          case TermRef(prefix: (TermRef | ThisType), _) if prefix.isTracked =>
-            markPathFree(prefix, PathSelectionProto(sym, pt, tree), tree)
+          case ref @ TermRef(prefix: (TermRef | ThisType), _) if prefix.isTracked =>
+            if sym.is(Lazy) && ctx.owner.isContainedIn(sym.owner.skipWeakOwner) then
+              // A lazy val or object in some enclosing scope. The call captures already
+              // cover its initialization, so we charge the lazy val itself instead of
+              // its prefix.
+              markPathFree(ref, pt, tree)
+            else
+              markPathFree(prefix, PathSelectionProto(sym, pt, tree), tree)
           case _ =>
             if !sym.is(Method) then
               markPathFree(sym.termRef, pt, tree)
@@ -830,10 +836,11 @@ class CheckCaptures extends Recheck, SymTransformer:
         case _ => denot
 
       // Don't allow update methods to be called unless the qualifier captures
-      // an exclusive reference.
+      // an exclusive reference, or it is an array stored in an @untrackedCaptures field.
       if tree.symbol.isUpdateMethod then
-        checkUpdate(qualType, tree.srcPos):
-          i"Cannot call update ${tree.symbol} of ${qualType.showRef}"
+        if !isUntrackedArrayUpdate(tree) then
+          checkUpdate(qualType, tree.srcPos):
+            i"Cannot call update ${tree.symbol} of ${qualType.showRef}"
       else if tree.symbol.isConstructor && tree.symbol.owner.isUpdateClass then
         // Creating an instance of an update class requires exclusive access
         // to the enclosing object. 
@@ -1040,8 +1047,26 @@ class CheckCaptures extends Recheck, SymTransformer:
       then
         arg.putAttachment(NoWiden, ())
       val instantiatedFormal = globalCapToLocal(formal, Origin.Formal(pref, meth))
-      val argType = recheck(arg, instantiatedFormal)
-        .showing(i"recheck arg $arg vs $instantiatedFormal = $result", capt)
+      // An argument of a parent constructor call that is passed to a parameter marked
+      // @untrackedCaptures or @constructorOnly does not become a tracked capture of the
+      // class instance. Like the argument of a `new` expression, it is evaluated when the
+      // instance is created, so it is checked in the environment enclosing the class.
+      // This also holds for constructor calls nested in parent arguments, as long as
+      // they are evaluated directly in the class environment (i.e. not in a closure).
+      val isUntrackedParentArg = ctx.property(ParentCallFrom) match
+        case Some(fromCls) if fromCls == curEnv.owner && meth.isConstructor =>
+          val param = meth.paramNamed(pref.paramName)
+          param.hasAnnotation(defn.UntrackedCapturesAnnot)
+          || param.hasAnnotation(defn.ConstructorOnlyAnnot)
+        case _ => false
+      val savedEnv = curEnv
+      if isUntrackedParentArg then curEnv = curEnv.outer
+      val argType =
+        try
+          recheck(arg, instantiatedFormal)
+            .showing(i"recheck arg $arg vs $instantiatedFormal = $result", capt)
+        finally
+          curEnv = savedEnv
       if formal.hasAnnotation(defn.ConsumeAnnot) then
         // The @consume annotation is added to `formal` when creating methods types.
         // See [[MethodTypeCompanion.adaptParamInfo]].
@@ -1600,10 +1625,25 @@ class CheckCaptures extends Recheck, SymTransformer:
      *   - Interpolate contravariant capture set variables in result type unless
      *     def is anonymous.
      */
+    /** The definitions of the methods that are currently rechecked */
+    private val enclosingDefs = util.EqHashMap[Symbol, DefDef]()
+
+    /** The expected type of a returned expression is the type of the result type tree of
+     *  the method, like for the last expression of the method's body. We cannot use the
+     *  result type in the method's info, since there a root capability of the result type
+     *  is mapped to a bound `fresh`, which does not subsume any capabilities.
+     *  Context function types are excluded since they need to be instantiated.
+     */
+    override protected def returnProto(meth: Symbol)(using Context): Type =
+      enclosingDefs.lookup(meth) match
+        case tree: DefDef if tree.tpt.hasNuType && !defn.isContextFunctionType(tree.tpt.nuType) => tree.tpt.nuType
+        case _ => super.returnProto(meth)
+
     override def recheckDefDef(tree: DefDef, sym: Symbol)(using Context): Type =
       if Synthetics.isExcluded(sym) then sym.info
       else {
         val saved = curEnv
+        enclosingDefs(sym) = tree
         val localSet = sym.useSet
         if sym.isAnonymousFunction && !localSet.isConst then
           constrainClosureCaptures(sym, localSet)
@@ -1635,6 +1675,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             // with the body's type, and thereby make it impossible to define lambdas
             // that return fresh results.
             tree.tpt.updNuType(tree.rhs.nuType)
+          enclosingDefs.remove(sym)
           curEnv = saved
       }
 
@@ -2389,11 +2430,12 @@ class CheckCaptures extends Recheck, SymTransformer:
           case _ => widened
       case _ => widened
 
-    /** An actual singleton type should not be widened if the expected type is a
-     *  LhsProto, or a singleton type, or a path selection with a stable value
+    /** An actual singleton type, possibly with a capture set, should not be widened
+     *  if the expected type is a LhsProto, or a singleton type, or a path selection
+     *  with a stable value
      */
     private def noWiden(actual: Type, expected: Type)(using Context): Boolean =
-      actual.isSingleton
+      actual.stripCapturing.isSingleton
       && expected.match
           case expected: PathSelectionProto => !expected.selector.isOneOf(UnstableValueFlags)
           case _ => expected.stripCapturing.isSingleton || expected == LhsProto
@@ -2521,7 +2563,8 @@ class CheckCaptures extends Recheck, SymTransformer:
         t match
           case t: Template =>
             withCollapsedLocalCaps:
-              checkAllOverrides(ctx.owner.asClass, OverridingPairsCheckerCC(_, _, t))
+              inContext(ctx.addMode(Mode.CCConstrainCaptureVars)):
+                checkAllOverrides(ctx.owner.asClass, OverridingPairsCheckerCC(_, _, t))
           case _ =>
         traverseChildren(t)
     end checkOverrides

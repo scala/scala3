@@ -8,7 +8,7 @@ import Capabilities.*
 import util.SrcPos
 import config.Printers.capt
 import config.Feature
-import ast.tpd.Tree
+import ast.tpd.{Tree, Select, stripCast}
 import typer.ProtoTypes.LhsProto
 import StdNames.nme
 
@@ -67,6 +67,15 @@ object Mutability:
     /** A read-only member is a lazy val or a method that is not an update method. */
     def isReadOnlyMember(using Context): Boolean =
       sym.isOneOf(MethodOrLazy) && !sym.isUpdateMethod
+
+    /** Is this a field that is marked with @untrackedCaptures? For a parameter
+     *  accessor, the annotation is on the constructor parameter.
+     */
+    def isUntrackedField(using Context): Boolean =
+      sym.isField
+      && (sym.hasAnnotation(defn.UntrackedCapturesAnnot)
+        || sym.is(ParamAccessor)
+            && sym.owner.primaryConstructor.paramNamed(sym.name).hasAnnotation(defn.UntrackedCapturesAnnot))
 
     private def inExclusivePartOf(cls: Symbol)(using Context): Exclusivity =
       import Exclusivity.*
@@ -153,6 +162,16 @@ object Mutability:
       then ref.readOnly
       else ref
     }.showing(i"Adjust RO $ref vs $pt = $result", capt)
+
+  /** Does `tree` select the `update` method of an array that is stored in a field
+   *  marked with @untrackedCaptures? The elements of such an array can be updated even
+   *  if the type of the field is read-only, just like the field itself can be assigned
+   *  without an exclusivity check.
+   */
+  def isUntrackedArrayUpdate(tree: Select)(using Context): Boolean =
+    tree.symbol.name == nme.update
+    && tree.symbol.owner.isArrayUnderStrictMut
+    && stripCast(tree.qualifier).symbol.isUntrackedField
 
   /** Check that we can call an update method of `qualType` or perform an assignment
    *  of a field of `qualType`.
