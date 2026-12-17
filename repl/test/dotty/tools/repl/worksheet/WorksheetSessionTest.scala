@@ -138,11 +138,12 @@ class WorksheetSessionTest extends WorksheetTest:
     val errors = result.errors
     assertEquals(result.diagnostics.toString, 1, errors.length)
     assertEquals(0, errors.head.position.startLine)
-    assertEquals(
+    val expected =
       """Unable to resolve dependencies: Failed to resolve dependencies: Error downloading com.lihaoyi:os-lib_3:0.0.0-does-not-exist
-        |  not found: https://repo1.maven.org/maven2/com/lihaoyi/os-lib_3/0.0.0-does-not-exist/os-lib_3-0.0.0-does-not-exist.pom""".stripMargin,
-      errors.head.message
-    )
+        |  not found: https://repo1.maven.org/maven2/com/lihaoyi/os-lib_3/0.0.0-does-not-exist/os-lib_3-0.0.0-does-not-exist.pom""".stripMargin
+    // the fallback repositories of the tests (see `DependencyResolver`) are reported as well, after Maven Central
+    val message = errors.head.message
+    assertTrue(message, message.startsWith(expected))
     assertEquals(Nil, result.dependencies)
     checkDetails(result, "res0: Int = 2")
 
