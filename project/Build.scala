@@ -155,6 +155,8 @@ object Build {
 
     // Tests resolve dependencies with coursier, so they need to identify themselves to Maven Central too
     javaOptions ++= UserAgent.javaOptions,
+    // ... and they fall back to a mirror of it
+    javaOptions ++= MavenCentralFallback.javaOptions,
 
     // Keep the repositories we resolve from (see project/repositories) out of the POMs we publish
     pomIncludeRepository := (_ => false),
