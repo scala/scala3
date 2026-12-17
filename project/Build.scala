@@ -156,6 +156,9 @@ object Build {
     // Tests resolve dependencies with coursier, so they need to identify themselves to Maven Central too
     javaOptions ++= UserAgent.javaOptions,
 
+    // Keep the repositories we resolve from (see project/repositories) out of the POMs we publish
+    pomIncludeRepository := (_ => false),
+
     excludeLintKeys ++= Set(
       // We set these settings in `commonSettings`, if a project
       // uses `commonSettings` but overrides `unmanagedSourceDirectories`,
