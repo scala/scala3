@@ -47,3 +47,15 @@ jobs:
       - name: Check the lock file against the checksums published on Maven Central
         if: steps.lock-file.outputs.changed == 'true'
         run: ./project/scripts/sbt dependencyLockVerify
+
+  test-dependency-lock:
+    if: github.event_name != 'pull_request' || !contains(github.event.pull_request.body, '[skip ci]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: coursier/cache-action@ee0650f98295f27a505e4bfd284c9bfaa913a465 # v9.0.1
+      - uses: ./.github/actions/scala-cli-setup
+        with:
+          jvm: corretto:17
+      - name: Test the logic of the dependency lock tasks
+        run: scala-cli test project/scripts/dependencyLock.test.scala

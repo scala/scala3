@@ -51,4 +51,11 @@ The lock file only covers what sbt resolves for the projects of the build and fo
 sbt itself, the builds of the scripted tests and of the community build, the Scala CLI steps of the CI,
 nor the compilers some compilation tests fetch.
 
-The tasks are defined in `project/DependencyLock.scala`.
+## Changing the tasks
+
+The tasks are defined in `project/DependencyLock.scala`, and their logic in `project/DependencyLockFile.scala`,
+which has tests:
+
+```bash
+scala-cli test project/scripts/dependencyLock.test.scala
+```
