@@ -3,7 +3,8 @@ type Accumulator[A]
 object Accumulator {
 
   val usage =
-    use[Int][Int]("asd")
+    use[Int]:
+      "asd"
 
   inline def use[A](using DummyImplicit): [B] => Any => Any = ???
 
