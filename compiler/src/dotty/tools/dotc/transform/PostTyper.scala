@@ -554,11 +554,15 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
 
         tp match
           case FunctionOrMethod(formals, res) =>
-            // A polymorphic closure `[X] => (x: A) => b` is an anonymous function with
-            // type parameters `X` whose right hand side is the closure `(x: A) => b`,
-            // so the result type `res` always corresponds to `mdef.rhs`.
+            // A polymorphic closure `[X] => (x: A) => b` is a single anonymous function
+            // with type parameters `X` and term parameters `x`. Its type is a `PolyType`
+            // whose result is the `MethodType` of the term parameters, so after the
+            // type parameters we continue with the same closure.
+            val rhs1 = formals match
+              case (_: TypeBounds) :: _ => rhs
+              case _ => mdef.rhs
             val formals1 = formals.mapConserve(makeFormalDeclared)
-            tp.derivedFunctionOrMethod(formals1, makeFormalsDeclared(res, mdef.rhs))
+            tp.derivedFunctionOrMethod(formals1, makeFormalsDeclared(res, rhs1))
           case _ => tp
       case _ => tp
 
@@ -757,6 +761,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
         case tree: ValDef =>
           annotateExperimentalCompanion(tree.symbol)
           registerIfHasMacroAnnotations(tree)
+          Checking.checkPolyFunctionType(tree.tpt)
           val (tpt1, rhs1) = explicifyClosureTypeArgs(tree).getOrElse((explicifyTpt(tree), tree.rhs))
           val tree1 = cpy.ValDef(tree)(tpt = tpt1, rhs = rhs1)
           if tree1.removeAttachment(desugar.UntupledParam).isDefined then
@@ -764,6 +769,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
           processValOrDefDef(super.transform(tree1))
         case tree: DefDef =>
           registerIfHasMacroAnnotations(tree)
+          Checking.checkPolyFunctionType(tree.tpt)
           annotateContextResults(tree)
           val (tpt1, rhs1) = explicifyClosureTypeArgs(tree).getOrElse((explicifyTpt(tree), tree.rhs))
           val tree1 = cpy.DefDef(tree)(tpt = tpt1, rhs = rhs1)
@@ -869,6 +875,9 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
           )
         case Block(_, Closure(_, _, tpt)) if ExpandSAMs.needsWrapperClass(tpt.tpe) =>
           superAcc.withInvalidCurrentClass(super.transform(tree))
+        case tree: RefinedTypeTree =>
+          Checking.checkPolyFunctionType(tree)
+          super.transform(tree)
         case tree: SeqLiteral if tree.hasAttachment(HasSpreads) =>
           flattenSpreads(tree)
         case _: Quote | _: QuotePattern =>

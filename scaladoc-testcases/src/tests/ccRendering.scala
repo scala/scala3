@@ -45,4 +45,4 @@ trait Signatures:
   def loggerCapturing(fs: FS)(l: Logger^{fs}): Unit
 
   // A capture set on a polymorphic function type is shown on the whole function, not its result type
-  val polyCapturing: ([A] -> A -> Int)^
+  val polyCapturing: ([A] -> A -> Int)^ //expected: val polyCapturing: ([A] => A -> Int)^

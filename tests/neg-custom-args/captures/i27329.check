@@ -10,8 +10,8 @@
 -- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27329.scala:14:46 ---------------------------------------
 14 |  val l2: [C^] -> (f: File^{C}) -> File^{f} = pf // error
    |                                              ^^
-   |                                              Found:    (pf : [C^ <: {a}] -> (f: p.File^{C}) -> p.File^{f})
-   |                                              Required: [C^ <: {any}] -> (f: p.File^{C}) -> p.File^{f}
+   |                                              Found:    (pf : [C^ <: {a}] => (f: p.File^{C}) -> p.File^{f})
+   |                                              Required: [C^ <: {any}] => (f: p.File^{C}) -> p.File^{f}
    |
    |                                              Note that capability `any` cannot flow into capture set {a}.
    |
@@ -36,8 +36,8 @@
 -- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27329.scala:28:41 ---------------------------------------
 28 |  val d: [C^] -> (f: File^{C}) -> Unit = [C^ <: {any.rd}] => (f: File^{C}) => () // error
    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   |                                         Found:    [C^ <: {any.rd}] -> (f: p.File^{C}) -> Unit
-   |                                         Required: [C^ <: {any}] -> (f: p.File^{C}) -> Unit
+   |                                         Found:    [C^ <: {any.rd}] => (f: p.File^{C}) ->'s1 Unit
+   |                                         Required: [C^ <: {any}] => (f: p.File^{C}) -> Unit
    |
    |                                         Note that capability `any` cannot flow into capture set {any.rd}.
    |
@@ -54,8 +54,8 @@
 -- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27329.scala:51:61 ---------------------------------------
 51 |  val h: [D^] -> (g: File^{D}) -> Cov[File^{any}] = mk[{any}]() // error
    |                                                    ^^^^^^^^^^^
-   |                                               Found:    [D^ <: {any}] -> (g: p.File^{D}) -> p.Cov[p.File^{any}]
-   |                                               Required: [D^ <: {any²}] -> (g: p.File^{D}) -> p.Cov[p.File^]
+   |                                               Found:    [D^ <: {any}] => (g: p.File^{D}) -> p.Cov[p.File^{any}]
+   |                                               Required: [D^ <: {any²}] => (g: p.File^{D}) -> p.Cov[p.File^]
    |
    |                                               Note that capability `any²` cannot flow into capture set {any}
    |                                               because any² is not visible from any in value h.
@@ -68,8 +68,8 @@
 -- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27329.scala:56:58 ---------------------------------------
 56 |  val h: Cov[[D^] -> (g: File^{D}) -> Cov[File^{Y}]] = Cov(mk[{Y}]()) // error
    |                                                       ^^^^^^^^^^^^^^
-   |                                     Found:    p.Cov[[D^ <: 's1] -> (g: p.File^'s2) ->'s3 p.Cov[p.File^{Y}]^'s4]
-   |                                     Required: p.Cov[[D^ <: {any}] -> (g: p.File^{D}) -> p.Cov[p.File^{Y}]]
+   |                                     Found:    p.Cov[[D^ <: 's2] => (g: p.File^'s3) ->'s4 p.Cov[p.File^{Y}]^'s5]
+   |                                     Required: p.Cov[[D^ <: {any}] => (g: p.File^{D}) -> p.Cov[p.File^{Y}]]
    |
    |                                     Note that capability `any` cannot flow into capture set {Y}.
    |
