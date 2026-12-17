@@ -200,6 +200,8 @@ class Splicing extends MacroTransform:
                 case tpw => tpw
               }
               spliced(tpe)(capturedTerm(tree))
+            else if level >= 1 then
+              typer.Applications.mapSignaturePolymorphicFn(super.transform(tree))(capturePartTypes)
             else super.transform(tree)
           else // tree.isType then
             if containsCapturedType(tree.tpe) then
@@ -317,20 +319,23 @@ class Splicing extends MacroTransform:
 
     private def capturedPartTypes(quote: Quote)(using Context): Tree =
       val (tags, body1) = inContextWithQuoteTypeTags {
-        val capturePartTypes = new TypeMap {
-          def apply(tp: Type) = tp match {
-            case typeRef: TypeRef if containsCapturedType(typeRef) =>
-              val termRef = refBindingMap
-                .getOrElseUpdate(typeRef.symbol, (TypeTree(typeRef), newQuotedTypeClassBinding(typeRef)))._2.termRef
-              val tagRef = getTagRef(termRef)
-              tagRef
-            case _ =>
-              mapOver(tp)
-          }
-        }
         TypeTree(capturePartTypes(quote.body.tpe.widenTermRefExpr))
       }
       cpy.Quote(quote)(body1, quote.tags ::: tags)
+
+    /** Replace all captured types in `tp` by references to their tags */
+    private def capturePartTypes(tp: Type)(using Context): Type =
+      val captureMap = new TypeMap {
+        def apply(tp: Type) = tp match {
+          case typeRef: TypeRef if containsCapturedType(typeRef) =>
+            val termRef = refBindingMap
+              .getOrElseUpdate(typeRef.symbol, (TypeTree(typeRef), newQuotedTypeClassBinding(typeRef)))._2.termRef
+            getTagRef(termRef)
+          case _ =>
+            mapOver(tp)
+        }
+      }
+      captureMap(tp)
 
     private def getTagRefFor(tree: Tree)(using Context): Tree =
       val capturedTypeSym = capturedType(tree)

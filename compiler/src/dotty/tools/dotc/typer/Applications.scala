@@ -523,6 +523,17 @@ object Applications {
     val sym2 = sym1.copy(info = methType, flags = flags2) // symbol not entered, to avoid overload resolution problems
     fun.withType(sym2.termRef)
 
+  /** Map the method type of a signature-polymorphic call. It is stored in the info of the
+   *  function's symbol, not in the tree, so tree maps that change types must call this explicitly.
+   */
+  def mapSignaturePolymorphicFn(fun: Tree)(mapType: Type => Type)(using Context): Tree =
+    if fun.symbol.originalSignaturePolymorphic.exists then
+      val methType = fun.symbol.info
+      val methType1 = mapType(methType)
+      if methType1 eq methType then fun
+      else retypeSignaturePolymorphicFn(fun, methType1)
+    else fun
+
   /** Drop any leading implicit parameter sections */
   def stripImplicit(tp: Type, wildcardOnly: Boolean = false)(using Context): Type = tp match {
     case mt: MethodType if mt.isImplicitMethod =>
