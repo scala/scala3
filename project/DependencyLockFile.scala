@@ -71,10 +71,6 @@ object DependencyLockFile {
         Right(s"${organization.replace('.', '/')}/$name/$revision/$artifactName-$revision${classifier.fold("")("-" + _)}.$extension")
     }
 
-  /** The `resolved` artifacts which are not in the lock file: their hashes are not pinned */
-  def notLocked(locked: Artifacts, resolved: Artifacts): Seq[String] =
-    (resolved.keySet -- locked.keySet).toSeq.sorted
-
   /** The `resolved` artifacts which don't have the hashes of the lock file: they are not the pinned ones */
   def mismatches(locked: Artifacts, resolved: Artifacts): Seq[String] =
     resolved.collect { case (path, hashes) if locked.get(path).exists(_ != hashes) => path }.toSeq.sorted
@@ -86,7 +82,7 @@ object DependencyLockFile {
     def problem(description: String, artifacts: Seq[String]) =
       if (artifacts.isEmpty) None else Some(Problem(description, artifacts))
     Seq(
-      problem("Artifacts missing from the lock file, update it with `sbt dependencyLockWrite`", notLocked(locked, resolved)),
+      problem("Artifacts missing from the lock file, update it with `sbt dependencyLockWrite`", (resolved.keySet -- locked.keySet).toSeq.sorted),
       problem("Artifacts of the lock file we no longer depend on, update it with `sbt dependencyLockWrite`",
         (locked.keySet -- resolved.keySet).toSeq.sorted),
       problem(mismatchDescription, mismatches(locked, resolved)),
