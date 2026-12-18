@@ -34,7 +34,7 @@ object Uses:
   val u4 = 1 `max` 2
 
 object Exports:
-  export Defs.{`a` => `aa`}
+  export Defs.{`a` as `aa`}
 
 object Patterns:
   def p1 = List(42) match

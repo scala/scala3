@@ -1,5 +1,5 @@
 -- [E006] Not Found Error: tests/neg/i16653.scala:1:7 ------------------------------------------------------------------
-1 |import demo.implicits._ // error
+1 |import demo.implicits.* // error
   |       ^^^^
   |       Not found: demo - did you mean Demo?
   |

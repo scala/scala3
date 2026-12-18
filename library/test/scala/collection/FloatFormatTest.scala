@@ -6,7 +6,7 @@ import org.scalacheck.Prop.*
 
 object FloatFormatTest extends Properties("FloatFormat") {
 
-  import StringParsers._
+  import StringParsers.*
 
   val genDec = for {
     sign <- Gen.oneOf("", "+", "-")
@@ -80,7 +80,7 @@ object FloatFormatTest extends Properties("FloatFormat") {
         10 -> right
       ))
     
-    import scala.jdk.CollectionConverters._
+    import scala.jdk.CollectionConverters.*
     Gen.sequence(bogoparts).map(_.asScala.mkString)
   }
 

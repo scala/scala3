@@ -2,21 +2,21 @@
 
 object FooUnused:
   import collection.mutable.Set // warn
-  import collection.mutable.{Map => MutMap} // warn
-  import collection.mutable._ // warn
+  import collection.mutable.{Map as MutMap} // warn
+  import collection.mutable.* // warn
 
 object FooWildcardUnused:
-  import collection.mutable._ // warn
+  import collection.mutable.* // warn
 
 object Foo:
   import collection.mutable.Set // OK
-  import collection.mutable.{Map => MutMap} // OK
+  import collection.mutable.{Map as MutMap} // OK
 
   val bar = Set() // OK
   val baz = MutMap() // OK
 
 object FooWildcard:
-  import collection.mutable._ // OK
+  import collection.mutable.* // OK
 
   val bar = Set() // OK
 
@@ -35,7 +35,7 @@ object FooGivenUnused:
 
 object FooGiven:
   import SomeGivenImports.given // OK
-  import SomeGivenImports._ // warn
+  import SomeGivenImports.* // warn
 
   val foo = summon[Int]
 
@@ -89,7 +89,7 @@ object InnerMostCheck:
     val a = Set(1)
 
 object IgnoreExclusion:
-  import collection.mutable.{Map => _, Set => _, *} // OK??
+  import collection.mutable.{Map as _, Set as _, *} // OK??
   import collection.mutable.{ListBuffer} // warn
   def check =
     val a = Set(1)
@@ -125,7 +125,7 @@ package testpackageimport:
     val x: Int = 0
 
   package b:
-    import a._ // warn
+    import a.* // warn
 
 
 /* END : Check on packages*/
@@ -154,8 +154,8 @@ object GivenImportOrderAtoB:
   object A { implicit val x: X = new X }
   object B { implicit val y: Y = new Y }
   class C {
-    import A._ // warn
-    import B._ // OK
+    import A.* // warn
+    import B.* // OK
     def t = implicitly[X]
   }
 
@@ -165,8 +165,8 @@ object GivenImportOrderBtoA:
   object A { implicit val x: X = new X }
   object B { implicit val y: Y = new Y }
   class C {
-    import B._ // OK
-    import A._ // warn
+    import B.* // OK
+    import A.* // warn
     def t = implicitly[X]
   }
 /* END : tests on given import order */
@@ -182,10 +182,10 @@ object Scala2ImplicitsGiven:
     import A.given  // warn
     val b = 1
   object D:
-    import A._  // OK
+    import A.*  // OK
     val b = summon[Int]
   object E:
-    import A._  // warn
+    import A.*  // warn
     val b = 1
   object F:
     import A.x  // OK
@@ -246,15 +246,15 @@ package testOnOverloadedMethodsImports:
 
 //-------------------------------------
 package foo.testing.rename.imports:
-  import collection.mutable.{Set => MutSet1} // OK
-  import collection.mutable.{Set => MutSet2} // OK
-  import collection.mutable.{Set => MutSet3} // warn
+  import collection.mutable.{Set as MutSet1} // OK
+  import collection.mutable.{Set as MutSet2} // OK
+  import collection.mutable.{Set as MutSet3} // warn
   type A[X] = MutSet1[X]
   val a = MutSet2(1)
 
 //-------------------------------------
 package foo.testing.imports.precedence:
-  import scala.collection.immutable.{BitSet => _, _} // warn
+  import scala.collection.immutable.{BitSet as _, *} // warn
   import scala.collection.immutable.BitSet // OK
   def t = BitSet.empty
 
@@ -275,7 +275,7 @@ package foo.test.typeapply.hklamdba.i16680:
 
 object Selections:
   def f(list: List[Int]): Int =
-    import list.{head => first} // OK
+    import list.{head as first} // OK
     first
 
   def f2(list: List[Int]): Int =
@@ -336,14 +336,14 @@ package ancient:
   }
 
   package object p1 {
-    import p._
+    import p.*
     class A
     implicit class B(val s: String) { def bippy = s }
     val c: Bippo = new Bippo
     type D = String
   }
   package object p2 {
-    import p._
+    import p.*
     class A
     implicit class B(val s: String) { def bippy = s }
     val c: Bippo = new Bippo
@@ -352,12 +352,12 @@ package ancient:
 
   trait NoWarn {
     {
-      import p1._ // no warn
+      import p1.* // no warn
       println("abc".bippy)
     }
 
     {
-      import p1._ // no warn
+      import p1.* // no warn
       println(new A)
     }
 
@@ -367,14 +367,14 @@ package ancient:
     }
 
     {
-      import p1._ // no warn
-      import c._  // no warn
+      import p1.* // no warn
+      import c.*  // no warn
       println(length)
     }
 
     {
-      import p1._ // no warn
-      import c._  // no warn
+      import p1.* // no warn
+      import c.*  // no warn
       val x: Tree = null
       println(x)
     }
@@ -403,33 +403,33 @@ package ancient:
     }
 
     {
-      import p1._ // no warn (technically this could warn, but not worth the effort to unroll unusedness transitively)
-      import c._  // warn
+      import p1.* // no warn (technically this could warn, but not worth the effort to unroll unusedness transitively)
+      import c.*  // warn
       println(123)
     }
 
     {
-      import p1._ // warn
+      import p1.* // warn
       println(123)
     }
 
     {
       class Tree
-      import p1._ // no warn
-      import c._  // warn
+      import p1.* // no warn
+      import c.*  // warn
       val x: Tree = null
       println(x)
     }
 
     {
-      import p1.c._  // warn
+      import p1.c.*  // warn
       println(123)
     }
   }
 
   trait Nested {
     {
-      import p1._   // warn
+      import p1.*   // warn
       trait Warn {
         import p2.*
         println(new A)
@@ -439,7 +439,7 @@ package ancient:
     }
 
     {
-      import p1._   // no warn
+      import p1.*   // no warn
       trait NoWarn {
         import p2.B  // no warn
         println("abc".bippy)

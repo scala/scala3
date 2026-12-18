@@ -2,7 +2,7 @@ package dotty.tools.tasty
 
 import collection.mutable
 
-import TastyBuffer._
+import TastyBuffer.*
 import java.nio.charset.StandardCharsets
 
 /** A byte array buffer that can be filled with bytes or natural numbers in TASTY format,

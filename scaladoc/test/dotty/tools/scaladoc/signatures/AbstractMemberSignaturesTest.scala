@@ -4,7 +4,7 @@ package signatures
 import java.nio.file.Path;
 
 import scala.io.Source
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import scala.util.matching.Regex
 import scala.language.unsafeNulls
 

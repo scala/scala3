@@ -3,7 +3,7 @@ package repl
 
 import scala.util.control.NonFatal
 
-import java.io.{File => JFile, PrintStream}
+import java.io.{File as JFile, PrintStream}
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path}
 import java.util.regex.Pattern
@@ -841,7 +841,7 @@ class ReplDriver(settings: Array[String],
       state
 
     case Sh(expr) =>
-      out.println(s"""The :sh command is deprecated. Use `import scala.sys.process._` and `"command".!` instead.""")
+      out.println(s"""The :sh command is deprecated. Use `import scala.sys.process.*` and `"command".!` instead.""")
       state
 
     case Paste =>

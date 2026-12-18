@@ -49,7 +49,7 @@ class ExplainDiagnosticProviderSuite extends BaseDiagnosticsSuite {
            | - Definitions in an enclosing scope take precedence over inherited definitions,
            |   which can result in ambiguities in nested classes.
            | - When importing, you can avoid naming conflicts by renaming:
-           |   import scala.{m => mTick}
+           |   import scala.{m as mTick}
            |""".stripMargin,
           DiagnosticSeverity.Error
         )

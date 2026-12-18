@@ -1273,9 +1273,11 @@ object SourceCode {
     }
 
     private def printSelector(sel: Selector): this.type = sel match {
+      case SimpleSelector("_") => this += "*"
+      case SimpleSelector("*") => this += "`*`"
       case SimpleSelector(name) => this += name
-      case OmitSelector(name) => this += name += " => _"
-      case RenameSelector(name, newName) => this += name += " => " += newName
+      case OmitSelector(name) => this += name += " as _"
+      case RenameSelector(name, newName) => this += name += " as " += newName
       case GivenSelector(bound) =>
         bound match
           case Some(tpt) =>

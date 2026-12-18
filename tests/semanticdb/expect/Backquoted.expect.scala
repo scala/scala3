@@ -34,7 +34,7 @@ object Uses/*<-backquoted::Uses.*/:
   val u4/*<-backquoted::Uses.u4.*/ = 1 `max`/*->scala::Int.max().*/ 2
 
 object Exports/*<-backquoted::Exports.*/:
-  export Defs/*->backquoted::Defs.*/.{`a`/*->backquoted::Defs.a.*/ => `aa`/*<-backquoted::Exports.aa().*/}
+  export Defs/*->backquoted::Defs.*/.{`a`/*->backquoted::Defs.a.*/ as `aa`/*<-backquoted::Exports.aa().*/}
 
 object Patterns/*<-backquoted::Patterns.*/:
   def p1/*<-backquoted::Patterns.p1().*/ = List/*->scala::package.List.*/(42) match

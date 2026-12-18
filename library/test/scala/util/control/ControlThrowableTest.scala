@@ -13,7 +13,7 @@
 package scala.util.control
 
 import org.junit.Test
-import org.junit.Assert.{assertThrows => _, *}
+import org.junit.Assert.{assertThrows as _, *}
 import tools.AssertUtil.assertThrown
 
 @deprecated("Test me, don't judge me", since = "forever")

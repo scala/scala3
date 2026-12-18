@@ -66,7 +66,7 @@ class CollectionConversionsTest {
 
   @Test
   def t11976(): Unit = {
-    import scala.jdk.CollectionConverters._
+    import scala.jdk.CollectionConverters.*
     val myMap_1 = java.util.Collections.singletonMap("a", 1)
     var x = 0
     myMap_1.asScala.partition { case (key, value) =>
@@ -76,7 +76,7 @@ class CollectionConversionsTest {
     assertEquals(1, x)
   }
   @Test def `t11976 head-scratcher`: Unit = {
-    import scala.jdk.CollectionConverters._
+    import scala.jdk.CollectionConverters.*
     val myProps = new java.util.Properties
     myProps.put("a", "A")
     var x = 0

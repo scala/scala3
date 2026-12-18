@@ -76,7 +76,9 @@ object Synthetics:
         val param = owner.asClass.paramGetters(idx)
         val pinfo = param.info
         atPhase(ctx.phase.next) {
-          if pinfo.captureSet.isAlwaysEmpty then info
+          if pinfo.captureSet.isAlwaysEmpty
+            || !param.termRef.isTrackableRef // e.g. a `var` parameter
+          then info
           else CapturingType(pinfo.stripCapturing, CaptureSet(param.termRef))
         }
       case _ =>

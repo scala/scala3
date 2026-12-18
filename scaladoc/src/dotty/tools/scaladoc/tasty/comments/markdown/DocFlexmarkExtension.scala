@@ -2,19 +2,19 @@ package dotty.tools.scaladoc
 package tasty.comments
 package markdown
 
-import com.vladsch.flexmark.html._
-import com.vladsch.flexmark.html.renderer._
-import com.vladsch.flexmark.parser._
-import com.vladsch.flexmark.ext.wikilink._
+import com.vladsch.flexmark.html.*
+import com.vladsch.flexmark.html.renderer.*
+import com.vladsch.flexmark.parser.*
+import com.vladsch.flexmark.ext.wikilink.*
 import com.vladsch.flexmark.ext.wikilink.internal.WikiLinkLinkRefProcessor
-import com.vladsch.flexmark.util.ast._
-import com.vladsch.flexmark.ast._
-import com.vladsch.flexmark.util.options._
+import com.vladsch.flexmark.util.ast.*
+import com.vladsch.flexmark.ast.*
+import com.vladsch.flexmark.util.options.*
 import com.vladsch.flexmark.util.sequence.BasedSequence
-import com.vladsch.flexmark._
+import com.vladsch.flexmark.*
 
-import dotty.tools.scaladoc.snippets._
-import scala.jdk.CollectionConverters._
+import dotty.tools.scaladoc.snippets.*
+import scala.jdk.CollectionConverters.*
 import com.vladsch.flexmark.util.data.MutableDataHolder
 import com.vladsch.flexmark.util.data.DataHolder
 import com.vladsch.flexmark.html.renderer.NodeRenderingHandler.CustomNodeRenderer

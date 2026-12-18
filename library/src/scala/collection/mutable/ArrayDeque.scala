@@ -16,6 +16,7 @@ package mutable
 
 import scala.language.`2.13`
 import language.experimental.captureChecking
+import caps.unsafe.untrackedCaptures
 import scala.annotation.nowarn
 import scala.collection.Stepper.EfficientSplit
 import scala.collection.generic.{CommonErrors, DefaultSerializable}
@@ -39,7 +40,7 @@ import scala.reflect.ClassTag
   *  @define willNotTerminateInf
   */
 class ArrayDeque[A] protected (
-    protected var array: Array[AnyRef | Null],
+    @untrackedCaptures protected var array: Array[AnyRef | Null],
     private[ArrayDeque] var start: Int,
     private[ArrayDeque] var end: Int
 ) extends AbstractBuffer[A]

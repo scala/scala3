@@ -1,9 +1,9 @@
 package dotty.tools.scaladoc
 package tasty.comments
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
-import com.vladsch.flexmark.util.{ast => mdu}
+import com.vladsch.flexmark.util.{ast as mdu}
 
 object dbg:
   case class See(n: mdu.Node, c: Seq[See]) {

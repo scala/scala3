@@ -207,7 +207,7 @@ class AutoImportsSuite extends BaseAutoImportsSuite:
          |""".stripMargin,
       """|package a
          |
-         |import java.{util => ju}
+         |import java.{util as ju}
          |
          |object A {
          |  val l : ju.Map[String, Int] = ???

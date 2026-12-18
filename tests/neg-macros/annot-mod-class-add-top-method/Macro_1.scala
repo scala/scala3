@@ -1,11 +1,11 @@
 import scala.annotation.{experimental, MacroAnnotation}
-import scala.quoted._
+import scala.quoted.*
 import scala.collection.mutable
 
 @experimental
 class addTopLevelMethod extends MacroAnnotation:
   def transform(using Quotes)(definition: quotes.reflect.Definition, companion: Option[quotes.reflect.Definition]): List[quotes.reflect.Definition] =
-    import quotes.reflect._
+    import quotes.reflect.*
     definition match
       case ClassDef(name, ctr, parents, self, body) =>
         val methType = MethodType(Nil)(_ => Nil, _ => TypeRepr.of[Int])

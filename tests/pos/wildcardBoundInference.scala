@@ -7,7 +7,7 @@ public class Exist<T extends String> {
 }
 */
 class Exist[T <: String] {
-  def foo: Exist[?] = null
+  def foo: Exist[?] = ???
 }
 
 /*
@@ -18,7 +18,7 @@ public class ExistF<T extends ExistF<T>> {
 */
 
 class ExistF[T <: ExistF[T]] {
-  def foo: ExistF[?] = null
+  def foo: ExistF[?] = ???
 }
 
 /*
@@ -29,7 +29,7 @@ public class ExistIndir<T extends String, U extends T> {
 */
 
 class ExistIndir[T <: String, U <: T] {
-  def foo: ExistIndir[?, ?] = null
+  def foo: ExistIndir[?, ?] = ???
 }
 
 class Test {

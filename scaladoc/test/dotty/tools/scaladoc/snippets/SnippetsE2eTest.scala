@@ -4,23 +4,23 @@ package snippets
 import scala.io.Source
 
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 import dotty.tools.io.{AbstractFile, VirtualDirectory}
 import dotty.tools.scaladoc.test.BuildInfo
 import scala.util.matching.Regex
 import dotty.tools.dotc.reporting.{ Diagnostic, StoreReporter }
 
-import com.vladsch.flexmark.util.{ast => mdu, sequence}
-import com.vladsch.flexmark.{ast => mda}
+import com.vladsch.flexmark.util.{ast as mdu, sequence}
+import com.vladsch.flexmark.{ast as mda}
 import com.vladsch.flexmark.formatter.Formatter
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import org.junit.Test
 
 import dotty.tools.scaladoc.tasty.comments.markdown.ExtendedFencedCodeBlock
 
 abstract class SnippetsE2eTest(testName: String, flag: SCFlags) extends ScaladocTest(testName):
 
-  import SnippetsE2eTest._
+  import SnippetsE2eTest.*
 
   val source = Source.fromFile(s"${BuildInfo.test_testcasesSourceRoot}/tests/$testName.scala")
 

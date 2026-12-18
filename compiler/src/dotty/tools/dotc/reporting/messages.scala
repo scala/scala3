@@ -1543,7 +1543,7 @@ class AmbiguousReference(
         | - Definitions in an enclosing scope take precedence over inherited definitions,
         |   which can result in ambiguities in nested classes.
         | - When importing, you can avoid naming conflicts by renaming:
-        |   ${hl("import")} scala.{$name => ${name.show}Tick}
+        |   ${hl("import")} scala.{$name as ${name.show}Tick}
         |"""
 }
 
@@ -3623,6 +3623,24 @@ class DeprecatedInfixNamedArgumentSyntax()(using Context) extends SyntaxMsg(Depr
     i"""Deprecated syntax: infix named arguments lists are deprecated; since 3.7 it is interpreted as a single named tuple argument.
        |To avoid this warning, either remove the argument names or use dotted selection."""
         + Message.rewriteNotice("This", version = SourceVersion.`3.7-migration`)
+
+  def explain(using Context) = ""
+
+/** `_` as a wildcard in an import or export selector */
+class DeprecatedImportWildcard(exprName: String)(using Context)
+extends SyntaxMsg(DeprecatedImportWildcardID):
+  def msg(using Context) =
+    i"`_` is no longer supported for a wildcard $exprName; use `*` instead"
+      + Message.rewriteNotice("This construct", MigrationVersion.ImportWildcard.patchFrom)
+
+  def explain(using Context) = ""
+
+/** `=>` as a renaming in an import or export selector */
+class DeprecatedImportRename(exprName: String)(using Context)
+extends SyntaxMsg(DeprecatedImportRenameID):
+  def msg(using Context) =
+    i"The $exprName renaming `a => b` is no longer supported; use `a as b` instead"
+      + Message.rewriteNotice("This construct", MigrationVersion.ImportRename.patchFrom)
 
   def explain(using Context) = ""
 

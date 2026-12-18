@@ -1,23 +1,23 @@
 package dotty.tools.scaladoc
 package tasty
 
-import scala.jdk.CollectionConverters._
-import dotty.tools.scaladoc._
+import scala.jdk.CollectionConverters.*
+import dotty.tools.scaladoc.*
 import dotty.tools.scaladoc.cc.CaptureDefs
-import scala.quoted._
+import scala.quoted.*
 
-import SymOps._
-import ScaladocSupport._
+import SymOps.*
+import ScaladocSupport.*
 
 trait BasicSupport:
   self: TastyParser =>
 
   object SymOpsWithLinkCache extends SymOpsWithLinkCache
-  export SymOpsWithLinkCache._
+  export SymOpsWithLinkCache.*
 
 
   def parseAnnotation(using Quotes)(annotTerm: reflect.Term): Annotation =
-    import reflect._
+    import reflect.*
     import dotty.tools.dotc.ast.Trees.{SeqLiteral}
     val dri = annotTerm.tpe.typeSymbol.dri
     def inner(t: Term): List[Annotation.AnnotationParameter] = t match {

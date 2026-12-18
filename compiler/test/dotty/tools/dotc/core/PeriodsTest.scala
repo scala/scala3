@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PeriodsTest:
-  import Periods._
+  import Periods.*
 
   val p1 = Period(1, 2, 7)
   val p2 = Period(1, 3, 7)

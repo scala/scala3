@@ -1,19 +1,19 @@
 package dotty.tools.scaladoc.parsers
 
-import com.vladsch.flexmark.ast._
+import com.vladsch.flexmark.ast.*
 import com.vladsch.flexmark.parser.Parser
-import com.vladsch.flexmark.parser.core._
-import com.vladsch.flexmark.parser.block._
+import com.vladsch.flexmark.parser.core.*
+import com.vladsch.flexmark.parser.block.*
 import com.vladsch.flexmark.util.ast.Block
 import com.vladsch.flexmark.util.ast.BlockContent
 import com.vladsch.flexmark.util.data.DataHolder
 import com.vladsch.flexmark.util.sequence.BasedSequence
 import com.vladsch.flexmark.util.sequence.SegmentedSequence
 
-import java.{util => ju}
+import java.{util as ju}
 import ju.regex.Matcher
 import ju.regex.Pattern
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 
 /** Copied from FencedCodeBlockParser. */

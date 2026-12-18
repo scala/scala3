@@ -2290,7 +2290,11 @@ object SymDenotations {
       Stats.record("membersNamed")
       if Config.cacheMembersNamed then
         var denots: PreDenotation | Null = memberCache.lookup(name)
-        if denots == null then
+        def isCurrent(d: PreDenotation): Boolean = d match
+          case d: SymDenotation => d.validFor.contains(ctx.period) || !d.exists
+          case d: MultiPreDenotation => isCurrent(d.denot1) && isCurrent(d.denot2)
+          case _ => true
+        if denots == null || !isCurrent(denots) then
           denots = computeMembersNamed(name)
           memberCache(name) = denots
         else if Config.checkCacheMembersNamed then

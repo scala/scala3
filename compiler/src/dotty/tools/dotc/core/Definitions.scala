@@ -2,7 +2,7 @@ package dotty.tools
 package dotc
 package core
 
-import scala.annotation.{threadUnsafe => tu}
+import scala.annotation.{threadUnsafe as tu}
 import Types.*, Contexts.*, Symbols.*, SymDenotations.*, StdNames.*, Names.*, Phases.*
 import Flags.*, Scopes.*, Decorators.*, NameOps.*, Periods.*, NullOpsDecorator.*
 import unpickleScala2.Scala2Unpickler.ensureConstructor
@@ -1477,11 +1477,25 @@ class Definitions {
    *  Under purefunctions, this becomes `() ?-> T` or `{r1, ..., rN} () ?-> T`.
    */
   object ByNameFunction:
-    def apply(tp: Type)(using Context): Type = tp match
-      case tp @ AnnotatedType(tp1, ann: RetainingAnnotation) if ann.symbol == RetainsByNameAnnot =>
-        AnnotatedType(apply(tp1), RetainingAnnotation(defn.RetainsAnnot, ann.argumentTypes*))
-      case _ =>
-        defn.ContextFunction0.typeRef.appliedTo(tp :: Nil)
+    /** Map a by-name result type `tp` to a context function type `() ?=> tp`.
+     *  A `retainsByName` annotation of `tp` becomes a `retains` annotation of the
+     *  function. The `retainsByName` annotation might be wrapped in other annotations,
+     *  such as `InlineParam` for inline parameters. These are kept on the result type.
+     */
+    def apply(tp: Type)(using Context): Type =
+      def splitByName(tp: Type): (Type, RetainingAnnotation | Null) = tp match
+        case AnnotatedType(tp1, ann: RetainingAnnotation) if ann.symbol == RetainsByNameAnnot =>
+          (tp1, ann)
+        case tp @ AnnotatedType(tp1, ann) =>
+          val (tp2, byNameAnnot) = splitByName(tp1)
+          if byNameAnnot == null then (tp, null)
+          else (tp.derivedAnnotatedType(tp2, ann), byNameAnnot)
+        case _ =>
+          (tp, null)
+      val (resType, byNameAnnot) = splitByName(tp)
+      val fnType = defn.ContextFunction0.typeRef.appliedTo(resType :: Nil)
+      if byNameAnnot == null then fnType
+      else AnnotatedType(fnType, RetainingAnnotation(defn.RetainsAnnot, byNameAnnot.argumentTypes*))
     def unapply(tp: Type)(using Context): Option[Type] = tp match
       case tp @ AppliedType(tycon, arg :: Nil) if defn.isByNameFunctionClass(tycon.typeSymbol) =>
         Some(arg)

@@ -1,5 +1,5 @@
 
-import scala.quoted._
+import scala.quoted.*
 
 @deprecated object A
 
@@ -7,5 +7,5 @@ object lib:
   inline def m() = ${mImpl}
 
   def mImpl(using Quotes): Expr[Any] =
-    import quotes.reflect._
+    import quotes.reflect.*
     Ref(Symbol.classSymbol("A$").companionModule).asExpr

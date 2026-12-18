@@ -12,7 +12,7 @@ object Dsl {
 
 def example(using a: Dsl): A = ???
 
-import Dsl._
+import Dsl.*
 
 def demo = Dsl.execute {
   // change to `combine` and it compiles

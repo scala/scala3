@@ -4,7 +4,7 @@ import org.junit.{Assert, Test}
 import tools.AssertUtil
 
 class RangeTest {
-  import Assert.{ assertThrows => _, * }
+  import Assert.{ assertThrows as _, * }
   import AssertUtil.*
 
   @Test
