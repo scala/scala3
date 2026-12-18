@@ -158,9 +158,6 @@ object Build {
     // ... and they fall back to a mirror of it
     javaOptions ++= MavenCentralFallback.javaOptions,
 
-    // The hashes of the artifacts we depend on are pinned, whichever repository they come from
-    DependencyLock.settings,
-
     // Keep the repositories we resolve from (see project/repositories) out of the POMs we publish
     pomIncludeRepository := (_ => false),
 

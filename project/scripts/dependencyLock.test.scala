@@ -93,6 +93,23 @@ class DependencyLockFileTest extends munit.FunSuite:
     assertEquals(DependencyLockFile.check(artifacts, resolved).map(_.artifacts), Seq(Seq(c), Seq(b), Seq(a)))
   }
 
+  test("the resolved artifacts which are not in the lock file are not locked") {
+    assertEquals(DependencyLockFile.notLocked(artifacts, artifacts), Nil)
+    assertEquals(DependencyLockFile.notLocked(artifacts - a - b, artifacts), Seq(a, b))
+    // artifacts of the lock file which are not resolved don't matter here
+    assertEquals(DependencyLockFile.notLocked(artifacts, artifacts - a), Nil)
+  }
+
+  test("the resolved artifacts with other hashes than in the lock file are mismatches") {
+    assertEquals(DependencyLockFile.mismatches(artifacts, artifacts), Nil)
+    assertEquals(DependencyLockFile.mismatches(artifacts, artifacts + (a -> Hashes("a1", "other"))), Seq(a))
+    assertEquals(DependencyLockFile.mismatches(artifacts, artifacts + (b -> Hashes("other", "b256"))), Seq(b))
+  }
+
+  test("a resolved artifact which is not in the lock file is not a mismatch") {
+    assertEquals(DependencyLockFile.mismatches(artifacts - a, artifacts), Nil)
+  }
+
   test("a lock file with the published SHA-1 checksums is verified") {
     assertEquals(DependencyLockFile.verify(artifacts, Map(a -> "a1", b -> "b1")), Nil)
   }

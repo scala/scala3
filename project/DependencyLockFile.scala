@@ -71,15 +71,25 @@ object DependencyLockFile {
         Right(s"${organization.replace('.', '/')}/$name/$revision/$artifactName-$revision${classifier.fold("")("-" + _)}.$extension")
     }
 
+  /** The `resolved` artifacts which are not in the lock file: their hashes are not pinned */
+  def notLocked(locked: Artifacts, resolved: Artifacts): Seq[String] =
+    (resolved.keySet -- locked.keySet).toSeq.sorted
+
+  /** The `resolved` artifacts which don't have the hashes of the lock file: they are not the pinned ones */
+  def mismatches(locked: Artifacts, resolved: Artifacts): Seq[String] =
+    resolved.collect { case (path, hashes) if locked.get(path).exists(_ != hashes) => path }.toSeq.sorted
+
+  val mismatchDescription = "Artifacts whose hashes are not the ones of the lock file"
+
   /** What differs between the `resolved` artifacts and the `locked` ones, if anything */
   def check(locked: Artifacts, resolved: Artifacts): Seq[Problem] = {
-    def problem(description: String, artifacts: Iterable[String]) =
-      if (artifacts.isEmpty) None else Some(Problem(description, artifacts.toSeq.sorted))
+    def problem(description: String, artifacts: Seq[String]) =
+      if (artifacts.isEmpty) None else Some(Problem(description, artifacts))
     Seq(
-      problem("Artifacts missing from the lock file, update it with `sbt dependencyLockWrite`", resolved.keySet -- locked.keySet),
-      problem("Artifacts of the lock file we no longer depend on, update it with `sbt dependencyLockWrite`", locked.keySet -- resolved.keySet),
-      problem("Artifacts whose hashes are not the ones of the lock file",
-        resolved.collect { case (path, hashes) if locked.get(path).exists(_ != hashes) => path }),
+      problem("Artifacts missing from the lock file, update it with `sbt dependencyLockWrite`", notLocked(locked, resolved)),
+      problem("Artifacts of the lock file we no longer depend on, update it with `sbt dependencyLockWrite`",
+        (locked.keySet -- resolved.keySet).toSeq.sorted),
+      problem(mismatchDescription, mismatches(locked, resolved)),
     ).flatten
   }
 
