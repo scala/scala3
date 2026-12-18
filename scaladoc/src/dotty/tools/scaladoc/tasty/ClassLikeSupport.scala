@@ -236,18 +236,17 @@ trait ClassLikeSupport:
           case Apply(fun, _)     => unwrap(fun)
           case TypeApply(fun, _) => unwrap(fun)
           case unwrapped         => unwrapped
-        dd.rhs.map(unwrap).map(_.tpe.termSymbol).filter(_.exists).map(_.tree).map {
+        dd.rhs.map(unwrap).map(_.tpe.termSymbol).filter(_.exists).map(_.tree).flatMap {
           case v: ValDef if v.symbol.flags.is(Flags.Module) && !v.symbol.flags.is(Flags.Synthetic) =>
-            v.symbol.owner -> Symbol.newVal(c.symbol, dd.name, v.tpt.tpe, Flags.Final, Symbol.noSymbol).tree
-          case other => other.symbol.owner -> other
-        }.flatMap { (originalOwner, tree) =>
-          parseMember(c)(tree)
-            .map { m => m
-              .withDRI(dd.symbol.dri)
-              .withName(dd.symbol.normalizedName)
-              .withKind(Kind.Exported(m.kind))
-              .withOrigin(Origin.ExportedFrom(Some(Link(originalOwner.normalizedName, originalOwner.dri))))
-            }
+            // An exported object is documented as a val of the object's type, declared at the export clause
+            val sig = v.tpt.tpe.asSignature(c, c.symbol)
+            Some(v.symbol.owner -> mkMember(c.symbol, dd.symbol, Kind.Val, sig)())
+          case other => parseMember(c)(other).map(other.symbol.owner -> _)
+        }.map { (originalOwner, m) => m
+          .withDRI(dd.symbol.dri)
+          .withName(dd.symbol.normalizedName)
+          .withKind(Kind.Exported(m.kind))
+          .withOrigin(Origin.ExportedFrom(Some(Link(originalOwner.normalizedName, originalOwner.dri))))
         }
 
       case dd: DefDef if !dd.symbol.isHiddenByVisibility && !dd.symbol.isSyntheticFunc && !dd.symbol.isExtensionMethod && !dd.symbol.isArtifact =>
