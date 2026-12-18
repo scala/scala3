@@ -21,16 +21,24 @@ object Shading {
   }
 
   /** Insert UnsafeNulls Import after package */
-  def insertUnsafeNullsImport(lines: List[String]): List[String] = {
+  def insertUnsafeNullsImport(lines: List[String]): List[String] =
+    insertImportAfterPackages(lines, "import scala.language.unsafeNulls")
+
+  /** Metals shared sources must stay compatible with Scala 2, so they still use `_` as a wildcard type. */
+  def insertSourceVersionImport(lines: List[String]): List[String] =
+    insertImportAfterPackages(lines, "import scala.language.`3.10`")
+
+  private def insertImportAfterPackages(lines: List[String], importLine: String): List[String] = {
     def recur(ls: List[String], foundPackage: Boolean): List[String] = ls match {
       case l :: rest =>
         val lt = l.trim()
+        val isPackageClause = lt.startsWith("package ") && !lt.startsWith("package object ")
         if (foundPackage) {
-          if (!(lt.isEmpty || lt.startsWith("package ")))
-            "import scala.language.unsafeNulls" :: ls
+          if (!(lt.isEmpty || isPackageClause))
+            importLine :: ls
           else l :: recur(rest, foundPackage)
         } else {
-          if (lt.startsWith("package ")) l +: recur(rest, true)
+          if (isPackageClause) l +: recur(rest, true)
           else l :: recur(rest, foundPackage)
         }
       case _ => ls

@@ -1,4 +1,4 @@
-//> using options -Werror
+//> using options -Werror -source 3.10
 
 trait ApplicativeError[F[_], E]
 

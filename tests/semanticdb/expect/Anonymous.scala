@@ -7,7 +7,7 @@ class Anonymous {
   def locally[A](x: A): A = x
 
   def m1[T[_]] = ???
-  def m2: Map[_, List[_]] = ???
+  def m2: Map[?, List[?]] = ???
   locally {
     ??? match { case _: List[_] => }
   }

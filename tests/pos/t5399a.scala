@@ -11,7 +11,7 @@ class Foo {
   val scalaHome: Setting[Option[String]] = ???
   val scalaVersion: Setting[String] = ???
 
-  def testPatternMatch(s: Setting[_]): Unit = {
+  def testPatternMatch(s: Setting[?]): Unit = {
     s.key match {
       case ScopedKey1(scalaHome.key | scalaVersion.key) => ()
     }

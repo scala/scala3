@@ -1,5 +1,5 @@
--- [E035] Syntax Error: tests/neg/i27352.scala:5:12 --------------------------------------------------------------------
-5 |    xs.map: _ match // error
+-- [E035] Syntax Error: tests/neg/i27352.scala:7:12 --------------------------------------------------------------------
+7 |    xs.map: _ match // error
   |            ^
   |            Unbound wildcard type
   |
