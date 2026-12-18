@@ -26,13 +26,14 @@ a dependency is still a matter of trusting its publisher.
 
 ## When the hashes are checked
 
-- Whenever sbt resolves the dependencies of a project (`update`), and when the build is loaded for its sbt plugins:
-  the build fails if an artifact does not have the hashes of the lock file. This happens locally and in every CI job,
-  including the release ones. An artifact which is not in the lock file only gets a warning there, so that
-  dependencies can be changed locally.
-- On the CI, for every pull request: `dependencyLockCheck` fails unless the resolved artifacts are exactly the ones
-  of the lock file, so an artifact which is not pinned can't be merged. When the lock file changes,
-  `dependencyLockVerify` also checks its hashes against the checksums published on Maven Central.
+- Whenever sbt resolves the dependencies of a project (`update`): the build fails if an artifact is not in the lock
+  file, or does not have its hashes. This happens locally and in every CI job, including the release ones.
+- When the build is loaded, for its sbt plugins: the build fails if an artifact of a plugin does not have the hashes
+  of the lock file. A plugin which is not in the lock file only gets a warning, as IDEs and contributors add their
+  own (e.g. `project/metals.sbt`, `project/local-plugins.sbt`).
+- On the CI, for every pull request: `dependencyLockCheck` fails unless the resolved artifacts, the ones of the
+  plugins included, are exactly the ones of the lock file. When the lock file changes, `dependencyLockVerify` also
+  checks its hashes against the checksums published on Maven Central.
 
 So the lock file has to be updated whenever a dependency is added, removed or bumped. This includes the sbt plugins
 (`project/plugins.sbt`), the versions in `project/Dependencies.scala`, and the reference compiler, Scala 2 and
@@ -40,22 +41,28 @@ Scala.js versions.
 
 ## Updating the lock file
 
-After changing a dependency, regenerate the lock file:
+After changing a dependency, sbt fails to resolve it until the lock file is regenerated:
 
 ```bash
 sbt dependencyLockWrite
 ```
 
-Then check the hashes it holds against the checksums published on Maven Central:
+This is the only way to resolve an artifact which is not pinned yet. Then check the hashes of the lock file against
+the checksums published on Maven Central:
 
 ```bash
 sbt dependencyLockVerify
 ```
 
 Commit `project/dependencies.lock` along with the change. Have a look at its diff: it should only show the artifacts
-you meant to change, and their transitive dependencies.
+you meant to change, and their transitive dependencies. In particular, it should not show the sbt plugins your IDE
+or yourself added to the build: remove them (e.g. `project/metals.sbt`) before regenerating the lock file.
 
 The lock file is not meant to be edited by hand.
+
+The CI also tests the sbt bridge against compiler-interface 2.x, which is set with the `SBT_COMPILER_INTERFACE_VERSION`
+environment variable. The artifacts it adds are pinned in `project/dependencies-compiler-interface-2.lock`, which
+only needs updating when that version changes, by running the commands above with the variable set.
 
 ## When a check fails
 
@@ -65,7 +72,7 @@ sbt dependencyLockCheck
 
 checks that the artifacts sbt resolves are exactly the ones of the lock file, without asking Maven Central.
 
-- An artifact is missing from the lock file, or is listed there but no longer resolved:
+- An artifact is missing from the lock file (which also fails `update`), or is listed there but no longer resolved:
   update the lock file as described above.
 - An artifact does not have the hashes of the lock file (which also fails `update`): it is not the one that was
   pinned. Do not update the lock file to make this pass without understanding where the difference comes from.

@@ -56,10 +56,10 @@ Test annotations (magic comments):
 
 ## Dependencies
 
-The artifacts the build and its sbt plugins depend on are pinned, with their hashes, in `project/dependencies.lock`. sbt fails to resolve an artifact which does not have the hashes pinned there, and the CI fails if the resolved artifacts are not exactly the ones of the lock file.
+The artifacts the build and its sbt plugins depend on are pinned, with their hashes, in `project/dependencies.lock`. sbt fails to resolve an artifact which is not pinned there, or does not have the pinned hashes, and the CI fails if the resolved artifacts are not exactly the ones of the lock file.
 
 After adding, removing or bumping a dependency (including sbt plugins, the reference compiler, Scala 2 and Scala.js):
-- `sbt --client dependencyLockWrite` - Regenerate the lock file
+- `sbt --client dependencyLockWrite` - Regenerate the lock file (the only way to resolve an artifact which is not pinned yet)
 - `sbt --client dependencyLockVerify` - Check its hashes against the checksums published on Maven Central
 - Commit `project/dependencies.lock` with the change; its diff should only show the artifacts you meant to change and their transitive dependencies
 
