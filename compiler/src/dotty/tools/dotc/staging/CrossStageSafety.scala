@@ -158,6 +158,8 @@ class CrossStageSafety extends TreeMapWithStages {
       case tree: TypeDef if tree.symbol.is(Case) && level > 0 =>
         report.error(reporting.CaseClassInInlinedCode(tree), tree)
         super.transform(tree)
+      case tree: Select =>
+        typer.Applications.mapSignaturePolymorphicFn(super.transform(tree))(healType(tree.srcPos))
       case _ =>
         super.transform(tree)
   end transform
