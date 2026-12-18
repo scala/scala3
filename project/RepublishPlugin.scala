@@ -138,13 +138,26 @@ object RepublishPlugin extends AutoPlugin {
       output
   }
 
-  private def resolveMaven2(repo: File): Path = {
-    java.nio.file.Files.walk(repo.toPath)
+  /** The `maven2` directories in `repo`: one for a local repository,
+   *  one per repository the artifacts were downloaded from for a coursier cache.
+   */
+  private def resolveMaven2Roots(repo: File): Seq[Path] = {
+    val roots = java.nio.file.Files.walk(repo.toPath)
       .filter(_.getFileName.toString == "maven2")
-      .findFirst()
-      .orElseThrow(() => new MessageOnlyException(s"Could not find maven2 directory in $repo"))
-      .toAbsolutePath()
+      .map[Path](_.toAbsolutePath())
+      .iterator()
+      .asScala
+      .toSeq
+    if (roots.isEmpty)
+      throw new MessageOnlyException(s"Could not find maven2 directory in $repo")
+    roots
   }
+
+  /** The path of `file` relative to the one of `maven2Roots` it is in */
+  private def relativizeToMaven2(maven2Roots: Seq[Path], file: Path): Path =
+    maven2Roots.find(file.startsWith(_)).map(_.relativize(file)).getOrElse {
+      throw new MessageOnlyException(s"$file is not in any of ${maven2Roots.mkString(", ")}")
+    }
 
   private def coursierFetch(
       coursierJar: File, log: Logger, cacheDir: File, localRepo: File, libs: Seq[String]): Map[String, List[String]] = {
@@ -162,8 +175,7 @@ object RepublishPlugin extends AutoPlugin {
     }
     IO.createDirectory(cacheDir)
     val cacheDirPath = cacheDir.getAbsolutePath
-    lazy val maven2RootLocal = resolveMaven2(localRepo)
-    lazy val maven2RootCache = resolveMaven2(cacheDir) // lazy because cache dir isn't populated until after fetch
+    lazy val maven2RootsLocal = resolveMaven2Roots(localRepo)
     val cmd = coursierCmd(coursierJar, cacheDir)
     val resolved = for (lib <- libs) yield {
       log.info(s"[republish] Fetching $lib with coursier.jar...")
@@ -173,14 +185,18 @@ object RepublishPlugin extends AutoPlugin {
           "--no-default",
           "--repository", "central",
           "--repository", localRepoArg,
+          // a fallback for when Maven Central fails, the artifacts are the same
+          "--repository", MavenCentralFallback.googleMirror,
           lib
         )
       )
+      // per fetch, as each one can add a repository to the cache dir, and lazy, as it's only populated by remote artifacts
+      lazy val maven2RootsCache = resolveMaven2Roots(cacheDir)
       lib -> out.collect {
         case s if s.startsWith(localRepoPath) =>
-          maven2RootLocal.relativize(java.nio.file.Paths.get(s)).toString().replace('\\', '/') // format as uri
+          relativizeToMaven2(maven2RootsLocal, java.nio.file.Paths.get(s)).toString().replace('\\', '/') // format as uri
         case s if s.startsWith(cacheDirPath) =>
-          maven2RootCache.relativize(java.nio.file.Paths.get(s)).toString().replace('\\', '/') // format as uri
+          relativizeToMaven2(maven2RootsCache, java.nio.file.Paths.get(s)).toString().replace('\\', '/') // format as uri
       }
     }
     resolved.toMap
@@ -230,11 +246,11 @@ object RepublishPlugin extends AutoPlugin {
       }
     }
 
-    val maven2Root = resolveMaven2(csrCacheDir)
+    val maven2Roots = resolveMaven2Roots(csrCacheDir)
 
     def pathToArtifact(p: Path): ResolvedArtifacts = {
-      // relative path from maven2Root
-      val relP = maven2Root.relativize(p)
+      // relative path from its maven2 root
+      val relP = relativizeToMaven2(maven2Roots, p)
       val parts = relP.iterator().asScala.map(_.toString).toVector
       val (orgParts :+ name :+ rev :+ artifact) = parts
       val id = SimpleModuleId(orgParts.mkString("."), name, rev)
@@ -245,15 +261,17 @@ object RepublishPlugin extends AutoPlugin {
       }
     }
 
-    java.nio.file.Files.walk(maven2Root)
-      .filter(p => {
-        val lastAsString = p.getFileName.toString
-        lastAsString.endsWith(".pom") || lastAsString.endsWith(".jar")
-      })
-      .map[ResolvedArtifacts](pathToArtifact(_))
-      .iterator()
-      .asScala
-      .toSeq
+    maven2Roots.flatMap { maven2Root =>
+      java.nio.file.Files.walk(maven2Root)
+        .filter(p => {
+          val lastAsString = p.getFileName.toString
+          lastAsString.endsWith(".pom") || lastAsString.endsWith(".jar")
+        })
+        .map[ResolvedArtifacts](pathToArtifact(_))
+        .iterator()
+        .asScala
+        .toSeq
+    }
   }
 
   private def fetchFilesTask(

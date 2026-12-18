@@ -7,7 +7,7 @@ import java.util.regex.Pattern
 import scala.util.{Try, Success, Failure}
 import scala.util.control.NonFatal
 import scala.tasty.inspector.{ScaladocInternalTastyInspector, Inspector, Tasty}
-import scala.quoted._
+import scala.quoted.*
 
 import dotty.tools.dotc
 
@@ -19,8 +19,8 @@ import dotty.tools.scaladoc.cc.isCaptureChecked
 import java.nio.file.Paths
 import java.nio.file.Files
 
-import SymOps._
-import ScaladocSupport._
+import SymOps.*
+import ScaladocSupport.*
 
 /** Responsible for collectively inspecting all the Tasty files we're interested in.
   *
@@ -72,7 +72,7 @@ case class ScaladocTastyInspector()(using ctx: DocContext) extends Inspector:
     val parser = new TastyParser(quotes, this)(isSkipped)
     def driFor(link: String): Option[DRI] =
       val symOps = new SymOpsWithLinkCache
-      import symOps._
+      import symOps.*
       Try(QueryParser(link).readQuery()).toOption.flatMap(query =>
         MemberLookup.lookupOpt(query, None).map {
           case (sym, _, inheritingParent) => inheritingParent match
@@ -100,7 +100,7 @@ case class ScaladocTastyInspector()(using ctx: DocContext) extends Inspector:
       if !alreadyProcessed then
         alreadyProcessed = true
         ctx.args.rootDocPath.flatMap(readFile).map { content =>
-          import parser.qctx.reflect._
+          import parser.qctx.reflect.*
           def root(s: Symbol): Symbol = if s.owner.isNoSymbol then s else root(s.owner)
           val topLevelPck = root(tree.symbol)
           rootDoc = Some(parseCommentString(using parser.qctx, summon[DocContext])(content, topLevelPck, None))
@@ -115,7 +115,7 @@ case class ScaladocTastyInspector()(using ctx: DocContext) extends Inspector:
     }
 
     if ctx.args.documentSyntheticTypes then
-      import parser.qctx.reflect._
+      import parser.qctx.reflect.*
       val intrinsicTypeDefs = parser.intrinsicTypeDefs.toSeq.map { s =>
         "scala" -> parser.parseTypeDef(
           s.tree.asInstanceOf[TypeDef],
@@ -135,7 +135,7 @@ case class ScaladocTastyInspector()(using ctx: DocContext) extends Inspector:
 
 
   def mergeAnyRefAliasAndObject(parser: TastyParser) =
-    import parser.qctx.reflect._
+    import parser.qctx.reflect.*
     val javaLangObjectDef = defn.ObjectClass.tree.asInstanceOf[ClassDef]
     val objectMembers = javaLangObjectDef.extractMembers
     val aM = parser.parseTypeDef(
@@ -191,7 +191,7 @@ case class TastyParser(
 )(
   using val ctx: DocContext
 ) extends BasicSupport with TypesSupport with ClassLikeSupport with PackageSupport with InkuireSupport:
-  import qctx.reflect._
+  import qctx.reflect.*
 
   private given qctx.type = qctx
 

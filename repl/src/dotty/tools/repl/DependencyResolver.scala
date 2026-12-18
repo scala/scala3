@@ -9,9 +9,15 @@ import coursierapi.{Dependency, IvyRepository, MavenRepository, Repository}
 /** Handles dependency resolution using Coursier for the REPL */
 object DependencyResolver:
 
-  private val defaultRepositories: List[Repository] = List(
-    MavenRepository.of("https://repo1.maven.org/maven2"),
-  )
+  /** Not meant for users: it lets the build of the compiler make the tests of the REPL fall back
+   *  to a mirror of Maven Central (as `|`-separated URLs), for when Maven Central rate-limits the CI.
+   */
+  private val testFallbackRepositoriesProperty = "dotty.tests.repl.fallbackRepositories"
+
+  private val defaultRepositories: List[Repository] =
+    val testFallbackRepositories = sys.props.get(testFallbackRepositoriesProperty).toList
+      .flatMap(_.split('|')).filter(_.nonEmpty).map(MavenRepository.of(_))
+    MavenRepository.of("https://repo1.maven.org/maven2") :: testFallbackRepositories
 
   // TODO: support every alias coursier does, once the Coursier Interface exposes its own
   // `parseRepository` and parsing can be delegated to it.

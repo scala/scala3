@@ -14,18 +14,18 @@ package scala.jdk
 
 import java.io.NotSerializableException
 
-import org.junit.Assert.{ assertThrows => _, * }
+import org.junit.Assert.{ assertThrows as _, * }
 import org.junit.Test
 
 import scala.annotation.unused
 import scala.jdk.FunctionConverters.*
-import scala.jdk.javaapi.{FunctionConverters => conv}
+import scala.jdk.javaapi.{FunctionConverters as conv}
 import scala.language.implicitConversions
 import tools.AssertUtil.*
 
 class FunctionConvertersTest {
   import java.io.File
-  import java.util.function._
+  import java.util.function.*
 
   // A series of hacks to enable implicit conversion of `Integer => Integer` to `Int => Int` etc.
 
@@ -910,7 +910,7 @@ class FunctionConvertersTest {
   }
 
   private def serializeDeserialize[T <: AnyRef](obj: T): T = {
-    import java.io._
+    import java.io.*
     val buffer = new ByteArrayOutputStream
     val out = new ObjectOutputStream(buffer)
     out.writeObject(obj)

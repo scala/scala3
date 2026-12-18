@@ -13,11 +13,11 @@ import dotty.tools.dotc.core.NameKinds
 import scala.annotation.tailrec
 
 // Please use this only for things defined in the api.scala file
-import dotty.tools.{scaladoc => api}
+import dotty.tools.{scaladoc as api}
 
 trait ClassLikeSupport:
   self: TastyParser =>
-  import qctx.reflect._
+  import qctx.reflect.*
 
   private given qctx.type = qctx
 
@@ -33,7 +33,7 @@ trait ClassLikeSupport:
   }
 
   private def bareClasslikeKind(using Quotes)(symbol: reflect.Symbol): Kind =
-    import reflect._
+    import reflect.*
     if symbol.flags.is(Flags.Module) then Kind.Object
     else if symbol.flags.is(Flags.Trait) then  Kind.Trait(Nil, Nil)
     else if symbol.flags.is(Flags.Enum) then Kind.Enum(Nil, Nil)
@@ -236,18 +236,17 @@ trait ClassLikeSupport:
           case Apply(fun, _)     => unwrap(fun)
           case TypeApply(fun, _) => unwrap(fun)
           case unwrapped         => unwrapped
-        dd.rhs.map(unwrap).map(_.tpe.termSymbol).filter(_.exists).map(_.tree).map {
+        dd.rhs.map(unwrap).map(_.tpe.termSymbol).filter(_.exists).map(_.tree).flatMap {
           case v: ValDef if v.symbol.flags.is(Flags.Module) && !v.symbol.flags.is(Flags.Synthetic) =>
-            v.symbol.owner -> Symbol.newVal(c.symbol, dd.name, v.tpt.tpe, Flags.Final, Symbol.noSymbol).tree
-          case other => other.symbol.owner -> other
-        }.flatMap { (originalOwner, tree) =>
-          parseMember(c)(tree)
-            .map { m => m
-              .withDRI(dd.symbol.dri)
-              .withName(dd.symbol.normalizedName)
-              .withKind(Kind.Exported(m.kind))
-              .withOrigin(Origin.ExportedFrom(Some(Link(originalOwner.normalizedName, originalOwner.dri))))
-            }
+            // An exported object is documented as a val of the object's type, declared at the export clause
+            val sig = v.tpt.tpe.asSignature(c, c.symbol)
+            Some(v.symbol.owner -> mkMember(c.symbol, dd.symbol, Kind.Val, sig)())
+          case other => parseMember(c)(other).map(other.symbol.owner -> _)
+        }.map { (originalOwner, m) => m
+          .withDRI(dd.symbol.dri)
+          .withName(dd.symbol.normalizedName)
+          .withKind(Kind.Exported(m.kind))
+          .withOrigin(Origin.ExportedFrom(Some(Link(originalOwner.normalizedName, originalOwner.dri))))
         }
 
       case dd: DefDef if !dd.symbol.isHiddenByVisibility && !dd.symbol.isSyntheticFunc && !dd.symbol.isExtensionMethod && !dd.symbol.isArtifact =>

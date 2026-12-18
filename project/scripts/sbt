@@ -9,6 +9,13 @@ CMD="${1:?Missing sbt command}"
 
 source "$(dirname "${BASH_SOURCE[0]}")/userAgent.inc.sh"
 
+# On the CI, coursier waits out the rate limiting of Maven Central (HTTP 429) for up to 5 minutes.
+# Give up after 30s instead, to fall back to its mirror sooner (see project/repositories).
+# The JVMs forked by the build inherit it.
+if [ -n "$CI" ]; then
+  export COURSIER_MAX_THROTTLE_WAIT=30s
+fi
+
 # run sbt with the supplied arg
 sbt -J-XX:ReservedCodeCacheSize=512m \
     -DSBT_PGP_USE_GPG=false \

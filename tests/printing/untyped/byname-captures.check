@@ -1,0 +1,10 @@
+[[syntax trees at end of                    parser]] // tests/printing/untyped/byname-captures.scala
+package <empty> {
+  import language.experimental.captureChecking
+  class C {
+    def byName(x: => Int, y: -> Int,
+      a: AnyRef @_root_.scala.annotation.retainsCap, z: -> (^{a}Int),
+      s: => (String | Null)) = x
+  }
+}
+

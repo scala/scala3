@@ -3,6 +3,6 @@
 
 class C[T]
 class A {
-  def f[T](x: T): C[? <: T] = null
+  def f[T](x: T): C[? <: T] = ???
   def g = List(1d) map f
 }

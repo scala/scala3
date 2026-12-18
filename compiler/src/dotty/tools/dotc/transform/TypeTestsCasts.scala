@@ -11,7 +11,7 @@ import TypeErasure.*
 import core.Flags.*
 import util.Spans.*
 import reporting.*
-import config.Printers.{ transforms => debug }
+import config.Printers.{ transforms as debug }
 
 import patmat.Typ
 import dotty.tools.dotc.util.SrcPos

@@ -1,6 +1,6 @@
 package scala.collection.immutable
 
-import org.junit.Assert.{ assertThrows => _, * }
+import org.junit.Assert.{ assertThrows as _, * }
 import org.junit.Test
 
 import tools.AssertUtil.*

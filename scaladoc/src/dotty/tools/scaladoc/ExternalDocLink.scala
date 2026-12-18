@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 
 import java.net.{URI, URL}
-import scala.util.matching._
+import scala.util.matching.*
 import scala.util.{ Try, Success, Failure }
 
 case class ExternalDocLink(

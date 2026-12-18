@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 
 import org.junit.{Test, Assert}
-import org.junit.Assert._
+import org.junit.Assert.*
 
 class QueryParserTest:
   val queryParser = QueryParser()

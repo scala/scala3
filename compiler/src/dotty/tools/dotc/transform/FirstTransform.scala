@@ -17,7 +17,6 @@ import NameOps.*
 import SymDenotations.SymDenotation
 import NameKinds.OuterSelectName
 import StdNames.*
-import config.Feature
 import inlines.Inlines.inInlineMethod
 import util.Property
 import inlines.Inlines
@@ -36,7 +35,7 @@ object FirstTransform {
  *   - eliminates some kinds of trees: Imports other than language imports,
  *     Exports, NamedArgs, type trees other than TypeTree
  *   - stubs out native methods
- *   - eliminates self tree in Template and self symbol in ClassInfo
+ *   - eliminates self tree in Template
  *   - collapses all type trees to trees of class TypeTree
  *   - converts idempotent expressions with constant types
  *   - drops branches of ifs using the rules
@@ -51,16 +50,9 @@ class FirstTransform extends MiniPhase with SymTransformer { thisPhase =>
 
   override def description: String = FirstTransform.description
 
-  /** eliminate self symbol in ClassInfo, reset Deferred for @native methods */
+  /** reset Deferred for @native methods */
   override def transformSym(sym: SymDenotation)(using Context): SymDenotation =
-    if sym.isClass then
-      sym.info match
-        case tp @ ClassInfo(_, _, _, _, self: Symbol) =>
-          val info1 = tp.derivedClassInfo(selfInfo = self.info)
-          sym.copySymDenotation(info = info1).copyCaches(sym, ctx.phase.next)
-        case _ =>
-          sym
-    else if sym.isAllOf(DeferredMethod) && sym.hasAnnotation(defn.NativeAnnot) then
+    if sym.isAllOf(DeferredMethod) && sym.hasAnnotation(defn.NativeAnnot) then
       sym.copySymDenotation(initFlags = sym.flags &~ Deferred)
     else
       sym
@@ -121,22 +113,9 @@ class FirstTransform extends MiniPhase with SymTransformer { thisPhase =>
     reorder(stats, Nil)
   }
 
-  /** Eliminate self in Template
-   *  Under captureChecking, we keep the self type `S` around in a type definition
-   *  ```
-   *     private[this] type $this = S
-   *  ```
-   *  This is so that the type can be checked for well-formedness in the CaptureCheck phase.
-   */
+  /** Eliminate self in Template */
   override def transformTemplate(impl: Template)(using Context): Tree =
-    impl.self match
-      case self: ValDef if !self.tpt.isEmpty && Feature.ccEnabled =>
-        val tsym = newSymbol(ctx.owner, tpnme.SELF, PrivateLocal | Synthetic, TypeAlias(self.tpt.tpe))
-          .enteredAfter(thisPhase)
-        val tdef = untpd.cpy.TypeDef(self)(tpnme.SELF, self.tpt).withType(tsym.typeRef)
-        cpy.Template(impl)(self = EmptyValDef, body = tdef :: impl.body)
-      case _ =>
-        cpy.Template(impl)(self = EmptyValDef)
+    cpy.Template(impl)(self = EmptyValDef)
 
   override def transformDefDef(ddef: DefDef)(using Context): Tree =
     val meth = ddef.symbol.asTerm

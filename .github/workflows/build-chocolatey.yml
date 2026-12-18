@@ -30,6 +30,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Replace the version placeholder
         uses: richardrigutins/replace-in-files@3ad19babce615231ae704de7a34dd014f7686c6d # v3.1.6

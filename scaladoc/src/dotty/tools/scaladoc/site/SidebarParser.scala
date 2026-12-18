@@ -4,9 +4,9 @@ package site
 import _root_.tools.jackson.databind.DeserializationFeature;
 import _root_.tools.jackson.dataformat.yaml.YAMLMapper;
 import _root_.tools.jackson.core.`type`.TypeReference;
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import java.util.Optional
-import scala.beans._
+import scala.beans.*
 import java.nio.file.{Files, Paths}
 import scala.io.Source
 

@@ -1,5 +1,5 @@
-scala> import quoted._
-scala> import quoted.staging.{Compiler => StagingCompiler, _}
+scala> import quoted.*
+scala> import quoted.staging.{Compiler as StagingCompiler, *}
 scala> implicit def compiler: StagingCompiler = StagingCompiler.make(getClass.getClassLoader)
 def compiler: StagingCompiler
 scala> def fn[T : Type](v : T) = println("ok")

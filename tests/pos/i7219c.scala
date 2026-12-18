@@ -5,7 +5,7 @@ object Foo {
     case Red
     case Blue(msg: String)
   }
-  export MyEnum._
+  export MyEnum.*
 }
 
 object Bar {
