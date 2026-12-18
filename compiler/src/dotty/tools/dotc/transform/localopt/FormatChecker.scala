@@ -1,7 +1,7 @@
 package dotty.tools.dotc
 package transform.localopt
 
-import scala.annotation.tailrec
+import scala.annotation.{nowarn, tailrec}
 import scala.collection.mutable.ListBuffer
 import scala.util.matching.Regex.Match
 
@@ -106,6 +106,7 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
         else if !cv.isLiteral && !cv.isIndexed then errorLeading(cv)
     end checkPart
 
+    @nowarn("name=UnreasonableCatch")
     @tailrec
     def loop(remaining: List[String], n: Int): Unit = remaining match
       case part0 :: remaining =>

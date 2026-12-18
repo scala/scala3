@@ -1,6 +1,8 @@
 package dotty.tools.dotc
 package printing
 
+import scala.annotation.nowarn
+
 import core.*
 import Texts.*, Types.*, Flags.*, Names.*, Symbols.*, NameOps.*, Constants.*, Denotations.*
 import StdNames.*
@@ -12,7 +14,6 @@ import typer.Implicits.*
 import typer.ImportInfo
 import Variances.varianceSign
 import util.{Chars, SourcePosition}
-import scala.annotation.switch
 import config.{Config, Feature}
 import ast.{tpd, untpd}
 import cc.*
@@ -180,6 +181,7 @@ class PlainPrinter(_ctx: Context) extends Printer {
            ~ idTxt
       core ~ cs.optionalInfo
 
+  @nowarn("name=UnreasonableCatch")
   private def toTextRetainedElem(ref: Type): Text = ref match
     case c: Capability => toTextCapability(c)
     case _ =>
