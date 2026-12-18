@@ -15,9 +15,9 @@ class Counter extends ExclusiveCapability:
   @untrackedCaptures
   private val altAltCount = Ref() // ok
 
-  val incr = () => // error
+  val incr = () => // ok
     count.put(count.get + 1)
-  val decr = () => // error
+  val decr = () => // ok
     count.put(count.get - 1)
 
 trait CounterAPI:

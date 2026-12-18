@@ -785,6 +785,138 @@ class ReplCompilerTests extends ReplTest:
         "def foo[C^](x: AnyRef^{C}): AnyRef^{x}",
         storedOutput().trim)
 
+  @Test def `cc multi-line materialized inferred types`: Unit =
+    initially:
+      run("import language.experimental.captureChecking")
+    .andThen:
+      run("import caps.{Mutable, ExclusiveCapability}")
+    .andThen:
+      storedOutput() // discard
+      run("""class Ref extends Mutable {
+            |  var x = 0
+            |  def get: Int = x
+            |  update def put(y: Int): Unit = x = y
+            |}
+            |class Counter extends ExclusiveCapability {
+            |  val count = Ref()
+            |  val incr = () => count.put(count.get + 1)
+            |  val read = () => count.get
+            |}
+            |inline def mkIncr(c: Counter^) = c.incr""".stripMargin)
+    .andThen:
+      assertTrue(storedOutput().contains("// defined class Counter"))
+      run("""def ok(c: Counter^): Unit = {
+            |  val _: () ->{c} Unit = c.incr
+            |  val _: () ->{c.rd} Int = c.read
+            |  val _: () ->{c} Unit = mkIncr(c)
+            |}""".stripMargin)
+    .andThen:
+      assertEquals("def ok(c: Counter^): Unit", storedOutput().trim)
+      run("def bad(c: Counter^): () -> Unit = c.incr")
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error, got:\n$out",
+        out.contains("cannot flow into capture set {}"))
+      run("def badInline(c: Counter^): () -> Unit = mkIncr(c)")
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for inline def, got:\n$out",
+        out.contains("cannot flow into capture set {}"))
+
+  @Test def `cc multi-line materialized self types and dependent methods`: Unit =
+    initially:
+      run("import language.experimental.captureChecking")
+    .andThen:
+      run("import caps.{Mutable, ExclusiveCapability}")
+    .andThen:
+      storedOutput() // discard
+      run("""class File extends ExclusiveCapability
+            |class Ref extends Mutable { var x = 0; def get: Int = x }
+            |class Outer(val a: File^, val b: File^, val c: File^) {
+            |  trait Base1 { self: Base1^{a, b} => }
+            |  trait Base2 { self: Base2^{a, c} => }
+            |  open class Sub extends Base1, Base2 { val x = () => a }
+            |}
+            |open class NamedSelf(f: File^) { self => val g = () => f }
+            |def mkReader(r: Ref^) = () => r.get""".stripMargin)
+    .andThen:
+      assertTrue(storedOutput().contains("// defined class NamedSelf"))
+      run("""def ok(o: Outer, f: File^, r: Ref^): Unit = {
+            |  class GoodSub extends o.Sub { self: GoodSub^{o.a} => }
+            |  class GoodNamed extends NamedSelf(f)
+            |  val _: () ->{r.rd} Int = mkReader(r)
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput().trim
+      assertTrue(s"expected ok definition, got:\n$out", out.startsWith("def ok("))
+      run("""def badSub(o: Outer): Unit = {
+            |  class BadSub extends o.Sub { self: BadSub^{o.a, o.b} => }
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected self-type capture error, got:\n$out",
+        out.contains("does not conform to self type"))
+      run("""def badSubInferred(o: Outer): Unit = {
+            |  class BadSub2 extends o.Sub { val y = o.b }
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected inferred self-type capture error, got:\n$out",
+        out.contains("does not conform to self type") || out.contains("not included in the allowed capture set"))
+      run("def badReader(r: Ref^): () -> Int = mkReader(r)")
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for dependent method, got:\n$out",
+        out.contains("cannot flow into capture set {}"))
+
+  @Test def `cc multi-line materialized mutable var setter`: Unit =
+    initially:
+      run("import language.experimental.captureChecking")
+    .andThen:
+      run("import caps.{Stateful, ExclusiveCapability}")
+    .andThen:
+      storedOutput() // discard
+      run("""class File extends ExclusiveCapability
+            |class Pair(val f: () => File^)
+            |class VarHolder(val f: File^) extends Stateful {
+            |  var fn = () => f
+            |  var curPair = Pair(() => f)
+            |}""".stripMargin)
+    .andThen:
+      assertTrue(storedOutput().contains("// defined class VarHolder"))
+      run("""def okVar(vh: VarHolder^): Unit = {
+            |  vh.fn = () => vh.f
+            |  vh.fn_=(() => vh.f)
+            |  vh.curPair = Pair(() => vh.f)
+            |  vh.curPair_=(Pair(() => vh.f))
+            |  val _: () ->{vh.f} File^{vh.f} = vh.fn
+            |  val _: () ->{vh.f} File^{vh.f} = vh.curPair.f
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput().trim
+      assertTrue(s"expected okVar definition, got:\n$out", out.startsWith("def okVar("))
+      run("""def badVar(vh: VarHolder^, other: File^): Unit = {
+            |  vh.fn = () => other
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for var assignment, got:\n$out",
+        out.contains("not included in the allowed capture set") || out.contains("cannot flow into capture set"))
+      run("""def badSetter(vh: VarHolder^, other: File^): Unit = {
+            |  vh.fn_=(() => other)
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for var setter, got:\n$out",
+        out.contains("not included in the allowed capture set") || out.contains("cannot flow into capture set"))
+      run("""def badPairSetter(vh: VarHolder^, other: File^): Unit = {
+            |  vh.curPair_=(Pair(() => other))
+            |}""".stripMargin)
+    .andThen:
+      val out = storedOutput()
+      assertTrue(s"expected capture error for curPair setter, got:\n$out",
+        out.contains("not included in the allowed capture set") || out.contains("cannot flow into capture set"))
+
   @Test def `i16250 nested global language imports error`: Unit = initially:
     for feature <- List("captureChecking", "pureFunctions", "separationChecking", "safe") do
       run(s"def test = { import language.experimental.$feature; 1 }")

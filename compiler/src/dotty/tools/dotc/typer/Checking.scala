@@ -745,6 +745,23 @@ object Checking {
     if mods.is(Infix) then
       report.error(ModifierNotAllowedForDefinition(Infix), flagSourcePos(Infix))
 
+  /** The outermost scope within which `sym` is visible. */
+  def accessBoundary(sym: Symbol)(using Context): Symbol =
+    if sym.is(Private) || !sym.owner.isClass then sym.owner
+    else if sym.privateWithin.exists then sym.privateWithin
+    else if sym.is(Package) then sym
+    else accessBoundary(sym.owner)
+
+  /** Is `other` a private symbol leaked outside `symBoundary`? */
+  def isPrivateLeak(other: Symbol, symBoundary: Symbol)(using Context): Boolean =
+    other.is(Private, butNot = TypeParam)
+    && {
+      val otherBoundary = other.owner
+      val otherLinkedBoundary = otherBoundary.linkedClass
+      !(symBoundary.isContainedIn(otherBoundary) ||
+        otherLinkedBoundary.exists && symBoundary.isContainedIn(otherLinkedBoundary))
+    }
+
   /** Check the type signature of the symbol `M` defined by `tree` does not refer
    *  to a private type or value which is invisible at a point where `M` is still
    *  visible.
@@ -770,25 +787,13 @@ object Checking {
       var errors: List[Message] = Nil
       private var inCaptureSet: Boolean = false
 
-      def accessBoundary(sym: Symbol): Symbol =
-        if (sym.is(Private) || !sym.owner.isClass) sym.owner
-        else if (sym.privateWithin.exists) sym.privateWithin
-        else if (sym.is(Package)) sym
-        else accessBoundary(sym.owner)
-
       val symBoundary = accessBoundary(sym)
 
       /** Is `other` leaked outside its access boundary ?
        *  @pre  The signature of `sym` refers to `other`
        */
       def isLeaked(other: Symbol) =
-        other.is(Private, butNot = TypeParam)
-        && {
-          val otherBoundary = other.owner
-          val otherLinkedBoundary = otherBoundary.linkedClass
-          !(symBoundary.isContainedIn(otherBoundary) ||
-            otherLinkedBoundary.exists && symBoundary.isContainedIn(otherLinkedBoundary))
-        }
+        isPrivateLeak(other, symBoundary)
         && !(inCaptureSet && (!Feature.ccEnabled || other.isAllOf(LocalParamAccessor)))
             // All references are skipped in capture sets when CC is not enabled.
             // Class parameters in capture sets are not treated as leaked since in

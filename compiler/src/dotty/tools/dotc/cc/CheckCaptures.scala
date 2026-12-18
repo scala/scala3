@@ -8,7 +8,7 @@ import Contexts.*, Names.*, Flags.*, Symbols.*, Decorators.*
 import Types.*, StdNames.*, Denotations.*
 import config.Printers.{capt, recheckr, noPrinter}
 import config.{Config, Feature}
-import ast.{tpd, untpd, Trees}
+import ast.{tpd, Trees}
 import Trees.*
 import typer.Inferencing.ForceDegree
 import typer.Inferencing.isFullyDefined
@@ -24,7 +24,7 @@ import scala.collection.mutable
 import CaptureSet.{withCaptureSetsExplained, IncludeFailure, MutAdaptFailure, VarState}
 import CCState.*
 import StdNames.nme
-import NameKinds.{DefaultGetterName, WildcardParamName, UniqueNameKind, PatMatStdBinderName}
+import NameKinds.{WildcardParamName, UniqueNameKind, PatMatStdBinderName}
 import NameOps.isReplWrapperName
 import reporting.*
 import reporting.Message.Note
@@ -241,6 +241,9 @@ object CheckCaptures:
       /** Set new type of the tree if none was installed yet. */
       def setNuType(tpe: Type): Unit
 
+      /** Set new type of the tree unconditionally. */
+      def updNuType(tpe: Type): Unit
+
       /** The new type of the tree, or if none was installed, the original type */
       def nuType(using Context): Type
 
@@ -308,11 +311,37 @@ class CheckCaptures extends Recheck, SymTransformer:
       case _ =>
         false
 
+  /** Reified post-CC infos of definitions whose inferred types or self types were
+   *  materialized for pickling. Applied to pre-CC denotations at the end of `runOn`
+   *  so `Recheck.transformSym` (and un-updated symbols, as well as subsequent REPL
+   *  runs via `updateValidity`) all see the materialized types matching TASTy.
+   */
+  private val materializedInfos = EqHashMap[Symbol, Type]()
+
   def newRechecker()(using Context) = CaptureChecker(ctx)
 
   override protected def run(using Context): Unit =
     if Feature.ccEnabled then
       super.run
+
+  override def runOn(units: List[CompilationUnit])(using runCtx: Context): List[CompilationUnit] =
+    try
+      val res = super.runOn(units)
+      if materializedInfos.size > 0 && thisPhase.prev.exists then
+        atPhase(thisPhase.prev):
+          val it = materializedInfos.iterator
+          while it.hasNext do
+            val (sym, matInfo) = it.next()
+            val d = sym.denot
+            if d.exists then
+              d.info = matInfo
+              if sym.isClass then
+                sym.thisType.asInstanceOf[ThisType].invalidateCaches()
+              else if sym.is(SelfName) && sym.owner.isClass then
+                sym.owner.thisType.asInstanceOf[ThisType].invalidateCaches()
+      res
+    finally
+      materializedInfos.clear()
 
   val ccState1 = new CCState // Dotty problem: Rename to ccState ==> Crash in ExplicitOuter
 
@@ -1547,8 +1576,7 @@ class CheckCaptures extends Recheck, SymTransformer:
 
     /** Recheck val and var definitions:
      *   - disallow `any` in the type of mutable vars.
-     *   - for externally visible definitions: check that their inferred type
-     *     does not refine what was known before capture checking.
+     *   - check that inferred field types do not introduce uncovered root capabilities.
      *   - Interpolate contravariant capture set variables in result type.
      *   - for lazy vals: create a nested environment to track captures (similar to methods)
      */
@@ -1617,11 +1645,9 @@ class CheckCaptures extends Recheck, SymTransformer:
     }
 
     /** Recheck method definitions:
-     *   - check body in a nested environment that tracks uses, in  a nested level,
-     *     and in a nested context that knows abaout Contains parameters so that we
+     *   - check body in a nested environment that tracks uses, in a nested level,
+     *     and in a nested context that knows about Contains parameters so that we
      *     can assume they are true.
-     *   - for externally visible definitions: check that their inferred type
-     *     does not refine what was known before capture checking.
      *   - Interpolate contravariant capture set variables in result type unless
      *     def is anonymous.
      */
@@ -1659,7 +1685,7 @@ class CheckCaptures extends Recheck, SymTransformer:
           if ac.isEmpty then ctx
           else ctx.withProperty(CaptureSet.AssumedContains, Some(ac))
 
-        try checkInferredResult(super.recheckDefDef(tree, sym)(using bodyCtx), tree)
+        try super.recheckDefDef(tree, sym)(using bodyCtx)
         finally
           if !sym.isAnonymousFunction then
             // Anonymous functions propagate their type to the enclosing environment
@@ -1679,61 +1705,20 @@ class CheckCaptures extends Recheck, SymTransformer:
           curEnv = saved
       }
 
-    /** Two tests for member definitions with inferred types:
+    /** Check for member definitions with inferred types:
      *
-     *   1. If val or def definition with inferred (result) type is visible
-     *      in other compilation units, check that the actual inferred type
-     *      conforms to the type seen in other compilation units, see `Setup.externalType`.
-     *      This ensures that if files compile separately, they will also compile
-     *      in a joint compilation. Conversely, check that the type seen in other
-     *      compilation units conforms to the inferred type. This catches inferred
-     *      capture sets in contravariant positions, as in `Some((f: File^{io}) => ())`,
-     *      which are dropped from the pickled type. Otherwise a client that compiles
-     *      together with the definition could fail to compile separately. Capturing
-     *      types written `T^` are pickled as they are, so `List((f: File^) => ())` and
-     *      `Ref(): Object^` are accepted.
-     *   2. If a val has an inferred type with a terminal capability in its capture set,
-     *      check that this capability is subsumed by the capset that was inferred
-     *      for the class from its other fields via `captureSetImpliedByFields`.
-     *      That capset is defined to take into account all fields but is computed
-     *      only from fields with explicitly given types in order to avoid cycles.
-     *      See comment on Setup.fieldsWithExplicitTypes. So we have to make sure
-     *      that fields with inferred types would not change that capset.
-     *      REPL wrapper objects are exempt since they are invisible to the user
-     *      and should not impose explicit type requirements on REPL definitions.
+     *  If a val has an inferred type with a terminal capability in its capture set,
+     *  check that this capability is subsumed by the capset that was inferred
+     *  for the class from its other fields via `captureSetImpliedByFields`.
+     *  That capset is defined to take into account all fields but is computed
+     *  only from fields with explicitly given types in order to avoid cycles.
+     *  See comment on Setup.fieldsWithExplicitTypes. So we have to make sure
+     *  that fields with inferred types would not change that capset.
+     *  REPL wrapper objects are exempt since they are invisible to the user
+     *  and should not impose explicit type requirements on REPL definitions.
      */
-    def checkInferredResult(tp: Type, tree: ValOrDefDef)(using Context): Type = {
+    def checkInferredResult(tp: Type, tree: ValDef)(using Context): Type = {
       val sym = tree.symbol
-
-      def fail(tree: Tree, expected: Type, notes: List[Note]): Unit =
-        def maybeResult = if sym.is(Method) then " result" else ""
-        report.error(
-          em"""$sym needs an explicit$maybeResult type because the inferred type does not conform to
-              |the type that is externally visible in other compilation units.
-              |
-              | Inferred type          : ${tree.tpe}
-              | Externally visible type: $expected""",
-          tree.srcPos)
-
-      def failConverse(expected: Type): Unit =
-        def maybeResult = if sym.is(Method) then " result" else ""
-        report.error(
-          em"""$sym needs an explicit$maybeResult type because the type that is externally visible
-              |in other compilation units does not conform to the inferred type.
-              |
-              | Inferred type          : ${tree.tpt.nuType}
-              | Externally visible type: $expected""",
-          tree.rhs.srcPos)
-
-      def addendum(expected: Type) = Note:
-        def result = if tree.isInstanceOf[ValDef] then"" else " result"
-        i"""
-          |
-          |Note that the expected type $expected
-          |is the previously inferred$result type of $sym
-          |which is also the type seen in separately compiled sources.
-          |The new inferred type $tp
-          |must conform to this type."""
 
       def covers(classCapset: CaptureSet, fieldClassifiers: List[ClassSymbol]): Boolean =
         fieldClassifiers.forall: cls =>
@@ -1743,24 +1728,6 @@ class CheckCaptures extends Recheck, SymTransformer:
 
       tree.tpt match
         case tpt: InferredTypeTree =>
-          // Test point (1) of doc comment above
-          if !sym.isExemptFromExplicitChecks // Symbols that can't be seen outside the compilation unit can have inferred types
-              && !sym.needsResultRefinement  // If we refine the result type anyway, the inferred type does not matter
-          then // Symbols that can't be seen outside the compilation unit can have inferred types
-            val expected = setup.externalType(tpt.tpe, sym)
-            todoAtPostCheck += { () =>
-              withGlobalCapAsRoot:
-                var conforms = true
-                testAdapted(tp, expected, tree.rhs, addendum(expected) :: Nil): (tree, expected, notes) =>
-                  conforms = false
-                  fail(tree, expected, notes)
-                // The check that inferred <: expected is done after recheck so that it
-                // does not interfere with normal rechecking by constraining capture set variables.
-                if conforms then
-                  val visible = setup.externalType(tpt.tpe, sym)
-                  if !(visible frozen_<:< tpt.nuType) then failConverse(visible)
-            }
-          // Test point (2) of doc comment above
           def isToplevelDefsInEmptyPackage(cls: Symbol) =
             cls.isPackageObject && cls.enclosingPackageClass.isEmptyPackage
           if sym.owner.isClass
@@ -2598,8 +2565,10 @@ class CheckCaptures extends Recheck, SymTransformer:
         checkOverrides.traverse(ccTree)
         postCheck(ccTree)
         checkSelfTypes(ccTree)
-        postCheckWF(ccTree)
+        postCheckWF()
         setup.freezeInfos()
+        if !ctx.reporter.errorsReported then
+          MaterializeCaptures(thisPhase, materializedInfos.update).materialize(unit)
         if ctx.settings.YccDebug.value then
           show(ccTree) // this does not print tree, but makes its variables visible for dependency printing
     end checkUnit
@@ -2609,9 +2578,7 @@ class CheckCaptures extends Recheck, SymTransformer:
     /** Check that self types of subclasses conform to self types of super classes.
      *  (See comment below how this is achieved). The check assumes that classes
      *  without an explicit self type have the universal capture set `{caps.any}` on the
-     *  self type. If a class without explicit self type is not `effectivelySealed`
-     *  it is checked that the inferred self type is universal, in order to assure
-     *  that joint and separate compilation give the same result.
+     *  self type.
      */
     def checkSelfTypes(unit: tpd.Tree)(using Context): Unit =
       val parentTrees = mutable.Map.empty[Symbol, List[Tree]]
@@ -2640,20 +2607,6 @@ class CheckCaptures extends Recheck, SymTransformer:
             if !root.is(Module) then
               val selfType = root.asClass.classInfo.selfType
               interpolate(selfType, root, startingVariance = -1)
-              selfType match
-                case CapturingType(_, refs: CaptureSet.Var)
-                if !root.isEffectivelySealed
-                    && !refs.isUniversal
-                    && !root.matchesExplicitRefsInBaseClass(refs)
-                =>
-                  // Forbid inferred self types unless they are already implied by an explicit
-                  // self type in a parent.
-                  report.error(
-                    em"""$root needs an explicitly declared self type since its
-                        |inferred self type $selfType
-                        |is not visible in other compilation units that define subclasses.""",
-                    root.srcPos)
-                case _ =>
               capt.println(i"checked $root with $selfType")
           parentTrees -= root
     end checkSelfTypes
@@ -2856,12 +2809,11 @@ class CheckCaptures extends Recheck, SymTransformer:
         checkAppliedTypes.traverse(unit)
     end postCheck
 
-    /** Perform the following kinds of checks:
+    /** Perform deferred post-checks:
      *   - Check all explicitly written capturing types for well-formedness using `checkWellFormedPost`.
-     *   - Check that publicly visible inferred types correspond to the type
-     *     they have without capture checking.
+     *   - Run `todoAtPostCheck` actions (e.g., inferred field root checks and classifier checks).
      */
-    def postCheckWF(unit: tpd.Tree)(using Context): Unit =
+    def postCheckWF()(using Context): Unit =
       for chk <- todoAtPostCheck do chk()
       setup.postCheck()
   end CaptureChecker
