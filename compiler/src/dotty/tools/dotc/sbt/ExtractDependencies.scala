@@ -518,7 +518,7 @@ class DependencyRecorder {
 
   /** Write the dependencies to a `.inc` file next to the source, for `-Ydump-sbt-inc`. */
   private def dumpInc()(using Context): Unit =
-    ctx.compilationUnit.source.jfile.ifPresent(jpath => {
+    ctx.compilationUnit.source.jfile.foreach(jpath => {
       val sortedDeps = _foundDeps.iterator.map { case (clazz, found) => (clazz.toString, found) }.toList.sortBy(_._1)
       val pw = io.File(jpath.toPath)(using Codec.UTF8).changeExtension(io.FileExtension.Inc).toFile.printWriter()
       try

@@ -17,12 +17,6 @@ import scala.collection.mutable.ListBuffer
 import core.Decorators.{em, toMessage}
 
 object Reporter {
-  /** Convert a SimpleReporter into a real Reporter */
-  def fromSimpleReporter(simple: interfaces.SimpleReporter): Reporter =
-    new Reporter with UniqueMessagePositions with HideNonSensicalMessages {
-      override def doReport(dia: Diagnostic)(using Context): Unit = simple.report(dia)
-    }
-
   /** A reporter that ignores reports, and doesn't record errors */
   @sharable object NoReporter extends Reporter {
     def doReport(dia: Diagnostic)(using Context): Unit = ()
@@ -66,7 +60,7 @@ object Reporter {
  * This interface provides methods to issue information, warning and
  * error messages.
  */
-abstract class Reporter extends interfaces.ReporterResult {
+abstract class Reporter {
   import Reporter.*
 
   /** Report a diagnostic */
