@@ -5,6 +5,6 @@ object Test {
   val xs = IArray(1, 2, 3)
 
   // Can't have a wildcard IArray
-  val ys: IArray[_] = xs   // error: unreducible application
+  val ys: IArray[?] = xs   // error: unreducible application
 
 }

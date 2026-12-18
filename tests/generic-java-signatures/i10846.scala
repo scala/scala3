@@ -14,7 +14,7 @@ object Test extends scala.App {
   def check[T](implicit tt: reflect.ClassTag[T]): Unit = {
     val companion = tt.runtimeClass.getClassLoader.loadClass(tt.runtimeClass.getName + '$')
     val get = companion.getMethod("get")
-    assert(get.getReturnType == classOf[Option[_]])
+    assert(get.getReturnType == classOf[Option[?]])
     println(s"${tt.runtimeClass.getName}: ${get.getGenericReturnType}")
   }
 
@@ -22,5 +22,5 @@ object Test extends scala.App {
 
   check[V]
   check[U]
-  check[W[_]]
+  check[W[?]]
 }
