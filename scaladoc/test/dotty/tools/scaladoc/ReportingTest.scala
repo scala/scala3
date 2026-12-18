@@ -34,6 +34,15 @@ class ReportingTest:
   }
 
   @Test
+  def noWarningForExportedObjectsWithCheckMacros =
+    val ctx = testContext
+    ctx.setSetting(ctx.settings.XcheckMacros, true)
+    checkReportedDiagnostics(_.copy(tastyFiles = tastyFiles("i27875")), ctx){ diag =>
+      assertNoWarning(diag)
+      assertNoErrors(diag)
+    }
+
+  @Test
   def errorsInCaseOfIncompletClasspath =
     val notTasty = Files.createTempFile("broken", ".notTasty")
     try
