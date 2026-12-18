@@ -284,7 +284,7 @@ private class ExtractAPICollector(nonLocalClassSymbols: mutable.Set[Symbol])(usi
   }
 
   private def computeClass(sym: ClassSymbol): api.ClassLikeDef = {
-    import xsbti.api.{DefinitionType => dt}
+    import xsbti.api.{DefinitionType as dt}
     val defType =
       if (sym.is(Trait)) dt.Trait
       else if (sym.is(ModuleClass)) {

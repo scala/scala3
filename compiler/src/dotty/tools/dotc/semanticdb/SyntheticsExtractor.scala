@@ -8,13 +8,13 @@ import dotty.tools.dotc.core.Names.Name
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.NameKinds
 import dotty.tools.dotc.util.Spans.Span
-import dotty.tools.dotc.{semanticdb => s}
+import dotty.tools.dotc.{semanticdb as s}
 
 import scala.annotation.tailrec
 
 
 private[semanticdb] class SyntheticsExtractor:
-  import Scala3.{_, given}
+  import Scala3.{*, given}
 
   val visited = collection.mutable.Set.empty[Tree]
 

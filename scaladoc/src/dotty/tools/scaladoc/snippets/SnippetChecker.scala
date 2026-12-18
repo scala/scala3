@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 package snippets
 
-import dotty.tools.dotc.config.Settings._
+import dotty.tools.dotc.config.Settings.*
 import dotty.tools.dotc.fromtasty.TastyFileUtil
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.io.AbstractFile

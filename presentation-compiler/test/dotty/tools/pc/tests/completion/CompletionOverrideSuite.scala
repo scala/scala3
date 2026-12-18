@@ -333,7 +333,7 @@ class CompletionOverrideSuite extends BaseCompletionSuite:
          |  def foo@@
          |}
          |""".stripMargin,
-      """|import java.{util => ju}
+      """|import java.{util as ju}
          |abstract class JUtil {
          |  def foo: java.util.List[Int]
          |}
@@ -371,7 +371,7 @@ class CompletionOverrideSuite extends BaseCompletionSuite:
          |  override def fo@@
          |}
          |""".stripMargin,
-      """|import java.{util => ju}
+      """|import java.{util as ju}
          |abstract class JUtil {
          |  def foo(x: java.util.List[Int]): java.util.List[Int]
          |}
@@ -395,7 +395,7 @@ class CompletionOverrideSuite extends BaseCompletionSuite:
       // Ensure we don't insert `_root_` prefix for import because `val java = 42` is local.
       """|package jutil
          |
-         |import java.{util => ju}
+         |import java.{util as ju}
          |abstract class JUtil {
          |  def foo: java.util.List[Int]
          |}

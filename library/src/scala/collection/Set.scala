@@ -50,7 +50,7 @@ trait Set[A]
    *  (used for lookup in `HashSet`).
    *
    *  ```scala sc:compile
-   *   import scala.collection.immutable._
+   *   import scala.collection.immutable.*
    *   val ord: Ordering[String] = _.compareToIgnoreCase(_)
    *   val result1 = TreeSet("A")(using ord) == HashSet("a") // false
    *   val result2 = HashSet("a") == TreeSet("A")(using ord) // true

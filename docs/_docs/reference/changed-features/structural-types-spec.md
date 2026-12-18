@@ -4,6 +4,8 @@ title: "Programmatic Structural Types - More Details"
 nightlyOf: https://docs.scala-lang.org/scala3/reference/changed-features/structural-types-spec.html
 ---
 
+For an introduction with examples, see [Programmatic Structural Types](structural-types.md).
+
 ## Syntax
 
 ```ebnf

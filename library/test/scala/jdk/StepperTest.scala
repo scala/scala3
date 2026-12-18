@@ -18,7 +18,7 @@ import org.junit.Assert.{assertEquals, assertTrue}
 import org.junit.Test
 
 import scala.collection.{AnyStepper, ClassTagIterableFactory, IntStepper, IterableFactory, MapFactory, SortedIterableFactory, SortedMapFactory, SpecificIterableFactory, Stepper, StepperShape}
-import scala.collection.{concurrent => cc, immutable => ci, mutable => cm}
+import scala.collection.{concurrent as cc, immutable as ci, mutable as cm}
 import scala.jdk.StreamConverters.*
 import scala.util.chaining.*
 

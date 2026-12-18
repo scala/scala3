@@ -7,7 +7,7 @@ package tasty.comments
  * Not the fastest code in the world, and should eventually be replaced by a real parser,
  * but works fine for now. */
 object Cleaner {
-  import Regexes._
+  import Regexes.*
   import java.util.regex.Matcher
 
   private def cleanHtml(text: String): String = {

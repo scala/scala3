@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 
-import dotty.tools.dotc.config.Settings._
-import dotty.tools.dotc.config.Properties._
+import dotty.tools.dotc.config.Settings.*
+import dotty.tools.dotc.config.Properties.*
 import dotty.tools.dotc.config.CliCommand
 import dotty.tools.dotc.core.Contexts.Context
 

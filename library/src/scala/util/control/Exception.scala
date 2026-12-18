@@ -33,9 +33,9 @@ import caps.unsafe.unsafeAssumePure
  *  ### Examples
  *
  *  ```scala sc-hidden sc-name:exception-imports-1
- *  import scala.util.control.Exception._
+ *  import scala.util.control.Exception.*
  *  import scala.util.Try
- *  import java.net._
+ *  import java.net.*
  *  ```
  *
  *  Creates a `Catch` which handles specified exceptions.
@@ -58,8 +58,8 @@ import caps.unsafe.unsafeAssumePure
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-2
- *  import scala.util.control.Exception._
- *  import java.net._
+ *  import scala.util.control.Exception.*
+ *  import java.net.*
  *  ```
  *
  *  Creates a `Catch` which logs exceptions using `handling` and `by`.
@@ -88,7 +88,7 @@ import caps.unsafe.unsafeAssumePure
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-3
- *  import scala.util.control.Exception._
+ *  import scala.util.control.Exception.*
  *  ```
  *
  *  Use `unwrapping` to create a `Catch` that unwraps exceptions before rethrowing.
@@ -106,7 +106,7 @@ import caps.unsafe.unsafeAssumePure
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-4
- *  import scala.util.control.Exception._
+ *  import scala.util.control.Exception.*
  *  ```
  *
  *  Use `failAsValue` to provide a default when a specified exception is caught.
@@ -120,7 +120,7 @@ import caps.unsafe.unsafeAssumePure
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-5
- *  import scala.util.control.Exception._
+ *  import scala.util.control.Exception.*
  *  ```
  *
  *  Compose multiple `Catch`s with `or` to build a `Catch` that provides default values varied by exception.
@@ -423,7 +423,7 @@ object Exception {
    *  an exception handler function as an argument to `by`.
    *  @example
    *  ```scala sc:compile
-   *  import scala.util.control.Exception._
+   *  import scala.util.control.Exception.*
    *  import java.net.MalformedURLException
    *
    *  handling(classOf[MalformedURLException], classOf[NullPointerException]) by (_.printStackTrace)

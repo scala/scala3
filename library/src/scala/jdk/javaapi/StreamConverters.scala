@@ -37,7 +37,7 @@ import java.{lang => jl}
  *                       primitive type `scala.X` to improve compatibility when using it in
  *                       Java code (the Scala compiler emits `C[Int]` as `C[Object]` in bytecode
  *                       due to [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In
- *                       Scala code, add `import scala.jdk.StreamConverters._` and use the
+ *                       Scala code, add `import scala.jdk.StreamConverters.*` and use the
  *                       extension methods instead.
  */
 object StreamConverters {

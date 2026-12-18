@@ -1,6 +1,6 @@
 package dotty.tools.scaladoc
 
-import dotty.tools.dotc.config.Settings._
+import dotty.tools.dotc.config.Settings.*
 import dotty.tools.dotc.config.AllScalaSettings
 import dotty.tools.dotc.config.ScalaSettingCategories.RootSetting
 

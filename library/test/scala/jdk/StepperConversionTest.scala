@@ -15,8 +15,8 @@ package scala.jdk
 import org.junit.Test
 import org.junit.Assert.{assertFalse, assertTrue}
 
-import scala.collection.{AnyStepper, DoubleStepper, IntStepper, LongStepper, Stepper, concurrent => cc, immutable => ci, mutable => cm}
-import scala.{collection => co}
+import scala.collection.{AnyStepper, DoubleStepper, IntStepper, LongStepper, Stepper, concurrent as cc, immutable as ci, mutable as cm}
+import scala.{collection as co}
 
 @deprecated("Tests deprecated API", since="2.13")
 class StepperConversionTest {

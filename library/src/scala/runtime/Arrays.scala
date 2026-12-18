@@ -5,7 +5,7 @@ import language.experimental.captureChecking
 import scala.annotation.unused
 import scala.reflect.ClassTag
 
-import java.lang.{reflect => jlr}
+import java.lang.{reflect as jlr}
 
 /** All but the first two operations should be short-circuited and implemented specially by
  *  the backend.

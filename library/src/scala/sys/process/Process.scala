@@ -222,7 +222,7 @@ trait ProcessCreation {
    *  This will concatenate the output of all sources. For example:
    *
    *  ```
-   *  import scala.sys.process._
+   *  import scala.sys.process.*
    *  import scala.sys.process.Process.cat
    *  import java.net.URL
    *  import java.io.File
@@ -283,7 +283,7 @@ trait ProcessImplicits {
    *  [[scala.sys.process.ProcessBuilder.FileBuilder]], which can be used as
    *  either input or output of a process. For example:
    *  ```
-   *  import scala.sys.process._
+   *  import scala.sys.process.*
    *  "ls" #> new java.io.File("dirContents.txt") !
    *  ```
    *
@@ -296,7 +296,7 @@ trait ProcessImplicits {
    *  [[scala.sys.process.ProcessBuilder.URLBuilder]] , which can be used as
    *  input to a process. For example:
    *  ```
-   *  import scala.sys.process._
+   *  import scala.sys.process.*
    *  Seq("xmllint", "--html", "-") #< new java.net.URL("https://www.scala-lang.org") #> new java.io.File("fixed.html") !
    *  ```
    *

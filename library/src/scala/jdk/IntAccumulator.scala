@@ -15,9 +15,9 @@ package scala.jdk
 import java.io.{ObjectInputStream, ObjectOutputStream}
 import java.util.Spliterator
 import java.util.function.{Consumer, IntConsumer}
-import java.{lang => jl}
+import java.{lang as jl}
 
-import scala.annotation._
+import scala.annotation.*
 import scala.collection.Stepper.EfficientSplit
 import scala.collection.{AnyStepper, Factory, IntStepper, SeqFactory, Stepper, StepperShape, mutable}
 import scala.language.implicitConversions

@@ -1,6 +1,6 @@
 package scala.collection.mutable
 
-import collection.mutable.{RedBlackTree => RB}
+import collection.mutable.{RedBlackTree as RB}
 import org.scalacheck.*
 import Prop.*
 import Gen.*
@@ -89,7 +89,7 @@ abstract class RedBlackTreeTest(tname: String) extends Properties(tname) with Re
 trait RedBlackTreeInvariants[K, V] {
   self: Properties =>
 
-  import RB._
+  import RB.*
 
   implicit def ordering: Ordering[K]
 
@@ -143,7 +143,7 @@ trait RedBlackTreeInvariants[K, V] {
 }
 
 object TestInsert extends RedBlackTreeTest("RedBlackTree.insert") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, iterator(tree).size + 1)
@@ -163,7 +163,7 @@ object TestInsert extends RedBlackTreeTest("RedBlackTree.insert") {
 }
 
 object TestModify extends RedBlackTreeTest("RedBlackTree.modify") {
-  import RB._
+  import RB.*
 
   def newValue = 1
   override def minimumSize = 1
@@ -181,7 +181,7 @@ object TestModify extends RedBlackTreeTest("RedBlackTree.modify") {
 }
 
 object TestDelete extends RedBlackTreeTest("RedBlackTree.delete") {
-  import RB._
+  import RB.*
 
   override def minimumSize = 1
   override type ModifyParm = Int
@@ -198,7 +198,7 @@ object TestDelete extends RedBlackTreeTest("RedBlackTree.delete") {
 }
 
 object TestTransform extends RedBlackTreeTest("RedBlackTree.transform") {
-  import RB._
+  import RB.*
 
   override type ModifyParm = Int
   override def genParm(tree: Tree[String, Int]): Gen[ModifyParm] = choose(0, size(tree))

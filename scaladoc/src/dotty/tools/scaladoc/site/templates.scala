@@ -18,12 +18,12 @@ import liqp.parser.Flavor
 import liqp.TemplateContext
 import liqp.tags.Tag
 import liqp.nodes.LNode
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import dotty.tools.io.{Directory, PlainDirectory}
 
 import scala.io.Source
-import dotty.tools.scaladoc.snippets._
-import scala.util.chaining._
+import dotty.tools.scaladoc.snippets.*
+import scala.util.chaining.*
 
 /** RenderingContext stores information about defined properties, layouts and sites being resolved
  *

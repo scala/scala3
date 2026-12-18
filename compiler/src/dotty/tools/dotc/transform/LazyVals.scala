@@ -676,7 +676,7 @@ object LazyVals {
   object lazyNme {
     import Names.TermName
     object RLazyVals {
-      import scala.runtime.LazyVals.{Names => N}
+      import scala.runtime.LazyVals.{Names as N}
       val waitingAwaitRelease: TermName    = "await".toTermName
       val waitingRelease: TermName         = "countDown".toTermName
       val evaluating: TermName             = "Evaluating".toTermName

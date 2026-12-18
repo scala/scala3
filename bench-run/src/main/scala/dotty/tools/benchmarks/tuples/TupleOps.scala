@@ -1,6 +1,6 @@
 package dotty.tools.benchmarks.tuples
 
-import org.openjdk.jmh.annotations._
+import org.openjdk.jmh.annotations.*
 import scala.util.Random
 
 @State(Scope.Thread)

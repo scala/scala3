@@ -5,7 +5,7 @@ import scala.annotation.tailrec
 import scala.collection.mutable.ListBuffer
 import scala.util.matching.Regex.Match
 
-import dotty.tools.dotc.ast.tpd.{Match => _, *}
+import dotty.tools.dotc.ast.tpd.{Match as _, *}
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Types.*

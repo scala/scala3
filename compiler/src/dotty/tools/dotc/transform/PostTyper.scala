@@ -12,7 +12,7 @@ import typer.ErrorReporting.errorTree
 import Types.*, Contexts.*, Names.*, Flags.*, DenotTransformers.*, Phases.*
 import SymDenotations.*, StdNames.*, Annotations.*, Trees.*, Scopes.*
 import Decorators.*
-import Symbols.*, NameOps.*
+import Denotations.*, Symbols.*, NameOps.*
 import ContextFunctionResults.annotateContextResults
 import config.Printers.typr
 import config.Feature
@@ -62,6 +62,8 @@ object PostTyper {
  *  (11) Minimizes `call` fields of `Inlined` nodes to just point to the toplevel
  *       class from which code was inlined.
  *
+ *  (12) eliminate self symbol in ClassInfo
+ *
  *  The reason for making this a macro transform is that some functions (in particular
  *  super and protected accessors and instantiation checks) are naturally top-down and
  *  don't lend themselves to the bottom-up approach of a mini phase. The other two functions
@@ -69,7 +71,7 @@ object PostTyper {
  *  mini-phase or subfunction of a macro phase equally well. But taken by themselves
  *  they do not warrant their own group of miniphases before pickling.
  */
-class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
+class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
   import tpd.*
 
   override def phaseName: String = PostTyper.name
@@ -337,7 +339,10 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
 
     /** Under cc, mark the type of InferredTypeTree arguments of inline method
      *  with a @caps.inferred annotation. This tells Setup to prepare the marked
-     *  types in the body of the inline expansion as inferred types.
+     *  types as inferred types. The mark is needed where the call is read from
+     *  TASTy as part of the body of a transparent inline method, since that body
+     *  is expanded before capture checking and its type trees are not
+     *  InferredTypeTrees anymore.
      */
     private def markInferred(tpt: Tree)(using Context): Tree = tpt match
       case NamedArg(id, arg) =>
@@ -375,22 +380,6 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
     def checkNotPackage(tree: Tree)(using Context): Tree =
       if !tree.symbol.is(Package) then tree
       else errorTree(tree, em"${tree.symbol} cannot be used as a type")
-
-    /** Make result types of ValDefs and DefDefs that override some other definitions
-     *  declared types rather than InferredTypes. This is necessary since we otherwise
-     *  clean retains annotations from such types. But for an overriding symbol the
-     *  retains annotations come from the explicitly declared parent types, so should
-     *  be kept.
-     *  TODO: If the overridden type is an InferredType, we should probably clean retains
-     *  from both types as well.
-     */
-    private def makeOverrideTypeDeclared(symbol: Symbol, tpt: Tree)(using Context): Tree =
-      tpt match
-        case tpt: InferredTypeTree
-        if Feature.ccEnabled && symbol.allOverriddenSymbols.hasNext =>
-          TypeTree(tpt.tpe, inferred = false).withSpan(tpt.span).withAttachmentsFrom(tpt)
-        case _ =>
-          tpt
 
     /** Under ccEnabled, If the (return-) type of the ValDef or DefDef is an InferredType,
      *  make (some parts of) it non-inferred types so that embedded retains annotations
@@ -696,7 +685,7 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
             // Make an exception for ChildAnnot, which should really have AnyKind bounds
             Checking.checkBounds(args, fn.tpe.widen.asInstanceOf[PolyType])
           val args1 =
-            if Feature.ccEnabled && (fn.symbol.isInlineMethod || Inlines.inInlineMethod)
+            if Feature.ccEnabled && Inlines.inInlineMethod
             then transform(args).mapConserve(markInferred)
             else transform(args)
           val fn1 = fn match
@@ -878,13 +867,15 @@ class PostTyper extends MacroTransform with InfoTransformer { thisPhase =>
         ExperimentalAnnotation.copy(sym.companionClass).foreach(sym.addAnnotation)
   }
 
-  protected override def infoMayChange(sym: Symbol)(using Context): Boolean =
-    // This is a lie, superAcc and synthMbr make changes, but if this is `true` the compiler crashes.
-    false
-
-  def transformInfo(tp: Type, sym: Symbol)(using Context): Type =
-    // The actual change is done by superAcc and synthMbr
-    tp
+  /** eliminate self symbol in ClassInfo */
+  def transform(ref: SingleDenotation)(using Context): SingleDenotation = ref match
+    case ref: ClassDenotation =>
+      ref.infoOrCompleter match
+        case cinfo @ ClassInfo(_, _, _, _, self: Symbol) =>
+          ref.copySymDenotation(info = cinfo.derivedClassInfo(selfInfo = self.info))
+            .copyCaches(ref, ctx.phase.next)
+        case _ => ref
+    case _ => ref
 
   private def argTypeOfCaseClassThatNeedsAbstractFunction1(sym: Symbol)(using Context): Option[List[Type]] =
     val companionClass = sym.companionClass

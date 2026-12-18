@@ -169,7 +169,7 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
   }
 
   override def execute(insn: AbstractInsnNode, interpreter: Interpreter[NullnessValue]): Unit = {
-    import Opcodes._
+    import Opcodes.*
 
     ifNullAliases = insn.getOpcode match {
       case IFNULL | IFNONNULL => aliasesOf(this.stackTop)

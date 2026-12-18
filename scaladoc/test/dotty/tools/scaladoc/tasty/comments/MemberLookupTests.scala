@@ -5,7 +5,7 @@ import scala.quoted.*
 
 import org.junit.{Test, Rule}
 import org.junit.Assert.{assertSame, assertTrue}
-import dotty.tools.scaladoc.tasty.util._
+import dotty.tools.scaladoc.tasty.util.*
 
 class LookupTestCases[Q <: Quotes](val q: Quotes) {
 
@@ -353,7 +353,7 @@ class LookupTestCases[Q <: Quotes](val q: Quotes) {
       *  @param paramTypes The simple names of parameter types to match (e.g., "Buffer", "Int")
       */
     def funOverload(name: String, paramTypes: String*): Sym = {
-      import q.reflect._
+      import q.reflect.*
 
       def extractSimpleTypeName(qualifiedType: String): String = {
         val withoutTypeArgs = qualifiedType.indexOf('[') match {

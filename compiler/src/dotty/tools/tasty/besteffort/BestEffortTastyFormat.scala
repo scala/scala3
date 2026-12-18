@@ -20,7 +20,7 @@ The following are the added productions to the grammar:
 ```
 **************************************************************************************/
 object BestEffortTastyFormat {
-  export TastyFormat.{astTagToString => _, *}
+  export TastyFormat.{astTagToString as _, *}
 
   /** First four bytes of a best effort TASTy file, used instead of the regular header.
    *  Signifies that the TASTy can only be consumed by the compiler in the best effort mode.

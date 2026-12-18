@@ -19,9 +19,9 @@
     private val scanUnit = new Scanner
 
     export scanUnit.scanIt          // error: no eligible member
-    export scanUnit.{scanAll => foo} // error: no eligible member
-    export printUnit.{stat => _, _} // error: double definition
-    export scanUnit._               // error: double definition
+    export scanUnit.{scanAll as foo} // error: no eligible member
+    export printUnit.{stat as _, *} // error: double definition
+    export scanUnit.*               // error: double definition
     export printUnit.bitmap         // error: no eligible member
     export printUnit.status         // error: double definition
 
@@ -32,7 +32,7 @@
 
     def concat[B >: A](other: List[B]): CC[B]
 
-    export this.{concat => ++}   // error: no eligible member
+    export this.{concat as ++}   // error: no eligible member
 
   }
 
@@ -43,11 +43,11 @@
 
   class Baz {
     val bar: Bar = new Bar
-    export bar._  // error: double definition
+    export bar.*  // error: double definition
   }
   class Bar {
     val baz: Baz = new Baz
-    export baz._
+    export baz.*
   }
 
   object No:

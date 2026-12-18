@@ -9,7 +9,7 @@ import org.junit.{Test, BeforeClass, AfterClass}
 import org.junit.Assert.assertEquals
 
 class LoadTests extends ReplTest {
-  import LoadTests._, ReplCompilerTests._
+  import LoadTests.*, ReplCompilerTests.*
 
   @Test def helloworld = loadTest(
     file    = """|def helloWorld = "Hello, World!"

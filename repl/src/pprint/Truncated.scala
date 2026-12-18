@@ -61,7 +61,7 @@ class Truncated(chunks0: Iterator[fansi.Str],
     var isTruncated0 = false
   }
 
-  import Internal._
+  import Internal.*
 
   def completedLineCount = {
     assert(!hasNext)

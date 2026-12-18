@@ -2975,7 +2975,10 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
   // ----------- Capture checking -----------------------------------------------
 
   protected def makeVarState() =
-    if frozenConstraint then CaptureSet.VarState.Closed() else CaptureSet.VarState()
+    if frozenConstraint then
+      if ctx.mode.is(Mode.CCConstrainCaptureVars) then CaptureSet.VarState.Constraining()
+      else CaptureSet.VarState.Closed()
+    else CaptureSet.VarState()
 
   protected def subCaptures(refs1: CaptureSet, refs2: CaptureSet,
       vs: CaptureSet.VarState = makeVarState())(using Context): Boolean =

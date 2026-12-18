@@ -1,11 +1,11 @@
 package dotty.tools.scaladoc
 package signatures
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import org.jsoup.Jsoup
 import util.IO
 import org.junit.{Test, Assert}
-import Assert._
+import Assert.*
 
 /** References in capture sets and uses clauses link to the documentation of
  *  classes and their members; parameters and root capabilities stay plain.

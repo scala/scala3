@@ -7,7 +7,7 @@ import java.nio.file.FileVisitOption
 import java.nio.file.Path
 import java.nio.file.Paths
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import scala.collection.mutable.ArrayBuffer
 import scala.util.control.NonFatal
 import dotty.tools.scaladoc.snippets.SnippetCompilerMessage

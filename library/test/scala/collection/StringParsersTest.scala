@@ -1,7 +1,7 @@
 package scala.collection
 
 import org.junit.Test
-import org.junit.Assert.{ assertThrows => _, * }
+import org.junit.Assert.{ assertThrows as _, * }
 import tools.AssertUtil.*
 import scala.util.Try
 

@@ -1,7 +1,7 @@
 package dotty.tools.dotc.semanticdb
 
-import java.lang.System.{lineSeparator => EOL}
-import dotty.tools.dotc.semanticdb.{Descriptor => d}
+import java.lang.System.{lineSeparator as EOL}
+import dotty.tools.dotc.semanticdb.{Descriptor as d}
 
 private[semanticdb] class DescriptorParser(s: String) {
   var i = s.length
