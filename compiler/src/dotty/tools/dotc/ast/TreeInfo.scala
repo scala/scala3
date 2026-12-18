@@ -989,6 +989,14 @@ trait TypedTreeInfo extends TreeInfo[Type] { self: Trees.Instance[Type] =>
       case Typed(expr, _)  => unapply(expr)
       case _ => closureDef.unapply(tree)
 
+  /** The argument of an implicit conversion's application, under further (type) applications, or `EmptyTree` */
+  def getImplicitConverted(tree: Tree)(using Context): Tree = tree match
+    case tree: TypeApply => getImplicitConverted(tree.fun)
+    case Apply(fn: Apply, _) => getImplicitConverted(fn)
+    case Apply(fn, arg :: Nil) if fn.symbol.isOldStyleImplicitConversion()
+        || fn.symbol.name == nme.apply && fn.symbol.owner.derivesFrom(defn.ConversionClass) => arg
+    case _ => EmptyTree
+
   /** If tree is a closure, its body, otherwise tree itself */
   def closureBody(tree: Tree)(using Context): Tree = tree match {
     case closureDef(meth) => meth.rhs
