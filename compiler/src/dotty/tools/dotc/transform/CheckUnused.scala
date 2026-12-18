@@ -594,7 +594,11 @@ object CheckUnused:
           else
             imps.put(imp, ())
       case tree: Bind =>
-        if !tree.name.isInstanceOf[DerivedName] && !tree.name.is(WildcardParamName) then
+        val exclude =
+          tree.name.isInstanceOf[DerivedName]
+          || tree.name.is(WildcardParamName)
+          || tree.name.startsWith("$") && tree.name.endsWith("$") // #27589
+        if !exclude then
           if tree.hasAttachment(NoWarn) then
             nowarn.addOne(tree.symbol)
           pats.addOne(tree.symbol -> tree.namePos)

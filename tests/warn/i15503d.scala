@@ -124,3 +124,17 @@ class `i22743 lazy vals are defs`:
 
 def `i25100 type vars are also pat vars` =
   ??? match { case _: List[t] => ??? }
+
+// tests from i15503i.scala where the original symptom was warning at i as local val.
+// Noticed at #27589 where the patvar warning depended on whether the name was derived or simple.
+def `i16926 tmps in valdef are marked patvar but are DerivedName`: Unit =
+  for {
+    i <- (0 to 10).toList // warn
+    (a, b) = "hello" -> "world"
+  } yield println(s"$a $b")
+
+def `i16925 tmps in valdef are marked patvar but are DerivedName`: Unit =
+  for {
+    i <- 1 to 2 if true // OK
+    _ = println(i) // OK
+  } yield ()
