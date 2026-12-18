@@ -13,7 +13,7 @@ object Test:
     println(s"${m.getName}($tpe): $ret")
     
   def main(args: Array[String]): Unit =
-    val c = classOf[C[_]]
+    val c = classOf[C[?]]
     printGenericSignature(c.getDeclaredMethod("f1", classOf[Object]))
     printGenericSignature(c.getDeclaredMethod("f2", classOf[Object]))
     printGenericSignature(c.getDeclaredMethod("g1", classOf[Object]))
