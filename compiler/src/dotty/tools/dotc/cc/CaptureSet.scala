@@ -213,19 +213,24 @@ sealed abstract class CaptureSet extends Showable:
    *  If the element itself cannot be added to the set for some reason, and the
    *  element is not the root capability, try instead to include its underlying
    *  capture set, unless `widen` is false.
+   *
+   *  If both attempts fail, try to force the capture set of `elem` to be empty,
+   *  unless `widen` is false.
    */
   protected final def addNewElem(elem: Capability, widen: Boolean = true)(using ctx: Context, vs: VarState): Boolean =
     addThisElem(elem)
     || widen
-        && !elem.isTerminalCapability
-        && vs.isOpen
-        && !isCaptureSetup
-        && {
-          val underlying = elem.captureSetOfInfo
-          val res = ifNotTried(elem)(tryInclude(underlying.elems, this))
-          if res then underlying.addDependent(this)
-          res
-        }
+      && !isCaptureSetup
+      && !elem.isTerminalCapability
+      && { vs.isOpen
+            && {
+                val underlying = elem.captureSetOfInfo
+                val res = ifNotTried(elem)(tryInclude(underlying.elems, this))
+                if res then underlying.addDependent(this)
+                res
+              }
+          || tryForceEmpty(elem)
+         }
 
   /** Add a specific element, assuming it is not already accounted for,
    *  and omitting any mapping or filtering, without possibility to backtrack
@@ -864,7 +869,11 @@ object CaptureSet:
     if debugVars && id == debugTarget then
       println(i"###INIT ELEMS of $id of class $getClass in $initialOwner, $nestedOK to $initialElems")
 
-    def elems: Refs = myElems
+    private var isConstrainedEmpty = false
+
+    def elems: Refs =
+      if isConstrainedEmpty then SimpleIdentitySet.empty
+      else myElems
     def elems_=(refs: Refs): Unit =
       if debugVars && id == debugTarget then
         println(i"###SET ELEMS of $id to $refs")
@@ -960,8 +969,11 @@ object CaptureSet:
     def includeDep(cs: CaptureSet)(using Context): Unit =
       if !deps.contains(cs) then
         deps += cs
+        if cs.isAlwaysEmpty then isConstrainedEmpty = true
         TypeComparer.logUndoAction: () =>
           deps -= cs
+          if cs.isAlwaysEmpty then
+            isConstrainedEmpty = deps.exists(_.isAlwaysEmpty)
 
     final def addThisElem(elem: Capability)(using Context, VarState): Boolean =
       if isConst || !varState.canRecord then // Fail if variable is solved or given VarState is frozen
@@ -1355,7 +1367,7 @@ object CaptureSet:
         val widenInOperand = widen && elem.captureSetOfInfo.isConst
         !cs1.isConst && cs1.tryInclude(elem, origin, widenInOperand)
         || !cs2.isConst && cs2.tryInclude(elem, origin, widenInOperand)
-        || widen && tryWiden(elem, origin)
+        || widen && (tryWiden(elem, origin) || tryForceEmpty(elem))
         || addIfHiddenOrFail(elem)
 
     override def mutableToReader(origin: CaptureSet)(using Context): Boolean =
@@ -1974,6 +1986,50 @@ object CaptureSet:
 
     collect(CaptureSet.empty, tp)
   }
+
+  /** Can capability `c` be forced to have an empty capture set without
+   *  making the global constraint inconsistent?
+   */
+  def tryForceEmpty(c: Capability)(using ctx: Context, vs: VarState): Boolean =
+    c.core match
+      case c: ObjectCapability => !c.derivesFromCapability && tryForceEmpty(c.captureSetOfInfo)
+      case _ => false
+
+  /** Can capset `cs` be forced to be empty without making the global constraint inconsistent?
+   */
+  def tryForceEmpty(cs: CaptureSet)(using ctx: Context, vs: VarState): Boolean =
+    val assumedEmpty = mutable.Set[Var]()
+    def canBeEmpty(cs: CaptureSet): Boolean =
+      if cs.elems.isEmpty then true
+      else cs match
+        case cs: CaptureSet.Var =>
+          if assumedEmpty.contains(cs) then true
+          else
+            assumedEmpty += cs
+            try cs.elems.forall(canBeUntracked)
+            finally assumedEmpty -= cs
+        case _ =>
+          cs.elems.forall(canBeUntracked)
+    def canBeUntracked(c: Capability): Boolean =
+      c.core match
+        case c: ObjectCapability => !c.derivesFromCapability && canBeEmpty(c.captureSetOfInfo)
+        case _ => false
+    def forceEmpty(cs: CaptureSet): Boolean =
+      val elems = cs.elems
+      val couldForce = cs match
+        case cs: CaptureSet.Var if !elems.isEmpty =>
+          if ccState.isSepCheck || cs.isConst then
+            cs.elems = emptyRefs
+            true
+          else cs.addDependent(empty) // if this returns true, elems are empty afterwards
+        case _ =>
+          true
+      couldForce && elems.forall(forceUntracked)
+    def forceUntracked(c: Capability): Boolean =
+      c.core match
+        case c: ObjectCapability => forceEmpty(c.captureSetOfInfo)
+        case _ => true
+    canBeEmpty(cs) && forceEmpty(cs)
 
   /** Is `sym` assumed to be pure even though it would have a non-empty capture
    *  set by the normal rules?
