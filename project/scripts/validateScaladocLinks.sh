@@ -38,6 +38,8 @@ IGNORE_URLS="${IGNORE_URLS},/dottydoc.css/"
 IGNORE_URLS="${IGNORE_URLS},/github.com/"
 # External sites that return 403/404 or change paths (redirects, moved pages)
 IGNORE_URLS="${IGNORE_URLS},/dl.acm.org/"
+# Returns 405 to GitHub Actions runners for every request, although the links work
+IGNORE_URLS="${IGNORE_URLS},/infoscience.epfl.ch/"
 # nightlyOf links to potentially not yet existing pages
 IGNORE_URLS="${IGNORE_URLS},/docs.scala-lang.org\/scala3\/reference\//"
 

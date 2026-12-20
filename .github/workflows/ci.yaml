@@ -74,6 +74,9 @@ jobs:
          )"
 
     steps:
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - name: Git Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -85,7 +88,7 @@ jobs:
           java-version: 17
           cache: 'sbt'
 
-      - uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1.5.14
+      - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
 
       - name: Test
         run: ./project/scripts/sbt ";scala3-bootstrapped/compile ;scala3-compiler-bootstrapped/test"
@@ -131,7 +134,7 @@ jobs:
           java-version: 17
           cache: 'sbt'
 
-      - uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1.5.14
+      - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
 
       # Extract the release tag
       - name: Extract the release tag
@@ -340,7 +343,7 @@ jobs:
           java-version: 17
           cache: 'sbt'
 
-      - uses: sbt/setup-sbt@67d461eba2c4753196c230e02da850757ba4775e # v1.5.14
+      - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
 
       # The dependency submission action would also submit the snapshot to
       # GitHub, the plugin is loaded directly to only generate it. The plugin
