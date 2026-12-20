@@ -10,5 +10,5 @@ def test1[D^, Y^](z: () ->{D, Y} Unit): Unit =
                 k2: (() ->{A} Unit) => Unit,
                 k3: (() ->{B} Unit) => Unit,
                 f:  () ->{A} Unit): Unit = ()
-  p(g => g, (g: () ->{z} Unit) => (), (g: () ->{D} Unit) => (), () => z())
-  p[{z}, {D}](g => g, (g: () ->{z} Unit) => (), (g: () ->{D} Unit) => (), () => z())  // the same solution written out
+  p(g1 => g1, (g2: () ->{z} Unit) => (), (g3: () ->{D} Unit) => (), () => z())
+  p[{z}, {D}](g1 => g1, (g2: () ->{z} Unit) => (), (g3: () ->{D} Unit) => (), () => z())  // the same solution written out

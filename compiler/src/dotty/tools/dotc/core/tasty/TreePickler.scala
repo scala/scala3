@@ -853,6 +853,8 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
       flags = flags &~ ParamAccessor // we only generate a tag for parameter setters
     pickleFlags(flags, sym.isTerm)
     val annots = sym.annotations.foreach(pickleAnnotation(sym, mdef, _))
+    cc.CCState.inferredRetains(sym).foreach:
+      pickleAnnotation(sym, mdef, _)
   }
 
   def pickleFlags(flags: FlagSet, isTerm: Boolean)(using Context): Unit =

@@ -30,7 +30,7 @@ class A0 uses Console {
 
   class B:
     def show =
-      Console.println("") // error
+      Console.println("") // now ok, use set is inferred
 
   class C uses Console:
     def show =

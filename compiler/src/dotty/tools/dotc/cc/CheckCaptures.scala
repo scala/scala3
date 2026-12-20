@@ -843,7 +843,7 @@ class CheckCaptures extends Recheck, SymTransformer:
             i"Cannot call update ${tree.symbol} of ${qualType.showRef}"
       else if tree.symbol.isConstructor && tree.symbol.owner.isUpdateClass then
         // Creating an instance of an update class requires exclusive access
-        // to the enclosing object. 
+        // to the enclosing object.
         val prefix = qualType.normalizedPrefix
         checkUpdate(prefix, tree.srcPos):
           i"Cannot create an instance of update ${tree.symbol.owner} of ${prefix.showRef}"
@@ -2569,6 +2569,43 @@ class CheckCaptures extends Recheck, SymTransformer:
         traverseChildren(t)
     end checkOverrides
 
+    /** Collect capture sets inferred by capture checking in the inferredRetains
+     *  map, to be consulted during pickling.
+     */
+    object rememberInferred extends TreeTraverser:
+      /** Record the use set of the class or constructor defined by `tree`, if it
+       *  was inferred. References to the class itself or to its members are dropped,
+       *  since they would make the type of an object refer to itself when it is
+       *  read from TASTy.
+       */
+      def rememberUseSet(tree: Tree)(using Context): Unit =
+        val sym = tree.symbol
+        val cls = sym.enclosingClass
+        def isInternal(c: Capability): Boolean = c.coreType match
+          case ref: TermRef => ref.symbol == cls.sourceModule || ref.symbol.isContainedIn(cls)
+          case ref: ThisType => ref.cls == cls
+          case _ => false
+        ccState.useSetCache.lookup(sym) match
+          case useSet: CaptureSet.Var =>
+            // The capture sets of the references are only known at the phase of capture checking
+            val elems =
+              given VarState = VarState.Constraining()
+              CaptureSet.tryForceEmpty(useSet)
+              useSet.dropEmpties().elems.toList.filterNot(isInternal)
+            if elems.nonEmpty then
+              val refs = elems.map(_.toType).reduce(OrType(_, _, soft = false))
+              ccState.inferredRetains(sym) = RetainingAnnotation(defn.RetainsAnnot, refs)
+          case _ =>
+
+      def traverse(tree: Tree)(using Context): Unit =
+        tree match
+          case tree @ TypeDef(_, impl: Template) if !tree.symbol.isLocalToCompilationUnit =>
+            rememberUseSet(tree)
+            rememberUseSet(impl.constr)
+          case _ =>
+        traverseChildren(tree)
+    end rememberInferred
+
     private val setup: SetupAPI = thisPhase.prev.asInstanceOf[Setup]
 
     override def checkUnit(unit: CompilationUnit)(using Context): Unit =
@@ -2600,6 +2637,8 @@ class CheckCaptures extends Recheck, SymTransformer:
         checkSelfTypes(ccTree)
         postCheckWF(ccTree)
         setup.freezeInfos()
+        ccState.inSepCheck:
+          rememberInferred.traverse(ccTree)
         if ctx.settings.YccDebug.value then
           show(ccTree) // this does not print tree, but makes its variables visible for dependency printing
     end checkUnit

@@ -10,7 +10,7 @@ class A extends caps.ExclusiveCapability {
     val u = f.toString
 
   class C:
-    val u = f.toString // error
+    val u = f.toString // now ok, use set is inferred
 
   class D uses A.this.f initially, A.this.f:
     val u = f.toString
