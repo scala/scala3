@@ -1011,29 +1011,19 @@ class TreeUnpickler(reader: TastyReader,
             def opaqueToBounds(info: Type): Type =
               sym.opaqueToBounds(info, rhs, lambdaTparamSyms)
 
-            // `rhs.tpe` is built by `HKTypeLambda.fromParams`, which drops
-            // declared variances for transparent type aliases, so they're
-            // read back structurally. This only matters when declared and
-            // structural variances differ, i.e. when `@uncheckedVariance`
-            // was needed. Only then, re-abstract with `boundsFromParams`:
-            // doing it unconditionally would turn every annotated alias into
-            // a declared-variance lambda, which tightens higher-kinded
-            // subtyping (`Variances.variancesConform`) and breaks inference
-            // for type constructors such as `scala.List` read from TASTy.
-            val rhsBounds = rhs match
-              case LambdaTypeTree(_, body)
-              if !sym.isOpaqueAlias && !body.tpe.isInstanceOf[TypeBounds] =>
-                val structural = rhs.tpe.toBounds
+            // When the variances differ, restore the declared ones so downstream
+            // type checking respects the variance specified in the source.
+            // For example, with `type Tr[-A] = List[A @uncheckedVariance]`,
+            // `Tr[Any] <: Tr[Int]` should still hold after reading `Tr` from TASTy.
+            val rhsBounds = (rhs, rhs.tpe) match
+              case (LambdaTypeTree(_, body), lambda: HKTypeLambda) if !sym.isOpaqueAlias =>
                 val declaredVariances = lambdaTparamSyms.map(_.paramVariance)
-                def structuralVariances = structural.hi match
-                  case tl: HKTypeLambda => tl.typeParams.map(_.paramVariance)
-                  case _ => Nil
                 if declaredVariances.forall(_.isEmpty)
-                   || declaredVariances == structuralVariances
-                then structural
+                   || declaredVariances == lambda.typeParams.map(_.paramVariance)
+                then lambda.toBounds
                 else HKTypeLambda.boundsFromParams(lambdaTparamSyms, body.tpe.toBounds)
-              case _ =>
-                rhs.tpe.toBounds
+              case (_, rhsTpe) =>
+                rhsTpe.toBounds
             val info = checkNonCyclic(sym, rhsBounds, reportErrors = false)
             if sym.isOpaqueAlias then
               sym.info = opaqueToBounds(info)
