@@ -11,10 +11,14 @@ import Types.MethodType
 import Symbols.{Symbol, ClassSymbol}
 import util.{SimpleIdentitySet, EqHashMap}
 import Capabilities.Capability
+import Annotations.Annotation
 
 /** Capture checking state, which is known to other capture checking components */
 class CCState:
   import CCState.*
+
+  /** Map accessed via `CCState.inferredRetains`, populated by CaptureChecker */
+  private[cc] val inferredRetains: EqHashMap[Symbol, Annotation] = new EqHashMap()
 
   // ------ Error diagnostics -----------------------------
 
@@ -196,5 +200,13 @@ object CCState:
       ccs.triedCapabilities = tried + c
       try op finally ccs.triedCapabilities = tried
     }
+
+  /** Map symbol to an inferred @retains annotation that needs to be pickled with it.
+   *  We can't put the annotation directly in the symbol since symbol denotations
+   *  snap back after cc.
+   */
+  def inferredRetains(sym: Symbol)(using Context): Option[Annotation] =
+    if Phases.checkCapturesPhase.exists then ccState.inferredRetains.get(sym)
+    else None
 
 end CCState
