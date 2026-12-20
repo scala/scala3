@@ -12,6 +12,7 @@ import Symbols.{Symbol, ClassSymbol}
 import util.{SimpleIdentitySet, EqHashMap}
 import Capabilities.Capability
 import Annotations.Annotation
+import Types.Type
 
 /** Capture checking state, which is known to other capture checking components */
 class CCState:
@@ -19,6 +20,9 @@ class CCState:
 
   /** Map accessed via `CCState.inferredRetains`, populated by CaptureChecker */
   private[cc] val inferredRetains: EqHashMap[Symbol, Annotation] = new EqHashMap()
+
+  /** Map accessed via `CCState.inferredResultType`, populated by CaptureChecker */
+  private[cc] val inferredResultType: EqHashMap[Symbol, Type] = new EqHashMap()
 
   // ------ Error diagnostics -----------------------------
 
@@ -207,6 +211,13 @@ object CCState:
    */
   def inferredRetains(sym: Symbol)(using Context): Option[Annotation] =
     if Phases.checkCapturesPhase.exists then ccState.inferredRetains.get(sym)
+    else None
+
+  /** Map symbol to the cc-inferred result type in its definition tree that needs to
+   *  be pickled with it.
+   */
+  def inferredResultType(sym: Symbol)(using Context): Option[Type] =
+    if Phases.checkCapturesPhase.exists then ccState.inferredResultType.get(sym)
     else None
 
 end CCState

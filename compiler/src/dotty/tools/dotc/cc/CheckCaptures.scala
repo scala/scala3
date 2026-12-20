@@ -2569,7 +2569,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         traverseChildren(t)
     end checkOverrides
 
-    /** Collect capture sets inferred by capture checking in the inferredRetains
+    /** Collect use sets inferred by capture checking in the inferredRetains
      *  map, to be consulted during pickling.
      */
     object rememberInferred extends TreeTraverser:
@@ -2597,11 +2597,79 @@ class CheckCaptures extends Recheck, SymTransformer:
               ccState.inferredRetains(sym) = RetainingAnnotation(defn.RetainsAnnot, refs)
           case _ =>
 
+      /** Reverse the map in Setup which mapped a possibly annotated by-name type
+       *  to a ContextFunction0. By-name types are restored where Setup mapped them:
+       *  in the parameter types of method types and of function types.
+       */
+      def revertSetup(using Context) = new TypeMap with CaptureSet.IdentityCaptRefMap:
+
+        /** If `tp` is a by-name function type `() ?=> T`, the by-name type `=> T`,
+         *  otherwise NoType. This is the inverse of `Recheck.mapExprType`:
+         *   - a capture set of the function becomes a `retainsByName` annotation of `T`,
+         *   - other annotations of the function, such as `@consume`, go back to `T`.
+         */
+        def toByName(tp: Type): Type = tp match
+          case AppliedType(tycon, rt :: Nil) if defn.isByNameFunctionClass(tycon.typeSymbol) =>
+            ExprType(this(rt))
+          case tp @ CapturingType(parent, refs) =>
+            toByName(parent) match
+              case ExprType(rt) =>
+                if refs.isAlwaysEmpty then ExprType(rt)
+                else ExprType(AnnotatedType(rt, CaptureAnnotation(refs, boxed = false)(defn.RetainsByNameAnnot)))
+              case _ => NoType
+          case AnnotatedType(parent, ann) if false =>
+            toByName(parent) match
+              case ExprType(rt) =>
+                val ann1 = ann match
+                  case ann: RetainingAnnotation if ann.symbol == defn.RetainsAnnot =>
+                    RetainingAnnotation(defn.RetainsByNameAnnot, ann.argumentTypes*)
+                  case _ => ann
+                ExprType(AnnotatedType(rt, ann1))
+              case _ => NoType
+          case _ => NoType
+
+        def mapParam(tp: Type): Type = toByName(tp).orElse(this(tp))
+
+        def apply(t: Type): Type = t match
+          case defn.RefinedFunctionOf(rinfo: MethodType) =>
+            // Rebuild the function type from its `apply` method. Revert to non-dependent
+            // function type if all parameter names are synthetic and the method type is
+            // non-dependent.
+            this(rinfo).toFunctionType(alwaysDependent = !rinfo.allParamNamesSynthetic)
+          case t: MethodType =>
+            t.derivedLambdaType(
+              paramInfos = t.paramInfos.mapConserve(mapParam),
+              resType = this(t.resType))
+          case t @ AppliedType(tycon, args) if defn.isFunctionSymbol(tycon.typeSymbol) =>
+            val paramArgs = args.init
+            val paramArgs1 = paramArgs.mapConserve(mapParam)
+            val resultArg = args.last
+            val resultArg1 = this(resultArg)
+            if (paramArgs1 eq paramArgs) && (resultArg1 eq resultArg) then t
+            else AppliedType(tycon, paramArgs1 :+ resultArg1)
+          case _ =>
+            mapOver(t)
+      end revertSetup
+
       def traverse(tree: Tree)(using Context): Unit =
         tree match
           case tree @ TypeDef(_, impl: Template) if !tree.symbol.isLocalToCompilationUnit =>
             rememberUseSet(tree)
             rememberUseSet(impl.constr)
+          case tree: ValOrDefDef =>
+            val sym = tree.symbol
+            tree.tpt match
+              case tpt: InferredTypeTree
+              if tpt.hasNuType // Remember newly inferred (result-) type, provided ...
+                && sym.exists
+                && !sym.isLocalToCompilationUnit           // sym is visible externally
+                && !Synthetics.needsTransform(sym)         // sym is not already transformed in Synthetics
+                && !Synthetics.isSyntheticCompanionMethod(sym, nme.apply)  // sym is not a synthetic case
+                && !Synthetics.isSyntheticCopyMethod(sym)  // case class apply or copy method.
+                && !(tpt.nuType =:= tpt.tpe)
+                =>
+                  ccState.inferredResultType(sym) = revertSetup(tpt.nuType)
+              case _ =>
           case _ =>
         traverseChildren(tree)
     end rememberInferred

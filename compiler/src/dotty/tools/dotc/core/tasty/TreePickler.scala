@@ -377,11 +377,14 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
         withLength {
           pickleName(sym.name)
           pickleParams
-          tpt match {
+          tpt match
             case _: Template | _: Hole => pickleTree(tpt)
-            case _ if tpt.isType => pickleTpt(tpt)
+            case _ if tpt.isType =>
+              val pickledTpt = cc.CCState.inferredResultType(sym) match
+                case Some(tp) => InferredTypeTree().withType(tp).withSpan(tpt.span)
+                case None => tpt
+              pickleTpt(pickledTpt)
             case _ if ctx.isBestEffort => pickleErrorType()
-          }
           if isOutlinePickle && sym.isTerm && isJavaPickle then
             // TODO: if we introduce outline typing for Scala definitions
             // then we will need to update the check here
