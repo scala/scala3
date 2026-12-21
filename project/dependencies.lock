@@ -1,6 +1,6 @@
 # The artifacts the build and its sbt plugins depend on, with their hashes. See `DependencyLock`.
 # Do not edit: generate it with `sbt dependencyLockWrite`, then run `sbt dependencyLockVerify`.
-at/yawk/lz4/lz4-java/1.12.1/lz4-java-1.12.1.jar sha1:f438d8998f717be8d3d77b71fec56bdb8ec4859e sha256:c75bfbc6980e8b90ee76c75ec5b67058b6b9bfa1e19af6a3cf75dccde533e750
+at/yawk/lz4/lz4-java/1.16.0/lz4-java-1.16.0.jar sha1:f9d742f99861986d4f32386ed66f46c72511c239 sha256:512cb85a9a0bc75c3b59ae469dd31506505924b48531a0ed3e1ba271cb2aee1e
 at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar sha1:1f30a180ee04ccd53339a716aec13cae60a013b5 sha256:1de8ff91b90fba9d4896b8617ed3594c2e4390d321d5a92c34f80e62e406c1b0
 ch/epfl/scala/sbt-missinglink_2.12_1.0/0.3.8/sbt-missinglink_2.12_1.0-0.3.8.jar sha1:9556356896f42aed63d570ee60ab3fed71da0c0f sha256:123ee7b1005d529cf394b5cfc40d63817af837b81b9c9774fc23d24cf7d730eb
 com/eed3si9n/gigahorse-apache-http_2.12/0.9.8/gigahorse-apache-http_2.12-0.9.8.jar sha1:611694720fa0ebee55e9f073359a62f3a3fea6b7 sha256:0d4faf0f9a3706a707e6e173b72e3c65cebaa48a34509ebe6d2b158651201965
@@ -19,9 +19,13 @@ com/eed3si9n/sjson-new-murmurhash_2.12/0.10.3/sjson-new-murmurhash_2.12-0.10.3.j
 com/eed3si9n/sjson-new-scalajson_2.12/0.10.3/sjson-new-scalajson_2.12-0.10.3.jar sha1:e025677385e3e7272b89bda8c3d61ae3e23fc775 sha256:9f1cce7787bbae08dd46a34f2273fd3f7639f78edd21c2b6574b8551a00aa34a
 com/eed3si9n/sjson-new-scalajson_2.13/0.10.1/sjson-new-scalajson_2.13-0.10.1.jar sha1:b9dd5e6fb75bd95e4f06f06074d71a3a15d6668c sha256:cdb3326ad10f4bae2752b1d6777859e74caa6b2f87b70a694fa23d03485b8e5d
 com/fasterxml/jackson/core/jackson-annotations/2.22/jackson-annotations-2.22.jar sha1:15c67f9498d6934cff9510fc70c5a12e52290457 sha256:21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0
+com/fasterxml/jackson/core/jackson-annotations/2.23/jackson-annotations-2.23.jar sha1:cce49304a57c900364a727847c98993ca332b7d5 sha256:e5b60c3088e0887b290ff9226394354589a1dad583743944b7f5538661056b4c
 com/fasterxml/jackson/core/jackson-core/2.22.4/jackson-core-2.22.4.jar sha1:d753ae59bae7dcb183f856da541c5b27272088ce sha256:2d30c375cddea9657a1e1ef97547a2694b663b355facb4de53a097782b312d1a
+com/fasterxml/jackson/core/jackson-core/2.23.1/jackson-core-2.23.1.jar sha1:9470184a9accb0f69632df10f3fc39dd49b53b8a sha256:1c12e69c46a89eef0d503b7e34bf9c9571e7e1d1b01e700b64bfea6f09c9b0c2
 com/fasterxml/jackson/core/jackson-databind/2.22.4/jackson-databind-2.22.4.jar sha1:1ff5a55d62432f57e8044394976e598af0c5b3b8 sha256:d4cbf8947087f305869826801913abdc50735a1fab2074a1993e7bc67ca974a3
+com/fasterxml/jackson/core/jackson-databind/2.23.1/jackson-databind-2.23.1.jar sha1:8296bc46fd86d986e0242fe396f07a9663fb8073 sha256:cf26cec378c03dd1608031508327240b1c639d12d0a9d1570120ce4c5e3cfb14
 com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.22.4/jackson-datatype-jsr310-2.22.4.jar sha1:28d6410e4fc5285752da6981fffa7fed845c0b43 sha256:ec961697cbd631935b6fb6f673406861c75243521fb67fec10b59f1412ac50f7
+com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.23.1/jackson-datatype-jsr310-2.23.1.jar sha1:c060cb6e9bfda29a65450c531413d79d11d86b1b sha256:fbc23ad6b34329ca7a7722e0f6d8a646d619e0f561f5b102ff36f8a99a8ad2c5
 com/github/ben-manes/caffeine/caffeine/2.8.5/caffeine-2.8.5.jar sha1:f0eafef6e1529a44e36549cd9d1fc06d3a57f384 sha256:814b15a9bf598e0fa854dd70ba9f6e03a413a97979de0c3f49317295e4352bc8
 com/github/eldis/tool-launcher/0.2.2/tool-launcher-0.2.2.jar sha1:e977bda4d1b167682da3306d3d025d6f90c3a3c7 sha256:4301389ed6effb3d8363f0b479b90a9cb787d8e265eb12e74cdb69d1afd601dd
 com/github/mwiede/jsch/2.27.9/jsch-2.27.9.jar sha1:e2597bfb40e8dad431a6f5cb2a6dcdc5b297bece sha256:b6c4b4ff7a02dd4b5f82759bf342d7a02ecfe372575336e23c1c95a520173b54
@@ -35,10 +39,11 @@ com/google/code/gson/gson/2.15.0/gson-2.15.0.jar sha1:3c8f3903bd90f774de74f126be
 com/google/errorprone/error_prone_annotations/2.36.0/error_prone_annotations-2.36.0.jar sha1:227d4d4957ccc3dc5761bd897e3a0ee587e750a7 sha256:77440e270b0bc9a249903c5a076c36a722c4886ca4f42675f2903a1c53ed61a5
 com/google/errorprone/error_prone_annotations/2.4.0/error_prone_annotations-2.4.0.jar sha1:32ecccc595e4e4d813a80ee9e3ab5813d65874eb sha256:5f2a0648230a662e8be049df308d583d7369f13af683e44ddf5829b6d741a228
 com/google/errorprone/error_prone_annotations/2.50.0/error_prone_annotations-2.50.0.jar sha1:74ba43e49ab1184d41634af2ef0047e82c4064b0 sha256:4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a
+com/google/errorprone/error_prone_annotations/2.52.0/error_prone_annotations-2.52.0.jar sha1:83177bbb5db5bfe120666ae93fdaf44625ad7a7d sha256:24822b246a2da324006fc5a1c940b1d2cf9cd716e530155c39fea695d5ab01c4
 com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar sha1:aeaffd00d57023a2c947393ed251f0354f0985fc sha256:cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb
 com/google/guava/guava/33.4.8-jre/guava-33.4.8-jre.jar sha1:e70a3268e6cd3e7d458aa15787ce6811c34e96ae sha256:f3d7f57f67fd622f4d468dfdd692b3a5e3909246c28017ac3263405f0fe617ed
 com/google/guava/guava/33.7.1-jre/guava-33.7.1-jre.jar sha1:77e37866fb969b4ff6710faaefd3a86067730ada sha256:796d8e28ac64e83a47c4c5935a8fecc4682650a04bbdead738ef0f5a3a0e6c46
-com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar sha1:e70def5b06cfb109ea050de99870e79c8ce80dbc sha256:b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c
+com/google/guava/guava/33.8.0-jre/guava-33.8.0-jre.jar sha1:bb3b79346325315062192205fa6636dd5873151f sha256:97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161
 com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar sha1:b421526c5f297295adef1c886e5246c39d4ac629 sha256:b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99
 com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar sha1:7399e65dd7e9ff3404f4535b2f017093bdb134c7 sha256:88241573467ddca44ffd4d74aa04c2bbfd11bf7c17e0c342c94c9de7a70a7c64
 com/google/j2objc/j2objc-annotations/3.1/j2objc-annotations-3.1.jar sha1:a892ca9507839bbdb900d64310ac98256cab992f sha256:84d3a150518485f8140ea99b8a985656749629f6433c92b80c75b36aba3b099b
@@ -130,17 +135,22 @@ org/jline/jline-builtins/3.30.17/jline-builtins-3.30.17.jar sha1:1cccefa3cccbc25
 org/jline/jline-native/3.27.1/jline-native-3.27.1.jar sha1:d0b198908023385a089379a1c854aadc7a7dd99b sha256:636646da40413e74963b3f4b40c9c5dcfb42f3d0ecf1b93d6ddf5c895effe422
 org/jline/jline-native/3.30.17/jline-native-3.30.17.jar sha1:fab16373cfd7d879a6c0913da285df86307834fb sha256:ddfd2cc87e60ffaf9646736d77d81a7a851020d74057069e86b474a066914085
 org/jline/jline-native/4.4.8/jline-native-4.4.8.jar sha1:dd50577b2333f9fd9841859ea199accf8b1fd94c sha256:606dcaa307c04080ad0d18fc150b078d84c2b7933e893434c7d7004c72ddfffc
+org/jline/jline-native/4.7.1/jline-native-4.7.1.jar sha1:8470598c430356c610703c7f868ab3359733265a sha256:f6f355a6d5b3e9ee07fc0478b30c7e897a7e0ecf1f7e929f0250f9c7ee9fa9c8
 org/jline/jline-reader/3.30.17/jline-reader-3.30.17.jar sha1:d08d58cddeff17fa0348b0697555621a0217ef25 sha256:6efae5be31bf8abca2c27ce4c406685c7726faff22416fe00932dce78f3cda8e
 org/jline/jline-reader/4.4.8/jline-reader-4.4.8.jar sha1:ff1a63f5ebc7d8869efc54c79e21574d7a782b01 sha256:e7b290a93586d0a44fdc216290824a402c03f257eb8f662bb32c5ab7db552686
+org/jline/jline-reader/4.7.1/jline-reader-4.7.1.jar sha1:610998346732de17e5199827f8d6dfd9d61268d5 sha256:0a915fffebf5186b05b0e836fc5b012e14fc7836c9c1fc2cea189c32d7ea4546
 org/jline/jline-style/3.30.17/jline-style-3.30.17.jar sha1:ea035d73166f382fd0f9ef33c70bdd5848d9cfe5 sha256:aca9a3d5a35ef1c96c193f766735ca7a1a3cd23fff29e983d139f880aaf30215
 org/jline/jline-terminal-jni/3.27.1/jline-terminal-jni-3.27.1.jar sha1:b5c841eabc71895061b8850cc8c2b988aa045952 sha256:e4bc64f1e68e9fb25d80517338e76abca1e0145b82e389b5c2b2c7d71d150f82
 org/jline/jline-terminal-jni/3.30.17/jline-terminal-jni-3.30.17.jar sha1:078ab9b81d344f284938234d8747b7d42ef37a4d sha256:5d9c0ac1b44f5064df4a1bb195283671bc60511c028a0c204ca7bb51b9843144
 org/jline/jline-terminal-jni/4.4.8/jline-terminal-jni-4.4.8.jar sha1:092139898e1c402847b16f2d6d395e659e274e1b sha256:7b129a86bb2608eb4b3f342445a42e17c5d1a274296cda84f6cc92bbbd2abf91
+org/jline/jline-terminal-jni/4.7.1/jline-terminal-jni-4.7.1.jar sha1:c09bc3a48b30d7eac94d873549aa89d8b26e891c sha256:9e458e4b901c1b7c4536cb86802290cea070d8e10fee301418aaf9a18ede44ca
 org/jline/jline-terminal/3.27.1/jline-terminal-3.27.1.jar sha1:49c957485701003855547d0d262a80bdced17613 sha256:42b7b756506bca98b505938426a35c99082f7819c333ed25bd4114bfb0e3b5f2
 org/jline/jline-terminal/3.30.17/jline-terminal-3.30.17.jar sha1:39e514a633149dadd0515f13b7a75e2ca3add71a sha256:382ee369588cb014592e3bef08fbf3fbe47c8f76bdc5c5a7aeb1efb1506983f0
 org/jline/jline-terminal/4.4.8/jline-terminal-4.4.8.jar sha1:ed7177e5569c4a3f18d233b1508aa7ebd0100768 sha256:04eeba70db2eaef85a6c9e2a2413667833730189fd2359540ac4e9d8902becb1
+org/jline/jline-terminal/4.7.1/jline-terminal-4.7.1.jar sha1:e71dc860e06ab302f6a3539d05e44e666066982e sha256:1569a2d48ad0bfca19e6fd79692ff358581998d5244c10e64d477f0883e3e17b
 org/jline/jline/3.29.0/jline-3.29.0-jdk8.jar sha1:c1eed8285fadb65a189e2925106b663cc4aa8ed0 sha256:ed2680487642df95379f220c09c0f77e25095713387e2bc00c2d6581bb79c804
 org/jsoup/jsoup/1.23.2/jsoup-1.23.2.jar sha1:514805efcc430bfb04e82f20bb998e39e3fd5c9c sha256:e9d8c856856680427f096d156f02a414289985c930998fcb519ce5be39b42003
+org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar sha1:03ee34e547542332c4599725028992a3e825d70e sha256:fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c
 org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar sha1:7425a601c1c7ec76645a78d22b8c6a627edee507 sha256:1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab
 org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar sha1:3d60fd98eb8ade73004f4195c37b6317e02cf3d7 sha256:070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66
 org/nibor/autolink/autolink/0.6.0/autolink-0.6.0.jar sha1:3986d016a14e8c81afeec752f19af29b20e8367b sha256:a80be030f6386f18111cad9161c0b6983157352a1b59a59e6002172f0d321c04
@@ -157,13 +167,13 @@ org/reactivestreams/reactive-streams/1.0.3/reactive-streams-1.0.3.jar sha1:d9fb7
 org/scala-js/sbt-scalajs_2.12_1.0/1.23.0/sbt-scalajs_2.12_1.0-1.23.0.jar sha1:b780a326d3e321bdb5485a78da07acf5ff7def4c sha256:9ecf4985fd9baaa277994fa6034ca10edaec43ac52d4e2fe7e0e6b25ad5653cd
 org/scala-js/scalajs-dom_sjs1_3/2.8.1/scalajs-dom_sjs1_3-2.8.1.jar sha1:da95320b6a75149c40cf0cf964abdcbb9ba3dae6 sha256:6dd9db9a5850a5063ada815a81abcb9efdc16a3c652f888cd15dba7928034613
 org/scala-js/scalajs-env-nodejs_2.12/1.7.0/scalajs-env-nodejs_2.12-1.7.0.jar sha1:c6e7976e5bcc88fee1407e75119e551718b27dbc sha256:65a5f5fe682544fb22e30695ae3177e62d042d3e2b255e4e706e30e833b1ff72
-org/scala-js/scalajs-env-nodejs_2.13/1.6.0/scalajs-env-nodejs_2.13-1.6.0.jar sha1:f2adc31cc4ee56bdfd8a2927e282a06f3f855047 sha256:fe71f3ffe1a173e0845894bade0c6bd8428e4e119485485de0ae02cfcf7c1ba3
+org/scala-js/scalajs-env-nodejs_2.13/1.7.0/scalajs-env-nodejs_2.13-1.7.0.jar sha1:fb9345417ef45182c6dba8f1f4914f6e3e78cac9 sha256:12554b84240b271c2b12db305f08aa8da319d493f364cd8af3ccc75c853a305e
 org/scala-js/scalajs-ir_2.12/1.23.0/scalajs-ir_2.12-1.23.0.jar sha1:84072f9882d7dab1695a278db4752c29c202f209 sha256:7af57839a5cb5c10cf67b5ec3a57c43e21e95d1144a868cba279a5cb33bef274
 org/scala-js/scalajs-ir_2.13/1.23.0/scalajs-ir_2.13-1.23.0.jar sha1:86be574414507a072e8779ad03ce3595e138c4f8 sha256:7f05ade5821f2aab1189605dec9340f59364d64b45109b0414c05f8ca9d9928d
 org/scala-js/scalajs-ir_3/1.23.0/scalajs-ir_3-1.23.0.jar sha1:ef7d610163cdbf530beb128cb9020a8bf383e8ac sha256:d088ab14e57774220877ee6c4f1e7ceecc4c62d74a5a084066dea9d473583233
 org/scala-js/scalajs-javalib/1.23.0/scalajs-javalib-1.23.0.jar sha1:734f57741b2dd7a7561141cf67f747f498de4501 sha256:c79eb3cecabac4b6a04ea38c97049f655ab717ee6a8a0dfdae93e52203b95756
 org/scala-js/scalajs-js-envs_2.12/1.7.0/scalajs-js-envs_2.12-1.7.0.jar sha1:6a5c56a7f78b9a72f16b38c4707ec588e122363c sha256:75c75b523c14f4526bcc1f71873a984cdc1ac51665482e2ca67b989bc7f29d12
-org/scala-js/scalajs-js-envs_2.13/1.6.0/scalajs-js-envs_2.13-1.6.0.jar sha1:0413c67fa1fbc9eb9c7e0cc67cb89aabb6a510ee sha256:1741281c79746e10e9778755d0027ead8f4b44abe753574093d2e6714add3db8
+org/scala-js/scalajs-js-envs_2.13/1.7.0/scalajs-js-envs_2.13-1.7.0.jar sha1:aa0a3cd88ad366df468b3ecb8be3c7a285e69d7a sha256:fbef8579b03039ce86404bc84fe3325328744d08bbba96f149027690ffa95bdd
 org/scala-js/scalajs-junit-test-runtime_2.13/1.23.0/scalajs-junit-test-runtime_2.13-1.23.0.jar sha1:bfda25d9064f6fcf6e81d157263ab8a47de26a1c sha256:04a107dae523ef0d8924c6769bd34b6a0f97433c7b586925b7475c60b104d720
 org/scala-js/scalajs-library_2.13/1.23.0/scalajs-library_2.13-1.23.0.jar sha1:38ea764ef21b37291ca4f9525ad2ef88393e831e sha256:1af50dc3a89e8b6d564a0bf87f65bcecbb6547a64bf2df4eb6713d43bef38482
 org/scala-js/scalajs-linker-interface_2.12/1.23.0/scalajs-linker-interface_2.12-1.23.0.jar sha1:132bf3edf44b4e04b61964a7cca752b175c3f0fc sha256:0e59311924d3130c9a0189c0b69cedb90433c497c0e058aa3f1caf3d60518f59
@@ -223,6 +233,7 @@ org/scala-sbt/main_2.12/1.13.2/main_2.12-1.13.2.jar sha1:7dd24008b44c28801c23f06
 org/scala-sbt/protocol_2.12/1.13.2/protocol_2.12-1.13.2.jar sha1:dbd3a98e720b323c3ebee5af4284826b18719c59 sha256:05ea87ea51da3e6afd990e4bb8736505869ba3c8b5365d60e2b5bbdb4756ff9a
 org/scala-sbt/run_2.12/1.13.2/run_2.12-1.13.2.jar sha1:2702309e97aafe6323eeeabf50babe95cde3c1c4 sha256:136f8fd5082324835e273fd4fb9248ac453c03725dcbc6e3b77a4f12c01601df
 org/scala-sbt/sbinary_2.12/0.5.1/sbinary_2.12-0.5.1.jar sha1:079c623888eae9dc6c7c0aabcd491fb5ff896a49 sha256:c630fef2c67e8d3d275df5c808a248708b7c1c67cb0c1d3e61be145ef36c3303
+org/scala-sbt/sbt-dependency-tree_2.12_1.0/1.13.2/sbt-dependency-tree_2.12_1.0-1.13.2.jar sha1:8edcbf51ec6037c4e1181764dd735856fe353b90 sha256:e9a05b3a55737d392ee50d328c45d06d9197168672300a485a5a812cc22a4a22
 org/scala-sbt/sbt-launch/1.13.2/sbt-launch-1.13.2.jar sha1:41219c37fb7cd6b7668165037d45ca5a0d23118e sha256:f01b20d7dd6f74bba381a069aebf9f953fe918d6e38fb21b439169e8c0ec6f49
 org/scala-sbt/sbt/1.13.2/sbt-1.13.2.jar sha1:fdb44683de24067cbfb5086c28cc666aec8ff9ad sha256:9e75d5c730dafdc3a11e5e6bc7c0c94aa67f0868dc7e989b9ac85b132aef4b35
 org/scala-sbt/scripted-plugin_2.12/1.13.2/scripted-plugin_2.12-1.13.2.jar sha1:c24c7b45c1b5374e42ed24d0d5e9e578b01b076f sha256:2c661cacd168c94372b322a59dae0eaeed425855939565d7fd9a3d99e27027c3
@@ -266,6 +277,9 @@ org/virtuslab/scala-cli/config_3/1.17.1/config_3-1.17.1.jar sha1:3148d49adfc2dba
 org/virtuslab/scala-cli/specification-level_3/1.17.1/specification-level_3-1.17.1.jar sha1:e823479c2882082be98796c26ebd4dea26424630 sha256:b1f2e9e21ca68e0b3798105dc5a44989b44e0363f50c2f2f2f97e0f4f51a639d
 org/yaml/snakeyaml/2.4/snakeyaml-2.4.jar sha1:e0666b825b796f85521f02360e77f4c92c5a7a07 sha256:ef779af5d29a9dde8cc70ce0341f5c6f7735e23edff9685ceaa9d35359b7bb7f
 tools/jackson/core/jackson-core/3.2.4/jackson-core-3.2.4.jar sha1:025beaee139ae32025c5f189e4fb39c5b1f78653 sha256:494b9f5fccf008042d5a72c5bf00629b144c0ba7362a9864cbb02234c9772651
+tools/jackson/core/jackson-core/3.3.1/jackson-core-3.3.1.jar sha1:c61f4bc21f2b9bf130ab2b48a6f8747ddc2d0985 sha256:8a5fb3771f8ead7123bde52b5cf8d704e2e528547f0a67a1cf12b459971226eb
 tools/jackson/core/jackson-databind/3.2.4/jackson-databind-3.2.4.jar sha1:73cd5c393378036c5b556355e5257128796b9a9a sha256:c4af37223d5024f1294a5450598b01b65f30c53d9e906f02c3955ba1fb14a67d
+tools/jackson/core/jackson-databind/3.3.1/jackson-databind-3.3.1.jar sha1:d92d239c3527d84c574981aa88af47b67203a660 sha256:da2c7a89502cec02cbfaa725a27ea7fe7b3668f01040f1fd8be0de739b7994a0
 tools/jackson/dataformat/jackson-dataformat-yaml/3.2.4/jackson-dataformat-yaml-3.2.4.jar sha1:edaa1b55acc9f9f6ee9487689e1fbcf1ca874345 sha256:b5edac76d73f983dee7bc929557aa68c38424b9a3b851caf8a382aaca67a9f32
+tools/jackson/dataformat/jackson-dataformat-yaml/3.3.1/jackson-dataformat-yaml-3.3.1.jar sha1:475478628d7d39328e2eb6ee64b8dfb1068be23e sha256:e4b9a6305ef20b763b0911f39a6f48fff8cf3d365e36786357482ed4ba4a2eec
 ua/co/k/strftime4j/1.0.6/strftime4j-1.0.6.jar sha1:a3734be6be7d437f14bc4bd15818cf49a9f48c44 sha256:d37cabad2f97a746fa811f04c01c9e4b5f6636fff05e294f4e5324c051dd7495
