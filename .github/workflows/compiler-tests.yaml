@@ -274,7 +274,7 @@ jobs:
           ignoreMatrix: 'true'
       # scala-cli-setup also installs a JVM and overrides JAVA_HOME, so it must
       # match the JDK 17 set up above. sbt runs on this JVM.
-      - uses: VirtusLab/scala-cli-setup@9d61091a7d9d19f69faa59b31cdbc6ef2537eccc # v1.19.0
+      - uses: VirtusLab/scala-cli-setup@0b57d2d7e6e84c3210bdd617e0b4267a67b6c8a5 # v1.20.0
         with:
           jvm: corretto:17
       - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
