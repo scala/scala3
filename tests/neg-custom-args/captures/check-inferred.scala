@@ -32,7 +32,7 @@ def test() =
     val decr = () =>
       count.put(count.get - 1)
 
-class A: // error
+class A:
   val x: A^{any.only[caps.Control]} = ???
   private val y = ??? : A^{any.only[caps.Control]}  // ok
 
@@ -40,7 +40,7 @@ class B extends caps.Control:
   val x: A^ = ??? // error
   private val y = ??? : A^{any.only[caps.Control]}  // ok
 
-class C: // error
+class C:
   val x: A^{any.only[caps.Control]} = ???
   private val y = ??? : A^ // error
 
