@@ -2541,7 +2541,7 @@ class CheckCaptures extends Recheck, SymTransformer:
        *  to a ContextFunction0. By-name types are restored where Setup mapped them:
        *  in the parameter types of method types and of function types.
        */
-      def revertSetup(using Context) = new TypeMap with CaptureSet.IdentityCaptRefMap:
+      def revertSetup(using Context) = new TypeMap:
 
         /** If `tp` is a by-name function type `() ?=> T`, the by-name type `=> T`,
          *  otherwise NoType. This is the inverse of `Recheck.mapExprType`:
@@ -2570,6 +2570,23 @@ class CheckCaptures extends Recheck, SymTransformer:
 
         def mapParam(tp: Type): Type = toByName(tp).orElse(this(tp))
 
+        /** The method types whose result types are currently mapped and that
+         *  bind `fresh` capabilities in these result types.
+         */
+        private var enclBinders: SimpleIdentitySet[MethodType] = SimpleIdentitySet.empty
+
+        /** Map result capabilities bound by one of the `enclBinders` to `GlobalFresh`,
+         *  so that they are pickled as `caps.fresh`. Other root capabilities are
+         *  pickled as `caps.any`. That would not be correct for a result capability of
+         *  an enclosing function type, since `any` in a function result is expanded
+         *  to `fresh` only for methods, not for function values.
+         *  All other capabilities are left as they are.
+         */
+        override def mapCapability(c: Capability): Capability | (CaptureSet, Boolean) = c match
+          case ResultCap(binder: MethodType) if enclBinders.contains(binder) => GlobalFresh
+          case c: DerivedCapability => super.mapCapability(c)
+          case _ => c
+
         def apply(t: Type): Type = t match
           case defn.RefinedFunctionOf(rinfo: MethodType) =>
             // Rebuild the function type from its `apply` method (parent types are
@@ -2578,9 +2595,11 @@ class CheckCaptures extends Recheck, SymTransformer:
             // non-dependent.
             this(rinfo).toFunctionType(alwaysDependent = !rinfo.allParamNamesSynthetic)
           case t: MethodType =>
-            t.derivedLambdaType(
-              paramInfos = t.paramInfos.mapConserve(mapParam),
-              resType = this(t.resType))
+            val paramInfos1 = t.paramInfos.mapConserve(mapParam)
+            val saved = enclBinders
+            if t.marksExistentialScope then enclBinders = enclBinders + t
+            val resType1 = try this(t.resType) finally enclBinders = saved
+            t.derivedLambdaType(paramInfos = paramInfos1, resType = resType1)
           case t @ AppliedType(tycon, args) if defn.isFunctionSymbol(tycon.typeSymbol) =>
             val paramArgs = args.init
             val paramArgs1 = paramArgs.mapConserve(mapParam)

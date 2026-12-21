@@ -173,7 +173,7 @@ object Capabilities:
     override val readOnly = ReadOnly(this)
     override def restrict(cls: ClassSymbol)(using Context) = mkClassified(this, cls, Nil)
     override def exclude(cls: ClassSymbol)(using Context) = mkClassified(this, defn.AnyClass, cls :: Nil)
-    override def singletonCaptureSet(using Context) = CaptureSet.universal
+    override def singletonCaptureSet(using Context) = CaptureSet(SimpleIdentitySet(this))
     override def captureSetOfInfo(using Context) = singletonCaptureSet
     override def transClassifiers(using Context) = Unclassified
     private[Capabilities] override def cached[C <: DerivedCapability](newRef: C): C = newRef
@@ -1066,6 +1066,7 @@ object Capabilities:
      *  and should only be used for printing or phases not related to CC.
      */
     def toType(using Context): Type = this match
+      case GlobalFresh => defn.Caps_fresh.termRef
       case c: RootCapability => defn.Caps_any.termRef
       case c: CoreCapability => c
       case c: DerivedCapability =>
