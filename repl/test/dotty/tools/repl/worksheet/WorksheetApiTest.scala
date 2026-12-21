@@ -170,7 +170,7 @@ class WorksheetApiTest:
       )
 
       checkDiagnostics(result)
-      assertEquals("held: String = \"EvaluatedWorksheet\"", result.statements().get(0).details())
+      assertEquals("held: (String)? = \"EvaluatedWorksheet\"", result.statements().get(0).details())
       val reported = result.classpath().asScala.toList
       assertEquals(List(configured, jar), reported)
     finally evaluator.shutdown()
