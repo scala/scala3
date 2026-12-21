@@ -385,7 +385,7 @@ object StringContext {
     val len = str.length()
     val b = new JLSBuilder
     // append replacement starting at index `i`, with `next` backslash
-    @tailrec def loop(i: Int, next: Int): String = {
+    @tailrec def loop(i: Int, next: Int): String =
       if (next >= 0) {
         //require(str(next) == '\\')
         if (next > i) b.append(str, i, next)
@@ -404,16 +404,18 @@ object StringContext {
           case '\\' => '\\'
           case _    => throw new InvalidEscapeException(str, next)
         }
-        val (ch, advance) = if (c == 'u') readUEscape(str, idx)
-                            else (c, 1)
-        idx += advance
-        b.append(ch)
+        if c == 'u' then
+          val (ch, advance) = readUEscape(str, idx)
+          idx += advance
+          b.append(ch)
+        else
+          idx += 1
+          b.append(c)
         loop(idx, str.indexOf('\\', idx))
       } else {
         if (i < len) b.append(str, i, len)
         b.toString
       }
-    }
     loop(0, first)
   }
 
