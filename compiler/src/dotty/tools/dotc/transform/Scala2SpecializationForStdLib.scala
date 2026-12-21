@@ -56,10 +56,6 @@ object Scala2SpecializationForStdLib:
    * The compiler already has SpecializeFunctions and SpecializeTuples for programs that use the stdlib.
    */
 
-  // TODO: Get rid of this once #27515 is in -- it's caused by CC doing rechecking very late
-  def ignoreTypeBoundsError()(using Context): Boolean =
-    Feature.shouldBehaveAsScala2 && ctx.owner.name.endsWith(ourNames.specializationSuffix)
-
   /** Whether the given symbol represents a specialized type or member. */
   def isSpecializedSymbol(sym: Symbol)(using Context): Boolean =
     sym.name.endsWith(ourNames.specializationSuffix)
