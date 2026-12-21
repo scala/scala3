@@ -269,7 +269,7 @@ def test(): Unit =
 //}
 ```
 
-A `uses` clause must be given if a class that is visible in other compilation units captures external capabilities. This is to support separate compilation where we need to know the capture set of `C(...)` without analyzing the internals of `C`.
+A `uses` clause must be given if a top-level class or object that is visible in other compilation units captures external capabilities, either directly or through classes nested in it. This is to support separate compilation where we need to know the capture set of `C(...)` without analyzing the internals of `C`. Nested classes do not need a `uses` clause of their own; their capture sets are inferred and recorded for use in other compilation units.
 
 If `C` extends `Capability` then we always add an `any` to the capture set of `new C`.
 
@@ -354,7 +354,7 @@ def test(): Unit =
   ()
 //}
 ```
-A `uses` clause must be given if a class that is visible in other compilation units accesses capabilities during initialization. Like for regular `uses` clauses, this is to support separate compilation where we need to know the use set of a class instance creation without analyzing the internals of the class.
+A `uses` clause must be given if a top-level class or object that is visible in other compilation units accesses capabilities during initialization. Like for regular `uses` clauses, this is to support separate compilation where we need to know the use set of a class instance creation without analyzing the internals of the class.
 
 **Syntax**
 
