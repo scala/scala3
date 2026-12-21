@@ -2505,8 +2505,9 @@ class CheckCaptures extends Recheck, SymTransformer:
         traverseChildren(t)
     end checkOverrides
 
-    /** Collect use sets inferred by capture checking in the inferredRetains
-     *  map, to be consulted during pickling.
+    /** Collect use sets, result types and self types inferred by capture checking
+     *  in the maps `inferredRetains` and `inferredType` of CCState, to be consulted
+     *  during pickling.
      */
     object rememberInferred extends TreeTraverser:
       /** Record the use set of the class or constructor defined by `tree`, if it
@@ -2588,11 +2589,25 @@ class CheckCaptures extends Recheck, SymTransformer:
             mapOver(t)
       end revertSetup
 
+      /** Record the self type of class `cls` with template `impl` if `impl` declares
+       *  a self name without a type, as in `class C { self => ... }`, and capture
+       *  checking has added a capture set to the self type. Otherwise the class
+       *  would be unpickled with an explicit pure self type, which means its
+       *  subclasses in other compilation units could not capture anything.
+       */
+      def rememberSelfType(cls: ClassSymbol, impl: Template)(using Context): Unit =
+        if impl.self.tpt.isInstanceOf[InferredTypeTree] && !cls.is(ModuleClass) then
+          cls.classInfo.selfType match
+            case selfType @ CapturingType(_, refs) if !refs.elems.isEmpty =>
+              ccState.inferredType(cls) = selfType
+            case _ =>
+
       def traverse(tree: Tree)(using Context): Unit =
         tree match
           case tree @ TypeDef(_, impl: Template) if !tree.symbol.isLocalToCompilationUnit =>
             rememberUseSet(tree)
             rememberUseSet(impl.constr)
+            rememberSelfType(tree.symbol.asClass, impl)
           case tree: ValOrDefDef =>
             val sym = tree.symbol
             tree.tpt match
@@ -2606,7 +2621,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 && !(tpt.nuType frozen_=:= tpt.tpe)
                 =>
                   val inferredTp = checkNoPrivateLeaks(sym, revertSetup(tpt.nuType))
-                  ccState.inferredResultType(sym) = inferredTp
+                  ccState.inferredType(sym) = inferredTp
               case _ =>
           case _ =>
         traverseChildren(tree)
