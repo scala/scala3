@@ -2,9 +2,9 @@
 10 |    val supersecret: Secret^{this} = Secret("Blahblah") // error // error
    |                                     ^^^^^^^^^^^^^^^^^^
    |Found:    test1.Secret^{any}
-   |Required: test1.Secret^{}
+   |Required: test1.Secret^{SecretService.this}
    |
-   |Note that capability `any` cannot flow into capture set {}.
+   |Note that capability `any` cannot flow into capture set {SecretService.this}.
    |
    |where:    any is a root capability classified as SharedCapability created in value supersecret when constructing instance test1.Secret
    |

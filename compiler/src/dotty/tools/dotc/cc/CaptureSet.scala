@@ -2017,7 +2017,7 @@ object CaptureSet:
     def forceEmpty(cs: CaptureSet): Boolean =
       val elems = cs.elems
       val couldForce = cs match
-        case cs: CaptureSet.Var if !elems.isEmpty =>
+        case cs: CaptureSet.Var =>
           if ccState.isSepCheck || cs.isConst then
             cs.elems = emptyRefs
             true
@@ -2029,7 +2029,7 @@ object CaptureSet:
       c.core match
         case c: ObjectCapability => forceEmpty(c.captureSetOfInfo)
         case _ => true
-    canBeEmpty(cs) && forceEmpty(cs)
+    vs.canRecordDependents && canBeEmpty(cs) && forceEmpty(cs)
 
   /** Is `sym` assumed to be pure even though it would have a non-empty capture
    *  set by the normal rules?
