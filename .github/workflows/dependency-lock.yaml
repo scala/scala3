@@ -1,0 +1,73 @@
+name: Dependency Lock
+
+on:
+  push:
+    branches:
+      - 'main'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+
+  # Checks the artifacts we resolve (from Maven Central or its mirror) against the hashes pinned in
+  # project/dependencies.lock, and, when it changes, its hashes against the checksums Maven Central publishes.
+  dependency-lock:
+    if: github.event_name != 'pull_request' || !contains(github.event.pull_request.body, '[skip ci]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'corretto'
+          check-latest: true
+          java-version: 17
+          cache: 'sbt'
+
+      - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
+      - name: Check the resolved artifacts against the lock file
+        run: ./project/scripts/sbt dependencyLockCheck
+
+      # the other dependencies of the job testing the sbt bridge against compiler-interface 2.x (see compiler-tests.yaml)
+      - name: Check the artifacts resolved with compiler-interface 2.x against their lock file
+        env:
+          SBT_COMPILER_INTERFACE_VERSION: 2.0.5
+        run: ./project/scripts/sbt dependencyLockCheck
+
+      - name: Check whether the lock files changed
+        id: lock-file
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch --depth=1 origin "$BASE"
+          if git diff --quiet "$BASE" HEAD -- project/dependencies.lock project/dependencies-compiler-interface-2.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the lock file against the checksums published on Maven Central
+        if: steps.lock-file.outputs.changed == 'true'
+        run: ./project/scripts/sbt dependencyLockVerify
+
+      - name: Check the lock file of compiler-interface 2.x against the checksums published on Maven Central
+        if: steps.lock-file.outputs.changed == 'true'
+        env:
+          SBT_COMPILER_INTERFACE_VERSION: 2.0.5
+        run: ./project/scripts/sbt dependencyLockVerify
+
+  test-dependency-lock:
+    if: github.event_name != 'pull_request' || !contains(github.event.pull_request.body, '[skip ci]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: coursier/cache-action@ee0650f98295f27a505e4bfd284c9bfaa913a465 # v9.0.1
+      - uses: ./.github/actions/scala-cli-setup
+        with:
+          jvm: corretto:17
+      - name: Test the logic of the dependency lock tasks
+        run: scala-cli test project/scripts/dependencyLock.test.scala
