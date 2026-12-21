@@ -296,3 +296,8 @@ trait FreshExamples:
 
   // Polymorphic function with fresh
   val freshPoly: [A] -> (x: A) -> Ref[A]^{fresh}
+
+// An opaque type with bounds is not a capture-set member. Its right hand side
+// is a bounds tree whose type is the alias. (The bound is not rendered.)
+object OpaqueWithBounds:
+  opaque type Flag <: Long = Long //expected: opaque type Flag
