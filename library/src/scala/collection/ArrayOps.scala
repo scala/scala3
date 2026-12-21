@@ -55,6 +55,9 @@ import scala.reflect.ClassTag
 import scala.util.Sorting
 
 object ArrayOps {
+  // For binary compatibility with Scala 2.13
+  private[collection] def `scala$collection$ArrayOps$$elemTag$extension`[A](xs: Array[A]) = ArrayOps(xs).elemTag
+  private[collection] def `iterateUntilEmpty$extension`[A](xs: Array[A], f: Array[A] => Array[A]): Iterator[Array[A]]^{f} = ArrayOps(xs).iterateUntilEmpty(f)
 
   @SerialVersionUID(3L)
   private class ArrayView[A](xs: Array[A]) extends AbstractIndexedSeqView[A] {

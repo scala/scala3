@@ -66,6 +66,9 @@ object Scala2SpecializationForStdLib:
       val owner = sym.owner
       if owner.name.endsWith(ourNames.specializationSuffix) then
         sym.targetName.endsWith(ourNames.specializationSuffix)
+      else if owner.name.endsWith(ourNames.ArrayIterator) || owner.name.endsWith(ourNames.ReverseIterator) then
+        // special case of the below, `xs` is private so it has no specialized equivalent on the class itself, but it is public in Scala 2.13
+        sym.targetName == ourNames.xs
       else
         def check(tp: Type): Boolean =
           tp.decls.exists(d => d.name.startsWith(sym.name.toString + ourNames.specializationPrefix)) || tp.parents.exists(check)
@@ -82,6 +85,9 @@ object Scala2SpecializationForStdLib:
     val specInstance: TermName = "specInstance$".toTermName
     val specializationPrefix = "$mc"
     val specializationSuffix = "$sp"
+    val ArrayIterator = "ArrayIterator"
+    val ReverseIterator = "ReverseIterator"
+    val xs: TermName = "xs".toTermName
 
   /** Name + specialized types -> specialized name */
   private def specializedName[T <: Name](name: T, specialization: Specialization, memberType: Type | Null)(using Context): name.ThisName =
