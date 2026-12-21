@@ -63,7 +63,7 @@ class CompileProgressSpecification {
         "staging",
         "splicing",
         "pickleQuotes",
-        "MegaPhase{pruneErasedDefs,...,scala2SpecializationForStdLib.PreErasure}",
+        "MegaPhase{pruneErasedDefs,...,simplifySynchronized}",
         "erasure",
         "constructors",
         "genBCode"
