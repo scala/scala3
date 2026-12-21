@@ -15,5 +15,5 @@ object Test extends App {
   println(c.c2("a", "b").mkString(","))
 
   class CC[T]
-  val x = new CC[_]  // error
+  val x = new CC[?]  // error
 }

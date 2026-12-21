@@ -12,7 +12,7 @@ class Outer[T]:
       def shadowInner[V] = innerValue
 
 @main def Test(): Unit =
-  val innerMethods = classOf[Outer[_]].getDeclaredClasses()
+  val innerMethods = classOf[Outer[?]].getDeclaredClasses()
     .find(_.getName.contains("Middle")).get.getDeclaredClasses()
     .find(_.getName.contains("Inner")).get.getDeclaredMethods()
 
