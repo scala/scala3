@@ -3,7 +3,7 @@
 	url = https://github.com/dotty-staging/better-files
 [submodule "community-build/community-projects/scalacheck"]
 	path = community-build/community-projects/scalacheck
-	url = https://github.com/mberndt123/scalacheck.git
+	url = https://github.com/dotty-staging/scalacheck
 [submodule "community-build/community-projects/ScalaPB"]
 	path = community-build/community-projects/ScalaPB
 	url = https://github.com/dotty-staging/ScalaPB
@@ -15,7 +15,7 @@
 	url = https://github.com/dotty-staging/scala
 [submodule "community-build/community-projects/minitest"]
 	path = community-build/community-projects/minitest
-	url = https://github.com/mberndt123/minitest.git
+	url = https://github.com/dotty-staging/minitest
 [submodule "community-build/community-projects/fastparse"]
 	path = community-build/community-projects/fastparse
 	url = https://github.com/dotty-staging/fastparse
@@ -24,40 +24,40 @@
 	url = https://github.com/dotty-staging/scala213
 [submodule "community-build/community-projects/sourcecode"]
 	path = community-build/community-projects/sourcecode
-	url = https://github.com/mberndt123/sourcecode.git
+	url = https://github.com/dotty-staging/sourcecode
 [submodule "community-build/community-projects/scala-xml"]
 	path = community-build/community-projects/scala-xml
-	url = https://github.com/mberndt123/scala-xml.git
+	url = https://github.com/dotty-staging/scala-xml
 [submodule "community-build/community-projects/xml-interpolator"]
 	path = community-build/community-projects/xml-interpolator
 	url = https://github.com/dotty-staging/xml-interpolator.git
 [submodule "community-build/community-projects/effpi"]
 	path = community-build/community-projects/effpi
-	url = https://github.com/mberndt123/effpi.git
+	url = https://github.com/dotty-staging/effpi
 [submodule "community-build/community-projects/intent"]
 	path = community-build/community-projects/intent
-	url = https://github.com/mberndt123/intent.git
+	url = https://github.com/dotty-staging/intent
 [submodule "community-build/community-projects/utest"]
 	path = community-build/community-projects/utest
-	url = https://github.com/mberndt123/utest-new.git
+	url = https://github.com/dotty-staging/utest-new.git
 [submodule "community-build/community-projects/os-lib"]
 	path = community-build/community-projects/os-lib
-	url = https://github.com/mberndt123/os-lib.git
+	url = https://github.com/dotty-staging/os-lib.git
 [submodule "community-build/community-projects/scalatestplus-scalacheck"]
 	path = community-build/community-projects/scalatestplus-scalacheck
-	url = https://github.com/mberndt123/scalatestplus-scalacheck.git
+	url = https://github.com/dotty-staging/scalatestplus-scalacheck.git
 [submodule "community-build/community-projects/upickle"]
 	path = community-build/community-projects/upickle
-	url = https://github.com/mberndt123/upickle.git
+	url = https://github.com/dotty-staging/upickle.git
 [submodule "community-build/community-projects/sconfig"]
 	path = community-build/community-projects/sconfig
-	url = https://github.com/mberndt123/sconfig.git
+	url = https://github.com/dotty-staging/sconfig.git
 [submodule "community-build/community-projects/zio"]
 	path = community-build/community-projects/zio
 	url = https://github.com/dotty-staging/zio.git
 [submodule "community-build/community-projects/munit"]
 	path = community-build/community-projects/munit
-	url = https://github.com/mberndt123/munit.git
+	url = https://github.com/dotty-staging/munit.git
 [submodule "community-build/community-projects/scodec"]
 	path = community-build/community-projects/scodec
 	url = https://github.com/dotty-staging/scodec.git
@@ -68,7 +68,7 @@
 	branch = dotty-community-build
 [submodule "community-build/community-projects/scala-parser-combinators"]
 	path = community-build/community-projects/scala-parser-combinators
-	url = https://github.com/mberndt123/scala-parser-combinators.git
+	url = https://github.com/dotty-staging/scala-parser-combinators.git
 [submodule "community-build/community-projects/dotty-cps-async"]
 	path = community-build/community-projects/dotty-cps-async
 	url = https://github.com/dotty-staging/dotty-cps-async.git
@@ -77,10 +77,10 @@
 	url = https://github.com/dotty-staging/geny.git
 [submodule "community-build/community-projects/scalaz"]
 	path = community-build/community-projects/scalaz
-	url = https://github.com/mberndt123/scalaz.git
+	url = https://github.com/dotty-staging/scalaz.git
 [submodule "community-build/community-projects/endpoints"]
 	path = community-build/community-projects/endpoints4s
-	url = https://github.com/mberndt123/endpoints4s.git
+	url = https://github.com/dotty-staging/endpoints.git
 [submodule "community-build/community-projects/scas"]
 	path = community-build/community-projects/scas
 	url = https://github.com/dotty-staging/scas.git
@@ -89,13 +89,13 @@
 	url = https://github.com/dotty-staging/fansi.git
 [submodule "community-build/community-projects/PPrint"]
 	path = community-build/community-projects/PPrint
-	url = https://github.com/mberndt123/PPrint.git
+	url = https://github.com/dotty-staging/PPrint.git
 [submodule "community-build/community-projects/requests"]
 	path = community-build/community-projects/requests
 	url = https://github.com/dotty-staging/requests.git
 [submodule "community-build/community-projects/cats-effect-3"]
 	path = community-build/community-projects/cats-effect-3
-	url = https://github.com/mberndt123/cats-effect.git
+	url = https://github.com/dotty-staging/cats-effect.git
 [submodule "community-build/community-projects/scala-parallel-collections"]
 	path = community-build/community-projects/scala-parallel-collections
 	url = https://github.com/dotty-staging/scala-parallel-collections.git
@@ -104,7 +104,7 @@
 	url = https://github.com/dotty-staging/scala-collection-compat.git
 [submodule "community-build/community-projects/verify"]
 	path = community-build/community-projects/verify
-	url = https://github.com/mberndt123/verify.git
+	url = https://github.com/dotty-staging/nanotest-strawman.git
 [submodule "community-build/community-projects/discipline"]
 	path = community-build/community-projects/discipline
 	url = https://github.com/dotty-staging/discipline.git
@@ -122,10 +122,10 @@
 	url = https://github.com/dotty-staging/cats.git
 [submodule "community-build/community-projects/cats-mtl"]
 	path = community-build/community-projects/cats-mtl
-	url = https://github.com/mberndt123/cats-mtl.git
+	url = https://github.com/dotty-staging/cats-mtl.git
 [submodule "community-build/community-projects/coop"]
 	path = community-build/community-projects/coop
-	url = https://github.com/mberndt123/coop.git
+	url = https://github.com/dotty-staging/coop.git
 [submodule "community-build/community-projects/AsyncFile"]
 	path = community-build/community-projects/AsyncFile
 	url = https://github.com/dotty-staging/AsyncFile.git
@@ -152,19 +152,19 @@
 	url = https://github.com/dotty-staging/Span.git
 [submodule "community-build/community-projects/Lucre"]
 	path = community-build/community-projects/Lucre
-	url = https://github.com/mberndt123/Lucre.git
+	url = https://github.com/dotty-staging/Lucre.git
 [submodule "community-build/community-projects/scala-stm"]
 	path = community-build/community-projects/scala-stm
-	url = https://github.com/mberndt123/scala-stm.git
+	url = https://github.com/dotty-staging/scala-stm.git
 [submodule "community-build/community-projects/scalatestplus-junit"]
 	path = community-build/community-projects/scalatestplus-junit
 	url = https://github.com/dotty-staging/scalatestplus-junit.git
 [submodule "community-build/community-projects/izumi-reflect"]
 	path = community-build/community-projects/izumi-reflect
-	url = https://github.com/mberndt123/izumi-reflect.git
+	url = https://github.com/dotty-staging/izumi-reflect.git
 [submodule "community-build/community-projects/perspective"]
 	path = community-build/community-projects/perspective
-	url = https://github.com/mberndt123/perspective.git
+	url = https://github.com/dotty-staging/perspective.git
 [submodule "community-build/community-projects/akka"]
 	path = community-build/community-projects/akka
 	url = https://github.com/dotty-staging/akka.git
@@ -179,16 +179,16 @@
 	url = https://github.com/dotty-staging/onnx-scala.git
 [submodule "community-build/community-projects/cask"]
 	path = community-build/community-projects/cask
-	url = https://github.com/mberndt123/cask.git
+	url = https://github.com/dotty-staging/cask.git
 [submodule "community-build/community-projects/play-json"]
 	path = community-build/community-projects/play-json
 	url = https://github.com/dotty-staging/play-json.git
 [submodule "community-build/community-projects/scalatestplus-testng"]
 	path = community-build/community-projects/scalatestplus-testng
-	url = https://github.com/mberndt123/scalatestplus-testng.git
+	url = https://github.com/dotty-staging/scalatestplus-testng.git
 [submodule "community-build/community-projects/munit-cats-effect"]
 	path = community-build/community-projects/munit-cats-effect
-	url = https://github.com/mberndt123/munit-cats-effect.git
+	url = https://github.com/dotty-staging/munit-cats-effect.git
 [submodule "community-build/community-projects/scalacheck-effect"]
 	path = community-build/community-projects/scalacheck-effect
 	url = https://github.com/dotty-staging/scalacheck-effect.git
@@ -197,13 +197,13 @@
 	url = https://github.com/dotty-staging/fs2.git
 [submodule "community-build/community-projects/libretto"]
 	path = community-build/community-projects/libretto
-	url = https://github.com/mberndt123/libretto.git
+	url = https://github.com/dotty-staging/libretto.git
 [submodule "community-build/community-projects/jackson-module-scala"]
 	path = community-build/community-projects/jackson-module-scala
 	url = https://github.com/dotty-staging/jackson-module-scala.git
 [submodule "community-build/community-projects/scala-java8-compat"]
 	path = community-build/community-projects/scala-java8-compat
-	url = https://github.com/mberndt123/scala-java8-compat.git
+	url = https://github.com/dotty-staging/scala-java8-compat.git
 [submodule "community-build/community-projects/specs2"]
 	path = community-build/community-projects/specs2
 	url = https://github.com/dotty-staging/specs2.git
