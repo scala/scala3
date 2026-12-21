@@ -150,3 +150,13 @@
    |                Note that capability `io` cannot flow into capture set {}.
    |
    | longer explanation available when compiling with `-explain`
+-- Error: tests/neg-custom-args/captures/consume-class-params.scala:16:6 -----------------------------------------------
+16 |  val x = x0 // error
+   |      ^
+   |      non-private value x in class B2 refers to private value x0
+   |      in its inferred type C^{B2.this.x0}
+-- Error: tests/neg-custom-args/captures/consume-class-params.scala:19:6 -----------------------------------------------
+19 |  def x = x0 // error
+   |      ^
+   |      non-private method x in class B3 refers to private value x0
+   |      in its inferred result type C^{B3.this.x0}

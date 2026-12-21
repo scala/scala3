@@ -30,3 +30,8 @@
    |  The two sets overlap at               : {count}
    |
    |where:    => refers to a root capability created in method mkCounter when checking argument to parameter a of constructor Pair
+-- Error: tests/neg-custom-args/captures/fresh-counter.scala:11:6 ------------------------------------------------------
+11 |  val incr = () => // error
+   |      ^
+   |      non-private value incr in class Counter refers to private value count
+   |      in its inferred type () ->{Counter.this.count} Unit

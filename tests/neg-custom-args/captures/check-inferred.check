@@ -6,26 +6,6 @@
 43 |class C: // error
    |      ^
    |      class C needs to extend Capability since it has a field `x` with `any` in its type.
--- Error: tests/neg-custom-args/captures/check-inferred.scala:18:13 ----------------------------------------------------
-18 |  val incr = () => // error
-   |             ^
-   |             value incr needs an explicit type because the inferred type does not conform to
-   |             the type that is externally visible in other compilation units.
-   |
-   |              Inferred type          : () ->{Counter.this.count} Unit
-   |              Externally visible type: () -> Unit
-   |
-19 |    count.put(count.get + 1)
--- Error: tests/neg-custom-args/captures/check-inferred.scala:20:13 ----------------------------------------------------
-20 |  val decr = () => // error
-   |             ^
-   |             value decr needs an explicit type because the inferred type does not conform to
-   |             the type that is externally visible in other compilation units.
-   |
-   |              Inferred type          : () ->{Counter.this.count} Unit
-   |              Externally visible type: () -> Unit
-   |
-21 |    count.put(count.get - 1)
 -- Error: tests/neg-custom-args/captures/check-inferred.scala:24:11 ----------------------------------------------------
 24 |  val count = Ref(): Object^ // error
    |           ^
@@ -66,3 +46,13 @@
    |           subsumed by the computed capability of the enclosing class.
    |
    |           where:    ^ refers to a root capability classified as Unscoped in the type of value count
+-- Error: tests/neg-custom-args/captures/check-inferred.scala:18:6 -----------------------------------------------------
+18 |  val incr = () => // error
+   |      ^
+   |      non-private value incr in class Counter refers to private value count
+   |      in its inferred type () ->{Counter.this.count} Unit
+-- Error: tests/neg-custom-args/captures/check-inferred.scala:20:6 -----------------------------------------------------
+20 |  val decr = () => // error
+   |      ^
+   |      non-private value decr in class Counter refers to private value count
+   |      in its inferred type () ->{Counter.this.count} Unit
