@@ -859,21 +859,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
     if (flags.is(ParamAccessor) && sym.isTerm && !sym.isSetter)
       flags = flags &~ ParamAccessor // we only generate a tag for parameter setters
     pickleFlags(flags, sym.isTerm)
-    val pickledAnnots =
-      cc.CCState.inferredRetains(sym) match
-        case Some(inferred) =>
-          // The inferred annotation is combined with a `@retains` annotation coming
-          // from a `uses` clause if one exists, appended otherwise.
-          val combinedAnnots = sym.annotations.mapConserve:
-            case ann: cc.RetainingAnnotation if ann.symbol == defn.RetainsAnnot =>
-              cc.RetainingAnnotation(defn.RetainsAnnot,
-                OrType(ann.retainedType, inferred.retainedType, soft = false))
-            case ann => ann
-          if combinedAnnots ne sym.annotations then combinedAnnots
-          else combinedAnnots :+ inferred
-        case None =>
-          sym.annotations
-    pickledAnnots.foreach(pickleAnnotation(sym, mdef, _))
+    sym.annotations.foreach(pickleAnnotation(sym, mdef, _))
   }
 
   def pickleFlags(flags: FlagSet, isTerm: Boolean)(using Context): Unit =
