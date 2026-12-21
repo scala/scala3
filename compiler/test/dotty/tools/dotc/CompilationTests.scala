@@ -196,7 +196,12 @@ class CompilationTests {
           defaultOptions.withClasspath("tests/neg-custom-args/missing-java-outer-dependency/cp")),
       compileFile("tests/neg-custom-args/missing-java-outer-dependency/TestImportSuggestion.scala",
           defaultOptions.withClasspath("tests/neg-custom-args/missing-java-outer-dependency/cp")),
-      compileFile("tests/neg-custom-args/empty-compiled-with-dir.scala", defaultOptions.and("tests"))
+      compileFile("tests/neg-custom-args/empty-compiled-with-dir.scala", defaultOptions.and("tests")),
+      // The removed and skipped phases traverse the whole tree, so they would run out of fuel before erasure does.
+      // The fuel is lowered to keep the test shallow, far from an actual stack overflow.
+      compileFile("tests/neg-custom-args/i27805.scala", defaultOptions
+        .without("-Ycheck:all", "-Yforce-sbt-phases", "-Xsemanticdb")
+        .and("-Xmax-fuel:150", "-Yskip:checkInlineTraits,specializeInlineTraits,postSpecializeInlineTraits"))
     ).checkExpectedErrors()
   }
 
