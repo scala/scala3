@@ -302,9 +302,23 @@ val c = C() // `c` has type `C^`
 //}
 ```
 
-If a class `C` with fields that capture `any` is visible in other compilation units,
-it must extend `Capability`. This makes sure we add the proper capture set to `new C`
-under separate compilation without having to scan its fields.
+The same holds for objects: an object with fields that capture `any` is itself a capability, so other
+top-level classes and objects that refer to it need to mention it in a `uses` clause.
+
+Top-level definitions follow a slightly different rule, since they are not members of an object that
+could be named in a `uses` clause. A top-level `val` that captures `any` is a capability by itself and
+can be mentioned in `uses` clauses. A top-level `var` that captures `any` is not allowed if it is
+visible in other compilation units; it needs to be put in an object instead.
+
+```scala sc:nocompile
+package p
+
+val out: File^ = File()   // ok, classes using it declare `uses out`
+var cur: File^ = File()   // error: needs to be put in an object
+
+object State:
+  var cur: File^ = File() // ok, classes using it declare `uses State`
+```
 
 
 ## Captures due to Class Initialization

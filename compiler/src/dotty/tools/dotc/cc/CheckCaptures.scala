@@ -1757,26 +1757,21 @@ class CheckCaptures extends Recheck, SymTransformer:
                     fail(i"classified as ${c.typeRef}")
               case _ =>
 
-    /** Check: If `cls` is externally visible and has fields with `any` types, it must
-     *  extend Capability. This enforces good practices, but is also needed to support
-     *  separate compilation of objects. Objects are loaded from Tasty without scanning
-     *  their fields to determine whether an `any` has to be added to the capset of the
-     *  object.
+    /** Check that toplevel variables that are visible in other compilation units
+     *  do not have `any` in their types. A use of such a variable is charged to
+     *  the package object that contains it, since a variable is not a path. But a
+     *  package object cannot be named in a `uses` clause. Toplevel vals are OK,
+     *  they are tracked by themselves.
      */
-    def checkFieldCaptures(cls: ClassSymbol)(using Context): Unit =
-      val capFields = cls.capturesImpliedByFields(cls.appliedRef).fields
-      if !cls.isExemptFromExplicitChecks
-          && !cls.derivesFromCapability
-          && capFields.nonEmpty
-      then
-        val fields =
-          if capFields.length == 1
-          then i"a field `${capFields.head.name}` with `any` in its type"
-          else i"fields `${capFields.map(_.name).mkString("`, `")}` with `any` in their types"
-        if cls.isPackageObject then
-          report.error(em"$fields need to be put in an object that extends Capability", capFields.head.srcPos)
-        else
-          report.error(em"$cls needs to extend Capability since it has $fields.", cls.srcPos)
+    def checkToplevelVarCaptures(cls: ClassSymbol)(using Context): Unit =
+      if cls.isPackageObject && !cls.isExemptFromExplicitChecks then
+        val capVars = cls.capturesImpliedByFields(cls.appliedRef).fields.filter(_.is(Mutable))
+        if capVars.nonEmpty then
+          val (vars, need) =
+            if capVars.length == 1
+            then (i"variable `${capVars.head.name}` with `any` in its type", "needs")
+            else (i"variables `${capVars.map(_.name).mkString("`, `")}` with `any` in their types", "need")
+          report.error(em"toplevel $vars $need to be put in an object", capVars.head.srcPos)
 
     /** The normal rechecking if `sym` was already completed before */
     override def skipRecheck(sym: Symbol)(using Context): Boolean =
@@ -1865,7 +1860,7 @@ class CheckCaptures extends Recheck, SymTransformer:
               markFreeTypeArgs(tpt, fn.typeSymbol, args.map(TypeTree(_)))
             case _ =>
 
-        checkFieldCaptures(cls)
+        checkToplevelVarCaptures(cls)
 
         super.recheckClassDef(tree, impl, cls)
       finally
@@ -2527,6 +2522,13 @@ class CheckCaptures extends Recheck, SymTransformer:
        *  was inferred. References to the class itself or to its members are dropped,
        *  since they would make the type of an object refer to itself when it is
        *  read from TASTy.
+       *
+       *  For a module class we also record the capabilities implied by its fields.
+       *  When the module is read from TASTy, the capture set of the module value
+       *  is taken from the recorded annotation of its class
+       *  (see `Setup.transformSym`). Without the field capabilities, an object with
+       *  a field of type `File^` would be pure in other compilation units, which
+       *  means uses of the field in a closure would not be charged.
        */
       def rememberUseSet(tree: Tree)(using Context): Unit =
         val sym = tree.symbol
@@ -2535,17 +2537,21 @@ class CheckCaptures extends Recheck, SymTransformer:
           case ref: TermRef => ref.symbol == cls.sourceModule || ref.symbol.isContainedIn(cls)
           case ref: ThisType => ref.cls == cls
           case _ => false
-        ccState.useSetCache.lookup(sym) match
+        val useElems = ccState.useSetCache.lookup(sym) match
           case useSet: CaptureSet.Var =>
             // The capture sets of the references are only known at the phase of capture checking
-            val elems =
-              given VarState = VarState.Constraining()
-              CaptureSet.tryForceEmpty(useSet)
-              useSet.dropEmpties().elems.toList.filterNot(isInternal)
-            if elems.nonEmpty then
-              val refs = elems.map(_.toType).reduce(OrType(_, _, soft = false))
-              ccState.inferredRetains(sym) = RetainingAnnotation(defn.RetainsAnnot, refs)
-          case _ =>
+            given VarState = VarState.Constraining()
+            CaptureSet.tryForceEmpty(useSet)
+            useSet.dropEmpties().elems.toList.filterNot(isInternal)
+          case _ => Nil
+        val fieldElems =
+          if sym.is(ModuleClass) && !sym.derivesFromCapability
+          then sym.asClass.capturesImpliedByFields(sym.asClass.appliedRef).refs.elems.toList
+          else Nil
+        val elems = useElems ++ fieldElems
+        if elems.nonEmpty then
+          val refs = elems.map(_.toType).reduce(OrType(_, _, soft = false))
+          ccState.inferredRetains(sym) = RetainingAnnotation(defn.RetainsAnnot, refs)
 
       /** Reverse the map in Setup which mapped a possibly annotated by-name type
        *  to a ContextFunction0. By-name types are restored where Setup mapped them:

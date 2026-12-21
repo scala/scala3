@@ -19,7 +19,7 @@ class CCState:
   import CCState.*
 
   /** Map accessed via `CCState.inferredRetains`, populated by CaptureChecker */
-  private[cc] val inferredRetains: EqHashMap[Symbol, Annotation] = new EqHashMap()
+  private[cc] val inferredRetains: EqHashMap[Symbol, RetainingAnnotation] = new EqHashMap()
 
   /** Map accessed via `CCState.inferredType`, populated by CaptureChecker */
   private[cc] val inferredType: EqHashMap[Symbol, Type] = new EqHashMap()
@@ -209,7 +209,7 @@ object CCState:
    *  We can't put the annotation directly in the symbol since symbol denotations
    *  snap back after cc.
    */
-  def inferredRetains(sym: Symbol)(using Context): Option[Annotation] =
+  def inferredRetains(sym: Symbol)(using Context): Option[RetainingAnnotation] =
     if Phases.checkCapturesPhase.exists then ccState.inferredRetains.get(sym)
     else None
 
