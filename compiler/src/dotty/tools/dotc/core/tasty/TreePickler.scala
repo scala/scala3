@@ -19,6 +19,7 @@ import collection.mutable
 import reporting.Profile
 import dotty.tools.tasty.TastyFormat.ASTsSection
 import scala.util.control.NonFatal
+import cc.addRetains
 
 class TreePickler(pickler: TastyPickler, attributes: Attributes) {
   val buf: TreeBuffer = new TreeBuffer
@@ -859,7 +860,10 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
     if (flags.is(ParamAccessor) && sym.isTerm && !sym.isSetter)
       flags = flags &~ ParamAccessor // we only generate a tag for parameter setters
     pickleFlags(flags, sym.isTerm)
-    sym.annotations.foreach(pickleAnnotation(sym, mdef, _))
+    // An inferred use set is combined with the `@retains` annotation of a `uses`
+    // clause if there is one, and is added as an annotation of its own otherwise.
+    sym.annotations.addRetains(cc.CCState.inferredRetains(sym))
+      .foreach(pickleAnnotation(sym, mdef, _))
   }
 
   def pickleFlags(flags: FlagSet, isTerm: Boolean)(using Context): Unit =
