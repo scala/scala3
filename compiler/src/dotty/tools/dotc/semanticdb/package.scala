@@ -26,7 +26,7 @@ package object semanticdb {
 
   /** Creates a SemanticDB text document for the given tree, path, and textual source code. */
   def textDocument(tree: tpd.Tree, path: String, sourceCode: String)(using Context): TextDocument =
-    val extractor = ExtractSemanticDB.Extractor()
+    val extractor = ExtractSemanticDB.Extractor(tree)
     extractor.traverse(tree)
     TextDocument(
       schema = Schema.SEMANTICDB4,
