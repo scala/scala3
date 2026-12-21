@@ -72,6 +72,12 @@ class ExtractDependencies extends Phase {
     val rec = unit.depRecorder
     val collector = ExtractDependenciesCollector(rec)
     collector.traverse(unit.tpdTree)
+    lazy val inlineCallCollector = InlineCallDependenciesCollector(rec)
+    for (owner, call, body) <- rec.inlineCallsInTyper do
+      inContext(ctx.withOwner(owner)):
+        inlineCallCollector.record(call)
+        recordInlineBody(call.symbol, body, inlineCallCollector)
+    rec.inlineCallsInTyper.clear()
     // Java units are normally dropped after typer, so don't reach here.
     // With `-Xjava-tasty`, they do reach here, but they don't reach `Inlining`, where dependencies
     // are reported to zinc. So do that here for Java units.
@@ -101,6 +107,27 @@ object ExtractDependencies {
       else classNameAsString0(sym)
     if isJava(sym) then javaClassNameAsString(sym)
     else classNameAsString0(sym)
+
+  /** Record the dependencies of the inline call `call`, which is about to be expanded
+   *  to the body `body` of the called method.
+   *
+   *  The expansion can drop references that determined it, for example by constant folding,
+   *  so the class containing the call has to depend on everything the call and the body refer to.
+   */
+  def recordInlineCall(call: tpd.Tree, body: tpd.Tree)(using Context): Unit =
+    if ctx.runZincPhases then
+      if ctx.isAfterTyper then
+        // A call written in source was traversed by `ExtractDependencies`, or as part of an inline body.
+        // Calls that only exist after typer, like the ones in macro expansions, are not recorded.
+        recordInlineBody(call.symbol, body, InlineCallDependenciesCollector(ctx.compilationUnit.depRecorder))
+      else
+        // Leave it to `ExtractDependencies`: types might not be fully inferred yet,
+        // and traversing them could force symbols that are being completed.
+        ctx.compilationUnit.depRecorder.inlineCallsInTyper += ((ctx.owner, call, body))
+
+  private def recordInlineBody(method: Symbol, body: tpd.Tree, collector: => InlineCallDependenciesCollector)(using Context): Unit =
+    if ctx.compilationUnit.depRecorder.addInlinedMethod(method) then
+      collector.record(body)
 
   /** Report an internal error in incremental compilation. */
   def internalError(msg: => String, pos: SrcPos = NoSourcePosition)(using Context): Unit =
@@ -147,6 +174,25 @@ private class ExtractDependenciesCollector(rec: DependencyRecorder) extends Abst
           traverseChildren(tree)
 end ExtractDependenciesCollector
 
+/** Records the dependencies of inline calls and of the bodies they expand to. */
+private class InlineCallDependenciesCollector(rec: DependencyRecorder) extends ExtractDependenciesCollector(rec):
+  private var callCtx: Context = NoContext
+
+  /** Record the dependencies of `tree`, which is either an inline call or the body it expands to.
+   *  All of them are attributed to the owner of the call, which is the owner of the given context,
+   *  including the ones of definitions nested in the body.
+   */
+  def record(tree: tpd.Tree)(using Context): Unit =
+    callCtx = ctx
+    traverse(tree)
+
+  override def traverse(tree: tpd.Tree)(using Context): Unit =
+    super.traverse(tree)(using callCtx)
+
+  // The parameters and local definitions of an inline method are copied to the call site
+  override protected def ignoreDependency(sym: Symbol)(using Context): Boolean =
+    super.ignoreDependency(sym) || sym.isLocal
+
 /** Extract the dependency information of a compilation unit.
  *
  *  To understand why we track the used names see the section "Name hashing
@@ -170,17 +216,21 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
       }
     }
 
+  private def addInheritanceDependency(parent: Symbol, context: DependencyContext)(using Context): Unit =
+    if !ignoreDependency(parent) then
+      rec.addClassDependency(parent, context)
+
   private def addInheritanceDependencies(tree: Closure)(using Context): Unit =
     // If the tpt is empty, this is a non-SAM lambda, so no need to register
     // an inheritance relationship.
     if !tree.tpt.isEmpty then
-      rec.addClassDependency(tree.tpt.tpe.classSymbol, LocalDependencyByInheritance)
+      addInheritanceDependency(tree.tpt.tpe.classSymbol, LocalDependencyByInheritance)
 
   private def addInheritanceDependencies(tree: Template)(using Context): Unit =
     if (tree.parents.nonEmpty) {
       val depContext = depContextOf(tree.symbol.owner)
       for parent <- tree.parents do
-        rec.addClassDependency(parent.tpe.classSymbol, depContext)
+        addInheritanceDependency(parent.tpe.classSymbol, depContext)
     }
 
   // Only reference DependencyByMacroExpansion if it an be found on the classpath,
@@ -207,7 +257,7 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
     if cls.isLocal then LocalDependencyByInheritance
     else DependencyByInheritance
 
-  private def ignoreDependency(sym: Symbol)(using Context) =
+  protected def ignoreDependency(sym: Symbol)(using Context): Boolean =
     try
       !sym.exists ||
       sym.isAbsent(canForce = false) || // ignore dependencies that have a symbol but do not exist.
@@ -449,6 +499,11 @@ class DependencyRecorder {
      */
     private val _classes = util.EqHashMap[Symbol, EnumSet[DependencyContext]]()
 
+    /** The inline methods that have a call expanded in the class. */
+    private val _inlinedMethods = util.EqHashSet[Symbol]()
+
+    private[DependencyRecorder] def addInlinedMethod(sym: Symbol): Boolean = _inlinedMethods.add(sym)
+
     def addDependency(fromClass: Symbol, context: DependencyContext): Unit =
       val set = _classes.getOrElseUpdate(fromClass, EnumSet.noneOf(classOf[DependencyContext]))
       set.add(context)
@@ -490,6 +545,18 @@ class DependencyRecorder {
       builder.toString()
     }
   }
+
+  /** Record that a call to the inline method `sym` is expanded in the current
+   *  non-local enclosing class.
+   *
+   *  @return  false if that was already recorded or if there is no such class
+   */
+  def addInlinedMethod(sym: Symbol)(using Context): Boolean =
+    val lastFoundCache = resolveDependencyFromClass
+    lastFoundCache != null && lastFoundCache.addInlinedMethod(sym)
+
+  /** The inline calls expanded by typer, each with its owner and the body it was expanded to. */
+  private[sbt] val inlineCallsInTyper = mutable.ListBuffer.empty[(Symbol, tpd.Tree, tpd.Tree)]
 
   /** Record a dependency to the class `to` in a given `context`
    *  from the current non-local enclosing class.
@@ -535,6 +602,7 @@ class DependencyRecorder {
    /** Clear all state. */
   def clear(): Unit =
     _foundDeps.clear()
+    inlineCallsInTyper.clear()
     lastOwner = NoSymbol
     lastDepSource = NoSymbol
     lastFoundCache = null

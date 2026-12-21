@@ -221,6 +221,7 @@ object Inlines:
           try bodyToInline(symbol0) // can typecheck the tree and thereby produce errors
           catch case _: MissingInlineInfo =>
             throw CyclicReference(ctx.owner)
+        sbt.ExtractDependencies.recordInlineCall(tree0, body)
         new InlineCall(tree0).expand(body)
       else
         ctx.base.stopInlining = true
