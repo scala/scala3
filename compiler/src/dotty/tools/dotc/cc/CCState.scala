@@ -21,8 +21,8 @@ class CCState:
   /** Map accessed via `CCState.inferredRetains`, populated by CaptureChecker */
   private[cc] val inferredRetains: EqHashMap[Symbol, Annotation] = new EqHashMap()
 
-  /** Map accessed via `CCState.inferredResultType`, populated by CaptureChecker */
-  private[cc] val inferredResultType: EqHashMap[Symbol, Type] = new EqHashMap()
+  /** Map accessed via `CCState.inferredType`, populated by CaptureChecker */
+  private[cc] val inferredType: EqHashMap[Symbol, Type] = new EqHashMap()
 
   // ------ Error diagnostics -----------------------------
 
@@ -213,11 +213,11 @@ object CCState:
     if Phases.checkCapturesPhase.exists then ccState.inferredRetains.get(sym)
     else None
 
-  /** Map symbol to the cc-inferred result type in its definition tree that needs to
-   *  be pickled with it.
+  /** Map symbol to the cc-inferred result type or self type in its definition tree
+   *  that needs to be pickled with it.
    */
-  def inferredResultType(sym: Symbol)(using Context): Option[Type] =
-    if Phases.checkCapturesPhase.exists then ccState.inferredResultType.get(sym)
+  def inferredType(sym: Symbol)(using Context): Option[Type] =
+    if Phases.checkCapturesPhase.exists then ccState.inferredType.get(sym)
     else None
 
 end CCState
