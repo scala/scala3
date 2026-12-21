@@ -181,13 +181,11 @@ class PlainPrinter(_ctx: Context) extends Printer {
            ~ idTxt
       core ~ cs.optionalInfo
 
-  @nowarn("name=UnreasonableCatch")
   private def toTextRetainedElem(ref: Type): Text = ref match
     case c: Capability => toTextCapability(c)
     case _ =>
       try toTextCapability(ref.toCapability)
-      catch case _ =>
-        toText(ref)
+      catch case _: IllegalCaptureRef => toText(ref)
 
   private def toTextRetainedElems(refs: List[Type]): Text =
     "{" ~ Text(refs.map(ref => toTextRetainedElem(ref)), ", ") ~ "}"
