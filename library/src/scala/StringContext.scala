@@ -389,33 +389,33 @@ object StringContext {
       if (next >= 0) {
         //require(str(next) == '\\')
         if (next > i) b.append(str, i, next)
-          var idx = next + 1
-          if (idx >= len) throw new InvalidEscapeException(str, next)
-          val c = str(idx) match {
-            case 'u'  => 'u'
-            case 'b'  => '\b'
-            case 't'  => '\t'
-            case 'n'  => '\n'
-            case 'f'  => '\f'
-            case 'r'  => '\r'
-            case 's'  => ' '
-            case '"'  => '"'
-            case '\'' => '\''
-            case '\\' => '\\'
-            case _    => throw new InvalidEscapeException(str, next)
-          }
-          val (ch, advance) = if (c == 'u') readUEscape(str, idx)
-                              else (c, 1)
-          idx += advance
-          b.append(ch)
-          loop(idx, str.indexOf('\\', idx))
-        } else {
-          if (i < len) b.append(str, i, len)
-          b.toString
+        var idx = next + 1
+        if (idx >= len) throw new InvalidEscapeException(str, next)
+        val c = str(idx) match {
+          case 'u'  => 'u'
+          case 'b'  => '\b'
+          case 't'  => '\t'
+          case 'n'  => '\n'
+          case 'f'  => '\f'
+          case 'r'  => '\r'
+          case 's'  => ' '
+          case '"'  => '"'
+          case '\'' => '\''
+          case '\\' => '\\'
+          case _    => throw new InvalidEscapeException(str, next)
         }
+        val (ch, advance) = if (c == 'u') readUEscape(str, idx)
+                            else (c, 1)
+        idx += advance
+        b.append(ch)
+        loop(idx, str.indexOf('\\', idx))
+      } else {
+        if (i < len) b.append(str, i, len)
+        b.toString
       }
-      loop(0, first)
     }
+    loop(0, first)
+  }
 
   /** replace Unicode escapes starting at index `backslash` which must be the
    *  index of the first index of a backslash character followed by a `u`
