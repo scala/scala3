@@ -724,12 +724,13 @@ class CheckCaptures extends Recheck, SymTransformer:
         case _ =>
           tp
 
-    /** Rechecking idents involves:
-     *   - adding call captures for idents referring to methods
-     *   - marking as free the identifier with any selections or .rd
+    /** Mark the reference `tree` as used, where `tree` is the root of a path, i.e.
+     *  an identifier or a selection from a package. This involves:
+     *   - adding call captures for references to methods or lazy vals
+     *   - marking as free the reference with any selections or .rd
      *     modifiers implied by the expected type
      */
-    override def recheckIdent(tree: Ident, pt: Type)(using Context): Type = {
+    private def markRootFree(tree: RefTree, pt: Type)(using Context): Unit =
       val sym = tree.symbol
       if sym.isOneOf(MethodOrLazy) then
         // If ident refers to a parameterless method or lazy val, charge its cv to the environment.
@@ -766,8 +767,14 @@ class CheckCaptures extends Recheck, SymTransformer:
         // charged for the prefix `p` in `p.x`.
         markFree(sym.info.captureSet, tree)
 
+    /** Rechecking idents involves:
+     *   - adding call captures for idents referring to methods
+     *   - marking as free the identifier with any selections or .rd
+     *     modifiers implied by the expected type
+     */
+    override def recheckIdent(tree: Ident, pt: Type)(using Context): Type =
+      markRootFree(tree, pt)
       mapResultRoots(super.recheckIdent(tree, pt), tree)
-    }
 
     override def recheckThis(tree: This, pt: Type)(using Context): Type =
       markPathFree(tree.tpe.asInstanceOf[ThisType], pt, tree)
@@ -801,13 +808,16 @@ class CheckCaptures extends Recheck, SymTransformer:
       else PathSelectionProto(tree.symbol, pt, tree)
 
     /** Before rechecking a select, map case class selectors `c._i` to the
-     *  corresponding parameter accessors.
+     *  corresponding parameter accessors. A selection `p.x` of a term from a
+     *  package `p` is the root of a path, so it is marked as used like an identifier.
      */
     override def recheckSelect(tree: Select, pt: Type)(using Context): Type =
       val accessor = tree.symbol.mapCaseAccessor
       val normTree =
         if accessor eq tree.symbol then tree
         else tree.qualifier.select(accessor).withSpan(tree.span)
+      if normTree.qualifier.symbol.is(Package) && normTree.symbol.isTerm then
+        markRootFree(normTree, pt)
       super.recheckSelect(normTree, pt)
 
     /** A specialized implementation of the selection rule.
