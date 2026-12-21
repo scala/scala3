@@ -1000,13 +1000,27 @@ class TreeUnpickler(reader: TastyReader,
               override def completerTypeParams(sym: Symbol)(using Context) =
                 rhs.tpe.typeParams
 
-            def opaqueToBounds(info: Type): Type =
-              val tparamSyms = rhs match
-                case LambdaTypeTree(tparams, body) => tparams.map(_.symbol.asType)
-                case _ => Nil
-              sym.opaqueToBounds(info, rhs, tparamSyms)
+            def lambdaTparamSyms: List[TypeSymbol] = rhs match
+              case LambdaTypeTree(tparams, _) => tparams.map(_.symbol.asType)
+              case _ => Nil
 
-            val info = checkNonCyclic(sym, rhs.tpe.toBounds, reportErrors = false)
+            def opaqueToBounds(info: Type): Type =
+              sym.opaqueToBounds(info, rhs, lambdaTparamSyms)
+
+            // When the variances differ, restore the declared ones so downstream
+            // type checking respects the variance specified in the source.
+            // For example, with `type Tr[-A] = List[A @uncheckedVariance]`,
+            // `Tr[Any] <: Tr[Int]` should still hold after reading `Tr` from TASTy.
+            val rhsBounds = (rhs, rhs.tpe) match
+              case (LambdaTypeTree(_, body), lambda: HKTypeLambda) if !sym.isOpaqueAlias =>
+                val declaredVariances = lambdaTparamSyms.map(_.paramVariance)
+                if declaredVariances.forall(_.isEmpty)
+                   || declaredVariances == lambda.typeParams.map(_.paramVariance)
+                then lambda.toBounds
+                else HKTypeLambda.boundsFromParams(lambdaTparamSyms, body.tpe.toBounds)
+              case (_, rhsTpe) =>
+                rhsTpe.toBounds
+            val info = checkNonCyclic(sym, rhsBounds, reportErrors = false)
             if sym.isOpaqueAlias then
               sym.info = opaqueToBounds(info)
               sym.typeRef.recomputeDenot() // make sure we see the new bounds from now on
