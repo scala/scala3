@@ -1748,7 +1748,10 @@ class CheckCaptures extends Recheck, SymTransformer:
               case _ =>
 
     /** Check: If `cls` is externally visible and has fields with `any` types, it must
-     *  extend Capability.
+     *  extend Capability. This enforces good practices, but is also needed to support
+     *  separate compilation of objects. Objects are loaded from Tasty without scanning
+     *  their fields to determine whether an `any` has to be added to the capset of the
+     *  object.
      */
     def checkFieldCaptures(cls: ClassSymbol)(using Context): Unit =
       val capFields = cls.capturesImpliedByFields(cls.appliedRef).fields
