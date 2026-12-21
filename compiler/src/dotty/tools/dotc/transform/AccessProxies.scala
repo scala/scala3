@@ -144,8 +144,12 @@ abstract class AccessProxies {
         if accessorClass.is(Package) then
           accessorClass = ctx.owner.topLevelClass
         val accessorName = accessorNameOf(accessed.name, accessorClass)
+        // The info of an object is its module class, which is not a stable type. Type the accessor
+        // with the object's singleton type instead, so that it can stand in for the object as
+        // a path, e.g. in `Obj.T` (see i27874.scala).
+        val accessedInfo = if accessed.is(Module) then accessed.termRef else accessed.info
         val accessorInfo =
-          accessed.info.ensureMethodic.asSeenFrom(accessorClass.thisType, accessed.owner)
+          accessedInfo.ensureMethodic.asSeenFrom(accessorClass.thisType, accessed.owner)
         val accessor = accessorSymbol(accessorClass, accessorName, accessorInfo, accessed)
         rewire(reference, accessor)
       }
