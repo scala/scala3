@@ -854,7 +854,17 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             return recur(tp1, OrType(tp21, tp221, tp2.isSoft)) && recur(tp1, OrType(tp21, tp222, tp2.isSoft))
           case _ =>
         }
-        either(recur(tp1, tp21), recur(tp1, tp22)) || fourthTry
+        tp1 match
+          case AndType(_: OrType, _) | AndType(_, _: OrType) =>
+            // Compare `tp1` with each alternative of `tp2` before splitting it in `fourthTry`,
+            // instead of also splitting it for each union nested in `tp2`, which is exponential
+            // in the size of the unions, see i27585.scala.
+            def isSubAlternative(alt: Type): Boolean = alt match
+              case OrType(alt1, alt2) => either(isSubAlternative(alt1), isSubAlternative(alt2))
+              case _ => recur(tp1, alt)
+            isSubAlternative(tp2) || fourthTry
+          case _ =>
+            either(recur(tp1, tp21), recur(tp1, tp22)) || fourthTry
       case tp2: MatchType =>
         val reduced = tp2.reduced
         if reduced.exists then
