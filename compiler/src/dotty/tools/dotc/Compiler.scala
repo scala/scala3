@@ -78,7 +78,7 @@ class Compiler {
          new ElimRepeated,           // Rewrite vararg parameters and arguments
          new RefChecks,              // Various checks mostly related to abstract members and overriding
          new DropForMap,             // Drop unused trailing map calls in for comprehensions
-         new Scala2SpecializationForStdLib.PostPickler()) :: // Scala2 specialization for the stdlib, part 1
+         new Scala2SpecializationForStdLib) :: // Scala2 specialization for the stdlib
     List(new init.Checker) ::        // Check initialization of objects
     List(new ProtectedAccessors,     // Add accessors for protected members
          new ExtensionMethods,       // Expand methods of value classes with extension methods
@@ -115,8 +115,7 @@ class Compiler {
          new TupleOptimizations,     // Optimize generic operations on tuples
          new LetOverApply,           // Lift blocks from receivers of applications
          new ArrayConstructors,      // Intercept creation of (non-generic) arrays and intrinsify.
-         new SimplifySynchronized,   // Simplify `synchronized` blocks when they surround a method body
-         new Scala2SpecializationForStdLib.PreErasure()) :: // Scala2 specialization for the stdlib, part 2
+         new SimplifySynchronized) ::// Simplify `synchronized` blocks when they surround a method body
     List(new Erasure) ::             // Rewrite types to JVM model, erasing all type parameters, abstract types and refinements.
     List(new ElimErasedValueType,    // Expand erased value types to their underlying implementation types
          new PureStats,              // Remove pure stats from blocks
