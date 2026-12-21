@@ -113,9 +113,9 @@ object Scala2SpecializationForStdLib:
 
   private type Specialization = immutable.Map[Type, NamedType]
   private val emptySpecialization: Specialization = immutable.Map.empty
-  private type ParameterSpecializations = collection.Map[Type, collection.Seq[NamedType]]
+  private type ParameterSpecializations = immutable.Map[Type, List[NamedType]]
 
-  private final class Specializer(specialization: Specialization, specializationsByType: collection.Map[Name, ParameterSpecializations],
+  private final class Specializer(specialization: Specialization, specializationsByType: collection.Map[Symbol, ParameterSpecializations],
                                   superTypeSymbol: Symbol, subTypeSymbol: Symbol = NoSymbol,
                                   unspecializedSymbols: List[Symbol] = Nil, specializedSymbols: List[Symbol] = Nil) {
     def specialize(tree: Tree)(using Context): Tree =
@@ -194,7 +194,7 @@ object Scala2SpecializationForStdLib:
                   specialized.appliedTo(unspecializedArgs.map(apply))
                 else mapOver(tp)
               else
-                specializationsByType.get(tycon.name) match
+                specializationsByType.get(tycon.typeSymbol) match
                   case Some(specsByParam) =>
                     // ...another type that may have the same specialization.
                     val specializedArgs = tycon.typeParamSymbols.zip(args).flatMap((tp, ta) => specialization.get(ta).map(sa => (tp, sa)))
@@ -272,9 +272,9 @@ object Scala2SpecializationForStdLib:
 
   /** Generates specialized subclasses (everything except what the phase below does) */
   final class PostPickler extends MiniPhase with InfoTransformer:
-    private val _specializationsByType: mutable.Map[Name, ParameterSpecializations] = mutable.Map.empty
-    /** Type name -> [type parameter -> specializations]. Only contains type names that have specializations, i.e., value lengths != 0 */
-    def specializationsByType: collection.Map[Name, ParameterSpecializations] = _specializationsByType
+    private val _specializationsByType: mutable.Map[Symbol, ParameterSpecializations] = mutable.Map.empty
+    /** Type symbol -> [type parameter -> specializations]. Only contains types that have specializations, i.e., value lengths != 0 */
+    def specializationsByType: collection.Map[Symbol, ParameterSpecializations] = _specializationsByType
 
     override def phaseName: String =
       "scala2SpecializationForStdLib.PostPickler"
@@ -292,7 +292,7 @@ object Scala2SpecializationForStdLib:
         // First, add the needed symbols:
         for spec <- getSpecializations(sym) do
           // (1) for subtypes; and
-          val subtypeSymbol = createSpecializedTypeSymbol(sym, spec)
+          createSpecializedTypeSymbolIfNeeded(sym, spec)
           // (2) for the supertype members.
           val specializer = new Specializer(spec, specializationsByType, sym)
           val newDecls = result.decls.cloneScope
@@ -309,7 +309,7 @@ object Scala2SpecializationForStdLib:
         tp
 
     override def transformTypeDef(td: TypeDef)(using Context): Tree = td.rhs match
-      case t: Template =>
+      case t: Template if Feature.shouldBehaveAsScala2 =>
         val superTypeSymbol = td.symbol
         val specializations = getSpecializations(superTypeSymbol)
         // The current type may also have specialized parents
@@ -331,13 +331,9 @@ object Scala2SpecializationForStdLib:
           else
             val testSpecializer = Specializer(specializations.head, specializationsByType, superTypeSymbol)
             t.body.collect { case m: ValOrDefDef if testSpecializer.needsSpecializing(m.symbol) => m }
-        // Use the specialization maps to create the specialized members in the supertype,
-        val superTypeSpecializedMethods = membersNeedingSpecialization.flatMap(m => specializations.flatMap(sp => specializedForSuperType(m.symbol, sp)))
-        // and handle nested typedefs.
-        val newBody = t.body.map {
-          case nestedTd: TypeDef => transformTypeDef(nestedTd)
-          case other => other
-        }
+        // Use the specialization maps to create the specialized members in the supertype.
+        val superTypeSpecializedNames = mutable.Set.empty[Name]
+        val superTypeSpecializedMethods = membersNeedingSpecialization.flatMap(m => specializations.flatMap(sp => specializedForSuperType(m.symbol, sp, superTypeSpecializedNames)))
         // We also need to make private nonspecialized vals protected,
         // so that specialized bodies in subtypes can use them.
         // e.g., in `class C[@specialized(Int) T](arr: Array[T]) { var pos = 0; def get = arr(pos) }`,
@@ -355,7 +351,7 @@ object Scala2SpecializationForStdLib:
                   name = vdSym.name.setterName,
                   flags = (vdSym.flags | Method | Accessor) &~ Mutable,
                   info = MethodType(vdSym.info.widenExpr :: Nil, defn.UnitType)
-                ).entered
+                ).enteredAfter(this)
                 Some(DefDef(newSetter.asTerm, unitLiteral))
               else
                 None
@@ -369,11 +365,11 @@ object Scala2SpecializationForStdLib:
               superTypeSymbol,
               ourNames.specInstance, Method | Synthetic,
               MethodType(Nil, defn.BooleanType)
-            ).entered
+            ).enteredAfter(this)
             List(DefDef(superTypeSpecInstanceSymbol, _ => Literal(Constant(false))))
         val specializedSuperType = cpy.TypeDef(td)(rhs = cpy.Template(t)(
           parents = newSuperTypeParents,
-          body = newBody ++ superTypeSpecializedMethods ++ extraMembers ++ superTypeSpecInstance
+          body = t.body ++ superTypeSpecializedMethods ++ extraMembers ++ superTypeSpecInstance
         ))
         // Then use the specialization maps to create specialized subtypes,
         val superTypeConstrSymbol = t.constr.symbol
@@ -396,7 +392,7 @@ object Scala2SpecializationForStdLib:
               }
               // Subclasses have getters for the unspecialized vals that forward to the specialized ones
               val unspecializedMemberDefs = membersNeedingSpecialization.flatMap {
-                case vd: ValDef => Some(unspecializedForSubType(vd, spec, superTypeSymbol, subTypeSymbol))
+                case vd: ValDef if !vd.symbol.is(Private) => Some(unspecializedForSubType(vd, spec, superTypeSymbol, subTypeSymbol))
                 case _ => None
               }
               // Subclasses have a specInstance$ that returns true
@@ -405,7 +401,7 @@ object Scala2SpecializationForStdLib:
                 ourNames.specInstance,
                 Method | Override | Synthetic,
                 MethodType(Nil, defn.BooleanType),
-              ).entered
+              ).enteredAfter(this)
               val subTypeSpecInstance = DefDef(subTypeSpecInstanceSymbol, _ => Literal(Constant(true)))
               subTypeVals.map(_._2) ++ specializedMemberDefs ++ unspecializedMemberDefs :+ subTypeSpecInstance
           val specializer = Specializer(spec, specializationsByType, superTypeSymbol, subTypeSymbol)
@@ -414,40 +410,49 @@ object Scala2SpecializationForStdLib:
             owner = subTypeSymbol,
             flags = superTypeConstrSymbol.flags | Synthetic,
             info = constrInfo
-          ).entered
+          ).enteredAfter(this)
           val parentArgs = members.map(_.symbol).filter(_.is(ParamAccessor)).map(ref)
           val constrDef = DefDef(constrSymbol.asTerm)
           ClassDef(subTypeSymbol.asClass, constrDef, members, parentArgs)
         )
-        Thicket(specializedSuperType :: specializedSubTypes)
+        if specializedSubTypes.isEmpty then specializedSuperType
+        else Thicket(specializedSuperType :: specializedSubTypes)
       case _ =>
         td
 
+    private def getSpecializationsByType(sym: Symbol)(using Context): ParameterSpecializations =
+      _specializationsByType.get(sym) match
+        case Some(specs) => specs
+        case None =>
+          val result =
+            // Hardcode these two because otherwise there is a cyclic dependency:
+            // `Seq` is a `PartialFunction` which is a `Function1`, but `Function1` has `@specialized`
+            // whose constructor takes a `Seq`!
+            if sym.name == tpnme.PartialFunction then
+              Map.empty
+            else if sym.name == ourNames.Function1 then
+              Map(
+                (sym.typeParams.head.typeRef: Type) -> (defn.Function1SpecializedParamTypes: List[NamedType]),
+                (sym.typeParams.last.typeRef: Type) -> (defn.Function1SpecializedReturnTypes: List[NamedType])
+              )
+            else
+              sym.typeParams.flatMap(tp =>
+                val types = tp.annotations.flatMap { a =>
+                  if a.isEvaluating then Nil
+                  else a.tree match
+                    case Apply(Select(New(Ident(ourNames.specialized)), nme.CONSTRUCTOR), args) => specializationsForTypeParameter(args)
+                    case _ => Nil
+                }
+                if types.isEmpty then None
+                else Some((tp.typeRef: Type, types))
+              ).toMap
+          if result.nonEmpty then
+            _specializationsByType(sym) = result
+          result
+
     private def getSpecializations(sym: Symbol)(using Context): List[Specialization] =
       // Find which types the type params are specialized for.
-      val specializedTypeParams =
-        // Hardcode these two because otherwise there is a cyclic dependency:
-        // `Seq` is a `PartialFunction` which is a `Function1`, but `Function1` has `@specialized`
-        // whose constructor takes a `Seq`!
-        if sym.name == tpnme.PartialFunction then
-          Map.empty
-        else if sym.name == ourNames.Function1 then
-          Map(
-            (sym.typeParams.head.typeRef: Type) -> (defn.Function1SpecializedParamTypes: List[NamedType]),
-            (sym.typeParams.last.typeRef: Type) -> (defn.Function1SpecializedReturnTypes: List[NamedType])
-          )
-        else sym.typeParams.flatMap(tp =>
-          val types = tp.annotations.flatMap { a =>
-            if a.isEvaluating then Nil
-            else a.tree match
-              case Apply(Select(New(Ident(ourNames.specialized)), nme.CONSTRUCTOR), args) => specializationsForTypeParameter(args)
-              case _ => Nil
-          }
-          if types.isEmpty then None
-          else Some((tp.typeRef: Type, types))
-        ).toMap
-      if specializedTypeParams.nonEmpty then
-        _specializationsByType(sym.name) = specializedTypeParams
+      val specializedTypeParams = getSpecializationsByType(sym)
       // Then, transform that information to one [type param => specialized type] map per specialization
       // (e.g., [@specialized(Int, Double) X, @specialized(Short) Y, Z] => [[X => Int, Y => Short], [X => Double, Y => Short]]
       specializedTypeParams.foldLeft(List(emptySpecialization)) {
@@ -462,7 +467,10 @@ object Scala2SpecializationForStdLib:
       val subTypeName = specializedName(sym.name, specialization, null)
       sym.owner.info.decl(subTypeName).symbol
 
-    private def createSpecializedTypeSymbol(sym: Symbol, specialization: Specialization)(using Context): Symbol =
+    private def createSpecializedTypeSymbolIfNeeded(sym: Symbol, specialization: Specialization)(using Context): Symbol =
+      val existing = findSpecializedTypeSymbol(sym, specialization)
+      if existing.exists then
+        return existing
       val subTypeName = specializedName(sym.name, specialization, null)
       // case-to-case inheritance is prohibited so never create a case class
       val subTypeFlags = ((sym.flags &~ CaseClass) &~ Touched) | Synthetic
@@ -488,34 +496,35 @@ object Scala2SpecializationForStdLib:
         // specialized traits never have an $init$
         flags = if sym.is(Trait) then subTypeFlags | NoInitsTrait else subTypeFlags,
         info = subTypeCompleter
-      ).entered
+      ).enteredAfter(this)
 
     private def specializedFlags(sym: Symbol, specializedName: Name)(using Context): FlagSet =
       val flags = (sym.flags &~ Deferred) | Synthetic
-      val overridesParent = sym.owner.info.member(specializedName).exists
+      val parents = sym.owner.asClass.parentSyms
+      val overridesParent = atPhase(this.next) { parents.exists(_.info.member(specializedName).exists) }
       if overridesParent then flags | Override else flags
 
     private def specializedBaseClasses(tp: Type)(using Context): List[Type] =
       tp.parents.flatMap {
         case app@AppliedType(tycon: NamedType, args) =>
-          specializationsByType.get(tycon.name) match
-            case Some(specializations) =>
-              val thisSpecialization = tycon.typeParamSymbols.zip(args).flatMap((tpSym, a) =>
-                specializations.get(tpSym.typeRef) match
-                  case Some(specializedTypes) =>
-                    specializedTypes.find(st => st =:= a).map(st => (tpSym.typeRef -> st))
-                  case None =>
-                    None
-              ).toMap[Type, NamedType]
-              if thisSpecialization.size == specializations.size then
-                val specName = specializedName(tycon.name, thisSpecialization, null)
-                val specialized = findSpecializedTypeSymbol(tycon.typeSymbol, thisSpecialization)
-                val remainingTypeArgs = tycon.typeParamSymbols.zip(args).filterNot((tpSym, _) => thisSpecialization.contains(tpSym.typeRef)).map(_._2)
-                List(specialized.typeRef.appliedTo(remainingTypeArgs))
-              else
-                Nil
-            case None =>
-              specializedBaseClasses(app)
+          val specializations = getSpecializationsByType(app.typeSymbol)
+          if specializations.isEmpty then
+            specializedBaseClasses(app)
+          else
+            val thisSpecialization = tycon.typeParamSymbols.zip(args).flatMap((tpSym, a) =>
+              specializations.get(tpSym.typeRef) match
+                case Some(specializedTypes) =>
+                  specializedTypes.find(st => st =:= a).map(st => (tpSym.typeRef -> st))
+                case None =>
+                  None
+            ).toMap[Type, NamedType]
+            if thisSpecialization.size == specializations.size then
+              val specName = specializedName(tycon.name, thisSpecialization, null)
+              val specialized = createSpecializedTypeSymbolIfNeeded(tycon.typeSymbol, thisSpecialization)
+              val remainingTypeArgs = tycon.typeParamSymbols.zip(args).filterNot((tpSym, _) => thisSpecialization.contains(tpSym.typeRef)).map(_._2)
+              List(specialized.typeRef.appliedTo(remainingTypeArgs))
+            else
+              Nil
         case other =>
           specializedBaseClasses(other)
       }
@@ -557,16 +566,12 @@ object Scala2SpecializationForStdLib:
       val name = specializedName(originalSym.name, specialization, originalSym.info)
       val existing = findSpecializedSymbolForSuperType(originalSym, specialization, scope)
       if existing.exists then
-        // This can happen within a class when multiple specializations share a member,
-        // e.g., `case class X[A, B](a: A, b: B)` will have a `copy$default$1` for `a`;
-        // if `A` is specialized and `B` has more than one specialization,
-        // then we will specialize `copy$default$1` under multiple specializations with the same A
         existing
       else if originalSym.is(Private) then
         // no point in generating something that won't be used
         NoSymbol
       else
-        // we are generating a defdef, even if the original was a valdef
+        // we are generating a method, even if the original was a val
         val addedFlags = Method
         // it's no longer a param/case accessor, and it also can't be marked as accessor,
         // otherwise Memoize will assume it's pure, which it isn't since unboxing
@@ -583,13 +588,17 @@ object Scala2SpecializationForStdLib:
           flags = flags,
           info = info
         )
-        if scope == null then newSym.entered
+        if scope == null then newSym.enteredAfter(this)
         else scope.enter(newSym)
         newSym
 
-    private def specializedForSuperType(originalSym: Symbol, specialization: Specialization)(using Context): Option[ValOrDefDef] =
+    private def specializedForSuperType(originalSym: Symbol, specialization: Specialization, created: mutable.Set[Name])(using Context): Option[ValOrDefDef] =
       val sym = findSpecializedSymbolForSuperType(originalSym, specialization)
-      if sym.exists then
+      // `created` is needed when multiple specializations share a member,
+      // e.g., `case class X[A, B](a: A, b: B)` will have a `copy$default$1` for `a`;
+      // if `A` is specialized and `B` has more than one specialization,
+      // then we will specialize `copy$default$1` under multiple specializations with the same A
+      if sym.exists && created.add(sym.name) then
         // Replace TypeParamRefs to a method's polytype with the actual method param
         def fixup(t: Type, paramss: List[List[Tree]]): Type = (originalSym.info, sym.info) match
           case (ogPoly: PolyType, poly: PolyType) =>
@@ -628,7 +637,7 @@ object Scala2SpecializationForStdLib:
       val newSym = originalSym.copy(
         owner = subTypeSymbol,
         flags = originalSym.flags | Synthetic | Override
-      ).entered
+      ).enteredAfter(this)
       ValDef(newSym.asTerm)
 
     private def specializedForSubType(vd: ValDef,
@@ -637,12 +646,15 @@ object Scala2SpecializationForStdLib:
       val originalSym = vd.symbol
       val specializer = Specializer(specialization, specializationsByType, superTypeSymbol, subTypeSymbol)
       val specName = specializedName(originalSym.name, specialization, originalSym.info)
+      var specFlags = specializedFlags(originalSym, specName)
+      if originalSym.is(ParamAccessor, butNot = Private) then
+        specFlags |= Override
       val specSym = originalSym.copy(
         owner = subTypeSymbol,
         name = specName.asInstanceOf[originalSym.ThisName],
-        flags = specializedFlags(originalSym, specName),
+        flags = specFlags,
         info = specializer.specialize(originalSym.info)
-      ).entered
+      ).enteredAfter(this)
       ValDef(specSym.asTerm, specializer.specialize(vd.rhs))
 
     private def specializedForSubType(dd: DefDef, specialization: Specialization,
@@ -656,9 +668,9 @@ object Scala2SpecializationForStdLib:
       val specSym = originalSym.copy(
         owner = subTypeSymbol,
         name = specName.asInstanceOf[originalSym.ThisName],
-        flags = specializedFlags(originalSym, specName),
+        flags = specializedFlags(originalSym, specName) | Override,
         info = partialSpecializer.specialize(originalSym.info)
-      ).entered
+      ).enteredAfter(this)
       val fullSpecializer = partialSpecializer.withExtraMemberSubst(originalSym, specSym)
       val specDef = DefDef(specSym.asTerm, paramss =>
         val withSubstParams = dd.rhs.subst(dd.paramss.flatten.map(_.symbol), paramss.flatten.map(_.symbol))
@@ -669,7 +681,7 @@ object Scala2SpecializationForStdLib:
         owner = subTypeSymbol,
         flags = specSym.flags,
         info = specSym.info
-      ).entered
+      ).enteredAfter(this)
       val newDef = DefDef(newSym.asTerm, paramss => paramss.foldLeft(ref(specSym)) { case (fn, args) => fn.appliedToArgs(args) })
       List(specDef, newDef)
 
@@ -678,14 +690,14 @@ object Scala2SpecializationForStdLib:
       val originalSym = vd.symbol
       val specName = specializedName(originalSym.name, specialization, originalSym.info)
       val specSymbol = subTypeSymbol.info.memberBasedOnFlags(specName, originalSym.flags).symbol
-      val addedFlags = Method
+      val addedFlags = Method | Override
       // Remove these for the same reason as specializedForSuperType above
       val removedFlags = Accessor | ParamAccessor | CaseAccessor
       val newSym = originalSym.copy(
         owner = specSymbol.owner,
         flags = (specializedFlags(originalSym, specName) | addedFlags) &~ removedFlags,
         info = ExprType(specSymbol.info)
-      ).entered
+      ).enteredAfter(this)
       DefDef(newSym.asTerm, _ => ref(specSymbol))
 
   /** Removes 'final' from specializable classes (step 4.a.ii) */
@@ -696,6 +708,7 @@ object Scala2SpecializationForStdLib:
     override def transformTypeDef(tree: TypeDef)(using Context): Tree =
       if Feature.shouldBehaveAsScala2 then
         val ogPhase = ctx.base.phases.collectFirst{ case p: PostPickler => p }.get
-        if ogPhase.specializationsByType.contains(tree.name) then
-          tree.symbol.resetFlag(Final)
+        val sym = tree.symbol
+        if ogPhase.specializationsByType.contains(sym) then
+          sym.resetFlag(Final)
       tree
