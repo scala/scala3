@@ -501,7 +501,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
     if (!files.contains(file.path) && !lateFiles.contains(file)) {
       lateFiles += file
 
-      val unit = CompilationUnit(ctx.getSource(file))
+      val unit = CompilationUnit(file)
       unit.isLateCompiled = true
       val unitCtx = runContext.fresh
         .setCompilationUnit(unit)

@@ -588,7 +588,7 @@ class DependencyRecorder {
 
       if isTasty || depFile.extension.isClass || depFile.extension.isSig then
         processExternalDependency()
-      else if allowLocal || depFile != sourceFile.file then
+      else if allowLocal || depClass.source != sourceFile then
         // We cannot ignore dependencies coming from the same source file because
         // the dependency info needs to propagate. See source-dependencies/trait-trait-211.
         val toClassName = classNameAsString(depClass)

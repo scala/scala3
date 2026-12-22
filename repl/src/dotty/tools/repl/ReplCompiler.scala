@@ -283,20 +283,19 @@ class ReplCompiler extends Compiler:
           error[untpd.ValDef](sourceFile0)
       }
 
-    val src = SourceFile.virtual("<typecheck>", expr)
     inContext(state.context.fresh
       .setReporter(reporter)
       .setSetting(state.context.settings.YstopAfter, List("typer"))
     ) {
-      wrapped(expr, src, state).flatMap { pkg =>
-        val unit = CompilationUnit(src)
+      val unit = CompilationUnit("<typecheck>", expr)
+      wrapped(expr, unit.source, state).flatMap { pkg =>
         unit.untpdTree = pkg
         ctx.run.nn.compileUnits(unit :: Nil, ctx)
 
         if (errorsAllowed || !ctx.reporter.hasErrors)
           for
-            tpdTree <- unwrappedTypeTree(unit.tpdTree, src)
-            untpdTree <- unwrappedUntypedTree(unit.untpdTree, src)
+            tpdTree <- unwrappedTypeTree(unit.tpdTree, unit.source)
+            untpdTree <- unwrappedUntypedTree(unit.untpdTree, unit.source)
           yield untpdTree -> tpdTree
         else
           Left(ctx.reporter.removeBufferedMessages)

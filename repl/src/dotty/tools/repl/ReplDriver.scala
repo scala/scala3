@@ -411,12 +411,11 @@ class ReplDriver(settings: Array[String],
       val result = compiler
         .typeCheck(expr, errorsAllowed = true, reporter = typecheckReporter)
         .map { (untpdTree, tpdTree) =>
-          val file = SourceFile.virtual("<completions>", expr, maybeIncomplete = true)
-          val unit = CompilationUnit(file)(using state.context)
+          val unit = CompilationUnit("<completions>", expr, maybeIncomplete = true)
           unit.untpdTree = untpdTree
           unit.tpdTree = tpdTree
           given Context = state.context.fresh.setCompilationUnit(unit)
-          val srcPos = SourcePosition(file, Span(cursor))
+          val srcPos = SourcePosition(unit.source, Span(cursor))
           try
             val (offset, comps) = Completion.completions(srcPos)
             val typedPrefix = expr.substring(offset, cursor)

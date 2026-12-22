@@ -197,12 +197,12 @@ abstract class SourceFile extends interfaces.SourceFile {
 object SourceFile {
   implicit def fromContext(using Context): SourceFile = ctx.source
 
-  /** Creates a source file from the given Scala or Tasty file. */
+  /** Creates a source file from the given text or binary file. */
   def fromFile(file: File)(using Context): SourceFile =
     if file.extension.isScala || file.extension.isJava then
-      new CodeSourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value))
-    else if file.extension.isTasty || file.extension.isBetasty then
-      new TastySourceFile(file, ctx.settings.sourceroot.value)
+      new TextSourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value))
+    else if file.extension.isClass || file.extension.isTasty || file.extension.isBetasty then
+      new BinarySourceFile(file, ctx.settings.sourceroot.value)
     else
       throw new AssertionError(s"SourceFile.fromFile called with unknown file type. File name: '${file.name}'")
 
@@ -261,7 +261,7 @@ object SourceFile {
 
 
   /** .scala or .java file that the compiler can read. */
-  private final class CodeSourceFile(file: File, sourceRoot: FileContainer, codec: Codec) extends FileBasedSourceFile(file, sourceRoot) {
+  private final class TextSourceFile(file: File, sourceRoot: FileContainer, codec: Codec) extends FileBasedSourceFile(file, sourceRoot) {
     private var cachedTextContent: String | Null = null
 
     override def textContent(): String =
@@ -272,11 +272,11 @@ object SourceFile {
       cachedTextContent = content
   }
 
-  /** .tasty or .betasty file that the compiler can read. */
-  private final class TastySourceFile(file: File, sourceRoot: FileContainer) extends FileBasedSourceFile(file, sourceRoot) {
+  /** .class, .tasty, or .betasty file that the compiler can read. */
+  private final class BinarySourceFile(file: File, sourceRoot: FileContainer) extends FileBasedSourceFile(file, sourceRoot) {
     override def hasContent: Boolean = false
     override def textContent(): String = ""
-    override def overwriteTextContent(content: String): Unit = throw new IllegalStateException("Cannot write text to a tasty file")
+    override def overwriteTextContent(content: String): Unit = throw new IllegalStateException("Cannot write text to a binary file")
   }
 
   /** Source file whose existence is implied by a position in TASTY, but that the compiler has no access to. */

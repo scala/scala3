@@ -187,7 +187,7 @@ object SymbolLoaders {
         Nil)
     }
 
-    val unit = CompilationUnit(ctx.getSource(src))
+    val unit = CompilationUnit(src)
     enterScanned(unit)(using ctx.fresh.setCompilationUnit(unit))
 
   /** The package objects of scala and scala.reflect should always
@@ -517,8 +517,8 @@ class TastyLoader(tastyFile: File) extends SymbolLoader {
     CompilationUnitInfo(tastyFile, () => unpickler.compilationUnitInfo.tastyInfo)
 
   def description(using Context): String =
-    if isBestEffortTasty then "Best Effort TASTy file " + tastyFile.toString
-    else "TASTy file " + tastyFile.toString
+    if isBestEffortTasty then "Best Effort TASTy file " + tastyFile.path
+    else "TASTy file " + tastyFile.path
 
   override def doComplete(root: SymDenotation)(using Context): Unit =
     handleUnpicklingExceptions:
@@ -551,7 +551,7 @@ class TastyLoader(tastyFile: File) extends SymbolLoader {
 }
 
 class SourcefileLoader(srcfile: File) extends SymbolLoader {
-  def description(using Context): String = "source file " + srcfile.toString
+  def description(using Context): String = "source file " + srcfile.path
   def compilationUnitInfo: CompilationUnitInfo | Null = CompilationUnitInfo(srcfile)
   def doComplete(root: SymDenotation)(using Context): Unit =
     ctx.run.nn.lateCompile(srcfile, typeCheck = ctx.base.lateCompilation.typeCheck)

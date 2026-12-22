@@ -278,23 +278,19 @@ object Symbols extends SymUtils {
      *  containing this symbol instead of the directly enclosing class.
      */
     def associatedFile(using Context): File | Null =
-      val compUnitInfo = compilationUnitInfo
-      if compUnitInfo == null then null
-      else compUnitInfo.associatedFile
+      compilationUnitInfo.associatedFile
 
     /** The compilation unit info (associated file, tasty versions, ...).
      *  Note that the returned CompilationUnitInfo might be from the top-level class
      *  containing this symbol instead of the directly enclosing class.
      *  Overridden in ClassSymbol
      */
-    def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
+    def compilationUnitInfo(using Context): CompilationUnitInfo =
       lastDenot.topLevelClass.compilationUnitInfo
 
     /** The info of the TASTy from which this symbol was loaded, None if not applicable. */
     def tastyInfo(using Context): Option[TastyInfo] =
-      val compUnitInfo = compilationUnitInfo
-      if compUnitInfo == null then None
-      else compUnitInfo.tastyInfo
+      compilationUnitInfo.tastyInfo
 
     /** The class file from which this class was generated, null if not applicable. */
     final def binaryFile(using Context): File | Null = {
@@ -688,7 +684,7 @@ object Symbols extends SymUtils {
   type TermSymbol = Symbol { type ThisName = TermName }
   type TypeSymbol = Symbol { type ThisName = TypeName }
 
-  class ClassSymbol private[Symbols] (coord: Coord, val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int)
+  class ClassSymbol private[Symbols] (coord: Coord, val compUnitInfo: CompilationUnitInfo, id: Int, nestingLevel: Int)
     extends Symbol(coord, id, nestingLevel) {
 
     type ThisName = TypeName
@@ -748,9 +744,8 @@ object Symbols extends SymUtils {
     }
 
     /** The source or class file from which this class was generated, null if not applicable. */
-    override def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
-      if compUnitInfo != null || this.is(Package) || this.owner.is(Package) then compUnitInfo
-      else super.compilationUnitInfo
+    override def compilationUnitInfo(using Context): CompilationUnitInfo =
+      compUnitInfo
 
     private var mySource: SourceFile = NoSourceFile
 
@@ -761,11 +756,9 @@ object Symbols extends SymUtils {
         if file != null && !isScalaBinary(file.extension) then
           mySource = ctx.getSource(file)
         else if !mySource.exists then
-          val compUnitInfo = compilationUnitInfo
-          if compUnitInfo != null then
-            compUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile) match
-              case Some(path) => mySource = ctx.getSource(path)
-              case _ =>
+          compilationUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile) match
+            case Some(path) => mySource = ctx.getSource(path)
+            case _ =>
           if !mySource.exists then
             mySource = {
               denot.topLevelClass.unforcedAnnotation(defn.SourceFileAnnot) match
@@ -813,7 +806,7 @@ object Symbols extends SymUtils {
   end ClassSymbol
 
   @sharable object NoSymbol extends Symbol(NoCoord, 0, 0) {
-    override def compilationUnitInfo(using Context): CompilationUnitInfo | Null = CompilationUnitInfo(null)
+    override def compilationUnitInfo(using Context): CompilationUnitInfo = CompilationUnitInfo(null)
     override def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation = NoDenotation
   }
 
@@ -864,7 +857,8 @@ object Symbols extends SymUtils {
       coord: Coord = NoCoord,
       compUnitInfo: CompilationUnitInfo | Null = null)(using Context): ClassSymbol
   = {
-    val cls = new ClassSymbol(coord, compUnitInfo, ctx.base.nextSymId, ctx.nestingLevel)
+    val compUnitInfo1 = if compUnitInfo == null then owner.compilationUnitInfo else compUnitInfo
+    val cls = new ClassSymbol(coord, compUnitInfo1, ctx.base.nextSymId, ctx.nestingLevel)
     val denot = SymDenotation(cls, owner, name, flags, infoFn(cls), privateWithin)
     cls.denot = denot
     cls

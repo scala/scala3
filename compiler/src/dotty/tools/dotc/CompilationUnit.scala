@@ -17,6 +17,7 @@ import config.{SourceVersion, Feature}
 import scala.annotation.internal.sharable
 import scala.util.control.NoStackTrace
 import transform.MacroAnnotations.isMacroAnnotation
+import dotty.tools.nio.*
 import scala.io.Codec
 
 class CompilationUnit protected (val source: SourceFile, val info: CompilationUnitInfo | Null) {
@@ -162,9 +163,9 @@ object CompilationUnit {
 
   /** Make a compilation unit for top class `clsd` with the contents of the `unpickled` tree */
   def apply(clsd: ClassDenotation, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
-    val compilationUnitInfo = clsd.symbol.compilationUnitInfo.nn
+    val compilationUnitInfo = clsd.symbol.compilationUnitInfo
     val file = compilationUnitInfo.associatedFile
-    apply(if file == null then NoSourceFile else SourceFile.fromFile(file), unpickled, forceTrees, compilationUnitInfo)
+    apply(if file == null then NoSourceFile else ctx.getSource(file), unpickled, forceTrees, compilationUnitInfo)
 
   /** Make a compilation unit, given picked bytes and unpickled tree */
   def apply(source: SourceFile, unpickled: Tree, forceTrees: Boolean, info: CompilationUnitInfo)(using Context): CompilationUnit = {
@@ -182,12 +183,16 @@ object CompilationUnit {
   }
 
   /** Create a compilation unit corresponding to an in-memory String.
-   *  Used for `compiletime.testing.typeChecks`.
    */
-  def apply(path: String, source: String): CompilationUnit = {
-    val src = SourceFile.virtual(path, source)
+  def apply(path: String, source: String, maybeIncomplete: Boolean = false): CompilationUnit = {
+    val src = SourceFile.virtual(path, source, maybeIncomplete)
     new CompilationUnit(src, null)
   }
+
+  /** Create a compilation unit corresponding to `file`.
+   */
+  def apply(file: File)(using Context): CompilationUnit =
+    new CompilationUnit(ctx.getSource(file), CompilationUnitInfo(file))
 
   /** Create a compilation unit corresponding to `source`.
    */
@@ -195,6 +200,10 @@ object CompilationUnit {
     val info = if source.exists then CompilationUnitInfo(source.file) else null
     new CompilationUnit(source, info)
   }
+
+  /** Creates a fresh compilation unit based on the given one. */
+  def apply(other: CompilationUnit): CompilationUnit =
+    new CompilationUnit(other.source, other.info)
 
   /** Force the tree to be loaded */
   private class Force extends TreeTraverser {

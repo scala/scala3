@@ -576,7 +576,7 @@ class Pickler extends Phase {
         if unpickler.unpickler.nameAtRef.exists(_ == nme.FromJavaObject) then
           report.error(em"Pickled reference to FromJavaObject in Java defined $cls in ${cls.source}")
       val unpickled = unpickler.rootTrees
-      val freshUnit = CompilationUnit(rootCtx.compilationUnit.source)
+      val freshUnit = CompilationUnit(rootCtx.compilationUnit)
       freshUnit.needsCaptureChecking = unit.needsCaptureChecking
       freshUnit.knowsPureFuns = unit.knowsPureFuns
       optCheck match
