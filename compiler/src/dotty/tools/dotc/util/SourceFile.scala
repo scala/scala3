@@ -80,6 +80,9 @@ abstract class SourceFile extends interfaces.SourceFile {
   /** The textual content of this source file, or an empty string if this is not a textual source file. */
   def textContent(): String
 
+  /** Overwrites the textual content of this source file with the given content. */
+  def overwriteTextContent(content: String): Unit
+
   def apply(idx: Int): Char = textContent().charAt(idx)
 
   /** length of the original source file
@@ -263,30 +266,42 @@ object SourceFile {
 
     override def textContent(): String =
       initialize(cachedTextContent, cachedTextContent = _, file.readText(codec))
+
+    override def overwriteTextContent(content: String): Unit =
+      file.writeText(content, codec)
+      cachedTextContent = content
   }
 
   /** .tasty or .betasty file that the compiler can read. */
   private final class TastySourceFile(file: File, sourceRoot: FileContainer) extends FileBasedSourceFile(file, sourceRoot) {
     override def hasContent: Boolean = false
     override def textContent(): String = ""
+    override def overwriteTextContent(content: String): Unit = throw new IllegalStateException("Cannot write text to a tasty file")
   }
 
   /** Source file whose existence is implied by a position in TASTY, but that the compiler has no access to. */
   private final class MissingSourceFile(path: String) extends PathBasedSourceFile(path) {
     override def hasContent: Boolean = false
     override def textContent(): String = ""
+    override def overwriteTextContent(content: String): Unit = throw new IllegalStateException("Cannot write text to an unknown file")
   }
 
   /** Source file that only exists in memory, uniquely identified by a path.
    *  (This one technically could be replaced by ScalaSourceFile with a virtual file, but parts of the compiler tests depend on specific paths,
    *   e.g., we must be able to create a virtual source file with an exact path that happens to also exist on disk) */
-  private final class VirtualSourceFile(path: String, override val textContent: String, override val maybeIncomplete: Boolean) extends PathBasedSourceFile(path) {
+  private final class VirtualSourceFile(path: String, var myContent: String, override val maybeIncomplete: Boolean) extends PathBasedSourceFile(path) {
+    override def textContent(): String =
+      myContent
+
+    override def overwriteTextContent(content: String): Unit =
+      myContent = content
   }
 }
 
 /** The lack of information about a source file, e.g., for synthetic definitions. */
 @sharable object NoSourceFile extends SourceFile {
   override def textContent(): String = ""
+  override def overwriteTextContent(content: String): Unit = throw new IllegalStateException("Cannot write text to a missing file")
   override def name: String = "<no file>"
   override def extension: FileExtension = FileExtension.empty
   override def path: String = "<no file>"

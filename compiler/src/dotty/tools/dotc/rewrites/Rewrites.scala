@@ -69,13 +69,10 @@ object Rewrites {
     }
 
     def writeBack(): Unit =
-      assert(source.file != null, "Cannot rewrite nonexistent file!")
       // patch into memory first, so that a failure (e.g. overlapping patches) leaves the file intact
       val patched = StringWriter()
       apply(source.textContent(), patched)
-      val osw = source.file.writer(Codec.UTF8)
-      try osw.write(patched.toString)
-      finally osw.close()
+      source.overwriteTextContent(patched.toString)
   }
 
   /** If -rewrite is set, record a patch that replaces the range
