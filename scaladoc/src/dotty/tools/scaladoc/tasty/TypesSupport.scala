@@ -156,10 +156,9 @@ trait TypesSupport:
         inner(tpe, skipThisTypePrefix) :+ plain("*")
       case CapturingType(base, refs) if ccEnabled =>
         base match
-          case t @ AppliedType(base, args) if t.isFunctionType =>
-            functionType(base, args, skipThisTypePrefix)(using inCC = Some(refs))
-          case t : Refinement if t.isFunctionType =>
-            inner(base, skipThisTypePrefix)(using indent = indent, skipTypeSuffix = skipTypeSuffix, inCC = Some(refs))
+          case t @ (_: AppliedType | _: Refinement) if t.isFunctionTypeKeepOpaques =>
+            val allRefs = inCC.fold(refs)(_ ++ refs)
+            inner(base, skipThisTypePrefix)(using indent = indent, skipTypeSuffix = skipTypeSuffix, inCC = Some(allRefs))
           case t: Refinement if isPolyOrEreased(t) =>
             // The capture set applies to the whole function, not to its result type
             emitCapturing(base, refs, skipThisTypePrefix) match
@@ -303,7 +302,7 @@ trait TypesSupport:
         if (refinedType.typeSymbol.fullName == "scala.PolyFunction" && refinedElems.size == 1) {
           parsePolyFunction(refinedElems.head.info)
         }
-        else if (r.isDependentFunctionType) {
+        else if (r.isDependentFunctionTypeKeepOpaques) {
           parseDependentFunctionType(r.info)
         }
         else {
@@ -331,9 +330,8 @@ trait TypesSupport:
         ++ plain(" ").l
         ++ inParens(inner(rhs, skipThisTypePrefix), shouldWrapInParens(rhs, t, false))
 
-      case t @ AppliedType(tpe, args) if t.isFunctionType =>
-        lazy val dealiased = t.dealiasKeepOpaques
-        if CaptureDefs.isFunctionClass(tpe.typeSymbol) || t == dealiased then
+      case t @ AppliedType(tpe, args) if t.isFunctionTypeKeepOpaques =>
+        if CaptureDefs.isFunctionClass(tpe.typeSymbol) then
           functionType(tpe, args, skipThisTypePrefix)
         else // i23456: expand the alias, keeping the capture set of an impure function type
           inner(t.dealiasKeepAnnotsAndOpaques, skipThisTypePrefix)
@@ -459,7 +457,7 @@ trait TypesSupport:
       case List(arg, rtpe) =>
         val wrapInParens = stripAnnotated(arg) match
           case _: TermRef | _: TypeRef | _: ConstantType | _: ParamRef => false
-          case at: AppliedType if !isInfix(at) && !at.isFunctionType && !at.isTupleN => false
+          case at: AppliedType if !isInfix(at) && !at.isFunctionTypeKeepOpaques && !at.isTupleN => false
           case _ => true
         inParens(inner(arg, skipThisTypePrefix), wrapInParens) ++ arrow ++ inner(rtpe, skipThisTypePrefix)
       case _ =>
@@ -531,13 +529,13 @@ trait TypesSupport:
       case (_: OrType,  _: AndType) => true
       case (_: OrType,  _: OrType)  => false
 
-      case (at: AppliedType, _: AndType) => at.isFunctionType || isInfix(at)
-      case (at: AppliedType, _: OrType)  => at.isFunctionType || isInfix(at)
+      case (at: AppliedType, _: AndType) => at.isFunctionTypeKeepOpaques || isInfix(at)
+      case (at: AppliedType, _: OrType)  => at.isFunctionTypeKeepOpaques || isInfix(at)
       case (_: AndType, at: AppliedType) => isInfix(at)
       case (_: OrType, at: AppliedType)  => isInfix(at)
       case (at1: AppliedType, at2: AppliedType) =>
         val leftAssoc = !at1.tycon.typeSymbol.name.endsWith(":")
-        isInfix(at2) && (at1.isFunctionType || isInfix(at1) && (
+        isInfix(at2) && (at1.isFunctionTypeKeepOpaques || isInfix(at1) && (
           at1.tycon.typeSymbol != at2.tycon.typeSymbol || leftAssoc != isLeft
         ))
       case _ => false
