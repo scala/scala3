@@ -1,6 +1,8 @@
 package dotty.tools.dotc
 package printing
 
+import scala.annotation.nowarn
+
 import core.*
 import Texts.*, Types.*, Flags.*, Names.*, Symbols.*, NameOps.*, Constants.*, Denotations.*
 import StdNames.*
@@ -12,7 +14,6 @@ import typer.Implicits.*
 import typer.ImportInfo
 import Variances.varianceSign
 import util.{Chars, SourcePosition}
-import scala.annotation.switch
 import config.{Config, Feature}
 import ast.{tpd, untpd}
 import cc.*
@@ -184,8 +185,7 @@ class PlainPrinter(_ctx: Context) extends Printer {
     case c: Capability => toTextCapability(c)
     case _ =>
       try toTextCapability(ref.toCapability)
-      catch case _ =>
-        toText(ref)
+      catch case _: IllegalCaptureRef => toText(ref)
 
   private def toTextRetainedElems(refs: List[Type]): Text =
     "{" ~ Text(refs.map(ref => toTextRetainedElem(ref)), ", ") ~ "}"

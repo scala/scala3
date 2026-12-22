@@ -1,7 +1,7 @@
 package dotty.tools.dotc
 package transform.localopt
 
-import scala.annotation.tailrec
+import scala.annotation.{nowarn, tailrec}
 import scala.collection.mutable.ListBuffer
 import scala.util.matching.Regex.Match
 
@@ -106,14 +106,13 @@ class TypedFormatChecker(partsElems: List[Tree], parts: List[String], args: List
         else if !cv.isLiteral && !cv.isIndexed then errorLeading(cv)
     end checkPart
 
-    @tailrec
     def loop(remaining: List[String], n: Int): Unit = remaining match
       case part0 :: remaining =>
-        def badPart(t: Throwable): String = "".tap(_ => report.partError(t.getMessage, index = n, offset = 0))
-        val part = try StringContext.processEscapes(part0) catch badPart
+        def badPart(t: Throwable): "" = "".tap(_ => report.partError(t.getMessage, index = n, offset = 0))
+        val part = try StringContext.processEscapes(part0) catch case e: IllegalArgumentException => badPart(e)
         checkPart(part, n)
         loop(remaining, n + 1)
-      case Nil =>
+      case nil =>
 
     loop(parts, n = 0)
     if reported then (Nil, Nil) // on error, Transform.checked will revert to unamended inputs

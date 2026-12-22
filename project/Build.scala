@@ -96,7 +96,8 @@ object Build {
       "-language:implicitConversions",
       s"--java-output-version:${Versions.minimumJVMVersion}",
       "-Yexplicit-nulls",
-      "-Wsafe-init"
+      "-Wsafe-init",
+      //"-Wunreasonable-catch",
     ),
 
     (Compile / compile / javacOptions) ++= Seq(
@@ -1548,6 +1549,8 @@ object Build {
       // Silence AnyRefMap deprecation warnings in the scalajs-ir sources
       Compile / compile / scalacOptions +=
         "-Wconf:src=scalajs-ir-src/.*&msg=object AnyRefMap in package scala\\.collection\\.mutable is deprecated:s",
+      Compile / compile / scalacOptions +=
+        "-Wunreasonable-catch",
       Compile / sourceGenerators += Def.task {
         val s = streams.value
         val cacheDir = s.cacheDirectory
