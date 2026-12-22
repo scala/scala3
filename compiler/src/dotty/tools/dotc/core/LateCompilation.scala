@@ -4,7 +4,7 @@ package core
 
 import Contexts.*
 import Periods.*
-import io.AbstractFile
+import nio.File
 import ast.untpd
 
 /** How source files loaded on demand (from -sourcepath) are processed. */

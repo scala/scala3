@@ -26,8 +26,8 @@ import Constants.Constant
 import Variances.Variance
 import reporting.Message
 import collection.mutable
-import io.AbstractFile
-import util.{SourceFile, NoSource, Property, SourcePosition, SrcPos, EqHashMap, WrappedSourceFile}
+import nio.*
+import util.{SourceFile, NoSourceFile, Property, SourcePosition, SrcPos, EqHashMap, WrappedSourceFile}
 
 import scala.annotation.internal.sharable
 import config.Printers.typr
@@ -40,6 +40,7 @@ import scala.reflect.ClassTag
 object Symbols extends SymUtils {
 
   implicit def eqSymbol: CanEqual[Symbol, Symbol] = CanEqual.derived
+  private def isScalaBinary(ext: FileExtension) = ext.isClass || ext.isTasty || ext.isBetasty
 
   /** Tree attachment containing the identifiers in a tree as a sorted array */
   val Ids: Property.Key[Array[String]] = new Property.Key
@@ -150,7 +151,7 @@ object Symbols extends SymUtils {
     private[dotc] def defRunId: RunId =
       lastDenot.validFor.runId
 
-    private inline def associatedFileMatches(inline filter: AbstractFile => Boolean)(using Context): Boolean =
+    private inline def associatedFileMatches(inline filter: File => Boolean)(using Context): Boolean =
       try
         val file = associatedFile
         file != null && filter(file)
@@ -160,18 +161,18 @@ object Symbols extends SymUtils {
 
     /** Does this symbol come from a currently compiled source file? */
     final def isDefinedInCurrentRun(using Context): Boolean =
-      span.exists && defRunId == ctx.runId && associatedFileMatches(ctx.run.nn.files.contains)
+      span.exists && defRunId == ctx.runId && associatedFileMatches(f => ctx.run.nn.files.contains(f.path))
 
     /** Is this symbol valid in the current run and has an associated file that is
       * not a binary file. e.g. This will return true for
       * symbols defined by the user in a prior run of the REPL, that are still valid.
       */
     final def isDefinedInSource(using Context): Boolean =
-      span.exists && isValidInCurrentRun && associatedFileMatches(!_.ext.isScalaBinary)
+      span.exists && isValidInCurrentRun && associatedFileMatches(f => !isScalaBinary(f.extension))
 
     /** Is this symbol valid in the current run, but comes from the classpath? */
     final def isDefinedInBinary(using Context): Boolean =
-      isValidInCurrentRun && associatedFileMatches(_.ext.isScalaBinary)
+      isValidInCurrentRun && associatedFileMatches(f => isScalaBinary(f.extension))
 
     /** Is symbol valid in current run? */
     final def isValidInCurrentRun(using Context): Boolean =
@@ -276,7 +277,7 @@ object Symbols extends SymUtils {
      *  Note that the returned classfile might be from the top-level class
      *  containing this symbol instead of the directly enclosing class.
      */
-    def associatedFile(using Context): AbstractFile | Null =
+    def associatedFile(using Context): File | Null =
       compilationUnitInfo.associatedFile
 
     /** The compilation unit info (associated file, tasty versions, ...).
@@ -299,16 +300,16 @@ object Symbols extends SymUtils {
     final def symbol(implicit ev: DontUseSymbolOnSymbol): Nothing = unsupported("symbol")
 
     final def source(using Context): SourceFile = {
-      if (!denot.exists) NoSource
+      if (!denot.exists) NoSourceFile
       else
         defTree.source match {
-          case NoSource =>
+          case NoSourceFile =>
             denot.owner.source match {
-              case NoSource =>
+              case NoSourceFile =>
                 this match {
                   case cls: ClassSymbol      => cls.sourceOfClass
                   case _ if denot.is(Module) => denot.moduleClass.source
-                  case _ => NoSource
+                  case _ => NoSourceFile
                 }
               case src => src
             }
@@ -743,12 +744,12 @@ object Symbols extends SymUtils {
     override def compilationUnitInfo(using Context): CompilationUnitInfo =
       compUnitInfo
 
-    private var mySource: SourceFile = NoSource
+    private var mySource: SourceFile = NoSourceFile
 
     final def sourceOfClass(using Context): SourceFile = atPhaseNoLater(flattenPhase) {
       if !mySource.exists && !denot.is(Package) then
         val file = associatedFile
-        if file != null && !file.ext.isScalaBinary then
+        if file != null && !isScalaBinary(file.extension) then
           mySource = ctx.getSource(file)
         else if !mySource.exists then
           compilationUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile) match
@@ -759,8 +760,8 @@ object Symbols extends SymUtils {
               denot.topLevelClass.unforcedAnnotation(defn.SourceFileAnnot) match
                 case Some(sourceAnnot) => sourceAnnot.argumentConstant(0) match
                   case Some(Constant(path: String)) => ctx.getSource(path)
-                  case _ => NoSource
-                case _ => NoSource
+                  case _ => NoSourceFile
+                case _ => NoSourceFile
             }
       mySource
     }
@@ -801,7 +802,7 @@ object Symbols extends SymUtils {
   end ClassSymbol
 
   @sharable object NoSymbol extends Symbol(NoCoord, 0, 0) {
-    override def compilationUnitInfo(using Context): CompilationUnitInfo = CompilationUnitInfo(NoSource.file)
+    override def compilationUnitInfo(using Context): CompilationUnitInfo = CompilationUnitInfo(null)
     override def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation = NoDenotation
   }
 

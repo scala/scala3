@@ -3,8 +3,6 @@ package config
 
 import core.Contexts.*
 
-import dotty.tools.io.{AbstractFile, Directory, JarArchive, PlainDirectory}
-
 import annotation.tailrec
 import annotation.internal.unshared
 import collection.mutable, mutable.ArrayBuffer

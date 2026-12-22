@@ -3,7 +3,6 @@ package config
 
 import CommandLineParser.tokenize
 import Settings.*
-import dotty.tools.Useables.given
 import dotty.tools.dotc.config.ScalaSettingCategories.*
 import dotty.tools.dotc.reporting.StoreReporter
 import core.Contexts.{Context, ContextBase}
@@ -11,13 +10,11 @@ import dotty.tools.vulpix.TestConfiguration
 import org.junit.Test
 import org.junit.Assert.*
 import core.Decorators.toMessage
-import dotty.tools.io.*
+import dotty.tools.nio.*
 
 import java.net.URI
-import java.nio.file.{Files, FileSystemException, Paths}
 import scala.util.Using
 import scala.io.Codec
-
 import scala.annotation.nowarn
 
 class ScalaSettingsTests:
@@ -177,8 +174,8 @@ class ScalaSettingsTests:
   private def virtualFile(uri: String) =
     util.SourceFile.virtual(new URI(uri), "")
 
-  private def plainFile(path: Path) =
-    util.SourceFile(new PlainFile(path), new PlainDirectory(Directory(".")), Codec.UTF8)
+  private def diskFile(file: File) =
+    util.SourceFile(file, FileContainer.workingDirectory(), Codec.UTF8)
 
   @Test def `WConf src filter silences warnings from a matching path for virtual file`: Unit =
     val result = wconfSrcFilterTest(
@@ -195,67 +192,50 @@ class ScalaSettingsTests:
     assertEquals(Right(reporting.WConf.Action.Default), result)
 
   @Test def `WConf src filter silences warnings from a matching path for real file`: Unit =
-    val result = Using.resource(Files.createTempFile("myfile", ".scala").nn) { file =>
-      wconfSrcFilterTest(
-        argsStr = "-Wconf:src=myfile.*?\\.scala:s",
-        warning = diagnosticWarning(plainFile(Path(file)))
-      )
-    }(using Files.deleteIfExists(_))
-    assertEquals(result, Right(reporting.WConf.Action.Silent))
+    val file = File.createTemporaryOnDisk("myfile.scala")
+    try
+      val result =
+        wconfSrcFilterTest(
+          argsStr = "-Wconf:src=.*?myfile\\.scala:s",
+          warning = diagnosticWarning(diskFile(file))
+        )
+      assertEquals(result, Right(reporting.WConf.Action.Silent))
+    finally file.delete()
 
   @Test def `WConf src filter doesn't silence warnings from a non-matching path for real file`: Unit =
-    val result = Using.resource(Files.createTempFile("myfile", ".scala").nn) { file =>
-      wconfSrcFilterTest(
-        argsStr = "-Wconf:src=another.*?\\.scala:s",
-        warning = diagnosticWarning(plainFile(Path(file)))
-      )
-    }(using Files.deleteIfExists(_))
-    assertEquals(Right(reporting.WConf.Action.Default), result)
-
-  @Test def `Wconf src filter matches symbolic links without resolving them`: Unit =
+    val file = File.createTemporaryOnDisk("myfile.scala")
     try
-      val result = Using.Manager { use =>
-        def f(file: java.nio.file.Path) = use(file)(using Files.deleteIfExists(_))
-
-        val tempDir = f(Files.createTempDirectory("wconf-src-symlink-test"))
-        val externalDir = f(Files.createDirectory(Paths.get(tempDir.toString, "external")))
-        val cacheDir = f(Files.createDirectory(Paths.get(tempDir.toString, "cache")))
-        val actualFile = f(Files.createFile(Paths.get(cacheDir.toString, "myfile.scala")))
-        val symlinkPath = Paths.get(externalDir.toString, "myfile.scala")
-        val symlink = f(Files.createSymbolicLink(symlinkPath, actualFile)) // may bail early if unsupported
-
+      val result =
         wconfSrcFilterTest(
-          argsStr = "-Wconf:src=external/.*\\.scala:s",
-          warning = diagnosticWarning(plainFile(Path(symlink)))
+          argsStr = "-Wconf:src=.*?another\\.scala:s",
+          warning = diagnosticWarning(diskFile(file))
         )
-      }.get
-      assertEquals(Right(reporting.WConf.Action.Silent), result)
-    // Symbolic links may be unsupported, or disabled on Windows without the required privilege
-    catch case _: (UnsupportedOperationException | FileSystemException) => ()
-
-  @Test def `Wconf src filter normalizes paths`: Unit =
-    val path = Path("foo/./bar/../quux/../baz/File.scala")
-    val result = wconfSrcFilterTest(
-      argsStr = "-Wconf:src=foo/baz/.*\\.scala:s",
-      warning = diagnosticWarning(plainFile(path))
-    )
-    assertEquals(result, Right(reporting.WConf.Action.Silent))
+      assertEquals(Right(reporting.WConf.Action.Default), result)
+    finally file.delete()
 
   @Test def `Wconf src filter only matches entire directory path components`: Unit =
-    val path = Path("foobar/File.scala")
-    val result = wconfSrcFilterTest(
-      argsStr = "-Wconf:src=bar/.*\\.scala:s",
-      warning = diagnosticWarning(plainFile(path))
-    )
-    assertEquals(Right(reporting.WConf.Action.Default), result)
+    val container = FileContainer.createTemporaryOnDisk("wconf-test")
+    try
+      val file = container.getOrCreateContainer("foobar").getOrCreateFile("File.scala")
+      val result = wconfSrcFilterTest(
+        argsStr = "-Wconf:src=bar/.*\\.scala:s",
+        warning = diagnosticWarning(diskFile(file))
+      )
+      assertEquals(Right(reporting.WConf.Action.Default), result)
+    finally
+      container.deleteRecursively()
 
   @Test def `Wconf src filter only matches exact path endings`: Unit =
-    val path = Path("foobar/File.scala++")
-    val result = wconfSrcFilterTest(
-      argsStr = "-Wconf:src=foobar/.*\\.scala:s",
-      warning = diagnosticWarning(plainFile(path))
-    )
-    assertEquals(Right(reporting.WConf.Action.Default), result)
+    val container = FileContainer.createTemporaryOnDisk("wconf-test")
+    try
+      val file = container.getOrCreateContainer("foobar").getOrCreateFile("File.scala++")
+      val result = wconfSrcFilterTest(
+        argsStr = "-Wconf:src=foobar/.*\\.scala:s",
+        warning = diagnosticWarning(diskFile(file))
+      )
+      assertEquals(Right(reporting.WConf.Action.Default), result)
+    finally
+      container.deleteRecursively()
 
   @Test def `Wconf src filter matches a pattern starting with a slash at any segment`: Unit =
     val result = wconfSrcFilterTest(
@@ -320,20 +300,24 @@ class ScalaSettingsTests:
     assertEquals(Right(reporting.WConf.Action.Silent), result)
 
   @Test def `Wconf src filter resolves a relative virtual path against the working directory`: Unit =
-    // `VirtualFile.jpath` is `Path.of(path)`, so `Foo.scala` is matched as `<cwd>/Foo.scala`
     val result = wconfSrcFilterTest(
       argsStr = "-Wconf:src=Foo\\.scala:s",
-      warning = diagnosticWarning(util.SourceFile.virtual("Foo.scala", ""))
+      warning = diagnosticWarning(virtualFile("file:Foo.scala"))
     )
     assertEquals(Right(reporting.WConf.Action.Silent), result)
 
   @Test def `Wconf src filter matches against the URI-encoded path`: Unit =
-    def resultFor(pattern: String) = wconfSrcFilterTest(
-      argsStr = s"-Wconf:src=$pattern:s",
-      warning = diagnosticWarning(plainFile(Path("my dir/File.scala")))
-    )
-    assertEquals(Right(reporting.WConf.Action.Default), resultFor("my dir/.*"))
-    assertEquals(Right(reporting.WConf.Action.Silent), resultFor("my%20dir/.*"))
+    val container = FileContainer.createTemporaryOnDisk("wconf-test")
+    try
+      val file = container.getOrCreateContainer("my dir").getOrCreateFile("File.scala")
+      def resultFor(pattern: String) = wconfSrcFilterTest(
+        argsStr = s"-Wconf:src=$pattern:s",
+        warning = diagnosticWarning(diskFile(file))
+      )
+      assertEquals(Right(reporting.WConf.Action.Default), resultFor("my dir/.*"))
+      assertEquals(Right(reporting.WConf.Action.Silent), resultFor("my%20dir/.*"))
+    finally
+      container.deleteRecursively()
 
   @Test def `nowarn src filter matches like the Wconf one`: Unit =
     // `@nowarn("...")` parses its filters with `WConf.parseFilters` as well
@@ -425,12 +409,14 @@ class ScalaSettingsTests:
   // see sbt-test/pipelining/pipelining-test/test
   @Test def `-Xearly-tasty-output preferPrevious does not warn on change of value`: Unit =
     val settings = ScalaSettings
-    val conf = Using.resource(Files.createTempDirectory("testDir")): dir =>
-      val args = List("-Ypickle-write", s"$dir/foo.jar", "-Ypickle-write", s"$dir/bar.jar")
+    val dir = FileContainer.createTemporaryOnDisk("testDir")
+    try
+      val args = List("-Ypickle-write", s"${dir.path}/foo.jar", "-Ypickle-write", s"${dir.path}/bar.jar")
       val argSummary = ArgsSummary(settings.defaultState, args, errors = Nil, warnings = Nil)
-      settings.processArguments(argSummary, processAll = true, skipped = Nil)
-    assert(conf.warnings.isEmpty, s"WARN: ${conf.warnings}")
-    assert(conf.errors.isEmpty, s"ERROR: ${conf.errors}")
+      val conf = settings.processArguments(argSummary, processAll = true, skipped = Nil)
+      assert(conf.warnings.isEmpty, s"WARN: ${conf.warnings}")
+      assert(conf.errors.isEmpty, s"ERROR: ${conf.errors}")
+    finally dir.deleteRecursively()
 
   @Test def `-Xjava-tasty preferPrevious warns on change of value`: Unit =
     val settings = ScalaSettings

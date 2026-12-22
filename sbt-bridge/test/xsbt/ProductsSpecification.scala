@@ -27,7 +27,7 @@ class ProductsSpecification {
     def toPathInJar(className: String): Path =
       Paths.get(s"${output.classesOutput}!${className.replace('.', File.separatorChar)}.class")
     val expected = Set("example.A", "example.A$B", "example.A$C$1").map(toPathInJar)
-    assertEquals(products, expected)
+    assertEquals(expected, products)
   }
 
   @Test

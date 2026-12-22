@@ -14,7 +14,7 @@ import Uniques.*
 import ast.Trees.*
 import Flags.ParamAccessor
 import ast.untpd
-import util.{NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile}
+import util.{NoSourceFile, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile}
 import typer.{Implicits, ImportInfo, Nullables, SearchHistory, SearchRoot, TypeAssigner, Typer}
 import inlines.Inliner
 import inlines.TraitInlines.InlineTraitState
@@ -24,7 +24,7 @@ import config.Settings.*
 import config.Config
 import reporting.*
 import reporting.Diagnostic.LoadingFailure
-import io.{AbstractFile, PlainFile, Path}
+import dotty.tools.nio.*
 import scala.io.Codec
 import collection.mutable
 import printing.*
@@ -37,7 +37,6 @@ import dotty.tools.dotc.profile.Profiler
 import dotty.tools.dotc.sbt.interfaces.{IncrementalCallback, ProgressCallback}
 import util.Property.Key
 import plugins.*
-import java.nio.file.InvalidPathException
 import dotty.tools.dotc.coverage.Coverage
 import dotty.tools.dotc.rewrites.Rewrites
 import scala.annotation.tailrec
@@ -261,28 +260,35 @@ object Contexts {
 
     def nestingLevel: Int = effectiveScope.nestingLevel
 
-    /** Sourcefile corresponding to given abstract file, memoized */
-    def getSource(file: AbstractFile, codec: => Codec = Codec(settings.encoding.value)) = {
+    /** Gets the file at the given path relative to the context's sources. */
+    def getFile(path: String): Option[File] =
+      // Not memoized, this should never be called more than once per path
+      // TODO we should not need both sourceroot and absolute fetches
+      settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path))
+
+    /** SourceFile corresponding to given file, memoized */
+    def getSource(file: File): SourceFile =
       util.Stats.record("Context.getSource")
-      base.sources.getOrElseUpdate(file, SourceFile(file, settings.sourceroot.value, codec))
-    }
+      base.sources.getOrElseUpdate(file.path, SourceFile.fromFile(file))
 
     /** SourceFile with given path, memoized */
-    def getSource(path: String): SourceFile = getFile(path) match
-      case None => NoSource
-      case Some(file) => getSource(file)
-
-    /** AbstractFile with given path, memoized */
-    def getFile(path: String): Option[AbstractFile] = base.files.get(path).orElse(
-      try
-        val file = new PlainFile(Path(path))
-        base.files(path) = file
-        Some(file)
-      catch
-        case ex: InvalidPathException =>
+    def getSource(path: String): SourceFile =
+      util.Stats.record("Context.getSource")
+      base.sources.getOrElseUpdate(path, {
+        try
+          getFile(path) match
+            case Some(f) =>
+              SourceFile.fromFile(f)
+            case None =>
+              if settings.sourceroot.value.getContainer(path).orElse(FileContainer.getOnDisk(path)).nonEmpty then
+                report.error(em"expected file, received directory '$path'")
+                NoSourceFile
+              else
+                SourceFile.missing(path)
+        catch case ex: Exception =>
           report.error(em"invalid file path: ${ex.getMessage}")
-          None
-    )
+          NoSourceFile
+      })
 
     private var related: SimpleIdentityMap[Phase | SourceFile, Context] | Null = null
 
@@ -320,10 +326,7 @@ object Contexts {
           util.Stats.record("Context.withSource.new")
           val ctx2 = fresh.setSource(source)
           if ctx2.compilationUnit eq NoCompilationUnit then
-            // `source` might correspond to a file not necessarily
-            // in the current project (e.g. when inlining library code),
-            // so set `mustExistIfNotNull` to false.
-            ctx2.setCompilationUnit(CompilationUnit(source, mustExistIfNotNull = false))
+            ctx2.setCompilationUnit(CompilationUnit(source))
           ctx1 = ctx2
           related = related.nn.updated(source, ctx2)
         ctx1
@@ -823,7 +826,7 @@ object Contexts {
       c._tree = untpd.EmptyTree
       c._moreProperties = Map(MessageLimiter -> MessageLimiter.Default())
       c._scope = EmptyScope
-      c._source = NoSource
+      c._source = NoSourceFile
       c._store = initialStore
           .updated(settingsStateLoc, settingsGroup.defaultState)
           .updated(notNullInfosLoc, Nil)
@@ -855,15 +858,15 @@ object Contexts {
 
   // TODO: Fix issue when converting ModeChanges and FreshModeChanges to extension givens
   extension (c: Context)
-    final def withModeBits(mode: Mode): Context =
+    def withModeBits(mode: Mode): Context =
       if (mode != c.mode) c.fresh.setMode(mode) else c
 
-    final def addMode(mode: Mode): Context = withModeBits(c.mode | mode)
-    final def retractMode(mode: Mode): Context = withModeBits(c.mode &~ mode)
+    def addMode(mode: Mode): Context = withModeBits(c.mode | mode)
+    def retractMode(mode: Mode): Context = withModeBits(c.mode &~ mode)
 
   extension (c: FreshContext)
-    final def addMode(mode: Mode): c.type = c.setMode(c.mode | mode)
-    final def retractMode(mode: Mode): c.type = c.setMode(c.mode &~ mode)
+    def addMode(mode: Mode): c.type = c.setMode(c.mode | mode)
+    def retractMode(mode: Mode): c.type = c.setMode(c.mode &~ mode)
 
   /** Run `op` with a pool-allocated context that has an ExploreTyperState. */
   inline def explore[T](inline op: Context ?=> T)(using Context): T =
@@ -945,7 +948,7 @@ object Contexts {
   @sharable val NoContext: Context = new FreshContext(null.asInstanceOf[ContextBase]) {
     override val implicits: ContextualImplicits = new ContextualImplicits(Nil, null, null)(this: @unchecked)
     override val importInfo: ImportInfo | Null = null
-    setSource(NoSource)
+    setSource(NoSourceFile)
   }
 
   /** A context base defines state and associated methods that exist once per
@@ -1060,9 +1063,8 @@ object Contexts {
     private var _nextSymId: Int = 0
     def nextSymId: Int = { _nextSymId += 1; _nextSymId }
 
-    /** Sources and Files that were loaded */
-    val sources: mutable.Map[AbstractFile, SourceFile] = mutable.Map.empty
-    val files: mutable.Map[String, AbstractFile] = mutable.Map.empty
+    /** Sources and Files that were loaded, keyed by path */
+    val sources: mutable.Map[String, SourceFile] = mutable.Map.empty
 
     /** Cache for magic offset header lookups, scoped to this compiler instance
      *  so that concurrent compilers in the same classloader don't share stale entries. */
@@ -1180,7 +1182,6 @@ object Contexts {
       errorsToBeReported = false
       errorTypeMsg.clear()
       sources.clear()
-      files.clear()
       comparers.clear()  // forces re-evaluation of top and bottom classes in TypeComparer
       comparersInUse = 0
 

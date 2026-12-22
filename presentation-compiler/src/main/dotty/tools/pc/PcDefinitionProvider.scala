@@ -18,7 +18,6 @@ import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.Interactive.Include
 import dotty.tools.dotc.interactive.InteractiveDriver
 import dotty.tools.dotc.util.SourcePosition
-import dotty.tools.io.FileExtension
 import dotty.tools.pc.utils.InteractiveEnrichments.*
 
 import org.eclipse.lsp4j.Location
@@ -150,16 +149,17 @@ class PcDefinitionProvider(
         val file = symbol.associatedFile
         if file != null then
           file.enclosing match
-            case Some(underlyingSource) =>
+            case Some(_) =>
               val classFile =
-                if file.ext.isTasty then file.resolveSiblingWithExtension(FileExtension.Class)
-                else file
-              if classFile != null then
-                List(new Location(
-                  s"jar:${underlyingSource.jpath.nn.toUri}!/${classFile.path}",
-                  new Range(new Position(0, 0), new Position(0, 0))
-                ))
-              else Nil
+                if file.extension.isTasty then file.getSiblingWithExtension("class")
+                else Some(file)
+              classFile match
+                case Some(f) =>
+                  List(new Location(
+                    s"jar:${f.path}",
+                    new Range(new Position(0, 0), new Position(0, 0))
+                  ))
+                case None => Nil
             case _ => Nil
         else Nil
 

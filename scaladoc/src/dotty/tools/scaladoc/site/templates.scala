@@ -2,7 +2,7 @@ package dotty.tools.scaladoc
 package site
 
 import java.io.File
-import java.nio.file.{Files, Paths}
+import java.nio.file.Paths
 
 import com.vladsch.flexmark.ext.autolink.AutolinkExtension
 import com.vladsch.flexmark.ext.emoji.EmojiExtension
@@ -19,8 +19,6 @@ import liqp.TemplateContext
 import liqp.tags.Tag
 import liqp.nodes.LNode
 import scala.jdk.CollectionConverters.*
-import dotty.tools.io.{Directory, PlainDirectory}
-
 import scala.io.Source
 import dotty.tools.scaladoc.snippets.*
 import scala.util.chaining.*
@@ -79,7 +77,7 @@ case class TemplateFile(
     lazy val snippetCheckingFunc: SnippetChecker.SnippetCheckingFunc =
       val path = Some(Paths.get(file.getAbsolutePath))
       val pathBasedArg = ssctx.snippetCompilerArgs.get(path)
-      val sourceFile = dotty.tools.dotc.util.SourceFile(dotty.tools.io.AbstractFile.getFile(path.get), new PlainDirectory(Directory(".")), scala.io.Codec.UTF8)
+      val sourceFile = dotty.tools.dotc.util.SourceFile(dotty.tools.nio.File.getOrCreateOnDisk(file.getAbsolutePath), dotty.tools.nio.FileContainer.workingDirectory(), scala.io.Codec.UTF8)
       (snippet: SnippetSource, argOverride: Option[SnippetCompilerArg]) =>
         val arg = argOverride.fold(pathBasedArg)(pathBasedArg.merge(_))
         val compilerData = SnippetCompilerData("staticsitesnippet", SnippetCompilerData.Position(configOffset - 1, 0))

@@ -76,7 +76,7 @@ class InteractiveDriver(
 
   private val compiler: Compiler = new InteractiveCompiler
 
-  private val myOpenedFiles = new mutable.LinkedHashMap[URI, SourceFile].withDefaultValue(NoSource)
+  private val myOpenedFiles = new mutable.LinkedHashMap[URI, SourceFile].withDefaultValue(NoSourceFile)
   def openedFiles: Map[URI, SourceFile] = myOpenedFiles
 
   private val myOpenedTrees = new mutable.LinkedHashMap[URI, List[SourceTree]].withDefaultValue(Nil)
@@ -90,7 +90,7 @@ class InteractiveDriver(
   def run(uri: URI, sourceCode: String): List[Diagnostic] = {
     import typer.ImportInfo.*
 
-    val source = SourceFile.virtual(uri, sourceCode)
+    val source = SourceFile.virtual(uri.toString, sourceCode)
     val previousCtx = myCtx
     try {
       val reporter =
@@ -103,7 +103,7 @@ class InteractiveDriver(
 
       myOpenedFiles(uri) = source
 
-      run.compileSources(List(source))
+      run.compileUnits(List(CompilationUnit(source.path, sourceCode)))
       run.printSummary()
       val ctxRun = ctx.run.nn
       val unit = if ctxRun.units.nonEmpty then ctxRun.units.head else ctxRun.suspendedUnits.head

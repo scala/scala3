@@ -39,10 +39,8 @@ object SyntaxHighlighting {
     def freshCtx = ctx.fresh.setReporter(Reporter.NoReporter)
     if (in.isEmpty || ctx.settings.color.value == "never") in
     else {
-      val source = SourceFile.virtual(VirtualSourceName, in)
-
       given Context = freshCtx
-        .setCompilationUnit(CompilationUnit(source, mustExistIfNotNull = false)(using freshCtx))
+        .setCompilationUnit(CompilationUnit(VirtualSourceName, in))
 
       val colorAt = Array.fill(in.length)(NoColor)
 
@@ -61,7 +59,7 @@ object SyntaxHighlighting {
       final case class IdentToken(start: Int, end: Int, name: Name, prevToken: Token)
       val identTokens = ArrayBuffer[IdentToken]()
 
-      val scanner = new Scanner(source)
+      val scanner = new Scanner(ctx.compilationUnit.source)
       var prevToken: Token = EMPTY
       while (scanner.token != EOF) {
         val start = scanner.offset
@@ -208,7 +206,7 @@ object SyntaxHighlighting {
       }
 
       ctx.handleRecursive("syntax highlighting", () => in):
-        val parser = new Parser(source)
+        val parser = new Parser(ctx.compilationUnit.source)
         val trees = parser.blockStatSeq(outermost = true)
         TreeHighlighter.highlight(trees)
 

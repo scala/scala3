@@ -2,36 +2,36 @@ package dotty.tools
 package dotc
 package fromtasty
 
-import io.{JarArchive, AbstractFile, Path, FileExtension}
+import nio.*
 import core.Contexts.*
-import core.Decorators.em
-import java.io.File
+import dotty.tools.dotc.util.SourceFile
 
 class TASTYRun(comp: Compiler, ictx: Context) extends Run(comp, ictx) {
-  override def compile(files: List[AbstractFile]): Unit = {
+  override def compile(files: List[File]): Unit = {
     val units = tastyUnits(files)
     compileUnits(units)
   }
 
-  private def tastyUnits(files: List[AbstractFile]): List[TASTYCompilationUnit] =
+  private def tastyUnits(files: List[File]): List[TASTYCompilationUnit] =
     val fromTastyIgnoreList = ctx.settings.YfromTastyIgnoreList.value.toSet
     // Resolve class names of tasty and jar files
-    val classNames = files.flatMap { file =>
-      file.ext match
-        case FileExtension.Jar =>
-          JarArchive.open(Path(file.path))
-            .deepIterator
-            .filter(_.ext.isTasty)
-            .map(_.path.stripPrefix("/")) // change paths from absolute to relative
-            .filter(p => !fromTastyIgnoreList(p.replace("/", File.separator)))
-            .map(e => e.stripSuffix(".tasty").replace("/", "."))
-            .toList
-        case FileExtension.Tasty => TastyFileUtil.getClassName(file)
-        case FileExtension.Betasty if ctx.withBestEffortTasty =>
-          TastyFileUtil.getClassName(file, withBestEffortTasty = true)
-        case _ =>
-          report.error(em"File extension given to TASTY compiler is not `tasty` or `jar`: ${file.path}")
-          Nil
+    files.flatMap { file =>
+      if file.extension.isJar then
+        val jarContainer = FileContainer.getFromFile(file, ctx.settings.javaOutputVersion.value, ctx.settings.XjarCompressionLevel.value).get
+        jarContainer
+          .recursiveEntries
+          .collect{ case f: File if f.extension.isTasty => (f, f.pathRelativeTo(jarContainer).stripPrefix("/")) }
+          .filter((_, p) => !fromTastyIgnoreList(p.replace('/', FileSystemEntry.separator)))
+          .map((f, e) => new TASTYCompilationUnit(e.stripSuffix(".tasty").replace('/', '.'), SourceFile.fromFile(f)))
+          .toList
+      else if file.extension.isTasty then
+        TastyFileUtil.getClassName(file)
+          .map(cn => new TASTYCompilationUnit(cn, SourceFile.fromFile(file)))
+      else if file.extension.isBetasty && ctx.withBestEffortTasty then
+        TastyFileUtil.getClassName(file, withBestEffortTasty = true)
+          .map(cn => new TASTYCompilationUnit(cn, SourceFile.fromFile(file)))
+      else
+        report.error(s"File extension given to TASTY compiler is not `tasty` or `jar`: ${file.path}")
+        Nil
     }
-    classNames.map(new TASTYCompilationUnit(_))
 }
