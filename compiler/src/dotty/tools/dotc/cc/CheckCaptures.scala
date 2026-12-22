@@ -1145,6 +1145,10 @@ class CheckCaptures extends Recheck, SymTransformer:
             && !qualType.hasBoxedCapset
             && !resultType.hasBoxedCapset
             && !meth.isConstructor
+            && !meth.needsResultRefinement
+              // The result of a synthetic `apply` or `copy` is refined like the
+              // result of a constructor, see `instantiate`. Its captures come from
+              // the created instance, not from the qualifier or the arguments.
             && !resultType.captureSet.containsResultCapability
 
             && qualCaptures.mightSubcapture(refs)
