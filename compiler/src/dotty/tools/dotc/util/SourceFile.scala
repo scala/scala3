@@ -55,6 +55,7 @@ abstract class SourceFile extends interfaces.SourceFile {
   override def content(): Array[Char] =
     initialize(cachedCharArrayContent, cachedCharArrayContent = _, textContent().toCharArray)
 
+  @deprecated("Do not use java.io.")
   override def jfile: java.util.Optional[java.io.File] =
     try
       val f = new java.io.File(path)
@@ -149,17 +150,15 @@ abstract class SourceFile extends interfaces.SourceFile {
   /** Convert offset to line in this source file
    * Lines are numbered from 0
    */
-  def offsetToLine(offset: Int): Int = {
+  def offsetToLine(offset: Int): Int =
     lastLine = Util.bestFit(lineIndices, lineIndices.length, offset, lastLine)
     if (offset >= length) lastLine -= 1 // compensate for the sentinel
     lastLine
-  }
 
   /** The index of the first character of the line containing position `offset` */
-  def startOfLine(offset: Int): Int = {
+  def startOfLine(offset: Int): Int =
     require(offset >= 0)
     lineToOffset(offsetToLine(offset))
-  }
 
   /** The start index of the line following the one containing position `offset` */
   def nextLine(offset: Int): Int =
@@ -173,13 +172,12 @@ abstract class SourceFile extends interfaces.SourceFile {
       textContent.substring(startOfLine(offset), nextLine(offset))
 
   /** The column corresponding to `offset`, starting at 0 */
-  def column(offset: Int): Int = {
+  def column(offset: Int): Int =
     val idx = startOfLine(offset)
     offset - idx
-  }
 
   /** The padding of the column corresponding to `offset`, includes tabs */
-  def startColumnPadding(offset: Int): String = {
+  def startColumnPadding(offset: Int): String =
     var idx = startOfLine(offset)
     val pad = new StringBuilder
     val text = textContent()
@@ -188,15 +186,28 @@ abstract class SourceFile extends interfaces.SourceFile {
       idx += 1
     }
     pad.result()
-  }
 
-  override def toString: String = path
+  override def toString: String =
+    s"<source file at $path>"
 }
 
 object SourceFile {
   implicit def fromContext(using Context): SourceFile = ctx.source
 
-  /** A source file with the given content. */
+  /** Creates a source file from the given Scala or Tasty file. */
+  def fromFile(file: File)(using Context): SourceFile =
+    if file.extension.isScala || file.extension.isJava then
+      new CodeSourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value))
+    else if file.extension.isTasty || file.extension.isBetasty then
+      new TastySourceFile(file, ctx.settings.sourceroot.value)
+    else
+      throw new AssertionError(s"SourceFile.fromFile called with unknown file type. File name: '${file.name}'")
+
+  /** Creates a source file from the given path, assumed to not exist on disk. */
+  def missing(path: String): SourceFile =
+    new MissingSourceFile(path)
+
+  /** Creates a source file with the given path and content, optionally marked as maybe incomplete. */
   def virtual(path: String, content: String, maybeIncomplete: Boolean = false): SourceFile =
     new VirtualSourceFile(path, content, maybeIncomplete)
 
@@ -218,7 +229,7 @@ object SourceFile {
       file.pathRelativeTo(sourceRoot).replace(FileSystemEntry.separator, '/')
 
     override def equals(obj: Any): Boolean = obj match
-      case other: ScalaSourceFile => file == other.file
+      case other: FileBasedSourceFile => file == other.file
       case _ => false
 
     override def hashCode(): Int =
@@ -238,35 +249,38 @@ object SourceFile {
       path
 
     override def equals(obj: Any): Boolean = obj match
-      case other: VirtualSourceFile => path == other.path
+      case other: PathBasedSourceFile => path == other.path
       case _ => false
 
     override def hashCode(): Int =
       path.hashCode()
   }
 
-  /** A .scala file that the compiler can read. */
-  private final class ScalaSourceFile(file: File, sourceRoot: FileContainer, codec: Codec) extends FileBasedSourceFile(file, sourceRoot) {
+
+  /** .scala or .java file that the compiler can read. */
+  private final class CodeSourceFile(file: File, sourceRoot: FileContainer, codec: Codec) extends FileBasedSourceFile(file, sourceRoot) {
     private var cachedTextContent: String | Null = null
 
     override def textContent(): String =
       initialize(cachedTextContent, cachedTextContent = _, file.readText(codec))
   }
 
-  /** A virtual source file, uniquely identified by a path. */
-  private final class VirtualSourceFile(path: String, override val textContent: String, override val maybeIncomplete: Boolean) extends PathBasedSourceFile(path) {
-  }
-
-  /** A .tasty or .betasty file that the compiler can read. */
+  /** .tasty or .betasty file that the compiler can read. */
   private final class TastySourceFile(file: File, sourceRoot: FileContainer) extends FileBasedSourceFile(file, sourceRoot) {
     override def hasContent: Boolean = false
     override def textContent(): String = ""
   }
 
-  /** A source file whose existence is implied by a position in TASTY, but that the compiler has no access to. */
+  /** Source file whose existence is implied by a position in TASTY, but that the compiler has no access to. */
   private final class MissingSourceFile(path: String) extends PathBasedSourceFile(path) {
     override def hasContent: Boolean = false
     override def textContent(): String = ""
+  }
+
+  /** Source file that only exists in memory, uniquely identified by a path.
+   *  (This one technically could be replaced by ScalaSourceFile with a virtual file, but parts of the compiler tests depend on specific paths,
+   *   e.g., we must be able to create a virtual source file with an exact path that happens to also exist on disk) */
+  private final class VirtualSourceFile(path: String, override val textContent: String, override val maybeIncomplete: Boolean) extends PathBasedSourceFile(path) {
   }
 }
 

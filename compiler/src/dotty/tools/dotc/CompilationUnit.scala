@@ -6,7 +6,7 @@ import Contexts.*
 import SymDenotations.ClassDenotation
 import Symbols.*
 import Comments.Comment
-import util.{FreshNameCreator, SourceFile, NoSource}
+import util.{FreshNameCreator, SourceFile, NoSourceFile}
 import util.Spans.Span
 import ast.{tpd, untpd}
 import tpd.{Tree, TreeTraverser}
@@ -27,14 +27,14 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
 
   var tpdTree: tpd.Tree = tpd.EmptyTree
 
-  private val myIsJava: Boolean = source.ext.isJava // `source` and `ext` are immutable, so cache the answer
+  private val myIsJava: Boolean = source.extension.isJava // `source` and `extension` are immutable, so cache the answer
 
   /** Is this the compilation unit of a Java file */
   def isJava: Boolean = myIsJava
 
   /** Is this the compilation unit of a Java file, or TASTy derived from a Java file */
   def typedAsJava: Boolean =
-    val ext = source.ext
+    val ext = source.extension
     ext.isJava || ext.isTasty && tastyInfo.exists(_.attributes.isJava)
 
   def tastyInfo: Option[TastyInfo] =
@@ -146,7 +146,7 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
     myAssignmentSpans.nn
 }
 
-@sharable object NoCompilationUnit extends CompilationUnit(NoSource, info = null) {
+@sharable object NoCompilationUnit extends CompilationUnit(NoSourceFile, info = null) {
 
   override def isJava: Boolean = false
 
@@ -164,7 +164,7 @@ object CompilationUnit {
   def apply(clsd: ClassDenotation, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
     val compilationUnitInfo = clsd.symbol.compilationUnitInfo.nn
     val file = compilationUnitInfo.associatedFile
-    apply(SourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value)), unpickled, forceTrees, compilationUnitInfo)
+    apply(if file == null then NoSourceFile else SourceFile.fromFile(file), unpickled, forceTrees, compilationUnitInfo)
 
   /** Make a compilation unit, given picked bytes and unpickled tree */
   def apply(source: SourceFile, unpickled: Tree, forceTrees: Boolean, info: CompilationUnitInfo)(using Context): CompilationUnit = {

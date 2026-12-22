@@ -27,7 +27,7 @@ import Variances.Variance
 import reporting.Message
 import collection.mutable
 import nio.*
-import util.{SourceFile, NoSource, Property, SourcePosition, SrcPos, EqHashMap, WrappedSourceFile}
+import util.{SourceFile, NoSourceFile, Property, SourcePosition, SrcPos, EqHashMap, WrappedSourceFile}
 
 import scala.annotation.internal.sharable
 import config.Printers.typr
@@ -161,7 +161,7 @@ object Symbols extends SymUtils {
 
     /** Does this symbol come from a currently compiled source file? */
     final def isDefinedInCurrentRun(using Context): Boolean =
-      span.exists && defRunId == ctx.runId && associatedFileMatches(ctx.run.nn.files.contains)
+      span.exists && defRunId == ctx.runId && associatedFileMatches(f => ctx.run.nn.files.contains(f.path))
 
     /** Is this symbol valid in the current run and has an associated file that is
       * not a binary file. e.g. This will return true for
@@ -311,19 +311,19 @@ object Symbols extends SymUtils {
 
     final def source(using Context): SourceFile = {
       def valid(src: SourceFile): SourceFile =
-        if (src.exists && !isScalaBinary(src.ext)) src
-        else NoSource
+        if (src.exists && !isScalaBinary(src.extension)) src
+        else NoSourceFile
 
-      if (!denot.exists) NoSource
+      if (!denot.exists) NoSourceFile
       else
         valid(defTree.source) match {
-          case NoSource =>
+          case NoSourceFile =>
             valid(denot.owner.source) match {
-              case NoSource =>
+              case NoSourceFile =>
                 this match {
                   case cls: ClassSymbol      => valid(cls.sourceOfClass)
                   case _ if denot.is(Module) => valid(denot.moduleClass.source)
-                  case _ => NoSource
+                  case _ => NoSourceFile
                 }
               case src => src
             }
@@ -752,7 +752,7 @@ object Symbols extends SymUtils {
       if compUnitInfo != null || this.is(Package) || this.owner.is(Package) then compUnitInfo
       else super.compilationUnitInfo
 
-    private var mySource: SourceFile = NoSource
+    private var mySource: SourceFile = NoSourceFile
 
     final def sourceOfClass(using Context): SourceFile = atPhaseNoLater(flattenPhase) {
       if !mySource.exists && !denot.is(Package) then
@@ -771,8 +771,8 @@ object Symbols extends SymUtils {
               denot.topLevelClass.unforcedAnnotation(defn.SourceFileAnnot) match
                 case Some(sourceAnnot) => sourceAnnot.argumentConstant(0) match
                   case Some(Constant(path: String)) => ctx.getSource(path)
-                  case _ => NoSource
-                case _ => NoSource
+                  case _ => NoSourceFile
+                case _ => NoSourceFile
             }
       mySource
     }
@@ -813,7 +813,7 @@ object Symbols extends SymUtils {
   end ClassSymbol
 
   @sharable object NoSymbol extends Symbol(NoCoord, 0, 0) {
-    override def compilationUnitInfo(using Context): CompilationUnitInfo | Null = CompilationUnitInfo(NoSource.file)
+    override def compilationUnitInfo(using Context): CompilationUnitInfo | Null = CompilationUnitInfo(null)
     override def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation = NoDenotation
   }
 

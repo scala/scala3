@@ -33,14 +33,14 @@ abstract class File extends FileSystemEntry:
   @stableNull private var cachedNameWithoutExtension: String | Null = null
 
   /** Name of the file without the extension nor the period. */
-  def nameWithoutExtension: String =
+  final def nameWithoutExtension: String =
     if cachedNameWithoutExtension == null then
       val idx = name.lastIndexOf('.')
       cachedNameWithoutExtension = if idx == -1 then name else name.substring(0, idx)
     cachedNameWithoutExtension
 
   /** Extension of this file. */
-  def extension: FileExtension =
+  final def extension: FileExtension =
     FileExtension(name)
 
   /** Timestamp at which this file was last modified. Arbitrary but comparable across entries. */

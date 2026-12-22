@@ -1935,7 +1935,7 @@ class TreeUnpickler(reader: TastyReader,
       if (!path.isEmpty) {
         val sourceFile = ctx.getSource(path)
         posUnpicklerOpt match
-          case Some(posUnpickler) if !sourceFile.initialized =>
+          case Some(posUnpickler) =>
             sourceFile.setLineIndicesFromLineSizes(posUnpickler.lineSizes)
           case _ =>
         pickling.println(i"source change at $addr: $path")

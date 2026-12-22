@@ -56,7 +56,7 @@ object Profile:
 
     private def curInfo(using Context): Profile.Info =
       val unit: CompilationUnit | Null = ctx.compilationUnit
-      if unit == null || unit.source.file == null then junkInfo else unitProfile(unit)
+      if unit == null || !unit.source.hasContent then junkInfo else unitProfile(unit)
 
     def unitProfile(unit: CompilationUnit): Profile.Info =
       pinfo.getOrElseUpdate(unit, new Profile.Info(details))
@@ -108,9 +108,8 @@ object Profile:
         val layout = printHeader(sourceNameWidth)
         val agg = new Profile.Info(details)
         for unit <- units do
-          val file = unit.source.file
           val info = unitProfile(unit)
-          printInfo(layout, unit.source.name, info, if file == null then "<no file>" else file.parent.path)
+          printInfo(layout, unit.source.name, info, unit.source.path)
           agg.lineCount += info.lineCount
           agg.tokenCount += info.tokenCount
           agg.tastySize += info.tastySize
@@ -137,9 +136,8 @@ object Profile:
           val info = methProfile.unitProfile(unit)
           info.lineCount += 1
           info.tastySize = size
-          val file = meth.source.file
           val header = s"%-${sourceNameWidth}s %-${methNameWidth}s".format(meth.source.name, meth.name)
-          printInfo(layout, header, info, if file == null then "<no file>" else file.parent.path)
+          printInfo(layout, header, info, unit.source.path)
 
       val agg = printAndAggregateSourceInfos()
       if details > 0 then printDetails(agg)

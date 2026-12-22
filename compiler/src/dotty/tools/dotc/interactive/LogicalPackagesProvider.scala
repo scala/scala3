@@ -21,7 +21,7 @@ class LogicalPackagesProvider(sourcePath: String) {
    */
   def root(using Context): LogicalPackage =
     val pkg: ParsedLogicalPackage = newPackage()
-    val sourceRoots = allSources(sourcePath).map(f => SourceFile(f, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value)))
+    val sourceRoots = allSources(sourcePath).map(SourceFile.fromFile)
     for sourceFile <- sourceRoots do
       try
         parseSourceFile(sourceFile, pkg)
@@ -35,9 +35,9 @@ class LogicalPackagesProvider(sourcePath: String) {
 
   private def parseSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
     val fileName = sourceFile.path
-    if sourceFile.ext.isScala then
+    if sourceFile.extension.isScala then
       parseScalaSourceFile(sourceFile, rootPackage)
-    else if sourceFile.ext.isJava then
+    else if sourceFile.extension.isJava then
       parseJavaSourceFile(sourceFile, rootPackage)
 
   private def parseScalaSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =

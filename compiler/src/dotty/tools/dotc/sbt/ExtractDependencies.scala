@@ -89,9 +89,7 @@ object ExtractDependencies {
    */
   def classNameAsString(sym: Symbol)(using Context): String =
     def isJava(sym: Symbol)(using Context): Boolean =
-      Option(sym.source) match
-        case Some(src) if src.file != null => src.file.extension.isJava
-        case _                             => false
+      sym.source.extension.isJava
     def classNameAsString0(sym: Symbol)(using Context): String =
       sym.fullName.stripModuleClassSuffix.toString
     def javaClassNameAsString(sym: Symbol)(using Context): String =
@@ -547,7 +545,7 @@ class DependencyRecorder {
     val fromClassName = classNameAsString(fromClass)
     val sourceFile = ctx.compilationUnit.source
 
-    /**For a `.tasty` file, constructs a sibling class to the `jpath`.
+    /**For a `.tasty` file, constructs a sibling class to the path.
      * Does not validate if it exists as a real file.
      *
      * Because classpath scanning looks for tasty files first, `dep.fromClass` will be

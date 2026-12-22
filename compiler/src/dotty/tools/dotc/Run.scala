@@ -69,7 +69,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
 
   private var myUnits: List[CompilationUnit] = Nil
   private var myUnitsCached: List[CompilationUnit] = Nil
-  private var myFiles: Set[File] = Set.empty
+  private var myFiles: Set[String] = Set.empty
 
   // `@nowarn` annotations by source file, populated during typer
   private val mySuppressions: mutable.LinkedHashMap[SourceFile, ListBuffer[Suppression]] = mutable.LinkedHashMap.empty
@@ -87,7 +87,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
       if oldRun != null then
         mySuspendedMessages ++= oldRun.mySuspendedMessages
 
-    def suppressionsComplete(source: SourceFile) = source == NoSource || mySuppressionsComplete(source)
+    def suppressionsComplete(source: SourceFile) = source == NoSourceFile || mySuppressionsComplete(source)
 
     def addSuspendedMessage(warning: Warning) =
       mySuspendedMessages.getOrElseUpdate(warning.pos.source, mutable.LinkedHashSet.empty) += warning
@@ -190,15 +190,15 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
                     |
                     |To fix this, place macros in one set of files and their callers in another.$enableXprintSuspensionHint""")
 
-  /** The files currently being compiled (active or suspended).
+  /** The file paths currently being compiled (active or suspended).
    *  This may return different results over time.
    *  These files do not have to be source files since it's possible to compile
    *  from TASTY.
    */
-  def files: Set[File] = {
+  def files: Set[String] = {
     if (myUnits ne myUnitsCached) {
       myUnitsCached = myUnits
-      myFiles = (myUnits ++ suspendedUnits).map(_.source.file).collect{ case f: File => f }.toSet
+      myFiles = (myUnits ++ suspendedUnits).map(_.source.path).toSet
     }
     myFiles
   }
@@ -498,7 +498,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
    *  `rootTreeOrProvider`.
    */
   def lateCompile(file: File, typeCheck: Boolean)(using Context): Unit =
-    if (!files.contains(file) && !lateFiles.contains(file)) {
+    if (!files.contains(file.path) && !lateFiles.contains(file)) {
       lateFiles += file
 
       val unit = CompilationUnit(ctx.getSource(file))

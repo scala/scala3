@@ -6,7 +6,7 @@ import core.*
 import Types.*, Contexts.*, Constants.*, Names.*, Flags.*
 import dotty.tools.dotc.typer.ProtoTypes
 import Symbols.*, StdNames.*, Trees.*
-import util.{Property, SourceFile, NoSource}
+import util.{Property, SourceFile, NoSourceFile}
 import util.Spans.Span
 import annotation.constructorOnly
 import annotation.internal.sharable
@@ -173,7 +173,7 @@ object untpd extends Trees.Instance[Untyped] with UntypedTreeInfo {
    */
   case class InLambdaTypeTree(isResult: Boolean, tpFun: (List[TypeSymbol], List[TermSymbol]) => Type)(implicit @constructorOnly src: SourceFile) extends Tree
 
-  @sharable object EmptyTypeIdent extends Ident(tpnme.EMPTY)(using NoSource), WithoutTypeOrPos[Untyped] {
+  @sharable object EmptyTypeIdent extends Ident(tpnme.EMPTY)(using NoSourceFile), WithoutTypeOrPos[Untyped] {
     override def isEmpty: Boolean = true
   }
 

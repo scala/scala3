@@ -9,7 +9,7 @@ import TastyBuffer.*
 
 import ast.*
 import Trees.WithLazyFields
-import util.{SourceFile, NoSource}
+import util.{SourceFile, NoSourceFile}
 import core.*
 import Annotations.*, Decorators.*
 import collection.mutable
@@ -143,10 +143,10 @@ object PositionPickler:
       case _ =>
     }
     for (root <- roots)
-      traverse(root, NoSource)
+      traverse(root, NoSourceFile)
 
     for annotTree <- typeAnnots do
-      traverse(annotTree, NoSource)
+      traverse(annotTree, NoSourceFile)
   end picklePositions
 end PositionPickler
 

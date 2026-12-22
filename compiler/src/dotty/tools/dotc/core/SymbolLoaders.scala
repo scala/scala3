@@ -13,7 +13,7 @@ import NameOps.*
 import StdNames.*
 import classfile.ClassfileParser
 import Decorators.*
-import util.{NoSourcePosition, Stats}
+import util.{NoSourceFile, NoSourcePosition, Stats}
 import reporting.{Diagnostic, Message, trace}
 import ast.desugar
 
@@ -524,7 +524,7 @@ class TastyLoader(tastyFile: File) extends SymbolLoader {
     handleUnpicklingExceptions:
       val (classRoot, moduleRoot) = rootDenots(root.asClass)
       if (!isBestEffortTasty || ctx.withBestEffortTasty) then
-        unpickler.enter(roots = Set(classRoot, moduleRoot, moduleRoot.sourceModule))(using ctx.withSource(util.NoSource))
+        unpickler.enter(roots = Set(classRoot, moduleRoot, moduleRoot.sourceModule))(using ctx.withSource(NoSourceFile))
         if mayLoadTreesFromTasty || isBestEffortTasty then
           classRoot.classSymbol.rootTreeOrProvider = unpickler
           moduleRoot.classSymbol.rootTreeOrProvider = unpickler

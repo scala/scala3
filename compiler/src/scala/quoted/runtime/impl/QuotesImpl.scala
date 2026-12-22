@@ -3406,10 +3406,8 @@ class QuotesImpl private (using val ctx: Context) extends Quotes, QuoteUnpickler
 
     given SourceFileMethods: SourceFileMethods with
       private def jfile(src: SourceFile): Option[java.io.File] =
-        if src.file == null then None
-        else
-          try Some(new java.io.File(src.path))
-          catch case _: Exception => None
+        try Some(new java.io.File(src.path))
+        catch case _: Exception => None
 
       extension (self: SourceFile)
         @deprecated("This will return `null` for files that are not on disk, such as in an IDE or in the REPL.", "3.9.0")

@@ -14,7 +14,7 @@ import Uniques.*
 import ast.Trees.*
 import Flags.ParamAccessor
 import ast.untpd
-import util.{NoSource, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile}
+import util.{NoSourceFile, SimpleIdentityMap, SourceFile, SrcPos, Store, WrappedSourceFile}
 import typer.{Implicits, ImportInfo, Nullables, SearchHistory, SearchRoot, TypeAssigner, Typer}
 import inlines.Inliner
 import inlines.TraitInlines.InlineTraitState
@@ -269,7 +269,7 @@ object Contexts {
     /** SourceFile corresponding to given file, memoized */
     def getSource(file: File): SourceFile =
       util.Stats.record("Context.getSource")
-      base.sources.getOrElseUpdate(file.path, SourceFile(file, settings.sourceroot.value, Codec(settings.encoding.value)))
+      base.sources.getOrElseUpdate(file.path, SourceFile.fromFile(file))
 
     /** SourceFile with given path, memoized */
     def getSource(path: String): SourceFile =
@@ -277,17 +277,17 @@ object Contexts {
       base.sources.getOrElseUpdate(path, {
         try
           getFile(path) match
-            case Some(f2) =>
-              SourceFile(f2, settings.sourceroot.value, Codec(settings.encoding.value))
+            case Some(f) =>
+              SourceFile.fromFile(f)
             case None =>
               if settings.sourceroot.value.getContainer(path).orElse(FileContainer.getOnDisk(path)).nonEmpty then
                 report.error(em"expected file, received directory '$path'")
-                NoSource
+                NoSourceFile
               else
-                SourceFile(null, settings.sourceroot.value, Codec(settings.encoding.value))
+                SourceFile.missing(path)
         catch case ex: Exception =>
           report.error(em"invalid file path: ${ex.getMessage}")
-          NoSource
+          NoSourceFile
       })
 
     private var related: SimpleIdentityMap[Phase | SourceFile, Context] | Null = null
@@ -826,7 +826,7 @@ object Contexts {
       c._tree = untpd.EmptyTree
       c._moreProperties = Map(MessageLimiter -> MessageLimiter.Default())
       c._scope = EmptyScope
-      c._source = NoSource
+      c._source = NoSourceFile
       c._store = initialStore
           .updated(settingsStateLoc, settingsGroup.defaultState)
           .updated(notNullInfosLoc, Nil)
@@ -948,7 +948,7 @@ object Contexts {
   @sharable val NoContext: Context = new FreshContext(null.asInstanceOf[ContextBase]) {
     override val implicits: ContextualImplicits = new ContextualImplicits(Nil, null, null)(this: @unchecked)
     override val importInfo: ImportInfo | Null = null
-    setSource(NoSource)
+    setSource(NoSourceFile)
   }
 
   /** A context base defines state and associated methods that exist once per

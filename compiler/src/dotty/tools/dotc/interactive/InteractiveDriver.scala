@@ -13,7 +13,6 @@ import core.*, core.Decorators.*
 import Contexts.*, Names.*, NameOps.*, Symbols.*, SymDenotations.*, Trees.*, Types.*
 import reporting.*
 import util.*
-import nio.File
 
 private class InteractiveContextBase(
     sourcePackage: CachedLogicalPackage,
@@ -48,7 +47,7 @@ class InteractiveDriver(
 
   private val lateCompilation: LateCompilation = new LateCompilation:
     def typeCheck(using Context): Boolean = !lazySourcePath
-    override def parsed(file: File, tree: untpd.Tree)(using Context): untpd.Tree =
+    override def parsed(tree: untpd.Tree)(using Context): untpd.Tree =
       transformLateTree(tree)
     override def completeInLaterRuns: Boolean = lazySourcePath
 
@@ -77,7 +76,7 @@ class InteractiveDriver(
 
   private val compiler: Compiler = new InteractiveCompiler
 
-  private val myOpenedFiles = new mutable.LinkedHashMap[URI, SourceFile].withDefaultValue(NoSource)
+  private val myOpenedFiles = new mutable.LinkedHashMap[URI, SourceFile].withDefaultValue(NoSourceFile)
   def openedFiles: Map[URI, SourceFile] = myOpenedFiles
 
   private val myOpenedTrees = new mutable.LinkedHashMap[URI, List[SourceTree]].withDefaultValue(Nil)
@@ -88,7 +87,7 @@ class InteractiveDriver(
 
   initialize()
 
-  def run(uri: URI, sourceCode: String): List[Diagnostic] = run(uri, SourceFile.virtual(uri, sourceCode))
+  def run(uri: URI, sourceCode: String): List[Diagnostic] = run(uri, SourceFile.virtual(uri.toString, sourceCode))
 
   def run(uri: URI, source: SourceFile): List[Diagnostic] = {
     import typer.ImportInfo.*
