@@ -698,10 +698,30 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         .withSpan(tree.span)
         .withAttachmentsFrom(tree)
 
-    /** Collapse a type-test or cast type tree to a fresh `TypeTree` with local capture roots. */
+    /** Box the capturing types that are type arguments of applied types in `tp`,
+     *  as it is done for explicit types in `normalizeCaptures`.
+     */
+    private def boxTypeArgs(tp: Type)(using Context): Type =
+      val tm = new TypeMap:
+        def apply(t: Type) = mapOver(t) match
+          case t1 @ AppliedType(tycon, args)
+          if !defn.isFunctionClass(t1.dealias.typeSymbol) && (t1.dealias eq t1) =>
+            t1.derivedAppliedType(tycon, args.mapConserve(boxArg))
+          case t1 => t1
+        def boxArg(arg: Type): Type =
+          try arg.boxDeeply
+          catch case ex: IllegalCaptureRef => arg
+            // can happen for inferred types of casts that are generated when inlining
+      tm(tp)
+
+    /** Collapse a type-test or cast type tree to a fresh `TypeTree` with local capture roots.
+     *  The type is otherwise not transformed like an explicit type, since it should not
+     *  get capture sets implied by capability classes. But its type arguments are boxed
+     *  so that it can be compared with other types at invariant positions.
+     */
     private def toCastTypeTree(tree: Tree)(using Context): TypeTree =
       val tpt = toTypeTree(tree)
-      tpt.setNuType(globalCapToLocal(tpt.tpe, Origin.TypeArg(tpt.tpe)))
+      tpt.setNuType(boxTypeArgs(globalCapToLocal(tpt.tpe, Origin.TypeArg(tpt.tpe))))
       tpt
 
     /** Collapse `tree` to a fresh `TypeTree`, transform its type, and record it as its `nuType`.
