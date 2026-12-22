@@ -67,10 +67,7 @@ private final case class WorksheetConfiguration(
 
   def compilerSettings: Array[String] =
     val (configured, remaining) = WorksheetOptions.withoutClasspath(scalacOptions)
-    val entries =
-      (classpath.map(_.toString)
-        ::: configured
-        ::: WorksheetConfiguration.supportClasspath.map(_.toString)).distinct
+    val entries = (classpath.map(_.toString) ::: configured).distinct
     val classpathSettings =
       if entries.isEmpty then "-usejavacp" :: Nil
       else "-classpath" :: entries.mkString(File.pathSeparator) :: Nil
@@ -78,21 +75,6 @@ private final case class WorksheetConfiguration(
 
 private object WorksheetConfiguration:
   val default: WorksheetConfiguration = WorksheetConfiguration(Nil, Nil, 120)
-
-  val supportClasspath: List[Path] =
-    List(
-      classOf[WorksheetDriver],
-      classOf[dotty.tools.dotc.Compiler],
-      classOf[dotty.tools.dotc.interfaces.Diagnostic],
-      classOf[scala.deriving.Mirror],
-      classOf[scala.Option[?]]
-    ).flatMap(classpathEntry).distinct
-
-  private def classpathEntry(clazz: Class[?]): Option[Path] =
-    Option(clazz.getProtectionDomain)
-      .flatMap(domain => Option(domain.getCodeSource))
-      .flatMap(source => Option(source.getLocation))
-      .flatMap(location => Try(Path.of(location.toURI)).toOption)
 
 private final class ApiEvaluationImpl(
     evaluatedDiagnostics: JavaList[ApiDiagnostic],

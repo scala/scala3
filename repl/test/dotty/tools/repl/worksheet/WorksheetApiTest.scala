@@ -155,12 +155,11 @@ class WorksheetApiTest:
       evaluator.shutdown()
 
   @Test def keepsAConfiguredClasspathOption(): Unit =
-    val configured = java.nio.file.Path.of(System.getProperty("java.io.tmpdir"))
-    val jar = java.nio.file.Path.of(
-      classOf[interfaces.EvaluatedWorksheet].getProtectionDomain.getCodeSource.getLocation.toURI
-    )
+    val configured = List("java.io.tmpdir", "dotty.tests.classes.scalaLibrary").map(key =>
+      java.nio.file.Path.of(System.getProperty(key)))
+    val jar = java.nio.file.Path.of(System.getProperty("dotty.tests.classes.dottyInterfaces"))
     val evaluator = new WorksheetDriver()
-      .withScalacOptions(java.util.List.of("-classpath", configured.toString))
+      .withScalacOptions(java.util.List.of("-classpath", configured.mkString(java.io.File.pathSeparator)))
     try
       val result = evaluator.evaluate(
         "configured-classpath.worksheet.scala",
@@ -172,7 +171,7 @@ class WorksheetApiTest:
       checkDiagnostics(result)
       assertEquals("held: String = \"EvaluatedWorksheet\"", result.statements().get(0).details())
       val reported = result.classpath().asScala.toList
-      assertEquals(List(configured, jar), reported)
+      assertEquals(configured :+ jar, reported)
     finally evaluator.shutdown()
 
   @Test def startsACompilerSessionOnlyWhenAWorksheetIsEvaluated(): Unit =
