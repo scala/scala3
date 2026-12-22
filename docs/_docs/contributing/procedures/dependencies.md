@@ -55,8 +55,15 @@ sbt dependencyLockVerify
 ```
 
 Commit `project/dependencies.lock` along with the change. Have a look at its diff: it should only show the artifacts
-you meant to change, and their transitive dependencies. In particular, it should not show the sbt plugins your IDE
-or yourself added to the build: remove them (e.g. `project/metals.sbt`) before regenerating the lock file.
+you meant to change, and their transitive dependencies.
+
+`dependencyLockWrite` fails, rather than pin them, while the build has sbt plugins of your own setup, which the CI
+does not have. Run it without the ones it lists:
+
+- global plugins (e.g. in `~/.sbt/1.0/plugins`): start sbt with `-Dsbt.global.plugins=<an empty directory>`,
+- sbt files added with `--addPluginSbtFile`, as IDEs do: run sbt from a terminal,
+- sbt files of `project/` which git does not track (e.g. `project/metals.sbt`, `project/local-plugins.sbt`): move
+  them out of the way.
 
 The lock file is not meant to be edited by hand.
 
@@ -93,3 +100,6 @@ which has tests:
 ```bash
 scala-cli test project/scripts/dependencyLock.test.scala
 ```
+
+`project/scripts/dependencyLockCmdTests` checks, with sbt, that `dependencyLockWrite` does not pin the sbt plugins of
+a contributor's own setup.
