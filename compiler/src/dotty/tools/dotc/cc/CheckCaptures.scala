@@ -2518,6 +2518,12 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  during pickling.
      */
     object rememberInferred extends TreeTraverser:
+
+      /** Map symbol to the cc-inferred result type or self type in its definition tree
+       *  that needs to be pickled with it.
+       */
+      val inferredType: EqHashMap[Symbol, Type] = new EqHashMap()
+
       /** Record the use set of the class or constructor defined by `tree`, if it
        *  was inferred. References to the class itself or to its members are dropped,
        *  since they would make the type of an object refer to itself when it is
@@ -2551,11 +2557,27 @@ class CheckCaptures extends Recheck, SymTransformer:
         val elems = useElems ++ fieldElems
         if elems.nonEmpty then
           val refs = elems.map(_.toType).reduce(OrType(_, _, soft = false))
-          ccState.inferredRetains(sym) = RetainingAnnotation(defn.RetainsAnnot, refs)
+          val annots = sym.annotations.addRetains(RetainingAnnotation(defn.RetainsAnnot, refs))
+          // Copy the denotation after this phase, where infos have snapped back
+          atPhase(thisPhase.next):
+            sym.copySymDenotation(annotations = annots).installAfter(thisPhase)
+
+      /** Record the self type of class `cls` with template `impl` if `impl` declares
+       *  a self name without a type, as in `class C { self => ... }`, and capture
+       *  checking has added a capture set to the self type. Otherwise the class
+       *  would be unpickled with an explicit pure self type, which means its
+       *  subclasses in other compilation units could not capture anything.
+       */
+      def rememberSelfType(cls: ClassSymbol, impl: Template)(using Context): Unit =
+        if impl.self.tpt.isInstanceOf[InferredTypeTree] && !cls.is(ModuleClass) then
+          cls.classInfo.selfType match
+            case selfType @ CapturingType(_, refs) if !refs.elems.isEmpty =>
+              inferredType(cls) = selfType
+            case _ =>
 
       /** Reverse the map in Setup which mapped a possibly annotated by-name type
-       *  to a ContextFunction0. By-name types are restored where Setup mapped them:
-       *  in the parameter types of method types and of function types.
+       *  to a ContextFunction0. Every type `() ?=> T` is mapped back to `=> T`. That's
+       *  safe since `() ?=> T` is not a legal type in source, so it must come from Setup.
        */
       def revertSetup(using Context) = new TypeMap:
 
@@ -2584,8 +2606,6 @@ class CheckCaptures extends Recheck, SymTransformer:
               case _ => NoType
           case _ => NoType
 
-        def mapParam(tp: Type): Type = toByName(tp).orElse(this(tp))
-
         /** The method types whose result types are currently mapped and that
          *  bind `fresh` capabilities in these result types.
          */
@@ -2603,42 +2623,32 @@ class CheckCaptures extends Recheck, SymTransformer:
           case c: DerivedCapability => super.mapCapability(c)
           case _ => c
 
-        def apply(t: Type): Type = t match
-          case defn.RefinedFunctionOf(rinfo: MethodType) =>
-            // Rebuild the function type from its `apply` method (parent types are
-            // non-hygienic at cc and should be ignorted). Revert to non-dependent
-            // function type if all parameter names are synthetic and the method type is
-            // non-dependent.
-            this(rinfo).toFunctionType(alwaysDependent = !rinfo.allParamNamesSynthetic)
-          case t: MethodType =>
-            val paramInfos1 = t.paramInfos.mapConserve(mapParam)
-            val saved = enclBinders
-            if t.marksExistentialScope then enclBinders = enclBinders + t
-            val resType1 = try this(t.resType) finally enclBinders = saved
-            t.derivedLambdaType(paramInfos = paramInfos1, resType = resType1)
-          case t @ AppliedType(tycon, args) if defn.isFunctionSymbol(tycon.typeSymbol) =>
-            val paramArgs = args.init
-            val paramArgs1 = paramArgs.mapConserve(mapParam)
-            val resultArg = args.last
-            val resultArg1 = this(resultArg)
-            if (paramArgs1 eq paramArgs) && (resultArg1 eq resultArg) then t
-            else AppliedType(tycon, paramArgs1 :+ resultArg1)
-          case _ =>
-            mapOver(t)
-      end revertSetup
-
-      /** Record the self type of class `cls` with template `impl` if `impl` declares
-       *  a self name without a type, as in `class C { self => ... }`, and capture
-       *  checking has added a capture set to the self type. Otherwise the class
-       *  would be unpickled with an explicit pure self type, which means its
-       *  subclasses in other compilation units could not capture anything.
-       */
-      def rememberSelfType(cls: ClassSymbol, impl: Template)(using Context): Unit =
-        if impl.self.tpt.isInstanceOf[InferredTypeTree] && !cls.is(ModuleClass) then
-          cls.classInfo.selfType match
-            case selfType @ CapturingType(_, refs) if !refs.elems.isEmpty =>
-              ccState.inferredType(cls) = selfType
+        def apply(t: Type): Type = toByName(t).orElse:
+          t match
+            case defn.RefinedFunctionOf(rinfo: MethodType) =>
+              // Rebuild the function type from its `apply` method (parent types are
+              // non-hygienic at cc and should be ignorted). Revert to non-dependent
+              // function type if all parameter names are synthetic and the method type is
+              // non-dependent.
+              this(rinfo).toFunctionType(alwaysDependent = !rinfo.allParamNamesSynthetic)
+            case t: MethodType =>
+              val paramInfos1 = t.paramInfos.mapConserve(this)
+              val saved = enclBinders
+              if t.marksExistentialScope then enclBinders = enclBinders + t
+              val resType1 = try this(t.resType) finally enclBinders = saved
+              t.derivedLambdaType(paramInfos = paramInfos1, resType = resType1)
+            case t @ RefinedType(parent, rname, rinfo) =>
+              this(rinfo) match
+                case _: ExprType =>
+                  // Drop refinements for by-name parameter accessors, which Setup adds
+                  // in `addCaptureRefinements`. Phases after ElimByName see the accessor
+                  // as a function again, which would not match a by-name refinement.
+                  this(parent)
+                case rinfo1 =>
+                  t.derivedRefinedType(this(parent), rname, rinfo1)
             case _ =>
+              mapOver(t)
+      end revertSetup
 
       def traverse(tree: Tree)(using Context): Unit =
         tree match
@@ -2658,12 +2668,51 @@ class CheckCaptures extends Recheck, SymTransformer:
                 && !Synthetics.isSyntheticCopyMethod(sym)  // case class apply or copy method.
                 && !(tpt.nuType frozen_=:= tpt.tpe)
                 =>
-                  val inferredTp = checkNoPrivateLeaks(sym, revertSetup(tpt.nuType))
-                  ccState.inferredType(sym) = inferredTp
+                  inferredType(sym) = checkNoPrivateLeaks(sym, revertSetup(tpt.nuType))
               case _ =>
           case _ =>
         traverseChildren(tree)
     end rememberInferred
+
+    /** Copy inferred type information back into the original tree and into the
+     *  symbol denotations after the cc phase.
+     */
+    object copyInferred extends TreeTraverser:
+    
+      def updateType(tpt: Tree, tree: Tree)(using Context): Unit = tpt match
+        case tpt: InferredTypeTree =>
+          // Take the symbol only for inferred type trees. Other definitions, such as
+          // those in refinements of type trees, might not have been set up for cc.
+          val sym = tree.symbol
+          for tp <- rememberInferred.inferredType.get(sym) do
+            tpt.overwriteType(tp)
+            updateInfo(sym, tp)
+        case _ =>
+
+      /** Install `tp` as the result type or self type of `sym` after this phase.
+       *  The new info is computed in the same way as in TreeUnpickler, so that the
+       *  symbol has the same info as when it is read from Tasty.
+       */
+      def updateInfo(sym: Symbol, tp: Type)(using Context): Unit =
+        // Copy the denotation after this phase, where infos have snapped back
+        atPhase(thisPhase.next):
+          val newInfo = sym.info match
+            case cinfo: ClassInfo => cinfo.derivedClassInfo(selfInfo = tp)
+            case _ if sym.is(Method) => NamerOps.methodType(sym.paramSymss, tp)
+            case _ => tp
+          sym.copySymDenotation(info = newInfo).installAfter(thisPhase)
+          
+      def traverse(tree: Tree)(using Context): Unit =
+        tree match
+          case tree @ TypeDef(_, impl: Template) =>
+            updateType(impl.self.tpt, tree)
+          case tree: ValOrDefDef =>
+            updateType(tree.tpt, tree)
+          case _ =>
+        // Don't descend into type trees. Definitions in their refinements are not
+        // set up for capture checking, taking their symbols can fail.
+        if !tree.isType then traverseChildren(tree)
+    end copyInferred
 
     private val setup: SetupAPI = thisPhase.prev.asInstanceOf[Setup]
 
@@ -2698,6 +2747,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         setup.freezeInfos()
         ccState.inSepCheck:
           rememberInferred.traverse(ccTree)
+          copyInferred.traverse(unit.tpdTree)
         if ctx.settings.YccDebug.value then
           show(ccTree) // this does not print tree, but makes its variables visible for dependency printing
     end checkUnit

@@ -18,12 +18,6 @@ import Types.Type
 class CCState:
   import CCState.*
 
-  /** Map accessed via `CCState.inferredRetains`, populated by CaptureChecker */
-  private[cc] val inferredRetains: EqHashMap[Symbol, RetainingAnnotation] = new EqHashMap()
-
-  /** Map accessed via `CCState.inferredType`, populated by CaptureChecker */
-  private[cc] val inferredType: EqHashMap[Symbol, Type] = new EqHashMap()
-
   // ------ Error diagnostics -----------------------------
 
   /** Warnings relating to upper approximations of capture sets with
@@ -204,20 +198,5 @@ object CCState:
       ccs.triedCapabilities = tried + c
       try op finally ccs.triedCapabilities = tried
     }
-
-  /** Map symbol to an inferred @retains annotation that needs to be pickled with it.
-   *  We can't put the annotation directly in the symbol since symbol denotations
-   *  snap back after cc.
-   */
-  def inferredRetains(sym: Symbol)(using Context): Option[RetainingAnnotation] =
-    if Phases.checkCapturesPhase.exists then ccState.inferredRetains.get(sym)
-    else None
-
-  /** Map symbol to the cc-inferred result type or self type in its definition tree
-   *  that needs to be pickled with it.
-   */
-  def inferredType(sym: Symbol)(using Context): Option[Type] =
-    if Phases.checkCapturesPhase.exists then ccState.inferredType.get(sym)
-    else None
 
 end CCState

@@ -19,7 +19,6 @@ import collection.mutable
 import reporting.Profile
 import dotty.tools.tasty.TastyFormat.ASTsSection
 import scala.util.control.NonFatal
-import cc.addRetains
 
 class TreePickler(pickler: TastyPickler, attributes: Attributes) {
   val buf: TreeBuffer = new TreeBuffer
@@ -353,13 +352,6 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
     if passesConditionForErroringBestEffortCode(tpt.isType) then pickleTree(tpt)
     else pickleErrorType()
 
-  /** Like `pickleTpt(tpt)` but pick the inferredType of `sym` instead if it exists */
-  def pickleTptOfSym(tpt: Tree, sym: Symbol)(using Context): Unit =
-    val pickledTpt = cc.CCState.inferredType(sym) match
-      case Some(tp) => InferredTypeTree().withType(tp).withSpan(tpt.span)
-      case None => tpt
-    pickleTpt(pickledTpt)
-
   def pickleTreeUnlessEmpty(tree: Tree)(using Context): Unit = {
     if (!tree.isEmpty) pickleTree(tree)
   }
@@ -387,7 +379,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
           pickleParams
           tpt match
             case _: Template | _: Hole => pickleTree(tpt)
-            case _ if tpt.isType => pickleTptOfSym(tpt, sym)
+            case _ if tpt.isType => pickleTpt(tpt)
             case _ if ctx.isBestEffort => pickleErrorType()
           if isOutlinePickle && sym.isTerm && isJavaPickle then
             // TODO: if we introduce outline typing for Scala definitions
@@ -680,7 +672,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
               pickleName(tree.self.name)
 
               if (!tree.self.tpt.isEmpty)
-                pickleTptOfSym(tree.self.tpt, tree.symbol.owner)
+                pickleTree(tree.self.tpt)
               else {
                 if (!tree.self.isEmpty) registerTreeAddr(tree.self)
                 pickleType {
@@ -860,10 +852,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
     if (flags.is(ParamAccessor) && sym.isTerm && !sym.isSetter)
       flags = flags &~ ParamAccessor // we only generate a tag for parameter setters
     pickleFlags(flags, sym.isTerm)
-    // An inferred use set is combined with the `@retains` annotation of a `uses`
-    // clause if there is one, and is added as an annotation of its own otherwise.
-    sym.annotations.addRetains(cc.CCState.inferredRetains(sym))
-      .foreach(pickleAnnotation(sym, mdef, _))
+    sym.annotations.foreach(pickleAnnotation(sym, mdef, _))
   }
 
   def pickleFlags(flags: FlagSet, isTerm: Boolean)(using Context): Unit =

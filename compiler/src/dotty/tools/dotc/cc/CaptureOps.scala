@@ -937,21 +937,18 @@ extension (clss: List[ClassSymbol])
   def commonAncestor(using Context): Symbol =
     if clss.isEmpty then NoSymbol else clss.reduce(greatestClassifier)
 
-/** If ann is a @retains annotation, combine it with the `@retains` annotation in
+/** Combine @retains annotation `ann` with the `@retains` annotation in
  *  annots, or append it if annots does not contain a `@retains` annotation.
  */
 extension (annots: List[Annotation])
-  def addRetains(ann: Option[RetainingAnnotation])(using Context) = ann match
-    case Some(inferred) =>
-      val combinedAnnots = annots.mapConserve:
-        case ann: cc.RetainingAnnotation if ann.symbol == defn.RetainsAnnot =>
-          cc.RetainingAnnotation(defn.RetainsAnnot,
-            OrType(ann.retainedType, inferred.retainedType, soft = false))
-        case ann => ann
-      if combinedAnnots ne annots then combinedAnnots
-      else combinedAnnots :+ inferred
-    case None =>
-      annots
+  def addRetains(retainsAnnot: RetainingAnnotation)(using Context) =
+    val combinedAnnots = annots.mapConserve:
+      case ann: cc.RetainingAnnotation if ann.symbol == defn.RetainsAnnot =>
+        cc.RetainingAnnotation(defn.RetainsAnnot,
+          OrType(ann.retainedType, retainsAnnot.retainedType, soft = false))
+      case ann => ann
+    if combinedAnnots ne annots then combinedAnnots
+    else combinedAnnots :+ retainsAnnot
 
 /** A prototype that indicates selection */
 class PathSelectionProto(val selector: Symbol, val pt: Type, val tree: Tree) extends typer.ProtoTypes.WildcardSelectionProto
