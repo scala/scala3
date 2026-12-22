@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 import dotty.tools.scaladoc.SocialLinks
 
 class SocialLinksTest:

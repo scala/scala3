@@ -1,4 +1,4 @@
-import test._
+import test.*
 
 object Main {
 

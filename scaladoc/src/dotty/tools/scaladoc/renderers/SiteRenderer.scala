@@ -1,10 +1,10 @@
 package dotty.tools.scaladoc
 package renderers
 
-import util.HTML._
-import scala.jdk.CollectionConverters._
+import util.HTML.*
+import scala.jdk.CollectionConverters.*
 import java.net.{URI, URL}
-import dotty.tools.scaladoc.site._
+import dotty.tools.scaladoc.site.*
 import scala.util.Try
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -12,7 +12,7 @@ import java.nio.file.Paths
 import java.nio.file.Path
 import java.nio.file.Files
 import java.io.File
-import scala.util.chaining._
+import scala.util.chaining.*
 import dotty.tools.scaladoc.util.Escape.escapeFilename
 
 case class ResolvedTemplate(template: LoadedTemplate, ctx: StaticSiteContext):

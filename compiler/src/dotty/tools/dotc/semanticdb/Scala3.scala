@@ -9,7 +9,7 @@ import core.Types.{Type, TypeBounds}
 import core.Flags.*
 import core.NameKinds
 import core.StdNames.nme
-import SymbolInformation.{Kind => k}
+import SymbolInformation.{Kind as k}
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.dotc.core.Names.Designator
@@ -55,7 +55,11 @@ private[semanticdb] object Scala3:
             val target =
               if sym.isPackageObject then sym.owner
               else sym
-            nameInSource == target.name.stripModuleClassSuffix.lastPart.toString
+            val name = target.name.stripModuleClassSuffix.lastPart
+            // the source has no `_=` in an assignment `x.w = 1`, and no `unary_` in a prefix operator `-x`
+            nameInSource == name.toString
+            || name.isSetterName && nameInSource == name.getterName.toString
+            || name.startsWith(nme.UNARY_PREFIX.toString) && nameInSource == name.toString.drop(nme.UNARY_PREFIX.length)
         case name: Name =>
           // println(nameInSource)
           // println(name.mangledString)
@@ -234,18 +238,10 @@ private[semanticdb] object Scala3:
           case NameKinds.AnyNumberedName(nme.EMPTY, _) => true
           case _                                       => false
         }
-
-      def isDynamic(using Context): Boolean =
-        name == nme.applyDynamic ||
-        name == nme.selectDynamic ||
-        name == nme.updateDynamic ||
-        name == nme.applyDynamicNamed
   end NameOps
 
   given SymbolOps: AnyRef with
     extension (sym: Symbol)
-
-      def ifExists(using Context): Option[Symbol] = if sym.exists then Some(sym) else None
 
       def isScala2PackageObject(using Context): Boolean =
         sym.name.isScala2PackageObjectName && sym.owner.is(Package) && sym.is(Module)

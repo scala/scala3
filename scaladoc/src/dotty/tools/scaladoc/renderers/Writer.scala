@@ -7,7 +7,7 @@ import java.nio.file.Path
 import java.nio.file.Files
 import java.io.File
 
-import util.HTML._
+import util.HTML.*
 
 // TODO be more clever about writting - make it much faster!
 trait Writer(using ctx: DocContext) extends Locations:

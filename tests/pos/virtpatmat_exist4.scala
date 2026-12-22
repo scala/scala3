@@ -17,7 +17,7 @@ trait MemberHandlers {
 }
 
 object Test {
-  var intp: IMain & MemberHandlers = null
+  var intp: IMain & MemberHandlers = ???
 
   val handlers = intp.handlers
   handlers.filterNot(_.importedSymbols.isEmpty).zipWithIndex foreach {
@@ -27,7 +27,7 @@ object Test {
 }
 
 object Test2 {
-  type JClass = java.lang.Class[_]
+  type JClass = java.lang.Class[?]
 
   def tvarString(bounds: List[AnyRef]) = {
     bounds collect { case x: JClass => x }

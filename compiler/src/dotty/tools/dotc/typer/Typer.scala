@@ -29,7 +29,7 @@ import Inferencing.*
 import Dynamic.isDynamicExpansion
 import EtaExpansion.etaExpand
 import TypeComparer.CompareResult
-import inlines.{Inlines, PrepareInlineable}
+import inlines.{Inlines, PrepareInlineable, TraitInlines}
 import util.Spans.*
 import util.chaining.*
 import util.common.*
@@ -184,7 +184,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
                with SpecStrings {
 
   import Typer.*
-  import tpd.{cpy => _, *}
+  import tpd.{cpy as _, *}
   import untpd.cpy
 
   /** The scope of the typer.
@@ -1379,7 +1379,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       assignType(cpy.Typed(tree)(expr1, tpt), underlyingTreeTpe)
     }
 
-    if (untpd.isWildcardStarArg(tree)) {
+    if (untpd.isSpread(tree)) {
 
       def fromRepeated(pt: Type): Type = pt match
         case pt @ FlexibleType(hi) =>
@@ -1392,7 +1392,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             pt.translateFromRepeated(toArray = false, translateWildcard = true)
             | pt.translateFromRepeated(toArray = true, translateWildcard = true)
 
-      def typedWildcardStarArgExpr = {
+      def typedSpreadExpr = {
         // A sequence argument `xs*` can be either a `Seq[T]` or an `Array[_ <: T]`,
         // irrespective of whether the method we're calling is a Java or Scala method,
         // so the expected type is the union `Seq[T] | Array[_ <: T]`.
@@ -1415,7 +1415,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       }
       cases(
         ifPat = ascription(TypeTree(defn.RepeatedParamType.appliedTo(pt)), isWildcard = true),
-        ifExpr = typedWildcardStarArgExpr,
+        ifExpr = typedSpreadExpr,
         wildName = nme.WILDCARD_STAR)
     }
     else {
@@ -1937,11 +1937,6 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
      */
     var fnBody = tree.body
 
-    def refersTo(arg: untpd.Tree, param: untpd.ValDef): Boolean = arg match
-      case Ident(name) => name == param.name
-      case Typed(arg1, _) if untpd.isWildcardStarArg(arg) => refersTo(arg1, param)
-      case _ => false
-
     /** If parameter `param` appears exactly once as an argument in `args`,
      *  the singleton list consisting of its position in `args`, otherwise `Nil`.
      */
@@ -1949,7 +1944,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       def loop(args: List[untpd.Tree], start: Int): List[Int] = args match {
         case arg :: args1 =>
           val others = loop(args1, start + 1)
-          if (refersTo(arg, param)) start :: others else others
+          if (untpd.refersTo(arg, param)) start :: others else others
         case _ => Nil
       }
       val allIndices = loop(args, 0)
@@ -3030,7 +3025,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             || body1.isInstanceOf[Literal]
           val symTp =
             if isStableIdentifierOrLiteral || isNamedTuplePattern then pt
-            else if isWildcardStarArg(body1)
+            else if isSpread(body1)
                     || pt == defn.ImplicitScrutineeTypeRef
                     || pt.isBottomType
                     || body1.tpe <:< pt  // There is some strange interaction with gadt matching.
@@ -3618,7 +3613,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             innerInlTrait.srcPos
           )
         )
-        val membersToInline = body1.filter(member => Inlines.isInlineableFromInlineTrait(cls, member))
+        val membersToInline = body1.filter(member => TraitInlines.isInlineableFromInlineTrait(cls, member))
         membersToInline.foreach {
           case tdef: TypeDef if tdef.symbol.isClass =>
             def rec(paramss: List[List[Symbol]]): Unit = paramss match {
@@ -3841,7 +3836,10 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       val argType =
         if (arg1.isInstanceOf[Bind]) arg1.tpe.widen // bound symbol is not accessible outside of Bind node
         else arg1.tpe.widenIfUnstable
-      val annotatedTpt = TypeTree(AnnotatedType(argType, Annotation(annot1)))
+      // The type is computed from the type of `arg1`, so it counts as inferred.
+      // This matters for capture checking, which checks explicitly written types
+      // for well-formedness, but recomputes captures in inferred types.
+      val annotatedTpt = TypeTree(AnnotatedType(argType, Annotation(annot1)), inferred = true)
       assignType(cpy.Typed(tree)(arg2, annotatedTpt), annotatedTpt)
     }
   }

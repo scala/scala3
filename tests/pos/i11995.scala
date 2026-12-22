@@ -12,7 +12,7 @@ trait Clock
 
 type ConsoleWithClock = Has[Console] & Has[Clock]
 
-class Spec[R <: Has[_]]
+class Spec[R <: Has[?]]
 
 object MySpec1 extends Spec[Has[Console] & Has[Clock]] // does not compile
 object MySpec2 extends Spec[ConsoleWithClock] // okay

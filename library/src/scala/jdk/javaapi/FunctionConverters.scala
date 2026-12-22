@@ -31,7 +31,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the bi-consumer
    *  @tparam U the second input type of the bi-consumer
@@ -47,7 +47,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the bi-consumer
    *  @tparam U the second input type of the bi-consumer
@@ -89,7 +89,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the bi-predicate
    *  @tparam U the second input type of the bi-predicate
@@ -105,7 +105,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the bi-predicate
    *  @tparam U the second input type of the bi-predicate
@@ -143,7 +143,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `BooleanSupplier` to convert
    *  @return a Scala `Function0` equivalent to `jf`
@@ -157,7 +157,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function0` to convert to a Java `BooleanSupplier`
    *  @return a Java `BooleanSupplier` equivalent to `sf`
@@ -172,7 +172,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the consumer
    *  @param jf the Java `Consumer` to convert
@@ -187,7 +187,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the consumer
    *  @param sf the Scala `Function1` to convert to a Java `Consumer`
@@ -203,7 +203,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `DoubleBinaryOperator` to convert
    *  @return a Scala `Function2` equivalent to `jf`
@@ -217,7 +217,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function2` to convert to a Java `DoubleBinaryOperator`
    *  @return a Java `DoubleBinaryOperator` equivalent to `sf`
@@ -232,7 +232,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `DoubleConsumer` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -246,7 +246,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `DoubleConsumer`
    *  @return a Java `DoubleConsumer` equivalent to `sf`
@@ -261,7 +261,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam R the return type of the function
    *  @param jf the Java `DoubleFunction` to convert
@@ -276,7 +276,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam R the return type of the function
    *  @param sf the Scala `Function1` to convert to a Java `DoubleFunction`
@@ -292,7 +292,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `DoublePredicate` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -306,7 +306,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `DoublePredicate`
    *  @return a Java `DoublePredicate` equivalent to `sf`
@@ -321,7 +321,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `DoubleSupplier` to convert
    *  @return a Scala `Function0` equivalent to `jf`
@@ -335,7 +335,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function0` to convert to a Java `DoubleSupplier`
    *  @return a Java `DoubleSupplier` equivalent to `sf`
@@ -350,7 +350,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `DoubleToIntFunction` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -364,7 +364,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `DoubleToIntFunction`
    *  @return a Java `DoubleToIntFunction` equivalent to `sf`
@@ -379,7 +379,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `DoubleToLongFunction` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -393,7 +393,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `DoubleToLongFunction`
    *  @return a Java `DoubleToLongFunction` equivalent to `sf`
@@ -408,7 +408,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `DoubleUnaryOperator` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -422,7 +422,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `DoubleUnaryOperator`
    *  @return a Java `DoubleUnaryOperator` equivalent to `sf`
@@ -460,7 +460,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `IntBinaryOperator` to convert
    *  @return a Scala `Function2` equivalent to `jf`
@@ -474,7 +474,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function2` to convert to a Java `IntBinaryOperator`
    *  @return a Java `IntBinaryOperator` equivalent to `sf`
@@ -489,7 +489,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `IntConsumer` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -503,7 +503,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `IntConsumer`
    *  @return a Java `IntConsumer` equivalent to `sf`
@@ -518,7 +518,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam R the return type of the function
    *  @param jf the Java `IntFunction` to convert
@@ -533,7 +533,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam R the return type of the function
    *  @param sf the Scala `Function1` to convert to a Java `IntFunction`
@@ -549,7 +549,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `IntPredicate` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -563,7 +563,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `IntPredicate`
    *  @return a Java `IntPredicate` equivalent to `sf`
@@ -578,7 +578,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `IntSupplier` to convert
    *  @return a Scala `Function0` equivalent to `jf`
@@ -592,7 +592,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function0` to convert to a Java `IntSupplier`
    *  @return a Java `IntSupplier` equivalent to `sf`
@@ -607,7 +607,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `IntToDoubleFunction` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -621,7 +621,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `IntToDoubleFunction`
    *  @return a Java `IntToDoubleFunction` equivalent to `sf`
@@ -636,7 +636,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `IntToLongFunction` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -650,7 +650,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `IntToLongFunction`
    *  @return a Java `IntToLongFunction` equivalent to `sf`
@@ -665,7 +665,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `IntUnaryOperator` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -679,7 +679,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `IntUnaryOperator`
    *  @return a Java `IntUnaryOperator` equivalent to `sf`
@@ -694,7 +694,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `LongBinaryOperator` to convert
    *  @return a Scala `Function2` equivalent to `jf`
@@ -708,7 +708,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function2` to convert to a Java `LongBinaryOperator`
    *  @return a Java `LongBinaryOperator` equivalent to `sf`
@@ -723,7 +723,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `LongConsumer` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -737,7 +737,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `LongConsumer`
    *  @return a Java `LongConsumer` equivalent to `sf`
@@ -752,7 +752,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam R the return type of the function
    *  @param jf the Java `LongFunction` to convert
@@ -767,7 +767,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam R the return type of the function
    *  @param sf the Scala `Function1` to convert to a Java `LongFunction`
@@ -783,7 +783,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `LongPredicate` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -797,7 +797,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `LongPredicate`
    *  @return a Java `LongPredicate` equivalent to `sf`
@@ -812,7 +812,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `LongSupplier` to convert
    *  @return a Scala `Function0` equivalent to `jf`
@@ -826,7 +826,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function0` to convert to a Java `LongSupplier`
    *  @return a Java `LongSupplier` equivalent to `sf`
@@ -841,7 +841,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `LongToDoubleFunction` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -855,7 +855,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `LongToDoubleFunction`
    *  @return a Java `LongToDoubleFunction` equivalent to `sf`
@@ -870,7 +870,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `LongToIntFunction` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -884,7 +884,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `LongToIntFunction`
    *  @return a Java `LongToIntFunction` equivalent to `sf`
@@ -899,7 +899,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param jf the Java `LongUnaryOperator` to convert
    *  @return a Scala `Function1` equivalent to `jf`
@@ -913,7 +913,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @param sf the Scala `Function1` to convert to a Java `LongUnaryOperator`
    *  @return a Java `LongUnaryOperator` equivalent to `sf`
@@ -928,7 +928,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the type of the first (object) argument to the consumer (the second argument is a primitive)
    *  @param jf the Java `ObjDoubleConsumer` to convert
@@ -943,7 +943,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the type of the first (object) argument to the consumer (the second argument is a primitive)
    *  @param sf the Scala `Function2` to convert to a Java `ObjDoubleConsumer`
@@ -959,7 +959,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the type of the first (object) argument to the consumer (the second argument is a primitive)
    *  @param jf the Java `ObjIntConsumer` to convert
@@ -974,7 +974,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the type of the first (object) argument to the consumer (the second argument is a primitive)
    *  @param sf the Scala `Function2` to convert to a Java `ObjIntConsumer`
@@ -990,7 +990,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the type of the first (object) argument to the consumer (the second argument is a primitive)
    *  @param jf the Java `ObjLongConsumer` to convert
@@ -1005,7 +1005,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the type of the first (object) argument to the consumer (the second argument is a primitive)
    *  @param sf the Scala `Function2` to convert to a Java `ObjLongConsumer`
@@ -1021,7 +1021,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the predicate
    *  @param jf the Java `Predicate` to convert
@@ -1036,7 +1036,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the predicate
    *  @param sf the Scala `Function1` to convert to a Java `Predicate`
@@ -1073,7 +1073,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the function
    *  @tparam U the second input type of the function
@@ -1089,7 +1089,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the function
    *  @tparam U the second input type of the function
@@ -1106,7 +1106,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the function
    *  @param jf the Java `ToDoubleFunction` to convert
@@ -1121,7 +1121,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the function
    *  @param sf the Scala `Function1` to convert to a Java `ToDoubleFunction`
@@ -1137,7 +1137,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the function
    *  @tparam U the second input type of the function
@@ -1153,7 +1153,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the function
    *  @tparam U the second input type of the function
@@ -1170,7 +1170,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the function
    *  @param jf the Java `ToIntFunction` to convert
@@ -1185,7 +1185,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the function
    *  @param sf the Scala `Function1` to convert to a Java `ToIntFunction`
@@ -1201,7 +1201,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the function
    *  @tparam U the second input type of the function
@@ -1217,7 +1217,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the first input type of the function
    *  @tparam U the second input type of the function
@@ -1234,7 +1234,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the function
    *  @param jf the Java `ToLongFunction` to convert
@@ -1249,7 +1249,7 @@ object FunctionConverters {
    *  primitive type `scala.X` to improve compatibility when using it in Java code (the
    *  Scala compiler emits `C[Int]` as `C[Object]` in bytecode due to
    *  [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In Scala code, add
-   *  `import scala.jdk.FunctionConverters._` and use the extension methods instead.
+   *  `import scala.jdk.FunctionConverters.*` and use the extension methods instead.
    *
    *  @tparam T the input type of the function
    *  @param sf the Scala `Function1` to convert to a Java `ToLongFunction`

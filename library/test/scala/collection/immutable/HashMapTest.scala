@@ -2,7 +2,7 @@ package scala.collection.immutable
 
 import java.util.Collections
 
-import org.junit.Assert.{assertThrows => _, *}
+import org.junit.Assert.{assertThrows as _, *}
 import org.junit.{Ignore, Test}
 
 import tools.AllocationTest

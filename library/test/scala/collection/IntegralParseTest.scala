@@ -117,7 +117,7 @@ object NumericStringGenerators {
       else Gen.const(ch)
     })
 
-    import scala.jdk.CollectionConverters._
+    import scala.jdk.CollectionConverters.*
 
     val sequenced = Gen.sequence(listOfGens)
     sequenced.map(_.asScala.mkString)
@@ -129,7 +129,7 @@ object IntegralParseTest extends Properties("ParseX") {
 
 
   implicit val noShrink: Shrink[String] = Shrink.shrinkAny
-  import NumericStringGenerators._
+  import NumericStringGenerators.*
 
   //Byte
   property("nearUpperByte") = forAll(nearOverflowByteUpper){ 

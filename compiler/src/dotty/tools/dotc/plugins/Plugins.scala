@@ -8,7 +8,7 @@ import config.PathResolver
 import dotty.tools.io.*
 import dotty.tools.dotc.classpath.ClassPath
 import Phases.*
-import config.Printers.plugins.{ println => debug }
+import config.Printers.plugins.{ println as debug }
 import config.Properties
 
 /** Support for run-time loading of compiler plugins.
@@ -147,7 +147,7 @@ object Plugins {
   def schedule(plan: List[List[Phase]], pluginPhases: List[PluginPhase]): List[List[Phase]] = {
     if pluginPhases.isEmpty then return plan
 
-    import scala.collection.mutable.{ Map => MMap }
+    import scala.collection.mutable.{ Map as MMap }
     type OrderingReq = (Set[String], Set[String])
 
     val orderRequirements = MMap.empty[String, OrderingReq]

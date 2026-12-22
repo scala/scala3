@@ -2,7 +2,7 @@ package dotty.tools
 package repl
 
 import java.io.{Reader, StringWriter}
-import javax.script.{AbstractScriptEngine, Bindings, ScriptContext, ScriptEngine => JScriptEngine, ScriptEngineFactory, ScriptException, SimpleBindings}
+import javax.script.{AbstractScriptEngine, Bindings, ScriptContext, ScriptEngine as JScriptEngine, ScriptEngineFactory, ScriptException, SimpleBindings}
 import dotc.core.StdNames.str
 
 /** A JSR 223 (Scripting API) compatible wrapper around the REPL for improved

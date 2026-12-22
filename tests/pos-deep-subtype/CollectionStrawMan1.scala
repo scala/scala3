@@ -311,7 +311,7 @@ object CollectionStrawMan1 {
     /** If this iterator results from applying a transfomation to another iterator,
      *  that other iterator, otherwise the iterator itself.
      */
-    def underlying: Iterator[_] = this
+    def underlying: Iterator[?] = this
 
     /** If the number of elements still to be returned by this iterator is known,
      *  that number, otherwise -1.

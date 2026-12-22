@@ -1,11 +1,11 @@
 package xsbt
 
 import xsbti.UseScope
-import xsbti.api._
+import xsbti.api.*
 import xsbt.api.SameAPI
 
 import org.junit.{ Test, Ignore }
-import org.junit.Assert._
+import org.junit.Assert.*
 
 class ExtractAPISpecification {
 
@@ -109,15 +109,15 @@ class ExtractAPISpecification {
     val src1 = """
         |class Box[T]
         |class Foo {
-        | def foo: Box[_] = null
+        | def foo: Box[?] = ???
         |
         }""".stripMargin
     val fooMethodApi1 = compileAndGetFooMethodApi(src1)
     val src2 = """
         |class Box[T]
         |class Foo {
-          |   def bar: Box[_] = null
-        | def foo: Box[_] = null
+          |   def bar: Box[?] = ???
+        | def foo: Box[?] = ???
         |
         }""".stripMargin
     val fooMethodApi2 = compileAndGetFooMethodApi(src2)
@@ -273,7 +273,7 @@ class ExtractAPISpecification {
   def handlePackageObjectsAndTypeCompanions = {
     val src =
       """|package object abc {
-         |  type BuildInfoKey = BuildInfoKey.Entry[_]
+         |  type BuildInfoKey = BuildInfoKey.Entry[?]
          |  object BuildInfoKey {
          |    sealed trait Entry[A]
          |  }

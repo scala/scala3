@@ -1,5 +1,9 @@
 package dotty.tools.dotc.interactive
 
+import scala.annotation.{nowarn, targetName}
+import scala.collection.mutable, mutable.Buffer
+import scala.util.control.NonFatal
+
 import dotty.tools.dotc.ast.untpd
 import dotty.tools.dotc.ast.tpd
 import dotty.tools.dotc.ast.NavigateAST
@@ -25,7 +29,6 @@ import dotty.tools.dotc.typer.Inferencing
 import dotty.tools.dotc.util.Chars
 import dotty.tools.dotc.util.SourcePosition
 
-import scala.collection.mutable
 import dotty.tools.dotc.core.ContextOps.localContext
 import dotty.tools.dotc.core.Names
 import dotty.tools.dotc.core.Types
@@ -418,8 +421,8 @@ object Completion:
         def apply(denot: CompletionDenotation, ctx: Context, includeFn: SingleDenotation => Boolean): ScopedDenotations =
           ScopedDenotations(CompletionDenotation(denot.denots.filter(includeFn), denot.site), ctx)
 
-      val mappings = collection.mutable.Map.empty[Name, List[ScopedDenotations]].withDefaultValue(List.empty)
-      val renames = collection.mutable.Map.empty[Symbol, Name]
+      val mappings = mutable.Map.empty[Name, List[ScopedDenotations]].withDefaultValue(List.empty)
+      val renames = mutable.Map.empty[Symbol, Name]
       def addMapping(name: Name, denots: ScopedDenotations) =
         mappings(name) = mappings(name) :+ denots
 
@@ -531,7 +534,7 @@ object Completion:
      */
     private def importedCompletions(using Context): CompletionResult =
       val imp = ctx.importInfo
-      val renames = collection.mutable.Map.empty[Symbol, Name]
+      val renames = mutable.Map.empty[Symbol, Name]
 
       if imp == null then
         CompletionResult(Map.empty, Map.empty)
@@ -582,8 +585,7 @@ object Completion:
             val methodRefTree = tpd.ref(conversionTarget.ref, needLoad = false)
             val convertedTree = ctx.typer.typedAheadExpr(untpd.Apply(untpd.TypedSplice(methodRefTree), untpd.TypedSplice(qual) :: Nil))
             Inferencing.fullyDefinedType(convertedTree.tpe, "", pos)
-        catch
-          case error => conversionTarget.tree.tpe // fallback to not fully defined type
+        catch case NonFatal(_) => conversionTarget.tree.tpe // internal Error, fallback to not fully defined type
 
       if qual.typeOpt.isExactlyNothing || qual.typeOpt.isNullType then
         Map.empty
@@ -707,7 +709,7 @@ object Completion:
      *  @return The members of `site` that are accessible and pass the include filter.
      */
     private def accessibleMembers(site: Type)(using Context): Seq[SingleDenotation] = {
-      def appendMemberSyms(name: Name, buf: mutable.Buffer[SingleDenotation]): Unit =
+      def appendMemberSyms(name: Name, buf: Buffer[SingleDenotation]): Unit =
         try
           val member = site.member(name)
           if member.symbol.is(ParamAccessor) && !member.symbol.isAccessibleFrom(site) then
@@ -764,7 +766,7 @@ object Completion:
       def groupByName(using Context): CompletionMap = denotations.groupBy(_.name)
 
     extension [N <: Name](namedDenotations: Seq[(N, SingleDenotation)])
-      @annotation.targetName("groupByNameTupled")
+      @targetName("groupByNameTupled")
       def groupByName: CompletionMap = namedDenotations.groupMap((name, denot) => name)((name, denot) => denot)
 
   private type CompletionMap = Map[Name, Seq[SingleDenotation]]

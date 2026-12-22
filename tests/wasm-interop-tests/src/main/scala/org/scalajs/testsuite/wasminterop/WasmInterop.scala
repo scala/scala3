@@ -15,7 +15,7 @@ package org.scalajs.testsuite.wasminterop
 import scala.annotation.nowarn
 
 import scala.scalajs.wasm
-import scala.scalajs.wasm.annotation._
+import scala.scalajs.wasm.annotation.*
 
 object utils {
   @noinline
@@ -87,7 +87,7 @@ object bar {
 }
 
 object WasmInterop {
-  import utils._
+  import utils.*
 
   /** Explicitly return this value for test functions using assertEquals,
    *  to make sure that we get to the end and that no exception gets swallowed.

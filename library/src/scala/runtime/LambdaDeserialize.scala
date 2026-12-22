@@ -12,7 +12,7 @@
 
 package scala.runtime
 
-import java.lang.invoke._
+import java.lang.invoke.*
 import java.util
 
 import scala.annotation.unused
