@@ -3,9 +3,9 @@
 set -e
 
 # Usage:
-# ./sbt <cmd>
+# ./sbt [<sbt options>] <cmd>
 
-CMD="${1:?Missing sbt command}"
+: "${1:?Missing sbt command}"
 
 source "$(dirname "${BASH_SOURCE[0]}")/userAgent.inc.sh"
 
@@ -21,4 +21,4 @@ sbt -J-XX:ReservedCodeCacheSize=512m \
     -DSBT_PGP_USE_GPG=false \
     "${USER_AGENT_OPTS[@]}" \
     -no-colors \
-    "$CMD"
+    "$@"
