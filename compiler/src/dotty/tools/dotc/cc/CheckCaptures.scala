@@ -2959,14 +2959,25 @@ class CheckCaptures extends Recheck, SymTransformer:
      * Run these tests only if preceding checks are error-free.
      */
     def postCheck(unit: tpd.Tree)(using Context): Unit =
-      val checker = new TreeTraverser:
+      val checker = new TreeTraverserWithPreciseImportContexts:
         def traverse(tree: Tree)(using Context): Unit =
           val lctx = tree match
             case _: DefTree | _: TypeDef if tree.symbol.exists => ctx.withOwner(tree.symbol)
             case _ => ctx
           trace(i"post check $tree"):
-            traverseChildren(tree)(using lctx)
-            check(tree)
+            if !isSyntheticFromProduct(tree) then
+              traverseChildren(tree)(using lctx)
+              check(tree)
+
+        /** Is `tree` the synthetic `fromProduct` method of a mirror? Its body creates
+         *  an instance of the mirrored class with type arguments that might violate
+         *  their bounds if the bounds are F-bounded, see `SyntheticMembers.fromProductBody`.
+         *  PostTyper does not check these arguments either, since the method is added
+         *  only after the rest of the class was checked.
+         */
+        def isSyntheticFromProduct(tree: Tree)(using Context) = tree match
+          case tree: DefDef => tree.symbol.is(Synthetic) && tree.name == nme.fromProduct
+          case _ => false
 
         def check(tree: Tree)(using Context) = tree match
           case TypeApply(fun, args) =>
@@ -3001,7 +3012,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         // We dont report errors here if previous errors were reported, because other
         // errors often result in bad applied types, but flagging these bad types gives
         // often worse error messages than the original errors.
-        val checkAppliedTypes = new TreeTraverser:
+        val checkAppliedTypes = new TreeTraverserWithPreciseImportContexts:
           def traverse(t: Tree)(using Context) = t match
             case tree: InferredTypeTree =>
             case tree: New =>
