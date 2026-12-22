@@ -789,6 +789,11 @@ object Build {
       target := target.value / "scala3-sbt-bridge-nonbootstrapped",
       fetchedScalaInstanceSettings,
       publishedCompilerBridgeBin,
+      // sbt 2 errors on Test eviction; compiler-interface 2.x still uses zinc-apiinfo 1.12.1
+      evictionErrorLevel := {
+        if (Dependencies.sbtCompilerInterfaceVersion.startsWith("2.")) Level.Warn
+        else Level.Error
+      },
     )
 
   // ==============================================================================================
@@ -910,6 +915,11 @@ object Build {
       // Configure to use the non-bootstrapped compiler
       bootstrappedScalaInstanceSettings,
       bspEnabled := false,
+      // sbt 2 errors on Test eviction; compiler-interface 2.x still uses zinc-apiinfo 1.12.1
+      evictionErrorLevel := {
+        if (Dependencies.sbtCompilerInterfaceVersion.startsWith("2.")) Level.Warn
+        else Level.Error
+      },
     )
 
   /* Configuration of the org.scala-lang:scala3-staging:*.**.**-bootstrapped project */
