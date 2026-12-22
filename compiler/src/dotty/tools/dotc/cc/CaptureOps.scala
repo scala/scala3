@@ -244,8 +244,7 @@ extension (tp: Type)
         if tp.isBoxed || parent.derivesFromCapSet then tp
         else tp.boxed
       case tp @ AnnotatedType(parent, ann: RetainingAnnotation)
-      if !parent.derivesFromCapSet =>
-        assert(ann.isStrict)
+      if ann.isStrict && !parent.derivesFromCapSet =>
         CapturingType(parent, ann.toCaptureSet, boxed = true)
       case tp @ AnnotatedType(parent, ann) =>
         tp.derivedAnnotatedType(parent.boxDeeply, ann)
