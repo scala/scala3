@@ -2424,7 +2424,8 @@ class CheckCaptures extends Recheck, SymTransformer:
     *  We need to do them here since only at this phase CaptureTypes are relevant
     *  But maybe we can then elide the check during the RefChecks phase under captureChecking?
     */
-    def checkOverrides = new TreeTraverser:
+    def checkOverrides = new TreeTraverserWithPreciseImportContexts:
+      // Imports matter here since a language import of unsafeNulls changes subtyping
       class OverridingPairsCheckerCC(clazz: ClassSymbol, self: Type, tree: Tree)(using Context) extends OverridingPairsChecker(clazz, self):
 
         /** Omit the check if one of {overriding,overridden} was nnot capture checked */
