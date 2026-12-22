@@ -19,7 +19,7 @@ import printing.{Printer, Texts}, Texts.{Text, Str}
 import collection.mutable
 import CCState.*
 import CheckCaptures.CheckerAPI
-import NamerOps.methodType
+import NamerOps.{methodType, suppressIntoIfParam}
 import NameOps.isSelectorName
 import NameKinds.{CanThrowEvidenceName, TryOwnerName, DefaultGetterName}
 import Constants.Constant
@@ -729,7 +729,11 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
      */
     private def transformTT(tree: Tree, sym: Symbol = NoSymbol, boxed: Boolean = false, typeArgFormal: Type = NoType)(using Context): TypeTree =
       val tpt = toTypeTree(tree)
-      val tpe = if isByNameParam(sym) then Recheck.mapExprType(tpt.tpe) else tpt.tpe
+      val tpe0 = tpt.tpe.suppressIntoIfParam(sym)
+        // As in Namer, a parameter declared with type `into[T]` has info `T @$into`.
+        // Suppressing `into` before the transformation also makes sure that an `any`
+        // in `T` is treated like an `any` at the toplevel of the parameter type.
+      val tpe = if isByNameParam(sym) then Recheck.mapExprType(tpe0) else tpe0
       var transformed =
         if tpt.isInferred || sym.is(ModuleVal)
         then transformInferredType(tpe, sym, typeArgFormal)
