@@ -885,7 +885,7 @@ object TypeOps:
           tp.underlyingNormalizable match
             case mt: MatchType =>
               if mt.reduced.exists then tp // break cycles, as above
-              else mapOver(mt.bound)
+              else apply(mt.bound)
             case _ => mapOver(tp)
 
         case tp: TermRef if singletons.contains(tp.symbol) =>
