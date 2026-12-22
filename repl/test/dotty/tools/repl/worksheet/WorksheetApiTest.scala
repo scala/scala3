@@ -5,7 +5,11 @@ import dotty.tools.repl.worksheet.WorksheetChecks.*
 import org.junit.Assert.*
 import org.junit.Test
 
+import java.io.{File, FileOutputStream}
+import java.nio.file.{Files, Path}
 import java.util.concurrent.atomic.AtomicReference
+import java.util.jar.{JarEntry, JarOutputStream}
+import javax.tools.ToolProvider
 
 import scala.jdk.CollectionConverters.*
 
@@ -156,20 +160,27 @@ class WorksheetApiTest:
 
   @Test def keepsAConfiguredClasspathOption(): Unit =
     val configured = List("java.io.tmpdir", "dotty.tests.classes.scalaLibrary").map(key =>
-      java.nio.file.Path.of(System.getProperty(key)))
-    val jar = java.nio.file.Path.of(System.getProperty("dotty.tests.classes.dottyInterfaces"))
+      Path.of(System.getProperty(key)))
+    val jar = jarWithClass(
+      "worksheetclasspath.Held",
+      """package worksheetclasspath;
+        |public class Held {
+        |  public static String name() { return "Held"; }
+        |}
+        |""".stripMargin
+    )
     val evaluator = new WorksheetDriver()
-      .withScalacOptions(java.util.List.of("-classpath", configured.mkString(java.io.File.pathSeparator)))
+      .withScalacOptions(java.util.List.of("-classpath", configured.mkString(File.pathSeparator)))
     try
       val result = evaluator.evaluate(
         "configured-classpath.worksheet.scala",
         s"""//> using jar $jar
-           |val held = classOf[dotty.tools.repl.worksheet.interfaces.EvaluatedWorksheet].getSimpleName
+           |val held = worksheetclasspath.Held.name()
            |""".stripMargin
       )
 
       checkDiagnostics(result)
-      assertEquals("held: String = \"EvaluatedWorksheet\"", result.statements().get(0).details())
+      assertEquals("held: String = \"Held\"", result.statements().get(0).details())
       val reported = result.classpath().asScala.toList
       assertEquals(configured :+ jar, reported)
     finally evaluator.shutdown()
@@ -267,3 +278,25 @@ class WorksheetApiTest:
         messages
       )
     finally evaluator.shutdown()
+
+  private def jarWithClass(className: String, source: String): Path =
+    val dir = Files.createTempDirectory("worksheet-classpath")
+    dir.toFile.deleteOnExit()
+    val sourceFile = dir.resolve(s"${className.replace('.', '/')}.java")
+    Files.createDirectories(sourceFile.getParent)
+    Files.writeString(sourceFile, source)
+    sourceFile.toFile.deleteOnExit()
+    val compiler = ToolProvider.getSystemJavaCompiler
+    val compiled = compiler.run(null, null, null, "-d", dir.toString, sourceFile.toString)
+    assertEquals("Failed to compile the class for the worksheet jar", 0, compiled)
+    val classFile = dir.resolve(s"${className.replace('.', '/')}.class")
+    classFile.toFile.deleteOnExit()
+    val jar = dir.resolve("held.jar")
+    jar.toFile.deleteOnExit()
+    val jarOut = new JarOutputStream(new FileOutputStream(jar.toFile))
+    try
+      jarOut.putNextEntry(new JarEntry(s"${className.replace('.', '/')}.class"))
+      jarOut.write(Files.readAllBytes(classFile))
+      jarOut.closeEntry()
+    finally jarOut.close()
+    jar
