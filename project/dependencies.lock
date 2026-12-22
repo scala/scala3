@@ -1,5 +1,5 @@
 # The artifacts the build and its sbt plugins depend on, with their hashes. See `DependencyLock`.
-# Do not edit: generate it with `sbt dependencyLockWrite`, then run `sbt dependencyLockVerify`.
+# Do not edit: generate it with `sbt scala3DependencyLockWrite`, then run `sbt scala3DependencyLockVerify`.
 at/yawk/lz4/lz4-java/1.12.1/lz4-java-1.12.1.jar sha1:f438d8998f717be8d3d77b71fec56bdb8ec4859e sha256:c75bfbc6980e8b90ee76c75ec5b67058b6b9bfa1e19af6a3cf75dccde533e750
 at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar sha1:1f30a180ee04ccd53339a716aec13cae60a013b5 sha256:1de8ff91b90fba9d4896b8617ed3594c2e4390d321d5a92c34f80e62e406c1b0
 ch/epfl/scala/sbt-missinglink_2.12_1.0/0.3.8/sbt-missinglink_2.12_1.0-0.3.8.jar sha1:9556356896f42aed63d570ee60ab3fed71da0c0f sha256:123ee7b1005d529cf394b5cfc40d63817af837b81b9c9774fc23d24cf7d730eb

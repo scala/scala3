@@ -16,9 +16,9 @@ import DependencyLockFile.{Artifacts, Hashes, Problem}
  *   - whenever a project resolves its dependencies (`update`), it fails unless its artifacts are in the lock file,
  *     with its hashes,
  *   - when the build is loaded, it fails if the artifacts of its sbt plugins don't have the hashes of the lock file,
- *   - `dependencyLockCheck` checks that the resolved artifacts are exactly the ones of the lock file,
- *   - `dependencyLockVerify` checks the lock file against the SHA-1 checksums Maven Central publishes,
- *   - `dependencyLockWrite` writes the lock file, to run (then verify) when changing dependencies.
+ *   - `scala3DependencyLockCheck` checks that the resolved artifacts are exactly the ones of the lock file,
+ *   - `scala3DependencyLockVerify` checks the lock file against the SHA-1 checksums Maven Central publishes,
+ *   - `scala3DependencyLockWrite` writes the lock file, to run (then verify) when changing dependencies.
  *
  *  SHA-1 is the one checksum Maven Central publishes for every artifact, SHA-256 is the stronger pin.
  *
@@ -29,12 +29,12 @@ object DependencyLock extends AutoPlugin {
   override def requires = plugins.JvmPlugin
 
   object autoImport {
-    val dependencyLockFile = settingKey[File]("The lock file of the artifacts the build depends on")
-    val dependencyLockExtraFile = settingKey[Option[File]](
+    val scala3DependencyLockFile = settingKey[File]("The lock file of the artifacts the build depends on")
+    val scala3DependencyLockExtraFile = settingKey[Option[File]](
       "The lock file of the other artifacts the build depends on when it is set up to depend on other ones, if it is")
-    val dependencyLockWriteTask = taskKey[Unit]("Write the lock file from the resolved artifacts, use the `dependencyLockWrite` command instead")
-    val dependencyLockCheck = taskKey[Unit]("Check that the resolved artifacts are exactly the ones of the lock file")
-    val dependencyLockVerify = taskKey[Unit]("Check the lock file against the checksums published on Maven Central")
+    val scala3DependencyLockWriteTask = taskKey[Unit]("Write the lock file from the resolved artifacts, use the `scala3DependencyLockWrite` command instead")
+    val scala3DependencyLockCheck = taskKey[Unit]("Check that the resolved artifacts are exactly the ones of the lock file")
+    val scala3DependencyLockVerify = taskKey[Unit]("Check the lock file against the checksums published on Maven Central")
   }
   import autoImport.*
 
@@ -49,7 +49,7 @@ object DependencyLock extends AutoPlugin {
   }
 
   private def lockFiles: Def.Initialize[LockFiles] = Def.setting {
-    LockFiles(dependencyLockFile.value, dependencyLockExtraFile.value)
+    LockFiles(scala3DependencyLockFile.value, scala3DependencyLockExtraFile.value)
   }
 
   private def read(lockFile: File): Artifacts =
@@ -78,8 +78,8 @@ object DependencyLock extends AutoPlugin {
   private def hashes(file: File): Hashes =
     hashesCache.computeIfAbsent((file, file.lastModified, file.length), _ => DependencyLockFile.hashes(IO.readBytes(file)))
 
-  /** Set while the `dependencyLockWrite` command runs, which resolves artifacts which are not in the lock file yet */
-  private val writing = AttributeKey[Boolean]("dependencyLockWriting")
+  /** Set while the `scala3DependencyLockWrite` command runs, which resolves artifacts which are not in the lock file yet */
+  private val writing = AttributeKey[Boolean]("scala3DependencyLockWriting")
 
   private def pluginReports(structure: sbt.internal.BuildStructure): Seq[UpdateReport] =
     structure.units.values.toSeq.flatMap(_.unit.plugins.pluginData.report)
@@ -114,20 +114,20 @@ object DependencyLock extends AutoPlugin {
     files.collect { case (Left(error), _) => error }.distinct.sorted ++ (resolved.keySet -- locked.keySet).toSeq.sorted
   }
 
-  private val notPinnedDescription = "Artifacts whose hashes are not pinned, pin them with `sbt dependencyLockWrite`"
+  private val notPinnedDescription = "Artifacts whose hashes are not pinned, pin them with `sbt scala3DependencyLockWrite`"
 
   /** Writes the lock file. It is the one way to resolve artifacts which are not in the lock file. */
-  private val writeCommand = Command.command("dependencyLockWrite") { state =>
-    val written = Project.extract(state).runTask(Global / dependencyLockWriteTask, state.put(writing, true))._1
+  private val writeCommand = Command.command("scala3DependencyLockWrite") { state =>
+    val written = Project.extract(state).runTask(Global / scala3DependencyLockWriteTask, state.put(writing, true))._1
     written.remove(writing)
   }
 
   override def globalSettings: Seq[Setting[?]] = Seq(
-    dependencyLockFile := (LocalRootProject / baseDirectory).value / "project" / "dependencies.lock",
+    scala3DependencyLockFile := (LocalRootProject / baseDirectory).value / "project" / "dependencies.lock",
 
     // The CI also tests the sbt bridge against compiler-interface 2.x, which is then resolved on top of the one
     // we build with (see `Dependencies.sbtCompilerInterface`)
-    dependencyLockExtraFile := {
+    scala3DependencyLockExtraFile := {
       if (sys.env.contains("SBT_COMPILER_INTERFACE_VERSION"))
         Some((LocalRootProject / baseDirectory).value / "project" / "dependencies-compiler-interface-2.lock")
       else None
@@ -135,10 +135,10 @@ object DependencyLock extends AutoPlugin {
 
     // The sbt plugins are resolved, and loaded, before the build is, so they are checked right after.
     // The ones which are not in the lock file are only warned about: IDEs and contributors add their own
-    // (see project/plugins.sbt). `dependencyLockCheck` fails on them, on the CI, so ours are all pinned.
+    // (see project/plugins.sbt). `scala3DependencyLockCheck` fails on them, on the CI, so ours are all pinned.
     onLoad := (Global / onLoad).value andThen { state =>
       val extracted = Project.extract(state)
-      val files = LockFiles(extracted.get(dependencyLockFile), extracted.get(dependencyLockExtraFile))
+      val files = LockFiles(extracted.get(scala3DependencyLockFile), extracted.get(scala3DependencyLockExtraFile))
       val notPinned = checkHashes(pluginReports(extracted.structure), files)
       if (notPinned.nonEmpty)
         state.log.warn(message("Artifacts of sbt plugins whose hashes are not pinned", notPinned, files))
@@ -147,7 +147,7 @@ object DependencyLock extends AutoPlugin {
 
     commands += writeCommand,
 
-    dependencyLockWriteTask := {
+    scala3DependencyLockWriteTask := Def.uncached {
       val files = lockFiles.value
       val resolved = resolvedArtifacts.value
       // the artifacts of the main lock file are not repeated in the extra one
@@ -156,7 +156,7 @@ object DependencyLock extends AutoPlugin {
       streams.value.log.info(s"Wrote the hashes of ${artifacts.size} artifacts to ${files.own}")
     },
 
-    dependencyLockCheck := {
+    scala3DependencyLockCheck := Def.uncached {
       val files = lockFiles.value
       val resolved = resolvedArtifacts.value
       // the artifacts of the main lock file which this build doesn't resolve are not its business
@@ -165,7 +165,7 @@ object DependencyLock extends AutoPlugin {
       streams.value.log.info(s"The ${resolved.size} artifacts we depend on are the ones of $files")
     },
 
-    dependencyLockVerify := {
+    scala3DependencyLockVerify := Def.uncached {
       val files = lockFiles.value
       val log = streams.value.log
       val locked = files.readOwn
@@ -183,7 +183,7 @@ object DependencyLock extends AutoPlugin {
 
   override def projectSettings: Seq[Setting[?]] = Seq(
     // No artifact we resolve gets used unless it is in the lock file, with its hashes
-    update := {
+    update := Def.uncached {
       val report = update.value
       val files = lockFiles.value
       val notPinned = checkHashes(Seq(report), files)

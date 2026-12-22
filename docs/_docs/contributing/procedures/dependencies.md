@@ -31,8 +31,8 @@ a dependency is still a matter of trusting its publisher.
 - When the build is loaded, for its sbt plugins: the build fails if an artifact of a plugin does not have the hashes
   of the lock file. A plugin which is not in the lock file only gets a warning, as IDEs and contributors add their
   own (e.g. `project/metals.sbt`, `project/local-plugins.sbt`).
-- On the CI, for every pull request: `dependencyLockCheck` fails unless the resolved artifacts, the ones of the
-  plugins included, are exactly the ones of the lock file. When the lock file changes, `dependencyLockVerify` also
+- On the CI, for every pull request: `scala3DependencyLockCheck` fails unless the resolved artifacts, the ones of the
+  plugins included, are exactly the ones of the lock file. When the lock file changes, `scala3DependencyLockVerify` also
   checks its hashes against the checksums published on Maven Central.
 
 So the lock file has to be updated whenever a dependency is added, removed or bumped. This includes the sbt plugins
@@ -44,14 +44,14 @@ Scala.js versions.
 After changing a dependency, sbt fails to resolve it until the lock file is regenerated:
 
 ```bash
-sbt dependencyLockWrite
+sbt scala3DependencyLockWrite
 ```
 
 This is the only way to resolve an artifact which is not pinned yet. Then check the hashes of the lock file against
 the checksums published on Maven Central:
 
 ```bash
-sbt dependencyLockVerify
+sbt scala3DependencyLockVerify
 ```
 
 Commit `project/dependencies.lock` along with the change. Have a look at its diff: it should only show the artifacts
@@ -67,7 +67,7 @@ only needs updating when that version changes, by running the commands above wit
 ## When a check fails
 
 ```bash
-sbt dependencyLockCheck
+sbt scala3DependencyLockCheck
 ```
 
 checks that the artifacts sbt resolves are exactly the ones of the lock file, without asking Maven Central.
