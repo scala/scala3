@@ -60,6 +60,9 @@ jobs:
           SBT_COMPILER_INTERFACE_VERSION: 2.0.5
         run: ./project/scripts/sbt scala3DependencyLockVerify
 
+      - name: Check that scala3DependencyLockWrite does not pin the sbt plugins of a contributor's own setup
+        run: ./project/scripts/dependencyLockCmdTests
+
   test-dependency-lock:
     if: github.event_name != 'pull_request' || !contains(github.event.pull_request.body, '[skip ci]')
     runs-on: ubuntu-latest

@@ -2,6 +2,7 @@ package dotty.tools.sbtplugin
 
 import java.util.concurrent.ConcurrentHashMap
 
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import sbt.*
 import sbt.Keys.*
 
@@ -18,7 +19,8 @@ import DependencyLockFile.{Artifacts, Hashes, Problem}
  *   - when the build is loaded, it fails if the artifacts of its sbt plugins don't have the hashes of the lock file,
  *   - `scala3DependencyLockCheck` checks that the resolved artifacts are exactly the ones of the lock file,
  *   - `scala3DependencyLockVerify` checks the lock file against the SHA-1 checksums Maven Central publishes,
- *   - `scala3DependencyLockWrite` writes the lock file, to run (then verify) when changing dependencies.
+ *   - `scala3DependencyLockWrite` writes the lock file, to run (then verify) when changing dependencies. It fails
+ *     while the build has sbt plugins of a contributor's own setup, which it would pin.
  *
  *  SHA-1 is the one checksum Maven Central publishes for every artifact, SHA-256 is the stronger pin.
  *
@@ -116,9 +118,43 @@ object DependencyLock extends AutoPlugin {
 
   private val notPinnedDescription = "Artifacts whose hashes are not pinned, pin them with `sbt scala3DependencyLockWrite`"
 
+  /** The sbt files which add the plugins of a contributor's own setup to the build, which the CI does not have,
+   *  with where they come from: the global plugins, the files added with `--addPluginSbtFile` (as IDEs do),
+   *  and the files of `project` which git does not track (e.g. `metals.sbt`, `local-plugins.sbt`).
+   */
+  private def ownSetupPluginFiles(state: State): Seq[String] = {
+    val base = Project.extract(state).get(LocalRootProject / baseDirectory)
+    val globalPlugins = BuildPaths.getGlobalPluginsDirectory(state, BuildPaths.getGlobalBase(state)) * "*.sbt"
+    val addedPluginFiles = state.get(BasicKeys.extraMetaSbtFiles).toSeq.flatten
+    globalPlugins.get().map(file => s"$file (global plugins: run sbt with -Dsbt.global.plugins=<an empty directory>)") ++
+      addedPluginFiles.map(file => s"$file (added with --addPluginSbtFile, e.g. by an IDE)") ++
+      untrackedByGit(base, (base / "project" * "*.sbt").get()).map(file => s"$file (not tracked by git)")
+  }
+
+  /** The `files` which the git repository of `base` does not track */
+  private def untrackedByGit(base: File, files: Seq[File]): Seq[File] = {
+    val repository = new FileRepositoryBuilder().setMustExist(true).findGitDir(base).build()
+    try {
+      val index = repository.readDirCache()
+      // canonical, as jgit gives the canonical work tree of a linked worktree
+      val workTree = repository.getWorkTree.getCanonicalFile
+      files.filter { file =>
+        val path = IO.relativize(workTree, file.getCanonicalFile).map(_.replace(java.io.File.separatorChar, '/'))
+        path.forall(index.findEntry(_) < 0)
+      }
+    } finally repository.close()
+  }
+
   /** Writes the lock file. It is the one way to resolve artifacts which are not in the lock file. */
   private val writeCommand = Command.command("scala3DependencyLockWrite") { state =>
-    val written = Project.extract(state).runTask(Global / scala3DependencyLockWriteTask, state.put(writing, true))._1
+    val extracted = Project.extract(state)
+    val ownSetup = ownSetupPluginFiles(state)
+    if (ownSetup.nonEmpty)
+      throw new MessageOnlyException(message(
+        "Not writing the lock file: it would pin sbt plugins of your own setup, which the CI does not have. " +
+          "Run `scala3DependencyLockWrite` without them",
+        ownSetup, LockFiles(extracted.get(scala3DependencyLockFile), extracted.get(scala3DependencyLockExtraFile))))
+    val written = extracted.runTask(Global / scala3DependencyLockWriteTask, state.put(writing, true))._1
     written.remove(writing)
   }
 
