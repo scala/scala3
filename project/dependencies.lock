@@ -233,7 +233,6 @@ org/scala-sbt/main_2.12/1.13.2/main_2.12-1.13.2.jar sha1:7dd24008b44c28801c23f06
 org/scala-sbt/protocol_2.12/1.13.2/protocol_2.12-1.13.2.jar sha1:dbd3a98e720b323c3ebee5af4284826b18719c59 sha256:05ea87ea51da3e6afd990e4bb8736505869ba3c8b5365d60e2b5bbdb4756ff9a
 org/scala-sbt/run_2.12/1.13.2/run_2.12-1.13.2.jar sha1:2702309e97aafe6323eeeabf50babe95cde3c1c4 sha256:136f8fd5082324835e273fd4fb9248ac453c03725dcbc6e3b77a4f12c01601df
 org/scala-sbt/sbinary_2.12/0.5.1/sbinary_2.12-0.5.1.jar sha1:079c623888eae9dc6c7c0aabcd491fb5ff896a49 sha256:c630fef2c67e8d3d275df5c808a248708b7c1c67cb0c1d3e61be145ef36c3303
-org/scala-sbt/sbt-dependency-tree_2.12_1.0/1.13.2/sbt-dependency-tree_2.12_1.0-1.13.2.jar sha1:8edcbf51ec6037c4e1181764dd735856fe353b90 sha256:e9a05b3a55737d392ee50d328c45d06d9197168672300a485a5a812cc22a4a22
 org/scala-sbt/sbt-launch/1.13.2/sbt-launch-1.13.2.jar sha1:41219c37fb7cd6b7668165037d45ca5a0d23118e sha256:f01b20d7dd6f74bba381a069aebf9f953fe918d6e38fb21b439169e8c0ec6f49
 org/scala-sbt/sbt/1.13.2/sbt-1.13.2.jar sha1:fdb44683de24067cbfb5086c28cc666aec8ff9ad sha256:9e75d5c730dafdc3a11e5e6bc7c0c94aa67f0868dc7e989b9ac85b132aef4b35
 org/scala-sbt/scripted-plugin_2.12/1.13.2/scripted-plugin_2.12-1.13.2.jar sha1:c24c7b45c1b5374e42ed24d0d5e9e578b01b076f sha256:2c661cacd168c94372b322a59dae0eaeed425855939565d7fd9a3d99e27027c3
