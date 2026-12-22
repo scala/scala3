@@ -192,8 +192,9 @@ object Mutability:
    *  to widen to the read-only set, since that set can be propagated
    *  by the type variable instantiation.
    */
-  private def adaptReadOnlyToExpected(actual: Type, expected: Type)(using Context): Type = reporting.trace(i"improv ro $actual vs $expected"):
-    actual.dealiasKeepAnnots match
+  private def adaptReadOnlyToExpected(actual0: Type, expected: Type)(using Context): Type = reporting.trace(i"improv ro $actual0 vs $expected"):
+    val actual = actual0.dealiasKeepAnnots
+    val adapted = actual match
     case actual @ CapturingType(parent, refs) =>
       val parent1 = adaptReadOnlyToExpected(parent, expected)
       val refs1 =
@@ -267,6 +268,9 @@ object Mutability:
       actual.derivedAnnotatedType(adaptReadOnlyToExpected(parent, expected), ann)
     case _ =>
       actual
+    // Return the original type if nothing was adapted, so that no aliases are
+    // expanded needlessly. Callers test with `eq` whether there was a change.
+    if adapted eq actual then actual0 else adapted
   end adaptReadOnlyToExpected
 
   /** Adapt type `actual` so that it represents a read-only access
