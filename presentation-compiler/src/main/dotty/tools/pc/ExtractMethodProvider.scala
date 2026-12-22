@@ -1,7 +1,5 @@
 package dotty.tools.pc
 
-import java.nio.file.Paths
-
 import scala.meta.internal.pc.ExtractMethodUtils
 import scala.meta.pc.OffsetParams
 import scala.meta.pc.RangeParams
@@ -17,7 +15,6 @@ import dotty.tools.dotc.core.Types.PolyType
 import dotty.tools.dotc.core.Types.Type
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.pc.printer.ShortenedTypePrinter
 import dotty.tools.pc.printer.ShortenedTypePrinter.IncludeDefaultParam
@@ -37,9 +34,7 @@ final class ExtractMethodProvider(
   def extractMethod(): List[TextEdit] =
     val text = range.text().nn
     val uri = range.uri().nn
-    val filePath = Paths.get(uri)
-    val source = SourceFile.virtual(filePath.toString, text)
-    driver.run(uri, source)
+    driver.run(uri, text)
     val unit = driver.currentCtx.run.nn.units.head
     val pos = driver.sourcePosition(range).startPos
     val path =

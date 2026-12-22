@@ -22,7 +22,6 @@ import dotty.tools.dotc.interactive.Completion
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.parsing.Tokens
 import dotty.tools.dotc.profile.Profiler
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.pc.AutoImports.AutoImportEdits
 import dotty.tools.pc.AutoImports.AutoImportsGenerator
 import dotty.tools.pc.printer.ShortenedTypePrinter
@@ -56,7 +55,6 @@ class CompletionProvider(
     val text = params.text().nn
 
     val (wasCursorApplied, code) = applyCompletionCursor(params)
-    val sourceFile = SourceFile.virtual(uri, code)
 
     /** Creating a new fresh driver is way slower than reusing existing one, but
      *  running a compilation has side effects that modifies the state of the
@@ -70,7 +68,7 @@ class CompletionProvider(
      */
 
     val driver = if wasCursorApplied then cachingDriver.freshDriver() else cachingDriver
-    driver.run(uri, sourceFile)
+    driver.run(uri, code)
 
     given ctx: Context = driver.currentCtx
     val pos = driver.sourcePosition(params)

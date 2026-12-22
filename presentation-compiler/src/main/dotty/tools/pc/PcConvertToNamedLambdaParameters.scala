@@ -1,6 +1,5 @@
 package dotty.tools.pc
 
-import java.nio.file.Paths
 import java.util as ju
 
 import scala.jdk.CollectionConverters.*
@@ -11,7 +10,6 @@ import dotty.tools.dotc.core.Contexts.Context
 import dotty.tools.dotc.core.Flags
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.pc.utils.InteractiveEnrichments.*
 import dotty.tools.pc.utils.TermNameInference.*
@@ -31,11 +29,7 @@ final class PcConvertToNamedLambdaParameters(
 
   def convertToNamedLambdaParameters: ju.List[l.TextEdit] =
     val uri = params.uri
-    val filePath = Paths.get(uri)
-    driver.run(
-      uri,
-      SourceFile.virtual(filePath.toString, params.text)
-    )
+    driver.run(uri, params.text)
     given ctx: Context = driver.currentCtx
     val pos = driver.sourcePosition(params)
     val trees = driver.openedTrees(uri)
