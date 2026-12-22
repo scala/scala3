@@ -25,7 +25,7 @@ public class WorksheetJavaApiTest {
 
   @Test
   public void evaluatesThroughJavaInterfaces() {
-    Path userClasspath = Path.of("target", "worksheet-user-classes");
+    var userClasspath = Path.of("target", "worksheet-user-classes").toString();
     try (WorksheetEvaluator evaluator = new WorksheetDriver()
         .withClasspath(List.of(userClasspath))
         .withScreenWidth(100)) {
@@ -52,7 +52,7 @@ public class WorksheetJavaApiTest {
   @Test
   public void configurationDoesNotMutateTheOriginalEvaluator() {
     try (WorksheetEvaluator original = new WorksheetDriver()) {
-      Path userClasspath = Path.of("target", "worksheet-user-classes");
+      var userClasspath = Path.of("target", "worksheet-user-classes").toString();
       try (WorksheetEvaluator configured = original.withClasspath(List.of(userClasspath))) {
         assertNotSame(original, configured);
         assertTrue(original.evaluate("original.worksheet.scala", "1 + 1\n").classpath().isEmpty());

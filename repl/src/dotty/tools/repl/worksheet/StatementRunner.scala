@@ -11,7 +11,7 @@ import dotty.tools.dotc.core.Phases.typerPhase
 import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.StdNames.str
 import dotty.tools.dotc.core.Symbols.*
-import dotty.tools.io.PlainFile.toPlainFile
+import dotty.tools.nio.*
 import dotty.tools.repl.DependencyResolver
 import dotty.tools.repl.Rendering
 import dotty.tools.repl.Rendering.showUser
@@ -42,11 +42,11 @@ private final class StatementRunner(startup: ReplStartup, screenWidth: Int):
 
   private def rendering: Rendering = startup.driver.replRendering
 
-  def addToClasspath(files: List[java.io.File], state: State): Unit =
+  def addToClasspath(files: List[File], state: State): Unit =
     if files.nonEmpty then
       given Context = state.context
       DependencyResolver.addToCompilerClasspath(files)
-      rendering.addToClasspath(files.map(_.toPath.toPlainFile))
+      rendering.addToClasspath(files.map(_.path))
 
   def beginRun(state: State): Unit =
     ReplBytecodeInstrumentation.setStopFlag(

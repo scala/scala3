@@ -160,7 +160,7 @@ class TreeUnpickler(reader: TastyReader,
     def complete(denot: SymDenotation)(using Context): Unit =
       def where =
         val f = denot.symbol.associatedFile
-        if f == null then "" else s" in $f"
+        if f == null then "" else s" in ${f.path}"
       treeAtAddr(currentAddr) =
         CyclicReference.trace(i"read the definition of ${denot.symbol}$where"):
           try

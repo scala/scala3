@@ -1,7 +1,8 @@
 package dotty.tools
 
 import scala.annotation.tailrec
-import java.io.File
+
+import dotty.tools.dotc.classpath.ClassPath
 
 enum CompileMode:
   case Guess
@@ -37,7 +38,7 @@ case class CompileSettings(
 
 object MainGenericCompiler {
 
-  private val classpathSeparator: String = File.pathSeparator
+  private val classpathSeparator: String = ClassPath.pathSeparator
   private val javaPropOption = raw"""-D([^=]+)=(.*)""".r
 
   private def processClasspath(cp: String, tail: List[String]): (List[String], List[String]) =

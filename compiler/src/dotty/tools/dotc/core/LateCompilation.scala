@@ -4,7 +4,7 @@ package core
 
 import Contexts.*
 import Periods.*
-import io.AbstractFile
+import nio.File
 import ast.untpd
 
 /** How source files loaded on demand (from -sourcepath) are processed. */
@@ -16,7 +16,7 @@ trait LateCompilation:
 
   /** Transform the tree of a late-loaded Scala file after parsing, before its symbols are entered.
    */
-  def parsed(file: AbstractFile, tree: untpd.Tree)(using Context): untpd.Tree = tree
+  def parsed(file: File, tree: untpd.Tree)(using Context): untpd.Tree = tree
 
   /** Whether completers and lazy annotations of late-loaded files, created in an earlier run of
    *  an interactive compiler, can still run in a later run, instead of resulting in error types."
