@@ -33,27 +33,27 @@ object Dependencies {
     "com.vladsch.flexmark" % "flexmark-ext-yaml-front-matter" % flexmarkVersion,
   )
 
-  val guava = "com.google.guava" % "guava" % "33.7.2-jre"
+  val guava = "com.google.guava" % "guava" % "33.8.0-jre"
 
-  val jacksonDataformatYaml = "tools.jackson.dataformat" % "jackson-dataformat-yaml" % "3.2.4"
+  val jacksonDataformatYaml = "tools.jackson.dataformat" % "jackson-dataformat-yaml" % "3.3.1"
 
-  private val jlineVersion = "4.4.8"
+  private val jlineVersion = "4.7.1"
   val jlineReader = "org.jline" % "jline-reader" % jlineVersion
   val jlineTerminal = "org.jline" % "jline-terminal" % jlineVersion
   val jlineTerminalJni = "org.jline" % "jline-terminal-jni" % jlineVersion
 
-  val jsoup = "org.jsoup" % "jsoup" % "1.23.2"
+  val jsoup = "org.jsoup" % "jsoup" % "1.24.1"
 
   val liqp = "nl.big-o" % "liqp" % "0.9.2.3"
   // otherwise the jackson versions are ancient, with known vulnerabilities
   val liqpDependencyOverrides = Seq(
-    "com.fasterxml.jackson.core" % "jackson-annotations" % "2.22",
-    "com.fasterxml.jackson.core" % "jackson-core" % "2.22.4",
-    "com.fasterxml.jackson.core" % "jackson-databind" % "2.22.4",
-    "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % "2.22.4"
+    "com.fasterxml.jackson.core" % "jackson-annotations" % "2.23",
+    "com.fasterxml.jackson.core" % "jackson-core" % "2.23.1",
+    "com.fasterxml.jackson.core" % "jackson-databind" % "2.23.1",
+    "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % "2.23.1"
   )
 
-  val lz4 = "at.yawk.lz4" % "lz4-java" % "1.12.1"
+  val lz4 = "at.yawk.lz4" % "lz4-java" % "1.16.0"
 
   private val mtagsVersion = "1.6.9"
   val mtagsInterfaces = "org.scalameta" % "mtags-interfaces" % mtagsVersion
@@ -71,7 +71,7 @@ object Dependencies {
   val scalaCliLauncherVersion = "1.20.0"
 
   val scalaJsDomVersion = "2.8.1" // needs %%% which isn't usable within a val here
-  val scalaJsEnvNodeJs = "org.scala-js" %% "scalajs-env-nodejs" % "1.6.0"
+  val scalaJsEnvNodeJs = "org.scala-js" %% "scalajs-env-nodejs" % "1.7.0"
   val scalaJsIr = "org.scala-js" %% "scalajs-ir" % scalaJSVersion
   val scalaJsJavalib = "org.scala-js" % "scalajs-javalib" % scalaJSVersion
   val scalaJsJunitTestRuntime = "org.scala-js" %% "scalajs-junit-test-runtime" % scalaJSVersion
