@@ -198,7 +198,7 @@ class CompilationTests {
       // The fuel is lowered to keep the test shallow, far from an actual stack overflow.
       compileFile("tests/neg-custom-args/i27805.scala", defaultOptions
         .without("-Ycheck:all", "-Yforce-sbt-phases", "-Xsemanticdb")
-        .and("-Xmax-fuel:150", "-Yskip:checkInlineTraits,specializeInlineTraits,postSpecializeInlineTraits"))
+        .and("-Xmax-fuel:150", "-Yskip:checkInlineTraits,desugarSpecializedTraits,specializeInlineTraits,postSpecializeInlineTraits"))
     ).checkExpectedErrors()
   }
 
