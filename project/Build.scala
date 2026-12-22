@@ -1891,6 +1891,8 @@ object Build {
       run / baseDirectory := (ThisBuild / baseDirectory).value,
       // Configure to use the non-bootstrapped compiler
       bootstrappedScalaInstanceSettings,
+      Test / classLoaderLayeringStrategy := ClassLoaderLayeringStrategy.Raw,
+      Test / exportJars := false,
       bspEnabled := enableBspAllProjects,
     )
     // Build information configuration
