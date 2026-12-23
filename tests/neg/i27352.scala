@@ -1,3 +1,5 @@
+//> using options -source 3.10
+
 val xss = Vector(Vector(Some(1)))
 
 def compilerCrash: String =

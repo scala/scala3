@@ -17,6 +17,6 @@
 -- Warning: tests/neg/i25456.scala:6:40 --------------------------------------------------------------------------------
 6 |  def generate[F[_]: { ApplicativeError[_[?], ?] }]: Int = 1 // error // error // error // nopos-error
   |                                        ^
-  |                               `_` is deprecated for wildcard arguments of types: use `?` instead
-  |                               This construct can be rewritten automatically under -rewrite -source 3.4-migration.
+  |                              `_` is deprecated for wildcard arguments of types: use `?` instead
+  |                              This construct can be rewritten automatically under -rewrite -source 3.11-migration.
 No warnings can be incurred under -Werror
