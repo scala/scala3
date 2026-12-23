@@ -446,6 +446,11 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             refiningNames += rname
             val parent1 = try this(parent) finally refiningNames = saved
             addVar(tp.derivedRefinedType(parent1, rname, this(rinfo)), tp)
+          case tp: TypeRef if tp.symbol == defn.FromJavaObjectSymbol =>
+            // Keep the alias; following it would give `Object^{...}`, which loses the
+            // special treatment of `FromJavaObject` as a supertype of all types.
+            // See also `decorate`.
+            tp
           case _ =>
             addVar(mapFollowingAliases(tp), tp)
     }
