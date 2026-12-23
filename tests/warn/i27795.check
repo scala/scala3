@@ -1,0 +1,20 @@
+-- [E029] Pattern Match Exhaustivity Warning: tests/warn/i27795.scala:19:16 --------------------------------------------
+19 |  def partial = wrap match // warn
+   |                ^^^^
+   |                match may not be exhaustive.
+   |
+   |                It would fail on pattern case: (_)
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E029] Pattern Match Exhaustivity Warning: tests/warn/i27795.scala:36:16 --------------------------------------------
+36 |  def partial = wrap match // warn
+   |                ^^^^
+   |                match may not be exhaustive.
+   |
+   |                It would fail on pattern case: false
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E030] Match case Unreachable Warning: tests/warn/i27795.scala:42:9 -------------------------------------------------
+42 |    case _     => 3 // warn
+   |         ^
+   |         Unreachable case
