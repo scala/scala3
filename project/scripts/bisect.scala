@@ -386,32 +386,39 @@ object CommitBisectScripts:
       onBuildFailure: BuildFailureAction
   ): String =
     val validationCommandStatusModifier = if shouldFail then "! " else "" // invert the process status if failure was expected
+    val buildKind = if bootstrapped then "bootstrapped" else "nonbootstrapped"
+    // The compiler is published under a version unique to the commit (the build's own BENCHMARKBUILD
+    // and NIGHTLYBUILD versions are missing on older commits or change daily), which is recorded in
+    // `cachedVersionFile` once published, so that later bisections reuse it instead of rebuilding it.
     raw"""
       |commit=$$(git rev-parse --short HEAD)
       |echo "Testing commit $$commit"
-      |${selectSbtProjectsScript(bootstrapped)}
-      |sbt_version_log=$$(sbt "print $$scala3CompilerProject/version" 2>&1)
-      |scalaVersion=$$(echo "$$sbt_version_log" | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' | tail -n1)
-      |if [ -z "$$scalaVersion" ]; then
-      |  echo "$$sbt_version_log"
-      |  echo "Could not read the $$scala3CompilerProject version at $$commit, aborting the bisection"
-      |  exit ${abortExitCode}
-      |fi
-      |echo "Compiler version at $$commit: $$scalaVersion"
-      |rm -rf out
       |export JAVA_HOME=${sys.props("java.home")}
-      |sbt_build_log=$$(mktemp)
-      |echo "Running sbt publish recipe: sbt '$$publishRecipe'"
-      |if sbt "$$publishRecipe" >"$$sbt_build_log" 2>&1; then
-      |  rm -f "$$sbt_build_log"
-      |  cd '${validationDir}' || exit ${abortExitCode}
-      |  ${validationCommandStatusModifier}${validationScriptPath} "$$scalaVersion"
+      |cachedVersionFile="$${XDG_CACHE_HOME:-$$HOME/.cache}/scala3-bisect/$$(git rev-parse HEAD)-$buildKind"
+      |scalaVersion=$$(cat "$$cachedVersionFile" 2>/dev/null)
+      |if [ -n "$$scalaVersion" ] && [ -d "$$HOME/.ivy2/local/org.scala-lang/scala3-compiler_3/$$scalaVersion" ]; then
+      |  echo "Reusing the compiler $$scalaVersion published locally by an earlier bisection"
       |else
-      |  echo "Failed to build the compiler at $$commit"
-      |  cat "$$sbt_build_log"
-      |  rm -f "$$sbt_build_log"
-      |  exit ${onBuildFailure.exitCode}
+      |  ${selectSbtProjectsScript(bootstrapped)}
+      |  sbt_version_log=$$(sbt "print $$scala3CompilerProject/version" 2>&1)
+      |  scalaVersion=$$(echo "$$sbt_version_log" | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' | tail -n1 | sed "s/-SNAPSHOT/-$$commit-SNAPSHOT/")
+      |  if [ -z "$$scalaVersion" ]; then
+      |    echo "$$sbt_version_log"
+      |    echo "Could not read the $$scala3CompilerProject version at $$commit, aborting the bisection"
+      |    exit ${abortExitCode}
+      |  fi
+      |  echo "Compiler version at $$commit: $$scalaVersion"
+      |  rm -rf out
+      |  echo "Running sbt publish recipe: sbt '$$publishRecipe'"
+      |  if ! sbt_build_log=$$(sbt "set every version := \"$$scalaVersion\"" "$$publishRecipe" 2>&1); then
+      |    echo "$$sbt_build_log"
+      |    echo "Failed to build the compiler at $$commit"
+      |    exit ${onBuildFailure.exitCode}
+      |  fi
+      |  mkdir -p "$$(dirname "$$cachedVersionFile")" && echo "$$scalaVersion" >"$$cachedVersionFile"
       |fi
+      |cd '${validationDir}' || exit ${abortExitCode}
+      |${validationCommandStatusModifier}${validationScriptPath} "$$scalaVersion"
     """.stripMargin
 
 /** Checks out and builds the bisected commits, by default in a temporary git worktree, so that
