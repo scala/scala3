@@ -43,6 +43,13 @@ class ReportingTest:
     }
 
   @Test
+  def noErrorsForOpaqueFunctionAliases =
+    checkReportedDiagnostics(_.copy(tastyFiles = tastyFiles("i27725"))){ diag =>
+      assertNoWarning(diag)
+      assertNoErrors(diag)
+    }
+
+  @Test
   def errorsInCaseOfIncompleteClasspath =
     val notTasty = Files.createTempFile("broken", ".notTasty")
     try

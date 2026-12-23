@@ -188,7 +188,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
       else if isElidableUniversal(refs) then (false, Str(""))
       else refs match
         case cs: CaptureSet if cs.isConst && cs.elems.isEmpty => (true, Str(""))
-        case _ => (isPure, toTextGeneralCaptureSet(refs))
+        case _ => (true, toTextGeneralCaptureSet(refs))
     arrow(isContextual, printPure) ~ refsText
 
   private def toTextFunction(args: List[Type], res: Type, fn: MethodType | AppliedType,
@@ -208,8 +208,12 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
           case fn: MethodType => CCState.inNewExistentialScope(fn)(argText(res))
           case _ => argText(res)
 
+  private def isFunctionOrPolyParent(parent: Type): Boolean =
+    val p = parent.dealiasKeepOpaques
+    defn.isFunctionClass(p.typeSymbol) || p.derivesFrom(defn.PolyFunctionClass)
+
   private def isPrintableFunctionType(tp: RefinedType): Boolean =
-    defn.isFunctionType(tp) && !printDebug
+    defn.isFunctionType(tp) && isFunctionOrPolyParent(tp.parent) && !printDebug
       && tp.refinedInfo.match
             case rinfo: MethodOrPoly => !rinfo.resType.isInstanceOf[MethodOrPoly]
             case _ => false // old two parameter section representation of PolyFunctions
@@ -331,7 +335,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
       if !printDebug && appliedText(tp.asInstanceOf[HKLambda].resType).isEmpty =>
         // don't eta contract if the application would be printed specially
         toText(tycon)
-      case tp: RefinedType if defn.isFunctionType(tp) && !printDebug =>
+      case tp: RefinedType if defn.isFunctionType(tp) && isFunctionOrPolyParent(tp.parent) && !printDebug =>
         toTextMethodAsFunction(tp.refinedInfo,
           isPure = Feature.pureFunsEnabled && !tp.typeSymbol.name.isImpureFunction,
           refs = tp.parent match
@@ -879,10 +883,10 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
   }
 
   override protected def toTextCapturing(tp: Type, refs: GeneralCaptureSet, boxText: Text): Text = tp match
-    case tp: AppliedType if defn.isFunctionSymbol(tp.typeSymbol) && !printDebug =>
+    case tp: AppliedType if defn.isFunctionSymbol(tp.typeSymbol) && !tp.typeSymbol.name.isImpureFunction && !printDebug =>
       boxText ~ toTextFunction(tp, refs)
-    case tp: RefinedType if isPrintableFunctionType(tp) =>
-      boxText ~ toTextMethodAsFunction(tp.refinedInfo, isPure = !tp.typeSymbol.name.isImpureFunction, refs)
+    case tp: RefinedType if isPrintableFunctionType(tp) && tp.refinedInfo.isInstanceOf[MethodType] && !tp.typeSymbol.name.isImpureFunction =>
+      boxText ~ toTextMethodAsFunction(tp.refinedInfo, isPure = true, refs)
     case _ =>
       super.toTextCapturing(tp, refs, boxText)
 
