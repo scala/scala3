@@ -2690,6 +2690,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         case _ =>
 
       /** Install `tp` as the result type or self type of `sym` after this phase.
+       *  If `sym` is a variable, also install `tp` as parameter type of its setter.
        *  The new info is computed in the same way as in TreeUnpickler, so that the
        *  symbol has the same info as when it is read from Tasty.
        */
@@ -2701,7 +2702,14 @@ class CheckCaptures extends Recheck, SymTransformer:
             case _ if sym.is(Method) => NamerOps.methodType(sym.paramSymss, tp)
             case _ => tp
           sym.copySymDenotation(info = newInfo).installAfter(thisPhase)
-          
+          if sym.isMutableVar then
+            val setter = sym.setter
+            setter.info match
+              case mt: MethodType =>
+                setter.copySymDenotation(info = mt.derivedLambdaType(paramInfos = tp :: Nil))
+                  .installAfter(thisPhase)
+              case _ =>
+
       def traverse(tree: Tree)(using Context): Unit =
         tree match
           case tree @ TypeDef(_, impl: Template) =>

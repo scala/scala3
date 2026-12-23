@@ -62,9 +62,10 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
     case _ => false
 
   override def mapWith(tm: TypeMap)(using Context) =
-    if ctx.phase.id > Phases.checkCapturesPhase.id then
-      // Annotation is no longer relevant, can be dropped.
-      // This avoids running into illegal states in mapCapability.
+    if ctx.phase.id > Phases.sbtExtractAPIPhase.id then
+      // We need to keep mappings precise until everything is pickled and ExtractAPI
+      // has run. Afterwards capture annotations are no longer relevant and can be
+      // dropped. This avoids running into illegal states in mapCapability.
       EmptyAnnotation
     else
       val elems = refs.elems.toList
