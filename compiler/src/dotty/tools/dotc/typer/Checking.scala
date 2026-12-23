@@ -167,6 +167,12 @@ object Checking {
                     .withType(tp).withSpan(tpt.span.toSynthetic),
                   tpt)
               traverseChildren(tp)
+          case tp: MatchType if isCaptureChecking =>
+            // Don't check the bound of a match type under cc. If it is inferred, it is
+            // the union of the case bodies, which are not checked either (see above).
+            // If it is given explicitly, PostTyper has checked its type tree already.
+            traverse(tp.scrutinee)
+            tp.cases.foreach(traverse)
           case _ =>
             traverseChildren(tp)
     checker.traverse(tpt.tpe)
