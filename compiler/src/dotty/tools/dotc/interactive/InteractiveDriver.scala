@@ -47,7 +47,7 @@ class InteractiveDriver(
 
   private val lateCompilation: LateCompilation = new LateCompilation:
     def typeCheck(using Context): Boolean = !lazySourcePath
-    override def parsed(file: io.AbstractFile, tree: untpd.Tree)(using Context): untpd.Tree =
+    override def parsed(tree: untpd.Tree)(using Context): untpd.Tree =
       transformLateTree(tree)
     override def completeInLaterRuns: Boolean = lazySourcePath
 
@@ -87,11 +87,10 @@ class InteractiveDriver(
 
   initialize()
 
-  def run(uri: URI, sourceCode: String): List[Diagnostic] = run(uri, SourceFile.virtual(uri, sourceCode))
-
-  def run(uri: URI, source: SourceFile): List[Diagnostic] = {
+  def run(uri: URI, sourceCode: String): List[Diagnostic] = {
     import typer.ImportInfo.*
 
+    val source = SourceFile.virtual(uri, sourceCode)
     val previousCtx = myCtx
     try {
       val reporter =

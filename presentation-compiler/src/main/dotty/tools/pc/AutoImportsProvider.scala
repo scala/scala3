@@ -1,6 +1,5 @@
 package dotty.tools.pc
 
-import java.nio.file.Paths
 import java.util.Optional
 
 import scala.collection.mutable
@@ -15,7 +14,6 @@ import dotty.tools.dotc.core.StdNames.*
 import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.pc.completions.CompletionPos
 import dotty.tools.pc.utils.InteractiveEnrichments.*
 
@@ -33,8 +31,7 @@ final class AutoImportsProvider(
   def autoImports(isExtension: Boolean): List[AutoImportsResult] =
     val uri = params.uri().nn
     val text = params.text().nn
-    val filePath = Paths.get(uri)
-    driver.run(uri, SourceFile.virtual(filePath.toString, text))
+    driver.run(uri, text)
 
     val unit = driver.currentCtx.run.nn.units.head
     val tree = unit.tpdTree

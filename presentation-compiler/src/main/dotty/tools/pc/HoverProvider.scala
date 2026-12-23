@@ -21,7 +21,6 @@ import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Types.*
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.pc.printer.ShortenedTypePrinter
 import dotty.tools.pc.printer.ShortenedTypePrinter.IncludeDefaultParam
@@ -37,8 +36,7 @@ object HoverProvider:
   )(implicit reportContext: ReportContext): ju.Optional[HoverSignature] =
     val uri = params.uri().nn
     val text = params.text().nn
-    val sourceFile = SourceFile.virtual(uri, text)
-    driver.run(uri, sourceFile)
+    driver.run(uri, text)
     val unit = driver.compilationUnits.get(uri)
 
     given ctx: Context =

@@ -1,7 +1,5 @@
 package dotty.tools.pc
 
-import java.nio.file.Paths
-
 import scala.language.unsafeNulls
 import scala.meta.internal.metals.CompilerOffsetParams
 import scala.meta.pc.OffsetParams
@@ -13,7 +11,6 @@ import dotty.tools.dotc.core.Flags
 import dotty.tools.dotc.core.NameOps.*
 import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.pc.utils.InteractiveEnrichments.*
 
 class WithCompilationUnit(
@@ -21,12 +18,9 @@ class WithCompilationUnit(
     params: VirtualFileParams
 ):
   val uri: java.net.URI = params.uri()
-  val filePath: java.nio.file.Path = Paths.get(uri)
   val sourceText: String = params.text
   val text: Array[Char] = sourceText.toCharArray()
-  val source: SourceFile =
-    SourceFile.virtual(filePath.toString, sourceText)
-  driver.run(uri, source)
+  driver.run(uri, sourceText)
   given ctx: Context = driver.currentCtx
 
   private val run = driver.currentCtx.run

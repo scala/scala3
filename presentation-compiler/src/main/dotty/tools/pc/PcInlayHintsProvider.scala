@@ -21,7 +21,6 @@ import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Types.*
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.pc.printer.ShortenedTypePrinter
@@ -37,12 +36,10 @@ class PcInlayHintsProvider(
 ):
 
   val uri: java.net.URI = params.uri()
-  val filePath: java.nio.file.Path = Paths.get(uri)
+  val path: String = Paths.get(uri).toString
   val sourceText: String = params.text()
   val text: Array[Char] = sourceText.toCharArray()
-  val source: SourceFile =
-    SourceFile.virtual(filePath.toString, sourceText)
-  driver.run(uri, source)
+  driver.run(uri, sourceText)
   given InlayHintsParams = params
 
   given InferredType.Text = InferredType.Text(text)
@@ -69,7 +66,7 @@ class PcInlayHintsProvider(
   ): InlayHints =
     // Skip trees positioned outside the analyzed file (inlined expansions from
     // other sources). See [[dotty.tools.pc.tests.inlayHints.InlayHintsInlinedDependencySuite]].
-    if tree.source.path != source.path then inlayHints
+    if tree.source.path != path then inlayHints
     else collectDecorationsImpl(inlayHints, tree, parent)
 
   private def collectDecorationsImpl(

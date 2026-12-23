@@ -845,7 +845,7 @@ class Namer { typer: Typer =>
 
     unit.untpdTree =
       if (unit.isJava) new JavaParser(unit.source).parse()
-      else ctx.base.lateCompilation.parsed(unit.source.file.nn, new Parser(unit.source).parse())
+      else ctx.base.lateCompilation.parsed(new Parser(unit.source).parse())
 
     atPhase(Phases.typerPhase) {
       inContext(PrepareInlineable.initContext(ctx)) {

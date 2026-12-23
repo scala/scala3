@@ -11,7 +11,6 @@ import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
 import dotty.tools.dotc.util.Signatures
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.pc.printer.ShortenedTypePrinter
 import dotty.tools.pc.printer.ShortenedTypePrinter.IncludeDefaultParam
 import dotty.tools.pc.utils.InteractiveEnrichments.*
@@ -27,8 +26,7 @@ object SignatureHelpProvider:
   ): l.SignatureHelp =
     val uri = params.uri().nn
     val text = params.text().nn
-    val sourceFile = SourceFile.virtual(uri, text)
-    driver.run(uri.nn, sourceFile)
+    driver.run(uri, text)
 
     driver.compilationUnits.get(uri) match
       case Some(unit) =>
