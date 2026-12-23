@@ -1,4 +1,4 @@
 # The artifacts the build and its sbt plugins depend on, with their hashes. See `DependencyLock`.
-# Do not edit: generate it with `sbt dependencyLockWrite`, then run `sbt dependencyLockVerify`.
+# Do not edit: generate it with `sbt scala3DependencyLockWrite`, then run `sbt scala3DependencyLockVerify`.
 org/scala-sbt/compiler-interface/2.0.5/compiler-interface-2.0.5.jar sha1:1dc0b3f09218209d26c61e035b1366050d5aebc6 sha256:909b0bf6c67361ad9794f7d36b27b8ae25390ca6427396623269536e7bc54830
 org/scala-sbt/util-interface/2.0.9/util-interface-2.0.9.jar sha1:fac5f533042037fe361d79f15c59c970cefb0c8b sha256:9921f5a40bc0d90455a3ba013af537a2bb79d696eaa27d0b7526340cd4ddfbdf

@@ -727,6 +727,7 @@ object MiMaFilters {
       BinaryApi.keep[ClassNoLongerCheckedProblem]("scala.util.hashing.MurmurHash3$ArrayHashing$mcF$sp"),
       BinaryApi.keep[ClassNoLongerCheckedProblem]("scala.util.hashing.MurmurHash3$ArrayHashing$mcI$sp"),
       BinaryApi.keep[ClassNoLongerCheckedProblem]("scala.util.hashing.MurmurHash3$ArrayHashing$mcJ$sp"),
+      BinaryApi.keep[ClassNoLongerCheckedProblem]("scala.util.hashing.MurmurHash3$ArrayHashing$mcS$sp"),
       BinaryApi.keep[ClassNoLongerCheckedProblem]("scala.util.hashing.MurmurHash3$ArrayHashing$mcV$sp"),
       BinaryApi.keep[ClassNoLongerCheckedProblem]("scala.util.hashing.MurmurHash3$ArrayHashing$mcZ$sp"),
     )
