@@ -445,7 +445,15 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             val saved = refiningNames
             refiningNames += rname
             val parent1 = try this(parent) finally refiningNames = saved
-            addVar(tp.derivedRefinedType(parent1, rname, this(rinfo)), tp)
+            val rinfo1 = rinfo match
+              case rinfo: SkolemType =>
+                // The refinement of a tracked parameter with an unstable argument.
+                // Mapping the skolem would give a different skolem if its underlying
+                // type changes, and no other type would conform to that one. So we
+                // widen instead, which is also what rechecking the argument gives.
+                rinfo.underlying
+              case _ => rinfo
+            addVar(tp.derivedRefinedType(parent1, rname, this(rinfo1)), tp)
           case tp: TypeRef if tp.symbol == defn.FromJavaObjectSymbol =>
             // Keep the alias; following it would give `Object^{...}`, which loses the
             // special treatment of `FromJavaObject` as a supertype of all types.
