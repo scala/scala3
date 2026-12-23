@@ -719,14 +719,24 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             // can happen for inferred types of casts that are generated when inlining
       tm(tp)
 
+    /** Map by-name types `=> T` that are type arguments of applied types in `tp`
+     *  to by-name function types, as it is done in `SetupTypeMap`.
+     */
+    private def byNameArgsToFunctions(tp: Type)(using Context): Type =
+      val tm = new SetupTypeMap:
+        def innerApply(t: Type): Type = mapOver(t)
+      tm(tp)
+
     /** Collapse a type-test or cast type tree to a fresh `TypeTree` with local capture roots.
      *  The type is otherwise not transformed like an explicit type, since it should not
-     *  get capture sets implied by capability classes. But its type arguments are boxed
-     *  so that it can be compared with other types at invariant positions.
+     *  get capture sets implied by capability classes. But by-name types in it are
+     *  mapped to by-name function types, and its type arguments are boxed, so that it
+     *  can be compared with other types at invariant positions.
      */
     private def toCastTypeTree(tree: Tree)(using Context): TypeTree =
       val tpt = toTypeTree(tree)
-      tpt.setNuType(boxTypeArgs(globalCapToLocal(tpt.tpe, Origin.TypeArg(tpt.tpe))))
+      val tpe = byNameArgsToFunctions(tpt.tpe)
+      tpt.setNuType(boxTypeArgs(globalCapToLocal(tpe, Origin.TypeArg(tpt.tpe))))
       tpt
 
     /** Collapse `tree` to a fresh `TypeTree`, transform its type, and record it as its `nuType`.
