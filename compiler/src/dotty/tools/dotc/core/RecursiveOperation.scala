@@ -4,7 +4,7 @@ package core
 
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.core.Decorators.*
-import dotty.tools.dotc.printing.Showable
+import dotty.tools.dotc.printing.{MessageLimiter, Showable, SummarizeMessageLimiter}
 import dotty.tools.dotc.reporting.Message
 import dotty.tools.dotc.util.{NoSourcePosition, SrcPos}
 
@@ -26,7 +26,10 @@ final class RecursiveOperation(var title: String, var details: RecursiveOperatio
       ctx.handleRecursive("displaying error for", () => title):
         details match
           case f: (() => ?) => s"$title ${f()}"
-          case s: Showable => s"$title ${s.showSummary(20)}"
+          case s: Showable =>
+            // Not `showSummary`, which lets exceptions through: printing can fail, e.g. when it forces a symbol
+            val summarized = ctx.fresh.setProperty(MessageLimiter, SummarizeMessageLimiter(20))
+            s"$title ${s.tryToShow(using summarized)}"
     catch
       case _: RecursionOverflow => "<not enough fuel to show details>"
 
