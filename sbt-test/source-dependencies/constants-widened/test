@@ -1,0 +1,6 @@
+> run 1
+
+# A.x is adapted to a literal of type Long in B.scala,
+# B.scala should still be recompiled when A.x changes.
+$ copy-file changes/A.scala A.scala
+> run 2
