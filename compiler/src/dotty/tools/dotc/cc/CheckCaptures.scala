@@ -2638,14 +2638,14 @@ class CheckCaptures extends Recheck, SymTransformer:
               val resType1 = try this(t.resType) finally enclBinders = saved
               t.derivedLambdaType(paramInfos = paramInfos1, resType = resType1)
             case t @ RefinedType(parent, rname, rinfo) =>
-              this(rinfo) match
-                case _: ExprType =>
-                  // Drop refinements for by-name parameter accessors, which Setup adds
-                  // in `addCaptureRefinements`. Phases after ElimByName see the accessor
-                  // as a function again, which would not match a by-name refinement.
-                  this(parent)
-                case rinfo1 =>
-                  t.derivedRefinedType(this(parent), rname, rinfo1)
+              // Drop refinements for members that were private before cc. Setup adds
+              // these for private parameter accessors in `addCaptureRefinements`.
+              // They don't make sense outside capture checking, since the member
+              // cannot be selected from the refined type. This includes all by-name
+              // parameter accessors.
+              val member = parent.member(rname).symbol
+              if member.exists && member.originDenotation.is(Private) then this(parent)
+              else t.derivedRefinedType(this(parent), rname, this(rinfo))
             case _ =>
               mapOver(t)
       end revertSetup
