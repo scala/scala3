@@ -98,10 +98,9 @@ class TraceNameManglingTest extends DottyTest {
       afterPhase: String = "typer"
   )(checkEvents: Seq[TraceEvent] => Unit) = {
     val runCtx = locally:
-      val source = SourceFile.virtual(filename, code)
       val c = compilerWithChecker(afterPhase) { (_, _) => () }
       val run = c.newRun
-      run.compileSources(List(source))
+      run.compileUnits(List(CompilationUnit(filename, code)))
       run.runContext
     assert(!runCtx.reporter.hasErrors, "compilation failed")
     val outfile = ctx.settings.YprofileTrace.value

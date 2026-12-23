@@ -87,11 +87,10 @@ class InteractiveDriver(
 
   initialize()
 
-  def run(uri: URI, sourceCode: String): List[Diagnostic] = run(uri, SourceFile.virtual(uri.toString, sourceCode))
-
-  def run(uri: URI, source: SourceFile): List[Diagnostic] = {
+  def run(uri: URI, sourceCode: String): List[Diagnostic] = {
     import typer.ImportInfo.*
 
+    val source = SourceFile.virtual(uri.toString, sourceCode)
     val previousCtx = myCtx
     try {
       val reporter =
@@ -104,7 +103,7 @@ class InteractiveDriver(
 
       myOpenedFiles(uri) = source
 
-      run.compileSources(List(source))
+      run.compileUnits(List(CompilationUnit(source.path, sourceCode)))
       run.printSummary()
       val ctxRun = ctx.run.nn
       val unit = if ctxRun.units.nonEmpty then ctxRun.units.head else ctxRun.suspendedUnits.head

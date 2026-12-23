@@ -333,24 +333,18 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
   private var myEnrichedErrorMessage = false
 
   def compile(files: List[File]): Unit =
-    try compileSources(files.map(runContext.getSource(_)))
+    try compileUnits(files.map(CompilationUnit(_)))
     catch case ex: Exception if !this.enrichedErrorMessage =>
       val files1 = if units.isEmpty then files.map(_.path) else units.map(_.source.path)
       report.echo(this.enrichErrorMessage(s"exception occurred while compiling $files1"))
       throw ex
 
-  /** TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`
+  /* TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`
    *  when we first build the compiler. But we modify them with -Yskip, -Ystop
    *  on each run. That modification needs to either transform the tree structure,
    *  or we need to assemble phases on each run, and take -Yskip, -Ystop into
    *  account. I think the latter would be preferable.
    */
-  def compileSources(sources: List[SourceFile]): Unit =
-    if (sources forall (_.exists)) {
-      units = sources.map(CompilationUnit(_))
-      compileUnits()
-    }
-
 
   def compileUnits(us: List[CompilationUnit]): Unit = {
     units = us
@@ -564,17 +558,17 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
   }
 
   def compileFromStrings(scalaSources: List[String], javaSources: List[String] = Nil): Unit = {
-    def sourceFile(source: String, isJava: Boolean): SourceFile = {
+    def unit(source: String, isJava: Boolean): CompilationUnit = {
       val uuid = java.util.UUID.randomUUID().toString
       val ext = if (isJava) "java" else "scala"
       val name = s"compileFromString-$uuid.$ext"
-      SourceFile.virtual(name, source)
+      CompilationUnit(name, source)
     }
-    val sources =
-      scalaSources.map(sourceFile(_, isJava = false)) ++
-       javaSources.map(sourceFile(_, isJava = true))
+    val units =
+      scalaSources.map(unit(_, isJava = false)) ++
+       javaSources.map(unit(_, isJava = true))
 
-    compileSources(sources)
+    compileUnits(units)
   }
 
   /** Print summary of warnings and errors encountered */
