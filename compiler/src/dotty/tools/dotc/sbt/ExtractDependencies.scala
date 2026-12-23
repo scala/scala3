@@ -15,6 +15,7 @@ import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Denotations.StaleSymbol
 import dotty.tools.dotc.core.Types.*
 import dotty.tools.dotc.typer.Applications.*
+import dotty.tools.dotc.typer.Typer
 import dotty.tools.dotc.util.{NoSourcePosition, SrcPos}
 import dotty.tools.{io, printOnAssertionError}
 import dotty.tools.io.AbstractFile
@@ -304,6 +305,9 @@ trait AbstractExtractDependenciesCollector(rec: DependencyRecorder) extends tpd.
           // to ensure all new members of `dep` are forwarded to.
           val depContext = depContextOf(ctx.owner.lexicallyEnclosingClass)
           rec.addClassDependency(dep, depContext)
+      case t: Literal =>
+        // A constant adapted to another type is replaced by a literal
+        t.getAttachment(Typer.AdaptedTree).foreach(traverse)
       case t: TypeTree =>
         addTypeDependency(t.tpe)
       case ref: RefTree =>

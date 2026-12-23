@@ -282,6 +282,24 @@ class ExtractUsedNamesSpecification {
     assertEquals(Set(), findPatMatUsages(notUsedInPatternMatch))
   }
 
+  // A constant adapted to a wider numeric type is replaced by a literal of that type
+  @Test
+  def extractNamesOfWidenedConstants = {
+    val srcC = "object C { final val n = 3 }"
+    val srcs = List(
+      "object Result { def value: Long = C.n }",
+      "object Field { val value: Double = C.n }",
+      "object Argument { def f(x: Long): Long = x; def value: Long = f(C.n) }",
+      "object Folded { def value: Long = C.n + 1 }",
+      "object InlineBody { inline def value: Long = C.n }",
+      "object Block { def value: Long = { println(); C.n } }",
+    )
+    val compilerForTesting = new ScalaCompilerForUnitTesting
+    val usedNames = compilerForTesting.extractUsedNamesFromSrc((srcC :: srcs)*)
+    for className <- List("Result", "Field", "Argument", "Folded", "InlineBody", "Block") do
+      assertTrue(s"$className must use n, but only uses ${usedNames(className)}", usedNames(className).contains("n"))
+  }
+
   @Test
   def extractedNamesInImport = {
     val src =
