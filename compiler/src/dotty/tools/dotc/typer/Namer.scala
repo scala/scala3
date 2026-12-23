@@ -556,9 +556,15 @@ class Namer { typer: Typer =>
           if (child == other)
             annots // can happen if a class has several inaccessible children
           else {
-            assert(childStart != other.span.start || child.source != other.source, i"duplicate child annotation $child / $other")
             val (prefix, otherAnnot :: rest) = annots.span(ann => !isReady(ann)): @unchecked
-            prefix ::: otherAnnot :: insertInto(rest)
+            val sameDefinition = childStart == other.span.start && child.source == other.source
+            if sameDefinition && ctx.mode.is(Mode.Interactive) then
+              // An interactive compiler can load a file of the source path again and reuse the symbols of its
+              // top-level classes, with their annotations. `other` is `child` as of the earlier load: replace it.
+              prefix ::: Annotation.Child(child, cls.span.startPos) :: rest
+            else
+              assert(!sameDefinition, i"duplicate child annotation $child / $other")
+              prefix ::: otherAnnot :: insertInto(rest)
           }
         case _ =>
           Annotation.Child(child, cls.span.startPos) :: annots
