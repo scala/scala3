@@ -5,12 +5,14 @@ import dotty.tools.dotc.reporting.Diagnostic
 import dotty.tools.dotc.util.{SourceFile, SourcePosition}
 import dotty.tools.dotc.util.Spans.Span
 
+import scala.annotation.tailrec
+
 private[worksheet] final case class WorksheetResult(
     diagnostics: List[WorksheetDiagnostic],
     statements: List[WorksheetStatement],
     dependencies: List[WorksheetDependency] = Nil,
     repositories: List[String] = Nil,
-    classpath: List[java.nio.file.Path] = Nil
+    classpath: List[String] = Nil
 )
 
 private[worksheet] final case class WorksheetDependency(
@@ -62,6 +64,7 @@ private[worksheet] object WorksheetOptions:
   private val classpathOptions = Set("-classpath", "-cp", "--class-path")
 
   def withoutClasspath(options: List[String]): (List[String], List[String]) =
+    @tailrec
     def loop(
         remaining: List[String],
         entries: List[String],

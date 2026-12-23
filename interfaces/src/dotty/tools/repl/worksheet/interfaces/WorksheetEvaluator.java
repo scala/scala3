@@ -1,12 +1,11 @@
 package dotty.tools.repl.worksheet.interfaces;
 
-import java.nio.file.Path;
 import java.util.List;
 
 /** Evaluates Scala worksheet source code. */
 public interface WorksheetEvaluator extends AutoCloseable {
   /** @return A new evaluator using `classpath` to compile and run worksheets */
-  WorksheetEvaluator withClasspath(List<Path> classpath);
+  WorksheetEvaluator withClasspath(List<String> classpath);
 
   /** @return A new evaluator using the supplied Scala compiler options */
   WorksheetEvaluator withScalacOptions(List<String> options);

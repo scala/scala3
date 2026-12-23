@@ -6,7 +6,7 @@ import Contexts.*
 import SymDenotations.ClassDenotation
 import Symbols.*
 import Comments.Comment
-import util.{FreshNameCreator, SourceFile, NoSource}
+import util.{FreshNameCreator, SourceFile, NoSourceFile}
 import util.Spans.Span
 import ast.{tpd, untpd}
 import tpd.{Tree, TreeTraverser}
@@ -17,6 +17,7 @@ import config.{SourceVersion, Feature}
 import scala.annotation.internal.sharable
 import scala.util.control.NoStackTrace
 import transform.MacroAnnotations.isMacroAnnotation
+import dotty.tools.nio.*
 import scala.io.Codec
 
 class CompilationUnit protected (val source: SourceFile, val info: CompilationUnitInfo | Null) {
@@ -27,14 +28,14 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
 
   var tpdTree: tpd.Tree = tpd.EmptyTree
 
-  private val myIsJava: Boolean = source.ext.isJava // `source` and `ext` are immutable, so cache the answer
+  private val myIsJava: Boolean = source.extension.isJava // `source` and `extension` are immutable, so cache the answer
 
   /** Is this the compilation unit of a Java file */
   def isJava: Boolean = myIsJava
 
   /** Is this the compilation unit of a Java file, or TASTy derived from a Java file */
   def typedAsJava: Boolean =
-    val ext = source.ext
+    val ext = source.extension
     ext.isJava || ext.isTasty && tastyInfo.exists(_.attributes.isJava)
 
   def tastyInfo: Option[TastyInfo] =
@@ -146,7 +147,7 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
     myAssignmentSpans.nn
 }
 
-@sharable object NoCompilationUnit extends CompilationUnit(NoSource, info = null) {
+@sharable object NoCompilationUnit extends CompilationUnit(NoSourceFile, info = null) {
 
   override def isJava: Boolean = false
 
@@ -162,9 +163,9 @@ object CompilationUnit {
 
   /** Make a compilation unit for top class `clsd` with the contents of the `unpickled` tree */
   def apply(clsd: ClassDenotation, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
-    val compilationUnitInfo = clsd.symbol.compilationUnitInfo.nn
+    val compilationUnitInfo = clsd.symbol.compilationUnitInfo
     val file = compilationUnitInfo.associatedFile
-    apply(SourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value)), unpickled, forceTrees, compilationUnitInfo)
+    apply(if file == null then NoSourceFile else ctx.getSource(file), unpickled, forceTrees, compilationUnitInfo)
 
   /** Make a compilation unit, given picked bytes and unpickled tree */
   def apply(source: SourceFile, unpickled: Tree, forceTrees: Boolean, info: CompilationUnitInfo)(using Context): CompilationUnit = {
@@ -182,36 +183,27 @@ object CompilationUnit {
   }
 
   /** Create a compilation unit corresponding to an in-memory String.
-   *  Used for `compiletime.testing.typeChecks`.
    */
-  def apply(path: String, source: String): CompilationUnit = {
-    val src = SourceFile.virtual(path, source)
+  def apply(path: String, source: String, maybeIncomplete: Boolean = false): CompilationUnit = {
+    val src = SourceFile.virtual(path, source, maybeIncomplete)
     new CompilationUnit(src, null)
   }
 
-  /** Create a compilation unit corresponding to `source`.
-   *  If `mustExistIfNotNull` is true, this will fail if `source` is not null but does not exist.
+  /** Create a compilation unit corresponding to `file`.
    */
-  def apply(source: SourceFile, mustExistIfNotNull: Boolean = true)(using Context): CompilationUnit = {
-    val file = source.file
-    val src =
-      if (!mustExistIfNotNull)
-        source
-      else if (file == null) {
-        source
-      }
-      else if (file.isDirectory) {
-        report.error(em"expected file, received directory '${source.path}'")
-        NoSource
-      }
-      else if(!file.exists) {
-        report.error(em"source file not found: ${source.path}")
-        NoSource
-      }
-      else source
-    val info = if src.exists then CompilationUnitInfo(src.file) else null
-    new CompilationUnit(src, info)
+  def apply(file: File)(using Context): CompilationUnit =
+    new CompilationUnit(ctx.getSource(file), CompilationUnitInfo(file))
+
+  /** Create a compilation unit corresponding to `source`.
+   */
+  def apply(source: SourceFile)(using Context): CompilationUnit = {
+    val info = if source.exists then CompilationUnitInfo(source.file) else null
+    new CompilationUnit(source, info)
   }
+
+  /** Creates a fresh compilation unit based on the given one. */
+  def apply(other: CompilationUnit): CompilationUnit =
+    new CompilationUnit(other.source, other.info)
 
   /** Force the tree to be loaded */
   private class Force extends TreeTraverser {

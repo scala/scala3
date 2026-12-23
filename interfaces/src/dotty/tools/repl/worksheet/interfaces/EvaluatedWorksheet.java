@@ -2,7 +2,6 @@ package dotty.tools.repl.worksheet.interfaces;
 
 import dotty.tools.dotc.interfaces.Diagnostic;
 
-import java.nio.file.Path;
 import java.util.List;
 
 /** The result of evaluating one worksheet. */
@@ -14,7 +13,7 @@ public interface EvaluatedWorksheet {
   List<EvaluatedWorksheetStatement> statements();
 
   /** @return The effective classpath: the configured one plus `dependencies()` */
-  List<Path> classpath();
+  List<String> classpath();
 
   /** @return Repositories the worksheet declared, as Maven URLs or Ivy patterns */
   List<String> repositories();

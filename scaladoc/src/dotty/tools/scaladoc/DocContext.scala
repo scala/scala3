@@ -73,8 +73,9 @@ case class DocContext(args: Scaladoc.Args, compilerContext: CompilerContext):
   private lazy val inputs: Set[String] =
     args.tastyFiles.map(f => f.getCanonicalPath.stripSuffix(".tasty").stripSuffix(".jar")).toSet
 
+  // TODO: this does not seem right. Files inside JARs have a `!` in their path, not parentheses.
   // a `.tasty` or `.class` file in a directory, or `<jar>(<entry>)` for an entry of a JAR
-  def isInput(file: dotty.tools.io.AbstractFile): Boolean =
+  def isInput(file: dotty.tools.nio.File): Boolean =
     val path = file.path.indexOf(".jar(") match
       case -1 => file.path
       case i => file.path.substring(0, i + ".jar".length)

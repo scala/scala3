@@ -1,5 +1,6 @@
 package dotty.tools.repl.worksheet
 
+import dotty.tools.dotc.classpath.ClassPath
 import dotty.tools.repl.worksheet.interfaces.Dependency as ApiDependency
 import dotty.tools.dotc.interfaces.Diagnostic as ApiDiagnostic
 import dotty.tools.dotc.interfaces.DiagnosticRelatedInformation as ApiRelatedInformation
@@ -8,8 +9,6 @@ import dotty.tools.repl.worksheet.interfaces.EvaluatedWorksheet as ApiEvaluation
 import dotty.tools.repl.worksheet.interfaces.WorksheetEvaluator as ApiEvaluator
 import dotty.tools.repl.worksheet.interfaces.EvaluatedWorksheetStatement as ApiStatement
 
-import java.io.File
-import java.nio.file.Path
 import java.util.List as JavaList
 import java.util.Optional
 import scala.jdk.CollectionConverters.*
@@ -32,7 +31,7 @@ final class WorksheetDriver private (configuration: WorksheetConfiguration) exte
 
   private[worksheet] def isSessionStarted: Boolean = session.isDefined
 
-  override def withClasspath(classpath: JavaList[Path]): WorksheetDriver =
+  override def withClasspath(classpath: JavaList[String]): WorksheetDriver =
     new WorksheetDriver(configuration.copy(classpath = classpath.asScala.toList))
 
   override def withScalacOptions(options: JavaList[String]): WorksheetDriver =
@@ -53,16 +52,15 @@ final class WorksheetDriver private (configuration: WorksheetConfiguration) exte
     session = None
 
 private final case class WorksheetConfiguration(
-    classpath: List[Path],
+    classpath: List[String],
     scalacOptions: List[String],
     screenWidth: Int
 ):
-  def declaredClasspath: List[Path] =
+  def declaredClasspath: List[String] =
     val (configured, _) = WorksheetOptions.withoutClasspath(scalacOptions)
     val extra = configured
-      .flatMap(_.split(File.pathSeparator).toList)
+      .flatMap(_.split(ClassPath.pathSeparator).toList)
       .filter(_.nonEmpty)
-      .flatMap(entry => Try(Path.of(entry)).toOption)
     (classpath ::: extra).distinct
 
   def compilerSettings: Array[String] =
@@ -73,13 +71,13 @@ private final case class WorksheetConfiguration(
         ::: WorksheetConfiguration.supportClasspath.map(_.toString)).distinct
     val classpathSettings =
       if entries.isEmpty then "-usejavacp" :: Nil
-      else "-classpath" :: entries.mkString(File.pathSeparator) :: Nil
+      else "-classpath" :: entries.mkString(ClassPath.pathSeparator) :: Nil
     (remaining ::: classpathSettings ::: List("-color:never")).toArray
 
 private object WorksheetConfiguration:
   val default: WorksheetConfiguration = WorksheetConfiguration(Nil, Nil, 120)
 
-  val supportClasspath: List[Path] =
+  val supportClasspath: List[String] =
     List(
       classOf[WorksheetDriver],
       classOf[dotty.tools.dotc.Compiler],
@@ -88,27 +86,27 @@ private object WorksheetConfiguration:
       classOf[scala.Option[?]]
     ).flatMap(classpathEntry).distinct
 
-  private def classpathEntry(clazz: Class[?]): Option[Path] =
+  private def classpathEntry(clazz: Class[?]): Option[String] =
     Option(clazz.getProtectionDomain)
       .flatMap(domain => Option(domain.getCodeSource))
       .flatMap(source => Option(source.getLocation))
-      .flatMap(location => Try(Path.of(location.toURI)).toOption)
+      .flatMap(location => Try(java.nio.file.Path.of(location.toURI)).toOption.map(_.toString))
 
 private final class ApiEvaluationImpl(
     evaluatedDiagnostics: JavaList[ApiDiagnostic],
     evaluatedStatements: JavaList[ApiStatement],
-    effectiveClasspath: JavaList[Path],
+    effectiveClasspath: JavaList[String],
     resolvedRepositories: JavaList[String],
     resolvedDependencies: JavaList[ApiDependency]
 ) extends ApiEvaluation:
   override def diagnostics(): JavaList[ApiDiagnostic] = evaluatedDiagnostics
   override def statements(): JavaList[ApiStatement] = evaluatedStatements
-  override def classpath(): JavaList[Path] = effectiveClasspath
+  override def classpath(): JavaList[String] = effectiveClasspath
   override def repositories(): JavaList[String] = resolvedRepositories
   override def dependencies(): JavaList[ApiDependency] = resolvedDependencies
 
 private object ApiEvaluationImpl:
-  def from(result: WorksheetResult, configuredClasspath: List[Path]): ApiEvaluation =
+  def from(result: WorksheetResult, configuredClasspath: List[String]): ApiEvaluation =
     new ApiEvaluationImpl(
       immutableJavaList(result.diagnostics.map(ApiDiagnosticImpl(_))),
       immutableJavaList(result.statements.map(ApiStatementImpl(_))),

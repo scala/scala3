@@ -1403,13 +1403,13 @@ class Inliner(val call: tpd.Tree)(using Context):
       val hints: mutable.ListBuffer[String] | Null =
         if printSuspensions then mutable.ListBuffer.empty[String] else null
       for sym <- dependencies do
-        if ctx.compilationUnit.source.file == sym.associatedFile then
+        if ctx.compilationUnit.source == sym.source then
           report.error(em"Cannot call macro $sym defined in the same source file", call.srcPos)
         else if ctx.settings.YnoSuspendedUnits.value then
           val addendum = ", suspension prevented by -Yno-suspended-units"
           report.error(em"Cannot call macro $sym defined in the same compilation run$addendum", call.srcPos)
         if suspendable && printSuspensions then
-          hints.nn += i"suspension triggered by macro call to ${sym.showLocated} in ${sym.associatedFile}"
+          hints.nn += i"suspension triggered by macro call to ${sym.showLocated} in ${sym.associatedFile.nn.path}"
       if suspendable then
         if ctx.settings.YnoSuspendedUnits.value then
           return errorTree(ref(defn.Predef_undefined).withSpan(splicePos.span), em"could not expand macro, suspended units are disabled by -Yno-suspended-units", splicePos)

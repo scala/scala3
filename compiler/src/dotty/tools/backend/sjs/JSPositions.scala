@@ -10,6 +10,7 @@ import dotty.tools.dotc.report
 
 import dotty.tools.dotc.util.{SourceFile, SourcePosition}
 import dotty.tools.dotc.util.Spans.Span
+import dotty.tools.nio.File
 
 import dotty.tools.sjs.ir
 
@@ -74,28 +75,27 @@ class JSPositions()(using Context) {
       lastIRSource.nn
     }
 
-    private def convert(dotcSource: SourceFile): ir.Position.SourceFile = {
-      dotcSource.jfile.map(file =>{
-        val srcURI = file.toURI
-        sourceURIMaps.collectFirst {
-          case URIMap(from, to) if from.relativize(srcURI) != srcURI =>
-            val relURI = from.relativize(srcURI)
-            to.fold(relURI)(_.resolve(relURI))
-        }.getOrElse(srcURI)
-      }).orElseGet(() => {
-          dotcSource.path match {
-            case "" =>
-              // creating a virtualfile: URI with an empty scheme-specific part is not allowed
-              ir.Position.NoPosition.source
-            case path =>
-              new java.net.URI(
-                "virtualfile", // Pseudo-Scheme
-                path, // Scheme-specific part
-                null // Fragment
-              )
-          }
-      })
-    }
+    private def convert(dotcSource: SourceFile): ir.Position.SourceFile =
+      if dotcSource.path == "" then
+        // creating a virtualfile: URI with an empty scheme-specific part is not allowed
+        ir.Position.NoPosition.source
+      else
+        val existsOnDisk =
+          try File.getOnDisk(dotcSource.path).nonEmpty
+          catch case _: Exception => false
+        if existsOnDisk then
+          val srcURI = new java.net.URI("file", dotcSource.path, null)
+          sourceURIMaps.collectFirst {
+            case URIMap(from, to) if from.relativize(srcURI) != srcURI =>
+              val relURI = from.relativize(srcURI)
+              to.fold(relURI)(_.resolve(relURI))
+          }.getOrElse(srcURI)
+        else
+          new java.net.URI(
+            "virtualfile", // Pseudo-Scheme
+            dotcSource.path, // Scheme-specific part
+            null // Fragment
+          )
   }
 }
 
