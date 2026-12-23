@@ -1318,10 +1318,11 @@ object SymDenotations {
 
     /** Is symbol visible only in the current compilation unit? */
     final def isLocalToCompilationUnit(using Context): Boolean =
-      is(Private)
-      || owner.isTerm
-      || privateWithin.exists && !privateWithin.is(Package)
-      || !owner.is(Package) && owner.isLocalToCompilationUnit
+      exists
+      && (is(Private)
+          || owner.isTerm
+          || privateWithin.exists && !privateWithin.is(Package)
+          || !owner.is(Package) && owner.isLocalToCompilationUnit)
 
     final def isTransparentClass(using Context): Boolean =
       is(TransparentType) || defn.isAssumedTransparent(symbol)

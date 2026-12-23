@@ -19,3 +19,13 @@
    |
    |          where:    =>  refers to a root capability classified as Unscoped in the result type of method foo2
    |                    any is a root capability classified as Unscoped in the type of variable r
+-- Error: tests/neg-custom-args/captures/local-mutables-2.scala:17:6 ---------------------------------------------------
+17 |  val getter = () => r.get // error
+   |      ^
+   |      non-private value getter in class Struct refers to private value r
+   |      in its inferred type () ->{Struct.this.r.rd} Int
+-- Error: tests/neg-custom-args/captures/local-mutables-2.scala:18:6 ---------------------------------------------------
+18 |  val setter = (x: Int) => r.set(x) // error
+   |      ^
+   |      non-private value setter in class Struct refers to private value r
+   |      in its inferred type (x: Int) ->{Struct.this.r} Unit

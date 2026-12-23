@@ -377,11 +377,10 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
         withLength {
           pickleName(sym.name)
           pickleParams
-          tpt match {
+          tpt match
             case _: Template | _: Hole => pickleTree(tpt)
             case _ if tpt.isType => pickleTpt(tpt)
             case _ if ctx.isBestEffort => pickleErrorType()
-          }
           if isOutlinePickle && sym.isTerm && isJavaPickle then
             // TODO: if we introduce outline typing for Scala definitions
             // then we will need to update the check here
@@ -672,7 +671,8 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
               writeByte(SELFDEF)
               pickleName(tree.self.name)
 
-              if (!tree.self.tpt.isEmpty) pickleTree(tree.self.tpt)
+              if (!tree.self.tpt.isEmpty)
+                pickleTree(tree.self.tpt)
               else {
                 if (!tree.self.isEmpty) registerTreeAddr(tree.self)
                 pickleType {
@@ -852,7 +852,7 @@ class TreePickler(pickler: TastyPickler, attributes: Attributes) {
     if (flags.is(ParamAccessor) && sym.isTerm && !sym.isSetter)
       flags = flags &~ ParamAccessor // we only generate a tag for parameter setters
     pickleFlags(flags, sym.isTerm)
-    val annots = sym.annotations.foreach(pickleAnnotation(sym, mdef, _))
+    sym.annotations.foreach(pickleAnnotation(sym, mdef, _))
   }
 
   def pickleFlags(flags: FlagSet, isTerm: Boolean)(using Context): Unit =
