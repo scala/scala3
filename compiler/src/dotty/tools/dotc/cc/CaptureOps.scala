@@ -16,7 +16,7 @@ import Capabilities.*
 import Mutability.isStatefulType
 import StdNames.{nme, tpnme}
 import config.Feature
-import NameKinds.{TryOwnerName, DefaultGetterName}
+import NameKinds.TryOwnerName
 import TypeOps.AsSeenFromMap
 import typer.ProtoTypes.WildcardSelectionProto
 import scala.collection.mutable
@@ -833,10 +833,9 @@ extension (sym: Symbol) {
     && sym.owner.is(Package)
     && sym.owner.name.toString.contains("snippet")
 
-  /** Is symbol exempt from checking that its type or uses clause must
-   *  be given explicitly? This is the case for symbols that are not
-   *  visible outside the compilation unit where they are defined,
-   *  and also for two pragmatic exemptions, explained below.
+  /** Is symbol exempt from explicit `uses` clause and `Capability` inheritance checks?
+   *  This is the case for symbols that are not visible outside the compilation unit
+   *  where they are defined, and also for the pragmatic exemptions explained below.
    */
   def isExemptFromExplicitChecks(using Context): Boolean =
     sym.isLocalToCompilationUnit
@@ -851,10 +850,6 @@ extension (sym: Symbol) {
       // be accessed from other files in the empty package, but usually it would
       // be too annoying to require explicit types. @assumeSafe symbols are not exempt,
       // since for them precise recording of capabilities is essential.
-    || sym.name.is(DefaultGetterName)
-      // Default getters are exempted since otherwise it would be
-      // too annoying. This is a hole since a default getter's result type
-      // might leak into a type variable.
 
   /** If `sym` is a method or a non-static inner class, a capture set
    *  representing the captured references of the environment associated with `sym`.
@@ -944,16 +939,12 @@ class PathSelectionProto(val selector: Symbol, val pt: Type, val tree: Tree) ext
  *   argument if CC is enabled (we need to do that to keep by-name status).
  */
 class CleanupRetains(using Context) extends TypeMap:
-  var retainsFound: Boolean = false
   def apply(tp: Type): Type = tp match
     case tp @ AnnotatedType(parent, annot: RetainingAnnotation) =>
       if Feature.ccEnabled then
-        retainsFound = true
-        if annot.symbol == defn.RetainsCapAnnot then tp
+        if annot.symbol == defn.RetainsCapAnnot then tp.derivedAnnotatedType(this(parent), annot)
         else AnnotatedType(this(parent), RetainingAnnotation(annot.symbol.asClass, defn.NothingType))
       else this(parent)
-    case tp @ AnnotatedType(parent, annot) if annot.symbol == defn.DeclaredAnnot =>
-      tp
     case _ => mapOver(tp)
 
 /** A base class for extractors that match annotated types with a specific

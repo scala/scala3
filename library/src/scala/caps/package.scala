@@ -154,12 +154,6 @@ object internal:
    */
   final class inferred extends annotation.StaticAnnotation
 
-  /** An annotation on a type indicating that the type was declared. Added
-   *  during PostTyper when we want to mark types of closure parameters as
-   *  explicit, even if the closure type as a whole is inferred.
-   */
-  final class declared extends annotation.StaticAnnotation
-
   /** An internal annotation placed on a parameter of a secondary constructor
    *  that gets forwarded indirectly or directly to a parameter of the
    *  corresponding primary constructor.
