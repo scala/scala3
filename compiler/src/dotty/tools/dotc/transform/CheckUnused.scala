@@ -385,10 +385,11 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
           case t: If => selectsEffect(t.cond, t.thenp :: t.elsep :: Nil)
           case t: Match => selectsEffect(t.selector, t.cases.map(_.body))
           case _ => false
-    enclosingAssigns.exists: assign =>
+    enclosingAssigns.find: assign =>
          assign.lhs.symbol.eq(sym)
       && assign.srcPos.sourcePos.contains(pos.sourcePos)
-      && !mightObserve(assign.rhs)
+    .exists: assign =>
+      !mightObserve(assign.rhs)
 
   /** Look up a reference in enclosing contexts to determine whether it was introduced by a definition or import.
    *  The binding of highest precedence must then be correct.

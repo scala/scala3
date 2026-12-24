@@ -64,3 +64,15 @@ object SelfAssignInBranch {
     }
   }
 }
+
+object NestedAssigns {
+  import util.chaining.*
+  def go: Unit = {
+    var i = 0 // the inner assignment's right hand side prints the old value, which reads it
+    i = {
+      val j = 42
+      i = j + i.tap(println)
+      27
+    }
+  }
+}
