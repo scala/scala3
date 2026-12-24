@@ -185,8 +185,11 @@ class QuoteMatcher(debug: Boolean) {
    */
   def typeHoleApproximation(sym: Symbol)(using Context): Type =
     val fromAboveAnnot = sym.hasAnnotation(defn.QuotedRuntimePatterns_fromAboveAnnot)
-    val fullBounds = ctx.gadt.fullBounds(sym)
-    if fromAboveAnnot then fullBounds.nn.hi else fullBounds.nn.lo
+    val bounds = ctx.gadt.fullBounds(sym).nn
+    if fromAboveAnnot then
+      if bounds.hi.isAny && !bounds.lo.isExactlyNothing then bounds.lo else bounds.hi
+    else
+      if bounds.lo.isExactlyNothing && !bounds.hi.isAny then bounds.hi else bounds.lo
 
   /** Check that all trees match with `mtch` and concatenate the results with &&& */
   private def matchLists[T](l1: List[T], l2: List[T])(mtch: (T, T) => MatchingExprs): optional[MatchingExprs] = (l1, l2) match {
@@ -591,12 +594,96 @@ class QuoteMatcher(debug: Boolean) {
     val env = summon[Env].typeEnv
     val scType = if env.isEmpty then scrutinee.tpe
       else scrutinee.subst(env.keys.toList, env.values.toList).tpe
-    scType <:< pattern.tpe
+    scType <:< bindHigherKindedHoles(scType, pattern.tpe)
 
   private def isSubTypeUnderTermAndTypeEnv(scrutinee: Type, pattern: Type)(using Env, Context): Boolean =
     val Env(termEnv, typeEnv) = summon[Env]
     val (from, to) = (termEnv ++ typeEnv).toList.unzip
-    scrutinee.substSym(from, to) <:< pattern
+    val scType = scrutinee.substSym(from, to)
+    scType <:< bindHigherKindedHoles(scType, pattern)
+
+  /** Subtyping cannot infer the type constructor of an application such as `f[x]`.
+   *  Walk `scrutinee` and `pattern` in parallel to bind every higher-kinded type variable
+   *  to the type constructor found at the same place, then replace the bound variables
+   *  in the pattern, which leaves an ordinary subtype check.
+   */
+  private def bindHigherKindedHoles(scrutinee: Type, pattern: Type)(using Context): Type =
+    def isHigherKindedHole(sym: Symbol): Boolean =
+      sym.hasAnnotation(defn.QuotedRuntimePatterns_patternTypeAnnot)
+      && ctx.gadt.contains(sym)
+      && sym.info.hiBound.typeParams.nonEmpty
+
+    /** The first supertype of `tp` that is an application to `arity` arguments */
+    def application(tp: Type, arity: Int): Option[AppliedType] = tp match
+      case tp @ AppliedType(_, args) if args.length == arity => Some(tp)
+      case AndType(tp1, tp2) => application(tp1, arity).orElse(application(tp2, arity))
+      case tp @ OrType(tp1, tp2) =>
+        // only if both sides use the same constructor, not a common supertype of them
+        for
+          app1 <- application(tp1, arity)
+          app2 <- application(tp2, arity)
+          if app1.tycon.typeSymbol == app2.tycon.typeSymbol
+          app <- application(tp.join, arity)
+        yield app
+      case tp: TypeProxy =>
+        val next = tp.superType
+        if next.exists && !next.isAny then application(next, arity) else None
+      case _ => None
+
+    def bind(sym: Symbol, tycon: Type): Unit =
+      ctx.gadtState.rollbackGadtUnless(
+        ctx.gadtState.addBound(sym, tycon, isUpper = false)
+        && ctx.gadtState.addBound(sym, tycon, isUpper = true))
+
+    def substituteBound(tp: Type): Type =
+      new TypeMap {
+        def apply(tp: Type): Type = tp match
+          case tp: TypeRef if isHigherKindedHole(tp.symbol) =>
+            val lo = ctx.gadt.fullBounds(tp.symbol).nn.lo
+            if lo.isExactlyNothing then tp else lo
+          case AppliedType(tycon, args) => this(tycon).appliedTo(args.mapConserve(this))
+          case _ => mapOver(tp)
+      }.apply(tp)
+
+    /** Constrain the arguments directly: subtyping cannot do it if the constructor is
+     *  abstract, or if the scrutinee is only a subtype of the application.
+     */
+    def walkArg(sc: Type, pt: Type, variance: Int): Unit =
+      walk(sc, pt)
+      if !sc.isInstanceOf[TypeBounds] then
+        val pt1 = substituteBound(pt)
+        if variance >= 0 then sc <:< pt1
+        if variance <= 0 then pt1 <:< sc
+
+    def walk(sc: Type, pt: Type): Unit = pt match
+      case AppliedType(tycon: TypeRef, ptArgs) if isHigherKindedHole(tycon.symbol) =>
+        for app <- application(sc, ptArgs.length) do
+          bind(tycon.symbol, app.tycon)
+          app.args.lazyZip(ptArgs).lazyZip(app.tycon.typeParams).foreach: (scArg, ptArg, param) =>
+            walkArg(scArg, ptArg, param.paramVarianceSign)
+      case AppliedType(tycon: TypeRef, ptArgs) if tycon.symbol.isClass =>
+        sc.baseType(tycon.symbol) match
+          case AppliedType(_, scArgs) => scArgs.lazyZip(ptArgs).foreach(walk)
+          case _ =>
+      case pt: HKTypeLambda =>
+        if sc.typeParams.hasSameLengthAs(pt.paramRefs) then walk(sc.appliedTo(pt.paramRefs), pt.resType)
+      case pt: RefinedType =>
+        walk(sc, pt.parent)
+        pt.refinedInfo match
+          case TypeAlias(alias) =>
+            sc.member(pt.refinedName).info match
+              case TypeAlias(scAlias) => walk(scAlias, alias)
+              case _ =>
+          case _ =>
+      case AndType(pt1, pt2) =>
+        walk(sc, pt1)
+        walk(sc, pt2)
+      case _ =>
+
+    if !ctx.gadt.symbols.exists(isHigherKindedHole) then pattern
+    else
+      walk(scrutinee, pattern)
+      substituteBound(pattern)
 
   private object ClosedPatternTerm {
     /** Matches a term that does not contain free variables defined in the pattern (i.e. not defined in `Env`) */

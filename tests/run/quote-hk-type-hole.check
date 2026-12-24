@@ -1,0 +1,23 @@
+== basic
+f[x] x=java.lang.String
+f[x] x=scala.Int
+no match
+f[Boolean]=scala.Option[scala.Boolean]
+f[Int]
+f[Int]
+no match
+f[Int, x] x=java.lang.String
+Baz[Int]=scala.collection.immutable.List[scala.Int]
+Baz[Int]=scala.collection.immutable.List[scala.Int]
+== expr
+f[a] a=scala.Int
+f[a] a=java.lang.String
+no match
+idf[f[a]] a=scala.Int
+no match
+(f[a], 1) a=scala.Int
+no match
+== anykind
+unary
+binary
+other
