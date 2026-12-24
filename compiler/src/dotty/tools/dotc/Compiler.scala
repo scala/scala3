@@ -77,7 +77,8 @@ class Compiler {
          new ExpandSAMs,             // Expand single abstract method closures to anonymous classes
          new ElimRepeated,           // Rewrite vararg parameters and arguments
          new RefChecks,              // Various checks mostly related to abstract members and overriding
-         new DropForMap) ::          // Drop unused trailing map calls in for comprehensions
+         new DropForMap,             // Drop unused trailing map calls in for comprehensions
+         new Scala2SpecializationForStdLib) :: // Scala2 specialization for the stdlib
     List(new init.Checker) ::        // Check initialization of objects
     List(new ProtectedAccessors,     // Add accessors for protected members
          new ExtensionMethods,       // Expand methods of value classes with extension methods
@@ -86,7 +87,6 @@ class Compiler {
          new ElimByName,             // Map by-name parameters to functions
          new HoistSuperArgs,         // Hoist complex arguments of supercalls to enclosing scope
          new ForwardDepChecks,       // Check that there are no forward references to local vals
-         new SpecializeApplyMethods, // Adds specialized methods to FunctionN
          new TryCatchPatterns,       // Compile cases in try/catch
          new PatternMatcher,         // Compile pattern matches
          new PruneInlineTraits) ::   // Remove right-hand side of definitions in inline traits
