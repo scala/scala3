@@ -73,6 +73,9 @@ object CheckCaptures:
 
     def outer = outer0.nn
 
+    /** Was a capture set charged to this environment that can still grow? */
+    var hasOpenUses: Boolean = false
+
     def isRoot(using Context) = owner.is(Package)
 
     def outersIterator(using Context): Iterator[Env] = new:
@@ -652,6 +655,7 @@ class CheckCaptures extends Recheck, SymTransformer:
           val included = cs.filter: c =>
             isVisibleFromEnv(c.pathOwner, env)
           checkSubset(included, env.captured, tree.srcPos, env.owner, provenance(env))
+          if !cs.isConst then env.hasOpenUses = true
           capt.println(i"Include call or box capture $included from $cs in ${env.owner} --> ${env.captured}")
           if !env.isRoot then
             val nextEnv = nextEnvToCharge(env)
@@ -2248,8 +2252,13 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if (aargs1 eq aargs) && (ares1 eq ares) then actualShape // optimize to avoid redundant matches
                 else actualShape.derivedFunctionOrMethod(aargs1, ares1)
               curEnv.captured match
-                case cs: CaptureSet.Var => cs.markSolved(provisional = true)
+                case cs: CaptureSet.Var if alwaysConst || !curEnv.hasOpenUses =>
+                  cs.markSolved(provisional = true)
                 case _ =>
+                  // Keep the set open: a capture set variable that was charged to this
+                  // environment can still grow, for instance the capture set of an inferred
+                  // type argument that is constrained only by the comparison with the
+                  // expected type, which follows the adaptation.
               (resTp, curEnv.captured)
             finally curEnv = saved
           case _ =>
