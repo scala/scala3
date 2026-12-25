@@ -78,10 +78,10 @@ case class CaptureAnnotation(refs: CaptureSet, boxed: Boolean)(cls: Symbol) exte
       else EmptyAnnotation
 
   override def refersToParamOf(tl: TermLambda)(using Context): Boolean =
-    refs.elems.exists {
-      case TermParamRef(tl1, _) => tl eq tl1
-      case _ => false
-    }
+    refs.elems.exists: elem =>
+      elem.core match
+        case TermParamRef(tl1, _) => tl eq tl1
+        case _ => false
 
   override def toText(printer: Printer): Text = refs.toText(printer)
 
