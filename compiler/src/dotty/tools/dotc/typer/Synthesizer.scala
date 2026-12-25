@@ -86,8 +86,10 @@ class Synthesizer(typer: Typer)(using @constructorOnly c: Context):
                 else erasure(normalTupleType)
               val ctype = escapeJavaArray(specializedType)
               if ctype.exists then
+                // The type argument is inferred, not written by the user. Under capture
+                // checking it should get capture set variables like other inferred types.
                 classTagModul.select(nme.apply)
-                  .appliedToType(tp)
+                  .appliedToTypeTree(new InferredTypeTree().withType(tp).withSpan(span))
                   .appliedTo(clsOf(ctype))
                   .withSpan(span)
               else EmptyTree
