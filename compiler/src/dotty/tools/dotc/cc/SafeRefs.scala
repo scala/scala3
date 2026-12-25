@@ -199,7 +199,10 @@ object SafeRefs {
    *     annotation or are owned by a symbol with an @assumeSafe annotation.
    *   - No reference to a user-defined annotation which is marked @rejectSafe
    */
-  object checker extends TreeTraverser:
+  def check(tree: Tree)(using Context): Unit =
+    new Checker().traverse(tree)
+
+  private class Checker extends TreeTraverser:
     private var checkTypes = false
     def traverse(tree: Tree)(using Context) =
       val sym = tree.symbol
