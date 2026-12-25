@@ -318,12 +318,15 @@ extension (tp: Type)
       case _ => false
 
   /** Is the box status of `tp` and `tp2` compatible? I.e. they are
-   *  both boxed, or both unboxed, or one of them has an empty capture set.
+   *  both boxed, or both unboxed, or one of them has an empty or fluid capture set.
+   *  Fluid capture sets come from code that was not capture checked, so they
+   *  conform to boxed as well as unboxed capture sets.
    */
   def isBoxCompatibleWith(tp2: Type)(using Context): Boolean =
+    def isLenient(cs: CaptureSet) = cs.isAlwaysEmpty || cs == CaptureSet.Fluid
     isBoxed == tp2.isBoxed
-    || tp.captureSet.isAlwaysEmpty
-    || tp2.captureSet.isAlwaysEmpty
+    || isLenient(tp.captureSet)
+    || isLenient(tp2.captureSet)
 
   /** If this type is a capturing type, the version with boxed statues as given by `boxed`.
    *  If it is a tracked singleton capability `x` of a capturing type, and the box status
