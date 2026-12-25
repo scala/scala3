@@ -14,12 +14,24 @@ class SpecializeTuplesTests extends DottyBytecodeTest {
       """|class Test {
          |  def foo: (Int, Int) = (1, 1)
          |  def bar: Int = foo._1
+         |  def i: Int = 42
+         |  def f: (Int, Int) = (i, i)
+         |  def g: (Int, Int) = (i + 1, i)
+         |  def h: (Int, Int) = new Tuple2(i, i)
+         |  def j: (Int, Int) = Tuple2(i, i)
+         |  def tupler: Tuple2.type = { ???; Tuple2 }
+         |  def k: (Int, Int) = tupler(i, i)
          |}""".stripMargin
 
     checkBCode(source) { dir =>
       val methods = findClass("Test", dir).methods.nn
       assertNoBoxing("foo", methods)
       assertNoBoxing("bar", methods)
+      assertNoBoxing("f", methods)
+      assertNoBoxing("g", methods)
+      assertNoBoxing("h", methods)
+      assertNoBoxing("j", methods)
+      assertBoxing("k", methods)
     }
   }
 

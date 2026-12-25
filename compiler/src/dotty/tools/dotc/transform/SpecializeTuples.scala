@@ -22,16 +22,21 @@ class SpecializeTuples extends MiniPhase:
   override def description: String               = SpecializeTuples.description
 
   override def transformApply(tree: Apply)(using Context): Tree = tree match
-    case Apply(TypeApply(fun: NameTree, targs), args)
-        if fun.symbol.name == nme.apply && fun.symbol.exists && defn.isSpecializableTuple(fun.symbol.owner.companionClass, targs.map(_.tpe))
-        && isElideableExpr(tree)
-    =>
-      cpy.Apply(tree)(Select(New(defn.SpecializedTuple(fun.symbol.owner.companionClass, targs.map(_.tpe)).typeRef), nme.CONSTRUCTOR), args).withType(tree.tpe)
-    case Apply(TypeApply(fun: NameTree, targs), args)
-        if fun.symbol.name == nme.CONSTRUCTOR && fun.symbol.exists && defn.isSpecializableTuple(fun.symbol.owner, targs.map(_.tpe))
-        && isElideableExpr(tree)
-    =>
-      cpy.Apply(tree)(Select(New(defn.SpecializedTuple(fun.symbol.owner, targs.map(_.tpe)).typeRef), nme.CONSTRUCTOR), args).withType(tree.tpe)
+    case Apply(TypeApply(fun: NameTree, targs), args) if fun.symbol.exists =>
+      def transform(target: Symbol): Tree =
+        val targs1 = targs.map(_.tpe)
+        if defn.isSpecializableTuple(target, targs1) then
+          fun match
+            case Select(qual, _) if !isElideableExpr(qual) => tree
+            case _ =>
+              cpy.Apply(tree)(Select(New(defn.SpecializedTuple(target, targs1).typeRef), nme.CONSTRUCTOR), args)
+                .withType(tree.tpe)
+        else tree
+      val sym = fun.symbol
+      sym.name match
+        case nme.apply => transform(sym.owner.companionClass)
+        case nme.CONSTRUCTOR => transform(sym.owner)
+        case _ => tree
     case _ => tree
   end transformApply
 
