@@ -67,14 +67,14 @@ object Inliner:
         val sym = fn.symbol
         if sym.isErased || sym == defn.QuotedTypeModule_of then true else apply(fn)
       case Apply(fn, args) =>
-        val isCaseClassApply = {
+        inline def isCaseClassApply: Boolean = {
           val cls = tree.tpe.classSymbol
           val meth = fn.symbol
-          meth.name == nme.apply &&
-          meth.flags.is(Synthetic) &&
-          meth.owner.linkedClass.is(Case) &&
-          cls.isNoInitsRealClass &&
-          funPart(fn).match
+             meth.name == nme.apply
+          && meth.flags.is(Synthetic)
+          && meth.owner.linkedClass.is(Case)
+          && cls.isNoInitsRealClass
+          && funPart(fn).match
             case Select(qual, _) => qual.symbol.is(Synthetic) // e.g: disallow `{ ..; Foo }.apply(..)`
             case meth @ Ident(_) => meth.symbol.is(Synthetic) // e.g: allow `import Foo.{ apply => foo }; foo(..)`
             case _               => false
