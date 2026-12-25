@@ -1418,6 +1418,19 @@ class CheckCaptures extends Recheck, SymTransformer:
           case _ => false
         tp.existsPart(isVarCapturing, stopAt = StopAt.Package)
 
+      /** Is the expected result type `tp` a non-function type that has a fixed capture
+       *  set with a root capability? Such a type is propagated even if it contains
+       *  capture set variables elsewhere, for instance in an inferred type argument.
+       *  A closure with a result type of its own would produce a `fresh` result
+       *  instead, which the root capability of the expected type does not subsume.
+       *  Function types are excluded since their results are matched separately.
+       */
+      def expectsRoot(tp: Type) = tp.dealias match
+        case CapturingType(parent, refs) =>
+          refs.isConst && refs.containsTerminalCapability
+          && !defn.isFunctionType(parent.stripCapturing)
+        case _ => false
+
       /** Use the capture sets of `tp2` in matching capture set variables in `tp1`.
        *  This is done by copying the elements from `tp2` sets to `tp1` sets
        *  and marking the `tp1` sets as solved.
@@ -1475,7 +1488,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                   case _ =>
 
               // Propagate fully defined result types
-              if resType.isValueType && !hasCapsetVars(resType) then
+              if resType.isValueType && (!hasCapsetVars(resType) || expectsRoot(resType)) then
                 // Try to update the declared result type of the closure `mdef.tpt` with the expected
                 // result type, in order to propagate constraints into the closure.
                 // Note: We could use adoptCaptures instead, but this seems to give somewhat worse
