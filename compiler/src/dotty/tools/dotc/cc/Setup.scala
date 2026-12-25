@@ -856,7 +856,17 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case tl: TypeLambda => tl.paramInfos
             case _ => args.map(_ => NoType)
           val args1 = args.zipWithConserve(formals): (arg, formal) =>
-            if defn.isTypeTestOrCast(fn.symbol) then toCastTypeTree(arg)
+            if fn.symbol.isTypeCast
+                && arg.tpe.derivesFrom(defn.MirrorClass) && !arg.tpe.isSingleton
+            then
+              // The type of a synthesized mirror is derived from the declared types
+              // of the mirrored class. It is transformed like an explicit type, so
+              // that it matches a mirror type written in the source. The type members
+              // of mirrors are aliases, so the two have to agree exactly.
+              // Casts to singleton types are excluded; the inliner generates these to
+              // cast a proxy back to the skolem of its argument, which has to stay as it is.
+              transformTT(arg)
+            else if defn.isTypeTestOrCast(fn.symbol) then toCastTypeTree(arg)
             else transformTT(arg, boxed = true, typeArgFormal = formal) // type arguments in type applications are boxed
           val app1 = cpy.TypeApply(tree)(fn1, args1)
           if app1.symbol == defn.Any_asInstanceOf && app1.tpe.widen.isInstanceOf[ExprType] then
