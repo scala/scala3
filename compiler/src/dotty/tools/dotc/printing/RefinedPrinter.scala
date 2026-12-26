@@ -172,8 +172,12 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
     val fnSym = if app.fun.hasType then app.fun.symbol else NoSymbol
     (!fnSym.exists || fnSym.isCompleted) && app.applyKind == ApplyKind.Using
 
+  /** The arrow of a function type. When testing picklers, pure and impure arrows
+   *  are both printed as `=>`, unless we are currently capture checking.
+   */
   protected def arrow(isGiven: Boolean, isPure: Boolean): String =
-    (if isGiven then "?" else "") + (if isPure then "->" else "=>")
+    (if isGiven then "?" else "")
+    + (if isPure && (!homogenizedView || cc.isCaptureCheckingOrSetup) then "->" else "=>")
 
   private def toTextFunction(tp: AppliedType, refs: GeneralCaptureSet | Null): Text =
     val AppliedType(tycon, args) = (tp: @unchecked)

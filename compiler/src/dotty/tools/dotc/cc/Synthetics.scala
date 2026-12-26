@@ -30,7 +30,8 @@ object Synthetics:
   private val functionCombinatorNames = Set[Name](
     nme.andThen, nme.compose, nme.curried, nme.tupled)
 
-  /** Is `sym` a synthetic apply, copy, or copy default getter method?
+  /** Is `sym` a synthetic apply, or a copy default getter method, or
+   *  the eq/ne in Object, or a Function1 combinator?
    *  The types of these symbols are transformed in a special way without
    *  looking at the definitions's RHS
    */

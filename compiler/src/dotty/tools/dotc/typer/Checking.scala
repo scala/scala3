@@ -167,6 +167,12 @@ object Checking {
                     .withType(tp).withSpan(tpt.span.toSynthetic),
                   tpt)
               traverseChildren(tp)
+          case tp: MatchType if isCaptureChecking =>
+            // Don't check the bound of a match type under cc. If it is inferred, it is
+            // the union of the case bodies, which are not checked either (see above).
+            // If it is given explicitly, PostTyper has checked its type tree already.
+            traverse(tp.scrutinee)
+            tp.cases.foreach(traverse)
           case _ =>
             traverseChildren(tp)
     checker.traverse(tpt.tpe)
@@ -745,7 +751,7 @@ object Checking {
     if mods.is(Infix) then
       report.error(ModifierNotAllowedForDefinition(Infix), flagSourcePos(Infix))
 
-  /** Check the type signature of the symbol `M` defined by `tree` does not refer
+  /** Check that the type signature of the symbol `M` defined by `tree` does not refer
    *  to a private type or value which is invisible at a point where `M` is still
    *  visible.
    *
@@ -763,10 +769,12 @@ object Checking {
    *  See i997.scala for negative tests, and i1130.scala for a case where it
    *  matters that we transform leaky aliases away.
    *
+   *  @param inferred  if it exists, the inferred (result-)type to check instead of
+   *                   the whole symbol signature
    *  @return The `info` of `sym`, with problematic aliases expanded away.
    */
-  def checkNoPrivateLeaks(sym: Symbol)(using Context): Type = {
-    class NotPrivate extends TypeMap {
+  def checkNoPrivateLeaks(sym: Symbol, inferred: Type = NoType)(using Context): Type = {
+    object NotPrivate extends TypeMap {
       var errors: List[Message] = Nil
       private var inCaptureSet: Boolean = false
 
@@ -799,8 +807,12 @@ object Checking {
           val prevErrors = errors
           var tp1 =
             if (isLeaked(tp.symbol)) {
+              val where =
+                if !inferred.exists then i"in its type signature ${sym.info}"
+                else if sym.is(Method) then i"in its inferred result type $inferred"
+                else i"in its inferred type $inferred"
               errors =
-                em"non-private ${sym.showLocated} refers to private ${tp.symbol}\nin its type signature ${sym.info}"
+                em"non-private ${sym.showLocated} refers to private ${tp.symbol}\n$where"
                 :: errors
               tp
             }
@@ -838,10 +850,10 @@ object Checking {
           mapOver(tp)
       }
     }
-    val notPrivate = new NotPrivate
-    val info = notPrivate(sym.info)
-    notPrivate.errors.foreach(report.errorOrMigrationWarning(_, sym.srcPos, MigrationVersion.Scala2to3))
-    info
+    val toCheck = inferred.orElse(sym.info)
+    val checked = NotPrivate(toCheck)
+    NotPrivate.errors.foreach(report.errorOrMigrationWarning(_, sym.srcPos, MigrationVersion.Scala2to3))
+    checked
   }
 
   /** Verify classes extending AnyVal meet the requirements */

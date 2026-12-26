@@ -1384,7 +1384,7 @@ object tpd extends Trees.Instance[Type] with TypedTreeInfo {
           traverse(rest)(using ctx.importContext(imp, imp.symbol))
         case tree :: rest =>
           traverse(tree)
-          traverse(rest)
+          recur(rest)
         case Nil =>
       recur(trees)
   end TreeTraverserWithPreciseImportContexts

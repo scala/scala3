@@ -108,7 +108,10 @@ extension (using qctx: Quotes)(typedef: qctx.reflect.TypeDef)
     import qctx.reflect.*
     typedef.rhs.match
       case t: TypeTree => t.tpe.derivesFrom(CaptureDefs.Caps_CapSet)
-      case t: TypeBoundsTree => t.tpe.derivesFrom(CaptureDefs.Caps_CapSet)
+      // Look at the upper bound instead of the type of the tree: for an opaque type
+      // with bounds, as in `opaque type T <: B = R`, the type of the tree is the
+      // alias `R`, which is not a TypeBounds.
+      case t: TypeBoundsTree => t.hi.tpe.derivesFrom(CaptureDefs.Caps_CapSet)
       case _ => false
 end extension
 

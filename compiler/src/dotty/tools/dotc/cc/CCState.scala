@@ -11,6 +11,8 @@ import Types.MethodType
 import Symbols.{Symbol, ClassSymbol}
 import util.{SimpleIdentitySet, EqHashMap}
 import Capabilities.Capability
+import Annotations.Annotation
+import Types.Type
 
 /** Capture checking state, which is known to other capture checking components */
 class CCState:

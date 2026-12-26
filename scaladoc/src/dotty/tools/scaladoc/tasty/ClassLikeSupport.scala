@@ -79,8 +79,11 @@ trait ClassLikeSupport:
         for
           annot <- symbol.annotations.find(_.tpe.typeSymbol.isRetains)
           refs <- retainedCaptureRefs(annot)
-          if refs.nonEmpty
-        yield refs.map(_ -> initially)
+        yield
+          // A `uses` clause cannot mention `caps.any`. The root capability is added
+          // by the compiler to the recorded use set of an object whose fields capture
+          // `any`, it is not part of the uses clause of the object.
+          refs.filterNot(_.isCaptureRoot).map(_ -> initially)
       pairs.getOrElse(Nil)
 
     if !ccEnabled then None

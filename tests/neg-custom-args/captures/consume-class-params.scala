@@ -13,10 +13,10 @@ class A4(x0: C^)
 class B1(consume val x: C^)
 
 class B2(consume x0: C^):
-  val x = x0
+  val x = x0 // error
 
 class B3(consume x0: C^):
-  def x = x0
+  def x = x0 // error
 
 class B4(consume x0: C^)
 

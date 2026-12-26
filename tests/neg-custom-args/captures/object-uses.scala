@@ -2,7 +2,7 @@ package test
 
 class File
 
-class A { // error
+class A {
   val f: File^ = File()
   val g: File^ = File()
 
