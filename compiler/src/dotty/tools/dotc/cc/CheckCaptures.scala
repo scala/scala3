@@ -121,6 +121,13 @@ object CheckCaptures:
         em"""Postfix `^` is not allowed on the capture-set variable ${parent.tpe};
             |it adds the root capability `caps.any`. Write `${parent.tpe}` or `{${parent.tpe}}` to refer to its capture set.""",
         parent.srcPos)
+    val tparams = parent.tpe.typeParams
+    if tparams.nonEmpty then
+      val params = tparams.map(_.paramName.show).mkString(", ")
+      report.error(
+        em"""A capture set cannot be added to the type constructor ${parent.tpe}.
+            |Add it to the applied type in a type lambda instead, as in `[$params] =>> ${parent.tpe}[$params]^{...}`.""",
+        parent.srcPos)
     def check(elem: Type): Unit = elem match
       case ref: TypeRef =>
         val refSym = ref.symbol
