@@ -395,6 +395,21 @@ object Symbols extends SymUtils {
     def paramName(using Context): ThisName = name.asInstanceOf[ThisName]
     def paramInfo(using Context): Type = denot.info
     def paramInfoAsSeenFrom(pre: Type)(using Context): Type = pre.memberInfo(this)
+
+    /** The info of this class type parameter, where `this` references to enclosing
+     *  classes are seen from the prefix of `tycon`, a reference to the parameter's class.
+     *  References to type parameters of that class itself are left alone.
+     */
+    def paramInfoForTycon(tycon: Type)(using Context): Type =
+      val cls = denot.owner
+      val seenFromPrefix = new TypeOps.AsSeenFromMap(tycon.normalizedPrefix, cls.owner):
+        // If a class extends one of its enclosing classes, its prefix can contain one
+        // of its own instances. Make sure not to take arguments from there.
+        override def apply(tp: Type) = tp match
+          case tp: TypeRef if tp.symbol.maybeOwner == cls && tp.symbol.is(TypeParam) => tp
+          case _ => super.apply(tp)
+      seenFromPrefix(denot.info)
+
     def paramInfoOrCompleter(using Context): Type = denot.infoOrCompleter
     def paramVariance(using Context): Variance = denot.variance
     def paramRef(using Context): TypeRef = denot.typeRef
