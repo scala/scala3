@@ -1940,9 +1940,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 // TypeError to be thrown in argDenot
                 false
             else if (v > 0)
-              isSubType(paramBounds(tparam).hi, arg2)
+              isSubType((arg1 & paramBounds(tparam)).hi, arg2)
             else if (v < 0)
-              isSubType(arg2, paramBounds(tparam).lo)
+              isSubType(arg2, (arg1 & paramBounds(tparam)).lo)
             else
               false
           case _ =>
