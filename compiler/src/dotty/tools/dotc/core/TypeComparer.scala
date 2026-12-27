@@ -1865,13 +1865,30 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
    */
   def isSubArgs(args1: List[Type], args2: List[Type], tp1: Type, tparams2: List[ParamInfo]): Boolean = {
 
-    /** The bounds of parameter `tparam`, where all references to type paramneters
-     *  are replaced by corresponding arguments (or their approximations in the case of
-     *  wildcard arguments).
+    /** The wildcard argument of `tp1` for parameter `tparam`, narrowed by the declared
+     *  bounds of `tparam`. `C[args1]` stands for the types `C[Xs]` where all `Xs` are in `args1`
+     *  and in their declared bounds. Narrowing an argument by its declared bounds keeps all these
+     *  `Xs`, if we approximate the parameters in these bounds by arguments that keep them too.
+     *  So we first narrow the arguments for all parameters the bounds refer to, except for the
+     *  `pending` parameters that we came from, which are approximated by their original arguments.
      */
-    def paramBounds(tparam: Symbol): TypeBounds =
-      tparam.paramInfoForTycon(tp1.typeConstructor)
-        .substApprox(tparams2.asInstanceOf[List[Symbol]], args2).bounds
+    def narrowedArg1(tparam: Symbol, pending: List[Symbol] = Nil): TypeBounds =
+      val tparams = tparams2.asInstanceOf[List[Symbol]]
+      val arg = args1(tparams.indexOf(tparam)).bounds
+      val pbounds = tparam.paramInfoForTycon(tp1.typeConstructor)
+      val pending1 = tparam :: pending
+      val args = args1.zipWithConserve(tparams):
+        case (_: TypeBounds, tparam) if !pending1.contains(tparam) && tparam.typeRef.occursIn(pbounds) =>
+          narrowedArg1(tparam, pending1)
+        case (arg, _) => arg
+      narrowBounds(arg, pbounds.substApprox(tparams, args).bounds)
+
+    // Don't simplify the bounds of proper types, since that could loop for F-bounds
+    def narrowBounds(arg: TypeBounds, pbounds: TypeBounds): TypeBounds =
+      if !arg.hi.hasSimpleKind || !pbounds.hi.hasSimpleKind then (arg & pbounds).bounds
+      else
+        val lo = if pbounds.lo.isExactlyNothing then arg.lo else OrType.makeHk(arg.lo, pbounds.lo)
+        TypeBounds(lo, AndType.makeHk(arg.hi, pbounds.hi))
 
     /** Test all arguments. Incomplete argument tests (according to isIncomplete) are deferred in
      *  the first run and picked up in the second.
@@ -1941,9 +1958,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 // TypeError to be thrown in argDenot
                 false
             else if (v > 0)
-              isSubType((arg1 & paramBounds(tparam)).hi, arg2)
+              isSubType(narrowedArg1(tparam).hi, arg2)
             else if (v < 0)
-              isSubType(arg2, (arg1 & paramBounds(tparam)).lo)
+              isSubType(arg2, narrowedArg1(tparam).lo)
             else
               false
           case _ =>
@@ -1955,7 +1972,7 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
             val arg1norm = arg1 match {
               case arg1: TypeBounds =>
                 tparam match {
-                  case tparam: Symbol => arg1 & paramBounds(tparam)
+                  case tparam: Symbol => narrowedArg1(tparam)
                   case _ => arg1 // This case can only arise when a hk-type is illegally instantiated with a wildcard
                 }
               case _ => arg1
