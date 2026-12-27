@@ -30,13 +30,13 @@ jobs:
 
       - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
       - name: Check the resolved artifacts against the lock file
-        run: ./project/scripts/sbt dependencyLockCheck
+        run: ./project/scripts/sbt scala3DependencyLockCheck
 
       # the other dependencies of the job testing the sbt bridge against compiler-interface 2.x (see compiler-tests.yaml)
       - name: Check the artifacts resolved with compiler-interface 2.x against their lock file
         env:
           SBT_COMPILER_INTERFACE_VERSION: 2.0.5
-        run: ./project/scripts/sbt dependencyLockCheck
+        run: ./project/scripts/sbt scala3DependencyLockCheck
 
       - name: Check whether the lock files changed
         id: lock-file
@@ -52,15 +52,15 @@ jobs:
 
       - name: Check the lock file against the checksums published on Maven Central
         if: steps.lock-file.outputs.changed == 'true'
-        run: ./project/scripts/sbt dependencyLockVerify
+        run: ./project/scripts/sbt scala3DependencyLockVerify
 
       - name: Check the lock file of compiler-interface 2.x against the checksums published on Maven Central
         if: steps.lock-file.outputs.changed == 'true'
         env:
           SBT_COMPILER_INTERFACE_VERSION: 2.0.5
-        run: ./project/scripts/sbt dependencyLockVerify
+        run: ./project/scripts/sbt scala3DependencyLockVerify
 
-      - name: Check that dependencyLockWrite does not pin the sbt plugins of a contributor's own setup
+      - name: Check that scala3DependencyLockWrite does not pin the sbt plugins of a contributor's own setup
         run: ./project/scripts/dependencyLockCmdTests
 
   test-dependency-lock:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Checks that `sbt dependencyLockWrite` refuses to pin the sbt plugins of a contributor's own setup, which the CI
+# Checks that `sbt scala3DependencyLockWrite` refuses to pin the sbt plugins of a contributor's own setup, which the CI
 # does not have (see `DependencyLock`): global plugins, sbt files added with `--addPluginSbtFile` (as IDEs do), and
 # the sbt files of `project/` which git does not track (e.g. `metals.sbt`).
 
@@ -27,9 +27,9 @@ done
 # without a server of its own, and even if one of the build is running, as when run locally
 if ./project/scripts/sbt -Dsbt.server.autostart=false -Dsbt.server.forcestart=true \
     -Dsbt.global.plugins="$tmp/global-plugins" --addPluginSbtFile="$tmp/ide.sbt" \
-    dependencyLockWrite > "$tmp/output" 2>&1; then
+    scala3DependencyLockWrite > "$tmp/output" 2>&1; then
   cat "$tmp/output"
-  echo "dependencyLockWrite pinned the sbt plugins of a contributor's own setup:"
+  echo "scala3DependencyLockWrite pinned the sbt plugins of a contributor's own setup:"
   diff "$tmp/dependencies.lock" "$lockFile" || true
   exit 1
 fi

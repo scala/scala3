@@ -23,7 +23,7 @@ object DependencyLockFile {
 
   val header: String =
     """# The artifacts the build and its sbt plugins depend on, with their hashes. See `DependencyLock`.
-      |# Do not edit: generate it with `sbt dependencyLockWrite`, then run `sbt dependencyLockVerify`.
+      |# Do not edit: generate it with `sbt scala3DependencyLockWrite`, then run `sbt scala3DependencyLockVerify`.
       |""".stripMargin
 
   def hashes(bytes: Array[Byte]): Hashes = {
@@ -82,8 +82,8 @@ object DependencyLockFile {
     def problem(description: String, artifacts: Seq[String]) =
       if (artifacts.isEmpty) None else Some(Problem(description, artifacts))
     Seq(
-      problem("Artifacts missing from the lock file, update it with `sbt dependencyLockWrite`", (resolved.keySet -- locked.keySet).toSeq.sorted),
-      problem("Artifacts of the lock file we no longer depend on, update it with `sbt dependencyLockWrite`",
+      problem("Artifacts missing from the lock file, update it with `sbt scala3DependencyLockWrite`", (resolved.keySet -- locked.keySet).toSeq.sorted),
+      problem("Artifacts of the lock file we no longer depend on, update it with `sbt scala3DependencyLockWrite`",
         (locked.keySet -- resolved.keySet).toSeq.sorted),
       problem(mismatchDescription, mismatches(locked, resolved)),
     ).flatten
