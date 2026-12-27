@@ -5,6 +5,7 @@ package cc
 import scala.quoted.*
 
 import dotty.tools.dotc.core.{Contexts, Symbols, Types}
+import dotty.tools.dotc.core.StdNames.nme
 import dotty.tools.dotc.core.Symbols.defn
 import dotty.tools.dotc.core.NameOps.*
 import dotty.tools.dotc.cc.RetainingAnnotation
@@ -80,6 +81,20 @@ extension (using qctx: Quotes)(tpe: qctx.reflect.TypeRepr)
   def dealiasKeepAnnotsAndOpaques: qctx.reflect.TypeRepr =
     inCompiler(fromType(toType(tpe).dealiasKeepAnnotsAndOpaques))
 
+  /** Like `isFunctionType`, but does not look through opaque type aliases.
+   *  Inside the defining scope of `opaque type F[A] = A => B`, `isFunctionType`
+   *  dealiases `F[Int]` to `Function1[Int, B]`, which would cause scaladoc to
+   *  render it as a function arrow instead of keeping the opaque type.
+   */
+  def isFunctionTypeKeepOpaques: Boolean = inCompiler:
+    isNonRefinedFunctionKeepOpaques(dropFunctionRefinementKeepOpaques(toType(tpe)))
+
+  /** Like `isDependentFunctionType`, but does not look through opaque type aliases. */
+  def isDependentFunctionTypeKeepOpaques: Boolean = inCompiler:
+    val tp = toType(tpe)
+    val tpNoRefinement = dropFunctionRefinementKeepOpaques(tp)
+    tpNoRefinement != tp && isNonRefinedFunctionKeepOpaques(tpNoRefinement)
+
   def isCapSet: Boolean = inCompiler(toType(tpe).typeSymbol == defn.Caps_CapSet)
 
   def isCapSetPure: Boolean =
@@ -111,6 +126,15 @@ extension (using qctx: Quotes)(typedef: qctx.reflect.TypeDef)
       case t: TypeBoundsTree => t.tpe.derivesFrom(CaptureDefs.Caps_CapSet)
       case _ => false
 end extension
+
+private def isNonRefinedFunctionKeepOpaques(tp: Types.Type)(using Contexts.Context): Boolean =
+  val tp1 = tp.dealiasKeepOpaques
+  defn.isFunctionClass(tp1.typeSymbol) && defn.isNonRefinedFunction(tp1)
+
+private def dropFunctionRefinementKeepOpaques(tp: Types.Type)(using Contexts.Context): Types.Type =
+  tp.dealiasKeepOpaques match
+    case Types.RefinedType(parent, nme.apply, _) if isNonRefinedFunctionKeepOpaques(parent) => parent
+    case _ => tp
 
 /** The elements of the capture set carried by a retaining annotation, with the
  *  union-type encoding of capture sets flattened.

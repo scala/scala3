@@ -1,0 +1,18 @@
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27725-poly.scala:3:72 -----------------------------------
+3 |def testPolyCC(a: AnyRef^)(x: ([A] -> A -> Int)^{a}): [A] -> A -> Int = x // error
+  |                                                                        ^
+  |                                                         Found:    (x : ([A] -> A -> Int)^{a})
+  |                                                         Required: [A] -> A -> Int
+  |
+  |                                                         Note that capability `x` cannot flow into capture set {}.
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27725-poly.scala:4:58 -----------------------------------
+4 |def testPolyCap(x: ([A] -> A -> Int)^): [A] -> A -> Int = x // error
+  |                                                          ^
+  |                                                         Found:    (x : ([A] -> A -> Int)^)
+  |                                                         Required: [A] -> A -> Int
+  |
+  |                                                         Note that capability `x` cannot flow into capture set {}.
+  |
+  | longer explanation available when compiling with `-explain`

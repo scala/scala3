@@ -111,6 +111,19 @@ class CCRenderingFeatureToggleTest extends ScaladocTest("ccRendering"):
       assertTrue(s"expected a signature containing `$expected` with cc hidden", texts.exists(_.contains(expected)))
   }
 
+class I27725FeatureToggleTest extends ScaladocTest("i27725"):
+
+  @Test
+  def noCcSyntaxWhenHidden(): Unit = afterRendering {
+    val texts = checkNoCcSyntaxWhenHidden()
+    for expected <- List(
+      "def handle(h: EmptyHandler | NonEmptyHandler[Int]): Unit",
+      "def infixAliasCapturing(x: Int ~|> String): Unit",
+      "def unionCapturing(x: AnyRef | String): Unit"
+    ) do
+      assertTrue(s"expected a signature containing `$expected` with cc hidden", texts.exists(_.contains(expected)))
+  }
+
 /** With -suppress-cc, even capture-checked sources must render without any
  *  toggle machinery: no cc fragments, no switches, no cc syntax.
  */

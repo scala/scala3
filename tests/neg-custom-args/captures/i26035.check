@@ -1,7 +1,7 @@
 -- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i26035.scala:11:8 ----------------------------------------
 11 |    Foo([A] => () => f.write("")) // error
    |        ^^^^^^^^^^^^^^^^^^^^^^^^
-   |Found:    [A] -> () ->{f} Unit
+   |Found:    ([A] -> () ->{f} Unit)^{f}
    |Required: [A] -> () => Unit
    |
    |Note that capability `f` cannot flow into capture set {}.
