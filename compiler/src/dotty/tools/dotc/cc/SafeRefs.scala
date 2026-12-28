@@ -198,7 +198,8 @@ object SafeRefs {
    *     they have been compiled in safe mode, or have an @assumeSafe
    *     annotation or are owned by a symbol with an @assumeSafe annotation.
    *   - No reference to a user-defined annotation which is marked @rejectSafe
-   */
+   * Each traversal gets its own Checker: parallel safe-mode compilations in one JVM must not share its mutable state.
+     */
   def check(tree: Tree)(using Context): Unit =
     new Checker().traverse(tree)
 
