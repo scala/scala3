@@ -97,3 +97,11 @@ class WorksheetEvaluationTest extends WorksheetTest:
         (text.slice(position.start, position.end), diagnostic.message, diagnostic.severity)
     )
     checkDetails(result)
+
+  @Test def exceptionInLibraryCode(): Unit =
+    val call = assertThrows(classOf[RuntimeException], () => sys.error("boom")).getStackTrace.head
+    val text = "try sys.error(\"boom\")\ncatch case error: Throwable => throw new Exception(\"wrapped\", error)\n"
+    checkDiagnostics(
+      driver.evaluate("exception.worksheet.scala", text),
+      s"java.lang.Exception: wrapped\nCaused by: java.lang.RuntimeException: boom\n\tat $call"
+    )

@@ -76,7 +76,7 @@ private final class StatementRunner(startup: ReplStartup, screenWidth: Int):
             if isCancellation(cause) then WorksheetDiagnostic.cancelled
             else
               s"${cause.getClass.getName}: ${Option(cause.getMessage).getOrElse("")}"
-                .stripSuffix(": ")
+                .stripSuffix(": ") + stackTrace(cause)
           StatementOutcome(
             None,
             state.invalidateCurrentObject,
@@ -94,6 +94,15 @@ private final class StatementRunner(startup: ReplStartup, screenWidth: Int):
     case _: InterruptedException | _: ClosedByInterruptException | _: InterruptedIOException =>
       cancelRequested
     case _ => false
+
+  private def stackTrace(exception: Throwable, seen: Set[Throwable] = Set.empty): String =
+    val calls = exception.getStackTrace
+      .takeWhile(!_.getClassName.startsWith(str.REPL_SESSION_LINE))
+      .map(call => s"\n\tat $call")
+    val cause = Option(exception.getCause)
+      .filterNot(seen + exception)
+      .map(cause => s"\nCaused by: $cause${stackTrace(cause, seen + exception)}")
+    (calls ++ cause).mkString
 
   private def binders(objectIndex: Int)(using Context): List[RenderedBinder] =
     val renderPhase =
