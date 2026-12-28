@@ -295,14 +295,8 @@ object Symbols extends SymUtils {
       if compUnitInfo == null then None
       else compUnitInfo.tastyInfo
 
-    /** The class file from which this class was generated, null if not applicable. */
-    final def binaryFile(using Context): AbstractFile | Null = {
-      val file = associatedFile
-      if file != null && file.ext.isScalaBinary then file else null
-    }
-
     /** A trap to avoid calling x.symbol on something that is already a symbol.
-     *  This would be expanded to `toDenot(x).symbol` which is guaraneteed to be
+     *  This would be expanded to `toDenot(x).symbol` which is guaranteed to be
      *  the same as `x`.
      *  With the given setup, all such calls will give implicit-not found errors
      */
