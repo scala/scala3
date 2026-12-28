@@ -150,9 +150,9 @@ object Symbols extends SymUtils {
     private[dotc] def defRunId: RunId =
       lastDenot.validFor.runId
 
-    private inline def associatedFileMatches(inline filter: AbstractFile => Boolean)(using Context): Boolean =
+    private inline def associatedMatches[T](inline getter: T | Null, inline filter: T => Boolean)(using Context): Boolean =
       try
-        val file = associatedFile
+        val file = getter
         file != null && filter(file)
       catch case ex: StaleSymbol =>
         // can happen for constructor proxy companions. Test case is pos-macros/i9484.
@@ -160,18 +160,18 @@ object Symbols extends SymUtils {
 
     /** Does this symbol come from a currently compiled source file? */
     final def isDefinedInCurrentRun(using Context): Boolean =
-      span.exists && defRunId == ctx.runId && associatedFileMatches(ctx.run.nn.files.contains)
+      span.exists && defRunId == ctx.runId && associatedMatches(associatedFile, ctx.run.nn.files.contains)
 
     /** Is this symbol valid in the current run and has an associated file that is
       * not a binary file. e.g. This will return true for
       * symbols defined by the user in a prior run of the REPL, that are still valid.
       */
     final def isDefinedInSource(using Context): Boolean =
-      span.exists && isValidInCurrentRun && associatedFileMatches(!_.ext.isScalaBinary)
+      span.exists && isValidInCurrentRun && associatedMatches(source, !_.ext.isScalaBinary)
 
     /** Is this symbol valid in the current run, but comes from the classpath? */
     final def isDefinedInBinary(using Context): Boolean =
-      isValidInCurrentRun && associatedFileMatches(_.ext.isScalaBinary)
+      isValidInCurrentRun && associatedMatches(source, _.ext.isScalaBinary)
 
     /** Is symbol valid in current run? */
     final def isValidInCurrentRun(using Context): Boolean =
@@ -299,19 +299,15 @@ object Symbols extends SymUtils {
     final def symbol(implicit ev: DontUseSymbolOnSymbol): Nothing = unsupported("symbol")
 
     final def source(using Context): SourceFile = {
-      def valid(src: SourceFile): SourceFile =
-        if (src.exists && !src.ext.isScalaBinary) src
-        else NoSource
-
       if (!denot.exists) NoSource
       else
-        valid(defTree.source) match {
+        defTree.source match {
           case NoSource =>
-            valid(denot.owner.source) match {
+            denot.owner.source match {
               case NoSource =>
                 this match {
-                  case cls: ClassSymbol      => valid(cls.sourceOfClass)
-                  case _ if denot.is(Module) => valid(denot.moduleClass.source)
+                  case cls: ClassSymbol      => cls.sourceOfClass
+                  case _ if denot.is(Module) => denot.moduleClass.source
                   case _ => NoSource
                 }
               case src => src
@@ -744,16 +740,13 @@ object Symbols extends SymUtils {
 
     final def sourceOfClass(using Context): SourceFile = atPhaseNoLater(flattenPhase) {
       if !mySource.exists && !denot.is(Package) then
-        // this allows sources to be added in annotations after `sourceOfClass` is first called
         val file = associatedFile
         if file != null && !file.ext.isScalaBinary then
           mySource = ctx.getSource(file)
         else if !mySource.exists then
-          val compUnitInfo = compilationUnitInfo
-          if compUnitInfo != null then
-            compUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile) match
-              case Some(path) => mySource = ctx.getSource(path)
-              case _ =>
+          compilationUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile) match
+            case Some(path) => mySource = ctx.getSource(path)
+            case _ =>
           if !mySource.exists then
             mySource = {
               denot.topLevelClass.unforcedAnnotation(defn.SourceFileAnnot) match
@@ -762,6 +755,9 @@ object Symbols extends SymUtils {
                   case _ => NoSource
                 case _ => NoSource
             }
+          // the source being a binary output is a last resort if we don't know anything else
+          if !mySource.exists && file != null && file.ext.isScalaBinary then
+            mySource = ctx.getSource(file)
       mySource
     }
 

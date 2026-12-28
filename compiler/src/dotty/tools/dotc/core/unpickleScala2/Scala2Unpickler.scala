@@ -222,7 +222,7 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
       case ex: RuntimeException => handleRuntimeException(ex)
     }
 
-  def source(using Context): AbstractFile = {
+  private def source(using Context): AbstractFile = {
     val f = classRoot.symbol.associatedFile
     if (f != null)
       f

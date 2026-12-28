@@ -814,6 +814,11 @@ object SymDenotations {
       (  !this.effectiveOwner.is(PackageClass)
         || this.isAbsent(canForce = false) || other.isAbsent(canForce = false)
         || { // check if they are defined in the same file(or a jar)
+           // this must use the original definition file rather than the source file we may know about,
+           // because it is used during unpickling, at which point we only know _some_ source files;
+           // e.g., we see `class C`, ask "is it co-defined with `module class C$`?", but at that point
+           // we have already seen that `class C` is defined in `some/path/C.scala`,
+           // but we haven't unpickled `C$` fully yet so we don't know it's also in that file.
            val thisFile = this.symbol.associatedFile
            val thatFile = other.associatedFile
            (  thisFile == null
@@ -1848,7 +1853,7 @@ object SymDenotations {
           (sym.isClass && !this.is(JavaDefined) || sym.originDenotation.is(EnumVal))
           && (!owner.is(Package)
              || sym.originDenotation.infoOrCompleter.match
-                  case _: SymbolLoaders.SecondCompleter => sym.associatedFile == this.symbol.associatedFile
+                  case _: SymbolLoaders.SecondCompleter => sym.source == this.symbol.source
                   case _ => false)
 
         if owner.isClass then
@@ -2161,8 +2166,7 @@ object SymDenotations {
                     p.prefix.classSymbol
                       .orElse(p.prefix.termSymbol.moduleClass)
                       .orElse(defn.RootClass)
-                  val assocFile = symbol.associatedFile
-                  val stub = newStubSymbol(stubOwner, p.name, if assocFile == null then null else CompilationUnitInfo(assocFile))
+                  val stub = newStubSymbol(stubOwner, p.name)
                   report.error(BadSymbolicReference(stub.denot), symbol.srcPos)
                 case _ =>
                   assert(ignoreBadParent, s"$this has non-class parent: $p")
@@ -2730,8 +2734,8 @@ object SymDenotations {
        */
       def dropStale(multi: DenotUnion): PreDenotation =
         val compiledNow = multi.filterWithPredicate(d =>
-          d.symbol.isDefinedInCurrentRun || d.symbol.associatedFile == null
-            // if a symbol does not have an associated file, assume it is defined
+          d.symbol.isDefinedInCurrentRun || !d.symbol.source.exists
+            // if a symbol does not have a source, assume it is defined
             // in the current run anyway. This is true for packages, and also can happen for pickling and
             // from-tasty tests that generate a fresh symbol and then re-use it in the next run.
           )
@@ -2805,7 +2809,7 @@ object SymDenotations {
       true
     }
 
-    /** Unlink all package members defined in `path` in a previous run. */
+    /** Unlink all package members defined in `source` in a previous run. */
     def unlinkFromFile(path: String)(using Context): Unit = {
       val scope = unforcedDecls.openForMutations
       for (sym <- scope.toList.iterator)
