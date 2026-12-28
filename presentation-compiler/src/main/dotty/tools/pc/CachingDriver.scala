@@ -49,7 +49,7 @@ class CachingDriver private (
   private var previousDiags = List.empty[Diagnostic]
 
   private def alreadyCompiled(uri: URI, content: String): Boolean =
-    lastCompiledURI == uri && compilationUnits.get(uri).forall(_.source.textContent() == content)
+    lastCompiledURI == uri && compilationUnits.get(uri).exists(_.source.textContent() == content)
 
   override def run(uri: URI, sourceCode: String): List[Diagnostic] =
     if !alreadyCompiled(uri, sourceCode) then previousDiags = super.run(uri, sourceCode)
