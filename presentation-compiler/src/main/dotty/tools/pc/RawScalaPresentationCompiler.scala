@@ -62,7 +62,7 @@ case class RawScalaPresentationCompiler(
     PcConvertToNamedLambdaParameters.codeActionId,
   ).asJava
 
-  override val scalaVersion = BuildInfo.scalaVersion
+  override val scalaVersion = BuildInfo.version
 
   private val forbiddenOptions = Set("-print-tasty")
   private val forbiddenDoubleOptions = Set.empty[String]

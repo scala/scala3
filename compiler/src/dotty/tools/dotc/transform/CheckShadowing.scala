@@ -144,7 +144,7 @@ object CheckShadowing:
   private final case class ShadowWarning(pos: SrcPos, msg: Message)
 
   private class ShadowingData:
-    import collection.mutable.{Set => MutSet, Map => MutMap, Stack => MutStack}
+    import collection.mutable.{Set as MutSet, Map as MutMap, Stack as MutStack}
 
     private val rootImports = MutSet[SingleDenotation]()
     private val explicitsImports = MutStack[MutSet[tpd.Import]]()

@@ -26,7 +26,7 @@ import typer.Checking.checkNonCyclic
 import typer.Nullables.*
 import util.Spans.*
 import util.{SourceFile, Property}
-import ast.{Trees, tpd, untpd}
+import ast.{Trees, TreeTypeMap, tpd, untpd}
 import Trees.*
 import Decorators.*
 import config.Feature
@@ -120,6 +120,10 @@ class TreeUnpickler(reader: TastyReader,
   private val unpicklingJava = attributes.isJava
 
   private val isOutline = attributes.isOutline
+
+  private val isPre310Tasty: Boolean =
+    val version = compilationUnitInfo.tastyInfo.get.version
+    version.major == 28 && version.minor < 10
 
   private def registerSym(addr: Addr, sym: Symbol) =
     symAtAddr(addr) = sym
@@ -692,16 +696,8 @@ class TreeUnpickler(reader: TastyReader,
         if sym.owner.isClass then newLocalDummy(sym.owner) else sym.owner
       sym.annotations = annotFns.map(_(annotOwner)).toList
       if sym.isOpaqueAlias then sym.setFlag(Deferred)
-      val isScala2MacroDefinedInScala3 = flags.is(Macro, butNot = Inline) && flags.is(Erased)
       ctx.owner match {
-        case cls: ClassSymbol if !isScala2MacroDefinedInScala3 || cls == defn.StringContextClass =>
-          // Enter all members of classes that are not Scala 2 macros.
-          //
-          // For `StringContext`, enter `s`, `f` and `raw`
-          // These definitions will be entered when defined in Scala 2. It is fine to enter them
-          // as they are intrinsic macros and are specially handled by the compiler.
-          // Dual macro definitions will not work on `StringContext` as we would enter the symbol twice.
-          // But dual macros will never be needed for those definitions due to their intinsic nature.
+        case cls: ClassSymbol if !sym.isScala2MacroInScala3 =>
           cls.enter(sym)
         case _ =>
       }
@@ -1004,13 +1000,27 @@ class TreeUnpickler(reader: TastyReader,
               override def completerTypeParams(sym: Symbol)(using Context) =
                 rhs.tpe.typeParams
 
-            def opaqueToBounds(info: Type): Type =
-              val tparamSyms = rhs match
-                case LambdaTypeTree(tparams, body) => tparams.map(_.symbol.asType)
-                case _ => Nil
-              sym.opaqueToBounds(info, rhs, tparamSyms)
+            def lambdaTparamSyms: List[TypeSymbol] = rhs match
+              case LambdaTypeTree(tparams, _) => tparams.map(_.symbol.asType)
+              case _ => Nil
 
-            val info = checkNonCyclic(sym, rhs.tpe.toBounds, reportErrors = false)
+            def opaqueToBounds(info: Type): Type =
+              sym.opaqueToBounds(info, rhs, lambdaTparamSyms)
+
+            // When the variances differ, restore the declared ones so downstream
+            // type checking respects the variance specified in the source.
+            // For example, with `type Tr[-A] = List[A @uncheckedVariance]`,
+            // `Tr[Any] <: Tr[Int]` should still hold after reading `Tr` from TASTy.
+            val rhsBounds = (rhs, rhs.tpe) match
+              case (LambdaTypeTree(_, body), lambda: HKTypeLambda) if !sym.isOpaqueAlias =>
+                val declaredVariances = lambdaTparamSyms.map(_.paramVariance)
+                if declaredVariances.forall(_.isEmpty)
+                   || declaredVariances == lambda.typeParams.map(_.paramVariance)
+                then lambda.toBounds
+                else HKTypeLambda.boundsFromParams(lambdaTparamSyms, body.tpe.toBounds)
+              case (_, rhsTpe) =>
+                rhsTpe.toBounds
+            val info = checkNonCyclic(sym, rhsBounds, reportErrors = false)
             if sym.isOpaqueAlias then
               sym.info = opaqueToBounds(info)
               sym.typeRef.recomputeDenot() // make sure we see the new bounds from now on
@@ -1208,7 +1218,7 @@ class TreeUnpickler(reader: TastyReader,
           cls.addAnnotation(LazyBodyAnnotation { (ctx0: Context) ?=>
             inContext(inlinedTreeContext(cls)(using ctx0)) {
               // avoids space leaks by not capturing the current context
-              val inlinedMembers = strictStats.filter(member => inlines.Inlines.isInlineableFromInlineTrait(cls, member))
+              val inlinedMembers = strictStats.filter(member => inlines.TraitInlines.isInlineableFromInlineTrait(cls, member))
               Block(inlinedMembers, unitLiteral).withSpan(cls.span)
             }
           })
@@ -1537,6 +1547,52 @@ class TreeUnpickler(reader: TastyReader,
           case _ => // nestedSplice[T](quotes)
             tpd.Apply(fn, args)
 
+      /** Does `fn` in `Apply(fn, args)` need an extra `.apply` to typecheck now? This is the case
+       *  when reading the pre 3.10 tree, which represented PolyFunctions differently (see `curryPolyFunction`).
+       */
+      def isUncurriedPolyFunctionApply(fn: Tree): Boolean = 
+        if isPre310Tasty then
+          fn match
+            case TypeApply(Select(qual, nme.apply), _) =>
+              !fn.tpe.widen.isInstanceOf[MethodType]
+              && qual.tpe.widen.derivesFrom(defn.PolyFunctionClass)
+            case _ => false
+        else false
+
+      /** Convert a polymorphic closure in the representation used before 3.10:
+       *
+       *      { def $anonfun[Ts](ps): R = body; closure($anonfun) }
+       *
+       *  to the curried representation, where the type parameters and value
+       *  parameters belong to separate closures:
+       *
+       *      { def $anonfun[Ts]: (ps) => R = { def $anonfun(ps): R = body; closure($anonfun) }
+       *        closure($anonfun) }
+       */
+      def curryPolyClosure(tree: Block): Block =
+        if isPre310Tasty then
+          tree match
+            // match the pre 3.10 shape
+            case closureDef(ddef @ DefDef(_, (tparams @ TypeDefs(_)) :: (vparams @ ValDefs(_)) :: Nil, _, _)) =>
+              // mutate the ddef symbol and its tree in place
+              val outer = ddef.symbol.asTerm
+              val poly = outer.info.asInstanceOf[PolyType]
+              val inner = newAnonFun(outer, poly.instantiate(tparams.map(_.symbol.typeRef)), outer.coord)
+              val innerClosure = tpd.Closure(inner, paramss =>
+                TreeTypeMap(
+                  oldOwners = outer :: Nil, newOwners = inner :: Nil,
+                  substFrom = vparams.map(_.symbol), substTo = paramss.head.map(_.symbol)
+                ).transform(ddef.rhs)
+              ).withSpan(ddef.span)
+              outer.info = poly.curryPolyFunction(defn.PolyFunctionClass)
+              outer.setParamss(tparams.map(_.symbol) :: Nil)
+              // reconstruct
+              val ddef1 = cpy.DefDef(ddef)(
+                paramss = tparams :: Nil, tpt = TypeTree(innerClosure.tpe), rhs = innerClosure)
+              cpy.Block(tree)(ddef1 :: Nil, tpd.Closure(Nil, Ident(outer.termRef), EmptyTree).withSpan(tree.span))
+            case _ => tree
+        else tree
+
       def simplifyLub(tree: Tree): Tree =
         tree.overwriteType(tree.tpe.simplified)
         tree
@@ -1558,6 +1614,7 @@ class TreeUnpickler(reader: TastyReader,
               else if sym == defn.QuotedRuntime_exprSplice then splicedExpr(fn, args) // decode pre 3.5.0 encoding
               else if sym == defn.QuotedRuntime_exprNestedSplice then nestedSpliceExpr(fn, args) // decode pre 3.5.0 encoding
               else if isSpuriousApply(fn, args) then fn
+              else if isUncurriedPolyFunctionApply(fn) then tpd.Apply(fn.select(nme.apply), args)
               else tpd.Apply(fn, args)
             case TYPEAPPLY =>
               tpd.TypeApply(readTree(), until(end)(readTpt()))
@@ -1577,7 +1634,7 @@ class TreeUnpickler(reader: TastyReader,
               val exprReader = fork
               skipTree()
               readStats(ctx.owner, end,
-                (stats, ctx) => Block(stats, exprReader.readTree()(using ctx)))
+                (stats, ctx) => curryPolyClosure(Block(stats, exprReader.readTree()(using ctx))))
             case INLINED =>
               val exprReader = fork
               skipTree()
@@ -1898,14 +1955,20 @@ class TreeUnpickler(reader: TastyReader,
   class LazyReader[T <: AnyRef](
       reader: TreeReader, owner: Symbol, mode: Mode, source: SourceFile,
       op: TreeReader => Context ?=> T) extends Trees.Lazy[T] {
+    // Cached, since copies of an unforced tree share this LazyReader,
+    // but `reader` can only be consumed once 
+    private var myResult: T | Null = null
+
     def complete(using Context): T = {
-      pickling.println(i"starting to read at ${reader.reader.currentAddr} with owner $owner")
-      atPhaseBeforeTransforms {
-        op(reader)(using ctx
-          .withOwner(owner)
-          .withModeBits(mode)
-          .withSource(source))
-      }
+      if myResult == null then
+        pickling.println(i"starting to read at ${reader.reader.currentAddr} with owner $owner")
+        myResult = atPhaseBeforeTransforms {
+          op(reader)(using ctx
+            .withOwner(owner)
+            .withModeBits(mode)
+            .withSource(source))
+        }
+      myResult.nn
     }
   }
 

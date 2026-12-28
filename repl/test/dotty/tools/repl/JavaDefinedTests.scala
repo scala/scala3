@@ -1,7 +1,7 @@
 package dotty.tools
 package repl
 
-import org.junit.Assert._
+import org.junit.Assert.*
 import org.junit.Test
 
 class JavaDefinedTests extends ReplTest {

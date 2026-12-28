@@ -1,11 +1,11 @@
 package dotty.tools.scaladoc
 
-import org.scalajs.dom._
-import org.scalajs.dom.ext._
+import org.scalajs.dom.*
+import org.scalajs.dom.ext.*
 
-import scala.util.matching.Regex._
-import scala.util.matching._
-import org.scalajs.dom._
+import scala.util.matching.Regex.*
+import scala.util.matching.*
+import org.scalajs.dom.*
 import scala.scalajs.js
 import scala.scalajs.js.JSON
 import scala.scalajs.js.Thenable.Implicits.thenable2future
@@ -14,7 +14,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 import scala.util.{Success,Failure}
 
-import utils.HTML._
+import utils.HTML.*
 
 // Contributors widget
 // see https://stackoverflow.com/a/19200303/4496364

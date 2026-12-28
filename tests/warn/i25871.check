@@ -1,0 +1,16 @@
+-- [E198] Unused Symbol Warning: tests/warn/i25871.scala:28:25 ---------------------------------------------------------
+28 |    import scala.reflect.ClassTag // warn
+   |                         ^^^^^^^^
+   |                         unused import
+-- [E198] Unused Symbol Warning: tests/warn/i25871.scala:37:13 ---------------------------------------------------------
+37 |    import X.B // warn
+   |             ^
+   |             unused import
+-- [E198] Unused Symbol Warning: tests/warn/i25871.scala:40:15 ---------------------------------------------------------
+40 |    import lib.Dec // warn
+   |               ^^^
+   |               unused import
+-- [E198] Unused Symbol Warning: tests/warn/i25871.scala:52:15 ---------------------------------------------------------
+52 |    import lib.Dec // warn
+   |               ^^^
+   |               unused import

@@ -153,7 +153,7 @@ object Formatting {
       given Show[util.SourceFile]                     = ShowAny
       given Show[util.Spans.Span]                     = ShowAny
       given Show[tasty.TreeUnpickler#OwnerTree]       = ShowAny
-      given Show[typer.ForceDegree.Value]             = ShowAny
+      given Show[typer.Inferencing.ForceDegree.Value] = ShowAny
     end Show
   end ShownDef
   export ShownDef.{ Show, Shown }

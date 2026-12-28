@@ -2,15 +2,15 @@ package dotty.tools.scaladoc
 
 import scala.concurrent.{ Future, ExecutionContext }
 import concurrent.ExecutionContext.Implicits.global
-import utils.HTML._
+import utils.HTML.*
 
 import scala.scalajs.js.Date
-import org.scalajs.dom._
-import org.scalajs.dom.ext._
+import org.scalajs.dom.*
+import org.scalajs.dom.ext.*
 import org.scalajs.dom.html.Input
-import scala.scalajs.js.timers._
-import scala.concurrent.duration.{span => dspan, _}
-import scala.util.chaining._
+import scala.scalajs.js.timers.*
+import scala.concurrent.duration.{span as dspan, *}
+import scala.util.chaining.*
 
 import java.net.URI
 

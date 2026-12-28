@@ -1,3 +1,4 @@
+import scala.language.unsafeNulls
 abstract class BulkSearch {
        type R   <: Row
        type Rel <: Relation [R]
@@ -21,4 +22,4 @@ class UpRelation extends Relation [UpRow]
 class Correspondence [R <: Row]
 class UpCorrespondence extends Correspondence [UpRow]
 
-class Mapping[MC <: Correspondence[_]]
+class Mapping[MC <: Correspondence[?]]

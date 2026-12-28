@@ -1,6 +1,6 @@
 visited exports with ExprMap
 visited exports with TreeMap
-extracted with TreeAccumulator: '{export Messages.{logMessage => log}}, '{export Messages.{count}}
+extracted with TreeAccumulator: '{export Messages.{logMessage as log}}, '{export Messages.{count}}
 reflection show:
 {
   lazy val Observer: Observer = new Observer()

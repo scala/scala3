@@ -12,7 +12,7 @@
 
 package scala
 
-import java.lang.reflect.{AccessibleObject => jAccessibleObject}
+import java.lang.reflect.{AccessibleObject as jAccessibleObject}
 import scala.annotation.nowarn
 
 import scala.language.`2.13`

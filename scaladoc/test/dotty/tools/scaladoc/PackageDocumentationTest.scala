@@ -1,9 +1,9 @@
 package dotty.tools.scaladoc
 
-import org.junit.Assert._
-import com.vladsch.flexmark.util.{ast => mdu, sequence}
-import com.vladsch.flexmark.{ast => mda}
-import scala.jdk.CollectionConverters._
+import org.junit.Assert.*
+import com.vladsch.flexmark.util.{ast as mdu, sequence}
+import com.vladsch.flexmark.{ast as mda}
+import scala.jdk.CollectionConverters.*
 import org.junit.Test
 
 class PackageDocumentationTest extends ScaladocTest("packageobjdocs"):

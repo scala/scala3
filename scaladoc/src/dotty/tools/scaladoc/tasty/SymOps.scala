@@ -1,9 +1,9 @@
 package dotty.tools.scaladoc
 package tasty
 
-import scala.quoted._
-import dotty.tools.scaladoc.util.Escape._
-import scala.collection.mutable.{ Map => MMap }
+import scala.quoted.*
+import dotty.tools.scaladoc.util.Escape.*
+import scala.collection.mutable.{ Map as MMap }
 import dotty.tools.io.AbstractFile
 import Scaladoc2AnchorCreator.getScaladoc2Type
 import JavadocAnchorCreator.getJavadocType
@@ -17,7 +17,7 @@ object SymOps:
       owner.name.toString.contains("package$")
 
     private def ownerPath: List[reflect.Symbol] =
-      import reflect._
+      import reflect.*
       @tailrec
       def loop(current: Symbol, seen: Set[Symbol], acc: List[Symbol]): List[Symbol] =
         if !current.exists || seen.contains(current) then acc
@@ -25,7 +25,7 @@ object SymOps:
       loop(sym, Set.empty, Nil)
 
     def isImplicitClass: Boolean =
-      import reflect._
+      import reflect.*
       sym.isClassDef && sym.maybeOwner != Symbol.noSymbol
         && sym.maybeOwner.declaredMethods.exists { methodSymbol =>
           methodSymbol.name == sym.name && methodSymbol.flags.is(Flags.Implicit) && methodSymbol.flags.is(Flags.Method)
@@ -42,7 +42,7 @@ object SymOps:
         case pkg => pkg.split('.').toList
 
     def className: Option[String] =
-      import reflect._
+      import reflect.*
       val classOwners = sym.ownerPath.collect {
         case owner
         if owner.isClassDef
@@ -73,8 +73,8 @@ object SymOps:
 
 
     def getVisibility(): Visibility =
-      import reflect._
-      import VisibilityScope._
+      import reflect.*
+      import VisibilityScope.*
 
       def explicitScope(ownerType: TypeRepr): VisibilityScope =
         val moduleSym = ownerType.typeSymbol.companionModule
@@ -102,7 +102,7 @@ object SymOps:
 
     // Order here determines order in documenation
     def getExtraModifiers(): Seq[Modifier] =
-      import reflect._
+      import reflect.*
       Seq(
         Flags.Final -> Modifier.Final,
         Flags.Sealed -> Modifier.Sealed,
@@ -124,7 +124,7 @@ object SymOps:
       }
 
     def isHiddenByVisibility(using dctx: DocContext): Boolean =
-      import VisibilityScope._
+      import VisibilityScope.*
 
       !summon[DocContext].args.includePrivateAPI && sym.getVisibility().match
         case Visibility.Private(_) => true
@@ -132,7 +132,7 @@ object SymOps:
         case _ => false
 
     def shouldDocumentClasslike(using dctx: DocContext): Boolean =
-      import reflect._
+      import reflect.*
       !sym.isHiddenByVisibility
       && !sym.flags.is(Flags.Synthetic)
       && (!sym.flags.is(Flags.Case) || !sym.flags.is(Flags.Enum))
@@ -140,27 +140,27 @@ object SymOps:
     def getCompanionSymbol: Option[reflect.Symbol] = Some(sym.companionClass).filter(_.exists)
 
     def isCompanionObject: Boolean =
-      import reflect._
+      import reflect.*
       sym.flags.is(Flags.Module) && sym.companionClass.exists
 
     def isGiven: Boolean =
-      import reflect._
+      import reflect.*
       sym.flags.is(Flags.Given)
 
     def isExported: Boolean =
-      import reflect._
+      import reflect.*
       sym.flags.is(Flags.Exported)
 
     def isOverridden: Boolean =
-      import reflect._
+      import reflect.*
       sym.flags.is(Flags.Override)
 
     def isExtensionMethod: Boolean =
-      import reflect._
+      import reflect.*
       sym.flags.is(Flags.ExtensionMethod)
 
     def isArtifact: Boolean =
-      import reflect._
+      import reflect.*
       sym.flags.is(Flags.Artifact)
 
     def isRightAssoc: Boolean = sym.name.endsWith(":")

@@ -40,7 +40,7 @@ import scala.language.`2.13`
  *
  *  Complete example:
  *  ```
- *    import scala.annotation._, elidable._
+ *    import scala.annotation.*, elidable.*
  *    object Test extends App {
  *      def expensiveComputation(): Int = { Thread.sleep(1000) ; 172 }
  *
@@ -69,7 +69,7 @@ import scala.language.`2.13`
  * Also note that the static type determines which annotations are considered:
  *
  * ```
- *   import scala.annotation._, elidable._
+ *   import scala.annotation.*, elidable.*
  *   class C { @elidable(0) def f(): Unit = ??? }
  *   object O extends C { override def f(): Unit = println("O.f") }
  *   object Test extends App {

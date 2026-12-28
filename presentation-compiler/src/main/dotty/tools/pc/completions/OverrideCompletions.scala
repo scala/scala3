@@ -171,7 +171,7 @@ object OverrideCompletions:
 
     val uri = params.uri().nn
     val text = params.text().nn
-    driver.run(uri, SourceFile.virtual(uri, text))
+    driver.run(uri, text)
 
     val unit = driver.currentCtx.run.nn.units.headOption
     unit match

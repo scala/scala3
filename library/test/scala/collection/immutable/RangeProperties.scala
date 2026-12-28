@@ -4,8 +4,8 @@ package collection.immutable
 import org.scalacheck.*
 
 class RangeProperties extends Properties("immutable.Range") {
-  import Prop._
-  import RangeProperties._
+  import Prop.*
+  import RangeProperties.*
 
   property("indexOf") = forAll { (r: Range, i: Int) =>
     r.indexOf(i) == r.toVector.indexOf(i)

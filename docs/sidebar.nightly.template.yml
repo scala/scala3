@@ -32,6 +32,7 @@ subsection:
           - page: contributing/procedures/release.md
           - page: contributing/procedures/vulpix.md
           - page: contributing/procedures/contributing-to-stdlib.md
+          - page: contributing/procedures/dependencies.md
       - title: High Level Architecture
         directory: architecture
         index: contributing/architecture/index.md

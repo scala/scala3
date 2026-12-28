@@ -15,6 +15,7 @@ package mutable
 
 import scala.language.`2.13`
 import language.experimental.captureChecking
+import caps.unsafe.untrackedCaptures
 import scala.annotation.nowarn
 import scala.collection.generic.DefaultSerializable
 
@@ -31,7 +32,7 @@ import scala.collection.generic.DefaultSerializable
  *
  *  @tparam A the element type stored in this queue
  */
-class Queue[A] protected (array: Array[AnyRef | Null], start: Int, end: Int)
+class Queue[A] protected (@untrackedCaptures array: Array[AnyRef | Null], start: Int, end: Int)
   extends ArrayDeque[A](array, start, end)
     with IndexedSeqOps[A, Queue, Queue[A]]
     with StrictOptimizedSeqOps[A, Queue, Queue[A]]

@@ -3,7 +3,7 @@ scala> val buf = mutable.ListBuffer[Int]()
 val buf: mutable.ListBuffer[Int] = ListBuffer()
 scala> object o { val xs = List(1, 2, 3) }
 // defined object o
-scala> import o._
+scala> import o.*
 scala> buf += xs
 -- [E007] Type Mismatch Error: -------------------------------------------------
 1 |buf += xs

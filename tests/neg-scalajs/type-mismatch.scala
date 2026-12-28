@@ -1,4 +1,4 @@
-import scala.scalajs.js._
+import scala.scalajs.js.*
 
 object HelloWorld {
   def main(args: Array[String]): Unit = {

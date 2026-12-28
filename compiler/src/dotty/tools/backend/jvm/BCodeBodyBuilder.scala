@@ -1688,10 +1688,14 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
        * comparator (scala.runtime.Comparator.equals). This is the case when either side of the
        * comparison might have a run-time type subtype of java.lang.Number or java.lang.Character.
        * When it is statically known that both sides are equal and subtypes of Number of Character,
-       * not using the rich equality is possible (their own equals method will do ok.)
+       * not using the rich equality is possible (their own equals method will do ok), except for
+       * java.lang.Float and java.lang.Double: their `equals` have different behavior around `NaN`
+       * and `-0.0`, see Javadoc (scala-dev#329).
        */
       val mustUseAnyComparator: Boolean = {
-        val areSameFinals = l.tpe.typeSymbol.is(Final) && r.tpe.typeSymbol.is(Final) && (l.tpe =:= r.tpe)
+        val lsym = l.tpe.typeSymbol
+        val areSameFinals = lsym.is(Final) && r.tpe.typeSymbol.is(Final) && (l.tpe =:= r.tpe)
+        val isFloatOrDouble = lsym == defn.BoxedFloatClass || lsym == defn.BoxedDoubleClass
         // todo: remove
         def isMaybeBoxed(sym: Symbol): Boolean = {
           sym == defn.ObjectClass
@@ -1701,7 +1705,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
           || sym.derivesFrom(defn.BoxedCharClass)
           || sym.derivesFrom(defn.BoxedBooleanClass)
         }
-        !areSameFinals && isMaybeBoxed(l.tpe.typeSymbol) && isMaybeBoxed(r.tpe.typeSymbol)
+        (!areSameFinals || isFloatOrDouble) && isMaybeBoxed(lsym) && isMaybeBoxed(r.tpe.typeSymbol)
       }
       def isNull(t: Tree): Boolean = t match {
         case Literal(Constant(null)) => true

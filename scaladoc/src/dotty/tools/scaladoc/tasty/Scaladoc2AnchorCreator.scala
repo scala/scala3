@@ -1,8 +1,8 @@
 package dotty.tools.scaladoc
 package tasty
 
-import scala.quoted._
-import dotty.tools.scaladoc.util.Escape._
+import scala.quoted.*
+import dotty.tools.scaladoc.util.Escape.*
 import scala.util.matching.Regex
 
 object Scaladoc2AnchorCreator:

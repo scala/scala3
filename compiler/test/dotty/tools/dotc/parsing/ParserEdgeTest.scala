@@ -5,9 +5,10 @@ package parsing
 import ast.untpd.*
 import core.Constants.*
 import core.Decorators.*
+import util.*
 
 import org.junit.Test
-import org.junit.Assert.assertTrue
+import org.junit.Assert.{assertEquals, assertTrue}
 
 class ParserEdgeTest extends ParserTest {
   def verifyXML(text: String)(p: Tree => Boolean): Unit =
@@ -112,4 +113,26 @@ object Test extends App {
 ➜ dotr Test
 List(31, 32, 33, 0d, 0a, 34, 32, 0a, 31, 32, 33)
    */
+
+  @Test def `unclosed String literal is discarded`: Unit =
+    import JavaScanners.*
+    import reporting.*
+    val code = f""""abc%nnext"""
+    val source = SourceFile.virtual("<code>", code)
+    val context = ctx.fresh.setReporter(StoreReporter())
+    val scanner = new JavaScanner(source)(using context)
+    assertEquals(Tokens.ERROR, scanner.token)
+    scanner.nextToken()
+    assertEquals("next", scanner.name.toString)
+
+  @Test def `unclosed Character literal is discarded`: Unit =
+    import JavaScanners.*
+    import reporting.*
+    val code = "'ab"
+    val source = SourceFile.virtual("<code>", code)
+    val context = ctx.fresh.setReporter(StoreReporter())
+    val scanner = new JavaScanner(source)(using context)
+    assertEquals(Tokens.ERROR, scanner.token)
+    scanner.nextToken()
+    assertEquals("b", scanner.name.toString)
 }

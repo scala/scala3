@@ -8,7 +8,7 @@ import dotty.tools.dotc.core.Flags.*
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.core.SymUtils
 
-import java.{util => ju}
+import java.{util as ju}
 import ju.function.Consumer
 
 class ExpressionCompilerConfig private[debug] (

@@ -89,11 +89,8 @@ object CapturingType:
   def isUncachable(tp: Type)(using Context): Boolean =
     ctx.mode.is(Mode.IgnoreCaptures) && decomposeCapturingType(tp).isDefined
 
+  object OrRetains:
+     def unapply(tp: AnnotatedType)(using Context): Option[(Type, CaptureSet)] =
+      if ctx.mode.is(Mode.IgnoreCaptures) then None
+      else CapturingType.decomposeCapturingType(tp, alsoRetains = true)
 end CapturingType
-
-object CapturingOrRetainsType:
-   def unapply(tp: AnnotatedType)(using Context): Option[(Type, CaptureSet)] =
-    if ctx.mode.is(Mode.IgnoreCaptures) then None
-    else CapturingType.decomposeCapturingType(tp, alsoRetains = true)
-
-

@@ -1,10 +1,10 @@
 import scala.annotation.{experimental, MacroAnnotation}
-import scala.quoted._
+import scala.quoted.*
 
 @experimental
 class insertVal extends MacroAnnotation:
   def transform(using Quotes)(definition: quotes.reflect.Definition, companion: Option[quotes.reflect.Definition]): List[quotes.reflect.Definition] =
-    import quotes.reflect._
+    import quotes.reflect.*
     // Use of wrong owner
     val valSym = Symbol.newVal(definition.symbol, Symbol.freshName("definitionWithWrongOwner"), TypeRepr.of[Unit], Flags.Private, Symbol.noSymbol)
     val valDef = ValDef(valSym, Some('{}.asTerm))

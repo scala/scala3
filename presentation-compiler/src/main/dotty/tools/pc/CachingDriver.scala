@@ -10,6 +10,7 @@ import scala.jdk.CollectionConverters.*
 import scala.meta.pc.SemanticdbFileManager
 import scala.meta.pc.SourcePathMode
 
+import dotty.tools.dotc.ast.untpd
 import dotty.tools.dotc.core.Contexts.Context
 import dotty.tools.dotc.interactive.{
   CachedLogicalPackage,
@@ -18,7 +19,6 @@ import dotty.tools.dotc.interactive.{
   ParsedLogicalPackage
 }
 import dotty.tools.dotc.reporting.Diagnostic
-import dotty.tools.dotc.util.SourceFile
 
 /** CachingDriver is a wrapper class that provides a compilation cache for
  *  InteractiveDriver. CachingDriver skips running compilation if
@@ -40,8 +40,10 @@ import dotty.tools.dotc.util.SourceFile
  */
 class CachingDriver private (
     override val settings: List[String],
-    sourcePackage: CachedLogicalPackage
-) extends InteractiveDriver(settings, sourcePackage):
+    sourcePackage: CachedLogicalPackage,
+    lazySourcePath: Boolean,
+    pruneSourcePath: Boolean
+) extends InteractiveDriver(settings, sourcePackage, lazySourcePath, CachingDriver.lateTreeTransform(pruneSourcePath)):
 
   private var lastCompiledURI: URI = uninitialized
   private var previousDiags = List.empty[Diagnostic]
@@ -49,13 +51,13 @@ class CachingDriver private (
   private def alreadyCompiled(uri: URI, content: String): Boolean =
     lastCompiledURI == uri && compilationUnits.get(uri).forall(_.source.textContent() == content)
 
-  override def run(uri: URI, source: SourceFile): List[Diagnostic] =
-    if !alreadyCompiled(uri, source.textContent()) then previousDiags = super.run(uri, source)
+  override def run(uri: URI, sourceCode: String): List[Diagnostic] =
+    if !alreadyCompiled(uri, sourceCode) then previousDiags = super.run(uri, sourceCode)
     lastCompiledURI = uri
     previousDiags
 
   def freshDriver(): InteractiveDriver =
-    new InteractiveDriver(settings, sourcePackage)
+    new InteractiveDriver(settings, sourcePackage, lazySourcePath, CachingDriver.lateTreeTransform(pruneSourcePath))
 
 end CachingDriver
 
@@ -74,4 +76,10 @@ object CachingDriver:
         if sourcePathFiles.nonEmpty then Some(new LogicalPackagesProvider(logicalSourcePath).root) else None
       case SourcePathMode.MBT =>
         Some(ParsedLogicalPackage.fromMbtIndex(semanticdbFileManager.listAllPackages()))
-    new CachingDriver(settings, CachedLogicalPackage(sourcePackagesExtractor))
+
+    val lazySourcePath = sourcePathMode != SourcePathMode.DISABLED
+    val pruneSourcePath = sourcePathMode.shouldPrune()
+    new CachingDriver(settings, CachedLogicalPackage(sourcePackagesExtractor), lazySourcePath, pruneSourcePath)
+
+  private def lateTreeTransform(prune: Boolean): untpd.Tree => Context ?=> untpd.Tree =
+    if prune then tree => PruneLateSources(tree) else tree => tree

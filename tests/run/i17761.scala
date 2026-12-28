@@ -1,5 +1,5 @@
 class MyRecord extends Selectable:
-  def applyDynamic(name: String, paramClasses: Class[_]*)(args: Any*): Any = {
+  def applyDynamic(name: String, paramClasses: Class[?]*)(args: Any*): Any = {
     println(name)
     println(paramClasses)
     println(args)
@@ -7,7 +7,7 @@ class MyRecord extends Selectable:
   }
 
 class MyRecordTransparent extends Selectable:
-  inline transparent def applyDynamic(name: String, paramClasses: Class[_]*)(args: Any*): Any = {
+  inline transparent def applyDynamic(name: String, paramClasses: Class[?]*)(args: Any*): Any = {
     println(name)
     println(paramClasses)
     println(args)

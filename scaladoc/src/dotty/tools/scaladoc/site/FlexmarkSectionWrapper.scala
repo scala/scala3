@@ -1,10 +1,10 @@
 package dotty.tools.scaladoc
 package site
 
-import com.vladsch.flexmark.util.{ast => mdu, sequence}
-import com.vladsch.flexmark.{ast => mda}
+import com.vladsch.flexmark.util.{ast as mdu, sequence}
+import com.vladsch.flexmark.{ast as mda}
 import com.vladsch.flexmark.formatter.Formatter
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 import dotty.tools.scaladoc.tasty.comments.markdown.Section
 

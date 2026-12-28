@@ -24,6 +24,8 @@ import scala.collection.immutable.NumericRange
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Char private extends AnyVal {
+  this: Char =>
+
   def toByte: Byte
   def toShort: Short
   def toChar: Char
@@ -654,8 +656,8 @@ object Char extends AnyValCompanion {
 
   extension (self: Char) {
 
-    /** Returns `'''true'''` if this number has no decimal component.
-      * Always `'''true'''` for `RichInt`.
+    /** Returns `true` if this number has no decimal component.
+      * Always `true` for `RichInt`.
       */
     @deprecated("isWhole on Char is always true", "2.12.15")
     def isWhole: Boolean = true

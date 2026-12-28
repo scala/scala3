@@ -9,7 +9,7 @@ object Texts {
 
   private val indentMargin: Int = 2
 
-  sealed abstract class Text {
+  into sealed abstract class Text {
 
     /** The sub-elements of this text in reverse order */
     def relems: List[Text]

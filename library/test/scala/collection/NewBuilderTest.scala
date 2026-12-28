@@ -1,6 +1,6 @@
 package scala.collection
 
-import scala.{collection => sc}, sc.{mutable => scm, immutable => sci}
+import scala.{collection as sc}, sc.{mutable as scm, immutable as sci}
 import scala.reflect.ClassTag
 
 import org.junit.Assert.*

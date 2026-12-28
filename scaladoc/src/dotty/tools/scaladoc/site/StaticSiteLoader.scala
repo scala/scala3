@@ -4,7 +4,7 @@ package site
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.{ Paths, Path }
-import scala.io._
+import scala.io.*
 import dotty.tools.scaladoc.site.BlogParser
 
 class StaticSiteLoader(val root: File, val args: Scaladoc.Args)(using StaticSiteContext, CompilerContext):

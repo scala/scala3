@@ -1,7 +1,6 @@
 package dotty.tools.pc
 
 import java.net.URI
-import java.nio.file.Paths
 
 import scala.jdk.CollectionConverters.*
 import scala.meta.internal.pc.DefinitionResultImpl
@@ -18,7 +17,6 @@ import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.Interactive.Include
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.io.FileExtension
 import dotty.tools.pc.utils.InteractiveEnrichments.*
@@ -42,11 +40,7 @@ class PcDefinitionProvider(
   private def definitions(findTypeDef: Boolean): DefinitionResult =
     val uri = params.uri().nn
     val text = params.text().nn
-    val filePath = Paths.get(uri)
-    driver.run(
-      uri,
-      SourceFile.virtual(filePath.toString, text)
-    )
+    driver.run(uri, text)
 
     val pos = driver.sourcePosition(params)
     val path =

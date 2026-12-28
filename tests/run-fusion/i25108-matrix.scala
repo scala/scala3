@@ -1,3 +1,5 @@
+//> using options -source:3.10
+
 // Generated: an exhaustive matrix of a base trait or class with a concrete val, var or def `m`,
 // overridden by val, def, var or class parameter (same type or narrower) in up to two intermediate
 // traits or classes and a final class or object, chained or mixed in as siblings. Each layer's

@@ -22,6 +22,8 @@ import scala.language.`2.13`
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Double private extends AnyVal {
+  this: Double =>
+
   def toByte: Byte
   def toShort: Short
   def toChar: Char
@@ -396,7 +398,7 @@ object Double extends AnyValCompanion {
   override def toString() = "object scala.Double"
 
   extension (self: Double) {
-    /** Returns `'''true'''` if this number is finite and has no decimal component. */
+    /** Returns `true` if this number is finite and has no decimal component. */
     def isWhole: Boolean = {
       val l = self.toLong
       l.toDouble == self || l == Long.MaxValue && self < Double.PositiveInfinity || l == Long.MinValue && self > Double.NegativeInfinity

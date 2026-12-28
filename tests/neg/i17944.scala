@@ -1,6 +1,6 @@
 package test {
 
-  import types._
+  import types.*
 
   object types {
     opaque type ->>[K, V] = V
@@ -33,8 +33,8 @@ package test {
 
 object Test {
   def main(args: Array[String]): Unit = {
-    import test._
-    import test.types._
+    import test.*
+    import test.types.*
 
     val t = ("s" ->> "foo") *: ("i" ->> 3) *: EmptyTuple
     val s = Selector.selectorInst[("s" ->> String) *: ("i" ->> Int) *: EmptyTuple, "i"] // error

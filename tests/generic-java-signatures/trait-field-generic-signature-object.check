@@ -8,3 +8,8 @@ public void bar$.Foo$_setter_$foo_$eq(scala.Option)
 public void bar$.Foo$_setter_$foo_$eq(scala.Option<java.lang.String>)
 public scala.Option bar$.foo()
 public scala.Option<java.lang.String> bar$.foo()
+static forwarders:
+public static void bar.Foo$_setter_$foo_$eq(scala.Option)
+public static void bar.Foo$_setter_$foo_$eq(scala.Option<java.lang.String>)
+public static scala.Option bar.foo()
+public static scala.Option<java.lang.String> bar.foo()

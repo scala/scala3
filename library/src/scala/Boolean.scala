@@ -22,6 +22,8 @@ import scala.language.`2.13`
  *  The companion object provides useful non-primitive operations as extension methods.
  */
 final abstract class Boolean private extends AnyVal {
+  this: Boolean =>
+
   /** Negates a Boolean expression.
    *
    *  - `!a` results in `false` if and only if `a` evaluates to `true` and

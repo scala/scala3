@@ -45,7 +45,7 @@ import scala.util.matching.Regex
  *   type WeekDay = Value
  *   val Mon, Tue, Wed, Thu, Fri, Sat, Sun = Value
  *  }
- *  import WeekDay._
+ *  import WeekDay.*
  *
  *  def isWorkingDay(d: WeekDay) = ! (d == Sat || d == Sun)
  *
@@ -369,6 +369,10 @@ abstract class Enumeration (initial: Int) extends Serializable, caps.Pure {
       def clear() = b.clear()
       def result() = new ValueSet(b.toImmutable)
     }
+    // Outer accessor with the name emitted by Scala 2, kept for binary compatibility.
+    // Called by the `Enumeration$ValueSet$$anon$1` class from Scala 2,
+    // which is reachable from Scala 2 code that inlined `newBuilder`.
+    private[scala] def `scala$Enumeration$ValueSet$$$outer`: Enumeration = Enumeration.this
     def fromSpecific(it: IterableOnce[Value]^): ValueSet =
       newBuilder.addAll(it).result()
   }

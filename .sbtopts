@@ -1,0 +1,3 @@
+# Makes Google's mirror of Maven Central a fallback repository of sbt and of the build,
+# for when Maven Central rate-limits us (HTTP 429). See project/repositories.
+-Dsbt.repository.config=project/repositories

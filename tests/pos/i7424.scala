@@ -1,6 +1,6 @@
 //> using options -Werror
 object GADT {
-  import =:=._
+  import =:=.*
 
   enum =:=[A, B] {
     case Refl[C]() extends (C =:= C)

@@ -10,6 +10,6 @@ trait Encoder[-T] {
 
 trait Codec[T](decode: Decoder[T], encode: Encoder[T])
   extends Decoder[T] with Encoder[T] {
-  export decode._
-  export encode._
+  export decode.*
+  export encode.*
 }

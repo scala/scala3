@@ -1,4 +1,4 @@
-scala> import collection.mutable._
+scala> import collection.mutable.*
 scala> val buf = new ListBuffer[Int]
 val buf: ListBuffer[Int] = ListBuffer()
 scala> buf += 22

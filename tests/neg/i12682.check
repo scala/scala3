@@ -22,7 +22,7 @@
   |  - Definitions in an enclosing scope take precedence over inherited definitions,
   |    which can result in ambiguities in nested classes.
   |  - When importing, you can avoid naming conflicts by renaming:
-  |    import scala.{m => mTick}
+  |    import scala.{m as mTick}
    ---------------------------------------------------------------------------------------------------------------------
 -- [E049] Reference Error: tests/neg/i12682.scala:13:10 ----------------------------------------------------------------
 13 |  def d = m(42) // error
@@ -47,5 +47,5 @@
    |  - Definitions in an enclosing scope take precedence over inherited definitions,
    |    which can result in ambiguities in nested classes.
    |  - When importing, you can avoid naming conflicts by renaming:
-   |    import scala.{m => mTick}
+   |    import scala.{m as mTick}
     --------------------------------------------------------------------------------------------------------------------

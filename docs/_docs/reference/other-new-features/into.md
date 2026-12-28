@@ -85,6 +85,8 @@ given Conversion[Int, Const] = Const(_)
 ```
 Normally, that would require a language import in all source modules that construct `Expr` trees. We can avoid this requirement on user code by declaring `Neg` and `Add` with `into` parameters:
 ```scala
+import Conversion.into
+
 enum Expr:
   case Neg(e: into[Expr])
   case Add(e1: into[Expr], e2: into[Expr])

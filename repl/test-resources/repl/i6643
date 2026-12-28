@@ -1,4 +1,4 @@
-scala> import scala.collection._
+scala> import scala.collection.*
 scala> :type 1
 Int
 scala> object IterableTest { def g[CC[_] <: Iterable[?] & IterableOps[?, ?, ?]](from: CC[Int]): IterableFactory[CC] = ??? }

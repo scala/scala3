@@ -1,7 +1,7 @@
 package hello
 
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 
 class HelloTest {
   @Test

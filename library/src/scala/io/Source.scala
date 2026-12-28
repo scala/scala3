@@ -14,7 +14,7 @@ package scala
 package io
 
 import scala.collection.{AbstractIterator, BufferedIterator}
-import java.io.{Closeable, FileInputStream, FileNotFoundException, InputStream, PrintStream, File => JFile}
+import java.io.{Closeable, FileInputStream, FileNotFoundException, InputStream, PrintStream, File as JFile}
 import java.net.{URI, URL}
 
 import language.experimental.captureChecking
@@ -313,7 +313,7 @@ abstract class Source extends Iterator[Char] with Closeable {
    */
   def getLines(): Iterator[String]^{this} = new LineIterator()
 
-  /** Returns `**true**` if this source has more characters. */
+  /** Returns `true` if this source has more characters. */
   def hasNext: Boolean = iter.hasNext
 
   /** Returns next character. */

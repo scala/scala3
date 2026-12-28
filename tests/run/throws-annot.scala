@@ -32,7 +32,7 @@ object TestThrows {
     def value: Int = 0
   }
 
-  def checkConstructor(cls: Class[_]): Unit = {
+  def checkConstructor(cls: Class[?]): Unit = {
     val name = cls.getSimpleName
     val ctor = cls.getConstructor()
     println(name + " throws: " + ctor.getExceptionTypes.mkString("", ", ", ""))
@@ -41,14 +41,14 @@ object TestThrows {
     println(name + " annotations:" + (if annotStr.isEmpty then "" else " " + annotStr))
   }
 
-  def checkMethod(cls: Class[_], name: String): Unit = {
+  def checkMethod(cls: Class[?], name: String): Unit = {
     val method = cls.getMethod(name)
     println(name + " throws: " + method.getExceptionTypes.mkString("", ", ", ""))
     val annots = method.getDeclaredAnnotations.map(_.annotationType)
     println(name + " annotations: " + annots.mkString("", ", ", ""))
   }
 
-  def run(cls: Class[_]): Unit = {
+  def run(cls: Class[?]): Unit = {
     checkMethod(cls, "read")
     checkMethod(cls, "readWith2")
     checkMethod(cls, "readMixed")

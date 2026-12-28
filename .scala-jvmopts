@@ -1,0 +1,2 @@
+-Dcoursier.repositories=ivy2Local|central|https://maven-central.storage-download.googleapis.com/maven2
+-Dcoursier.max-throttle-wait=30s

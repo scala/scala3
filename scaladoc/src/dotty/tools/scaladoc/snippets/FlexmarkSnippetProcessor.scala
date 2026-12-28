@@ -1,9 +1,9 @@
 package dotty.tools.scaladoc
 package snippets
 
-import com.vladsch.flexmark.util.{ast => mdu, sequence}
-import com.vladsch.flexmark.{ast => mda}
-import scala.jdk.CollectionConverters._
+import com.vladsch.flexmark.util.{ast as mdu, sequence}
+import com.vladsch.flexmark.{ast as mda}
+import scala.jdk.CollectionConverters.*
 
 import dotty.tools.scaladoc.tasty.comments.markdown.ExtendedFencedCodeBlock
 import dotty.tools.scaladoc.tasty.comments.PreparsedComment

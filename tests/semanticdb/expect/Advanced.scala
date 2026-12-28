@@ -18,8 +18,8 @@ class Structural {
 }
 
 class Wildcards {
-  def e1: List[_] = ???
-  def e2: List[_ <: Int] = ???
+  def e1: List[?] = ???
+  def e2: List[? <: Int] = ???
 }
 
 object Test {

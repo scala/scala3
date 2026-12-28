@@ -1,9 +1,9 @@
 object Test {
   def main(args: Array[String]): Unit = {
-    val jl = classOf[Foo].getMethod("jl", classOf[Baz[_]])
+    val jl = classOf[Foo].getMethod("jl", classOf[Baz[?]])
     jl.getGenericParameterTypes // works fine
 
-    val l = classOf[Foo].getMethod("l", classOf[Baz[_]])
+    val l = classOf[Foo].getMethod("l", classOf[Baz[?]])
     l.getGenericParameterTypes // works fine
   }
 }

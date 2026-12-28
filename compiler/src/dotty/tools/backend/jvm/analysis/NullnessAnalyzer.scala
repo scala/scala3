@@ -19,7 +19,7 @@ import scala.annotation.switch
 import org.objectweb.asm.tree.analysis.*
 import org.objectweb.asm.tree.*
 import org.objectweb.asm.{Opcodes, Type}
-import dotty.tools.backend.jvm.BCodeUtils.FrameExtensions
+import dotty.tools.backend.jvm.BCodeUtils.{setValue, stackTop}
 
 /**
  * See the package object `analysis` for details on the ASM analysis framework.
@@ -169,7 +169,7 @@ class NullnessFrame(nLocals: Int, nStack: Int) extends AliasingFrame[NullnessVal
   }
 
   override def execute(insn: AbstractInsnNode, interpreter: Interpreter[NullnessValue]): Unit = {
-    import Opcodes._
+    import Opcodes.*
 
     ifNullAliases = insn.getOpcode match {
       case IFNULL | IFNONNULL => aliasesOf(this.stackTop)

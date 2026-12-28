@@ -1,12 +1,12 @@
 package dotty.tools.scaladoc
 package signatures
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import util.IO
 import org.junit.{Test, Assert}
-import Assert._
+import Assert.*
 
 object FeatureToggleTest:
   def htmlFiles(op: (String, Document) => Unit)(using DocContext): Unit =
@@ -108,6 +108,19 @@ class CCRenderingFeatureToggleTest extends ScaladocTest("ccRendering"):
   def noCcSyntaxWhenHidden(): Unit = afterRendering {
     val texts = checkNoCcSyntaxWhenHidden()
     for expected <- List("def pureFS(fs: FS): Unit", "val polyCapturing: [A] => A => Int") do
+      assertTrue(s"expected a signature containing `$expected` with cc hidden", texts.exists(_.contains(expected)))
+  }
+
+class I27725FeatureToggleTest extends ScaladocTest("i27725"):
+
+  @Test
+  def noCcSyntaxWhenHidden(): Unit = afterRendering {
+    val texts = checkNoCcSyntaxWhenHidden()
+    for expected <- List(
+      "def handle(h: EmptyHandler | NonEmptyHandler[Int]): Unit",
+      "def infixAliasCapturing(x: Int ~|> String): Unit",
+      "def unionCapturing(x: AnyRef | String): Unit"
+    ) do
       assertTrue(s"expected a signature containing `$expected` with cc hidden", texts.exists(_.contains(expected)))
   }
 

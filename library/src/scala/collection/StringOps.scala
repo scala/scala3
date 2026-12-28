@@ -552,17 +552,20 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *                   by `other`.
    */
   def patch[B >: Char](from: Int, other: IterableOnce[B]^, replaced: Int): immutable.IndexedSeq[B] = {
+    inline def wrap(off: Int, length: Int): WrappedString = new WrappedString(s.substring(off, off + length))
     val len = s.length
-    @inline def slc(off: Int, length: Int): WrappedString =
-      new WrappedString(s.substring(off, off+length))
     val b = immutable.IndexedSeq.newBuilder[B]
     val k = other.knownSize
-    if(k >= 0) b.sizeHint(len + k - replaced)
-    val chunk1 = if(from > 0) min(from, len) else 0
-    if(chunk1 > 0) b.addAll(slc(0, chunk1))
+    val chunk1 = if from > 0 then min(from, len) else 0
+    val remaining =
+      val avail = len - chunk1
+      avail - (if replaced > 0 then min(replaced, avail) else 0)
+    val hint = chunk1 + remaining + (if k > 0 then k else 0)
+    if hint > 0 then
+      b.sizeHint(hint)
+    if chunk1 > 0 then b.addAll(wrap(0, chunk1))
     b ++= other
-    val remaining = len - chunk1 - replaced
-    if(remaining > 0) b.addAll(slc(len - remaining, remaining))
+    if remaining > 0 then b.addAll(wrap(len - remaining, remaining))
     b.result()
   }
 
@@ -597,16 +600,17 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *                   by `other`.
    *  @note            $unicodeunaware
    */
-  def patch(from: Int, other: String, replaced: Int): String = {
+  def patch(from: Int, other: String, replaced: Int): String =
     val len = s.length
-    val sb = new JStringBuilder(len + other.size - replaced)
-    val chunk1 = if(from > 0) min(from, len) else 0
-    if(chunk1 > 0) sb.append(s, 0, chunk1)
+    val chunk1 = if from > 0 then min(from, len) else 0
+    val remaining =
+      val avail = len - chunk1
+      avail - (if replaced > 0 then min(replaced, avail) else 0)
+    val sb = JStringBuilder(chunk1 + other.length + remaining)
+    if chunk1 > 0 then sb.append(s, 0, chunk1)
     sb.append(other)
-    val remaining = len - chunk1 - replaced
-    if(remaining > 0) sb.append(s, len - remaining, len)
+    if remaining > 0 then sb.append(s, len - remaining, len)
     sb.toString
-  }
 
   /** A copy of this string with one single replaced element.
    *  @param  index  the position of the replacement
@@ -1212,8 +1216,8 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *  in this string, going left to right. Returns the initial value if this string is
    *  empty.
    *
-   *  If `x,,1,,`, `x,,2,,`, ..., `x,,n,,` are the chars in this string, the
-   *  result is `op( op( ... op( op(z, x,,1,,), x,,2,,) ... ), x,,n,,)`.
+   *  If <code>x<sub>1</sub></code>, <code>x<sub>2</sub></code>, ..., <code>x<sub>n</sub></code> are the chars in this string, the
+   *  result is <code>op( op( ... op( op(z, x<sub>1</sub>), x<sub>2</sub>) ... ), x<sub>n</sub>)</code>.
    *
    *  @tparam   B       The result type of the binary operator.
    *  @param    z       An initial value.
@@ -1236,8 +1240,8 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *  initial value `z`, going right to left. Returns the initial value if this string is
    *  empty.
    *
-   *  If `x,,1,,`, `x,,2,,`, ..., `x,,n,,` are the chars in this string, the
-   *  result is `op(x,,1,,, op(x,,2,,, op( ... op(x,,n,,, z) ... )))`.
+   *  If <code>x<sub>1</sub></code>, <code>x<sub>2</sub></code>, ..., <code>x<sub>n</sub></code> are the chars in this string, the
+   *  result is <code>op(x<sub>1</sub>, op(x<sub>2</sub>, op( ... op(x<sub>n</sub>, z) ... )))</code>.
    *
    *  @tparam   B       The result type of the binary operator.
    *  @param    z       An initial value.
@@ -1589,7 +1593,9 @@ final class StringOps(private val s: String) extends AnyVal { self =>
    *          last will be less than size `size` if the elements don't divide evenly.
    *  @note $unicodeunaware
    */
-  def grouped(size: Int): Iterator[String] = new StringOps.GroupedIterator(s, size)
+  def grouped(size: Int): Iterator[String] =
+    require(size > 0, s"size=$size, but it must be positive")
+    StringOps.GroupedIterator(s, size)
 
   /** A pair of, first, all chars that satisfy predicate `p` and, second, all chars that do not.
    *

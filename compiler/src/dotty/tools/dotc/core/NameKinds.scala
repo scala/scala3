@@ -405,7 +405,7 @@ object NameKinds {
   val BodyRetainerName: SuffixNameKind = new SuffixNameKind(BODYRETAINER, "$retainedBody")
 
   // Built on a plain string to avoid using a tag byte and messing with TASTy,
-  // since those methods are built before the pickler. 
+  // since those methods are built before the pickler.
   val IndirectBodyRetainerSuffix: String = "$indirectRetainedBody"
   def indirectRetainerName(name: TermName): TermName =
     (name.toString + IndirectBodyRetainerSuffix).toTermName

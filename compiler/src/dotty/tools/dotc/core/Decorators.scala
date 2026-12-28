@@ -9,6 +9,7 @@ import Contexts.*, Names.*, Phases.*, Symbols.*, Types.*
 import printing.{ Printer, Showable }, printing.Formatting.*, printing.Texts.*
 import transform.MegaPhase
 import reporting.{Message, NoExplanation}
+import Conversion.into
 
 /** This object provides useful extension methods for types defined elsewhere */
 object Decorators {
@@ -243,7 +244,7 @@ object Decorators {
     def show(using Context): String = text.mkString(ctx.settings.pageWidth.value)
 
   /** Test whether a list of strings representing phases contains
-   *  a given phase. See [[config.CompilerCommand#explainAdvanced]] for the
+   *  a given phase. See `config.CompilerCommand#explainAdvanced` for the
    *  exact meaning of "contains" here.
    */
    extension (names: List[String])
@@ -306,13 +307,13 @@ object Decorators {
   extension (sc: StringContext)
 
     /** General purpose string formatting */
-    def i(args: Shown*)(using Context): String =
+    def i(args: into[Shown]*)(using Context): String =
       new StringFormatter(sc).assemble(args)
 
     /** Interpolator yielding an error message, which undergoes
      *  the formatting defined in Message.
      */
-    def em(args: Shown*)(using Context): NoExplanation =
+    def em(args: into[Shown]*)(using Context): NoExplanation =
       NoExplanation(i(args*))
 
   extension [T <: AnyRef](arr: Array[T])

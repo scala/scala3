@@ -73,7 +73,7 @@ import scala.annotation.unchecked.uncheckedOverride
  *  other ways. `Ordered` and `Ordering` both provide implicits allowing them to be
  *  used interchangeably.
  *
- *  You can `import scala.math.Ordering.Implicits._` to gain access to other
+ *  You can `import scala.math.Ordering.Implicits.*` to gain access to other
  *  implicit orderings.
  *
  *  **Capture Checking notes**: `Ordering` is used in an unpredictable
@@ -264,6 +264,18 @@ trait Ordering[T] extends Comparator[T] with PartialOrdering[T] with Serializabl
     def max(rhs: T): T = outer.max(lhs, rhs)
     @targetName("minInfix")
     def min(rhs: T): T = outer.min(lhs, rhs)
+  }
+
+  // Bodies of the `orElse` and `orElseBy` lambdas, as emitted by Scala 2, kept for binary compatibility.
+  // Called by the `Ordering$$anonfun$orElse$2` and `Ordering$$anonfun$orElseBy$2` classes from Scala 2,
+  // which are reachable from Scala 2 code that inlined `orElse` or `orElseBy`.
+  private[math] def `scala$math$Ordering$$$anonfun$orElse$1`(x: T, y: T, other: Ordering[T]): Int = {
+    val res1 = compare(x, y)
+    if (res1 != 0) res1 else other.compare(x, y)
+  }
+  private[math] def `scala$math$Ordering$$$anonfun$orElseBy$1`[S](x: T, y: T, ord: Ordering[S], f: T -> S): Int = {
+    val res1 = compare(x, y)
+    if (res1 != 0) res1 else ord.compare(f(x), f(y))
   }
 
   /** This inner class defines comparison operators available for `T`.

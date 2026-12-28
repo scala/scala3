@@ -123,7 +123,7 @@ class TryCatchPatterns extends MiniPhase {
     }
 
   private def warnIfUnreasonableCatch(tpt: Tree)(using Context): Unit =
-    if ctx.settings.Whas.unreasonableCatch && tpt.tpe <:< defn.ErrorType || tpt.tpe =:= defn.ThrowableType then
+    if ctx.settings.Whas.unreasonableCatch && (tpt.tpe <:< defn.ErrorType || tpt.tpe =:= defn.ThrowableType) then
       report.warning(UnreasonableCatch(Some(tpt.tpe)), tpt)
 
   private def warnForUnreasonableCatch(pos: SrcPos)(using Context): Unit =

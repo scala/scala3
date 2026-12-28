@@ -3,7 +3,7 @@ package sourcelinks
 
 import scala.util.Random
 import scala.io.Source
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import scala.util.matching.Regex
 import dotty.tools.scaladoc.test.BuildInfo
 import java.nio.file.Path

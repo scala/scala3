@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 package linking
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import scala.Function.const
 import dotty.tools.scaladoc.ScaladocTest
 import org.junit.Test

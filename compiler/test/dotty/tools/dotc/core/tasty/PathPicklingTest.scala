@@ -1,6 +1,6 @@
 package dotty.tools.dotc.core.tasty
 
-import java.io.{File => JFile}
+import java.io.{File as JFile}
 import java.nio.file.{Files, NoSuchFileException}
 
 import scala.sys.process.*

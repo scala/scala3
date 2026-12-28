@@ -1,12 +1,12 @@
 package dotty.tools.scaladoc
 package tasty
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 import dotty.tools.scaladoc.tasty.comments.{Comment, CommentSyntax}
 import dotty.tools.scaladoc.tasty.SymOps.source
 
-import scala.quoted._
+import scala.quoted.*
 
 object ScaladocSupport:
 

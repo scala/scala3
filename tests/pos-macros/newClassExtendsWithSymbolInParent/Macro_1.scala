@@ -2,8 +2,8 @@
 
 import scala.quoted.*
 
-transparent inline def makeClass(inline name: String): Foo[_] = ${ makeClassExpr('name) }
-private def makeClassExpr(nameExpr: Expr[String])(using Quotes): Expr[Foo[_]] = {
+transparent inline def makeClass(inline name: String): Foo[?] = ${ makeClassExpr('name) }
+private def makeClassExpr(nameExpr: Expr[String])(using Quotes): Expr[Foo[?]] = {
   import quotes.reflect.*
 
   val name = nameExpr.valueOrAbort

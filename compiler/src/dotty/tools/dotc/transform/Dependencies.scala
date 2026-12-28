@@ -11,8 +11,8 @@ import scala.compiletime.uninitialized
 
 import dotty.tools.backend.sjs.JSDefinitions.jsdefn
 
-/** Exposes the dependencies of the `root` tree in three functions or maps:
- *  `freeVars`, `tracked`, and `logicalOwner`.
+/** Exposes the dependencies of the `root` tree in four functions or maps:
+ *  `freeVars`, `tracked`, `logicalOwner`, and `implementedTraits`.
  */
 abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Context):
   import ast.tpd.*
@@ -43,6 +43,13 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
   /** A hashtable storing calls between functions */
   private val called = new LinkedHashMap[Symbol, SymSet]
 
+  /** For each class, the traits it inherits whose free variables it has to provide,
+   *  i.e. those not already provided by its superclass.
+   */
+  def implementedTraits: collection.Map[Symbol, List[Symbol]] = implemented
+
+  private val implemented = new LinkedHashMap[Symbol, List[Symbol]]
+
   /** A map from local methods and classes to the owners to which they will be lifted as members.
    *  For methods and classes that do not have any dependencies this will be the enclosing package.
    *  Symbols with packages as lifted owners will be subsequently represented as static
@@ -63,16 +70,10 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
   private def symSet(f: LinkedHashMap[Symbol, SymSet], sym: Symbol): SymSet =
     f.getOrElseUpdate(sym, newSymSet)
 
-  /** A symbol is local if it is owned by a term or a local trait,
-   *  or if it is a constructor of a local symbol.
-   *  Note: we count members of local traits as local since their free variables
-   *  have to be passed on from their callers. By contrast, class members get their
-   *  free variable proxies from their enclosing class.
-   */
+  /** A symbol is local if it is owned by a term, or if it is a constructor of a local symbol. */
   private def isLocal(sym: Symbol)(using Context): Boolean =
     val owner = sym.maybeOwner
     owner.isTerm
-    || owner.is(Trait) && isLocal(owner)
     || sym.isConstructor && isLocal(owner)
 
   /** Set `logicOwner(sym)` to `owner` if `owner` is more deeply nested
@@ -93,17 +94,15 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
    *  that `enclosure` can access `sym`, or its proxy in an intermediate class.
    *  This means:
    *
-   *    1. If there is an intermediate class in which `sym` is free, `enclosure`
-   *       must be contained in that class (in order to access the `sym proxy stored
-   *       in the class).
+   *    1. If there is an intermediate class or trait in which `sym` is free, `enclosure`
+   *       must be contained in it (in order to access the proxy of `sym`: a field
+   *       in a class, an accessor in a trait).
    *
    *    2. If there is no intermediate class, `enclosure` must be contained
    *       in the class enclosing `sym`.
    *
-   *  @return  If there is a non-trait class between `enclosure` and
-   *           the owner of `sym`, the largest such class.
-   *           Otherwise, if there is a trait between `enclosure` and
-   *           the owner of `sym`, the largest such trait.
+   *  @return  If there is a class or trait between `enclosure` and
+   *           the owner of `sym`, the largest such class or trait.
    *           Otherwise, NoSymbol.
    *
    *  @pre sym.owner.isTerm, (enclosure.isMethod || enclosure.isClass)
@@ -148,19 +147,18 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
           else markFree(sym, enclosure.enclosure)
         if intermediate.exists then
           narrowLogicOwner(enclosure, intermediate)
-        if !intermediate.isRealClass || nestedInConstructor(enclosure) then
-          // Constructors and methods nested inside traits get the free variables
-          // of the enclosing trait or class.
-          // Conversely, local traits do not get free variables.
+        val isTraitConstructor = enclosure.isConstructor && enclosure.owner.is(Trait)
+        if !intermediate.isClass || nestedInConstructor(enclosure) && !isTraitConstructor then
+          // Methods nested inside classes and traits get the free variables
+          // of the enclosing class or trait.
           // Methods inside constructors also don't have intermediates,
           // need to get all their free variables passed directly.
-          if !enclosure.is(Trait) then
-            if symSet(free, enclosure).add(sym) then
-              changedFreeVars = true
-              report.log(i"$sym is free in $enclosure")
-        if intermediate.isRealClass then intermediate
-        else if enclosure.isRealClass then enclosure
-        else if intermediate.isClass then intermediate
+          // The exception are trait constructors: they run after the implementing
+          // class has initialized its proxy fields, so they can use the trait's accessors.
+          if symSet(free, enclosure).add(sym) then
+            changedFreeVars = true
+            report.log(i"$sym is free in $enclosure")
+        if intermediate.isClass then intermediate
         else if enclosure.isClass then enclosure
         else NoSymbol
     catch case ex: NoPath =>
@@ -270,6 +268,13 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
         symSet(called, sym) += sym.owner
       case tree: TypeDef if sym.owner.isTerm =>
         setLogicOwner(sym)
+      case tree: Template =>
+        val cls = sym.owner
+        if cls.isRealClass then
+          val superCls = cls.asClass.superClass
+          val traits = cls.asClass.baseClasses.filter: base =>
+            base.is(Trait) && !base.isStatic && !(superCls.exists && superCls.derivesFrom(base))
+          if traits.nonEmpty then implemented(cls) = traits
       case _ =>
   end process
 
@@ -293,6 +298,13 @@ abstract class Dependencies(root: ast.tpd.Tree, @constructorOnly rootContext: Co
         fv <- fvs
       do
         markFree(fv, caller)
+      for
+        (cls, traits) <- implemented
+        trt <- traits
+        fvs <- free.get(trt)
+        fv <- fvs
+      do
+        markFree(fv, cls)
       changedFreeVars
     do ()
 

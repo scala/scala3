@@ -1,7 +1,5 @@
 package dotty.tools.pc
 
-import java.nio.file.Paths
-
 import scala.annotation.tailrec
 import scala.meta.pc.OffsetParams
 import scala.meta.pc.PresentationCompilerConfig
@@ -16,7 +14,6 @@ import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Types.*
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.pc.printer.ShortenedTypePrinter
@@ -58,12 +55,8 @@ final class InferredTypeProvider(
       adjustOpt: Option[AdjustTypeOpts] = None
   ): List[TextEdit] =
     val uri = params.uri().nn
-    val filePath = Paths.get(uri).nn
-
     val sourceText = adjustOpt.map(_.text).getOrElse(params.text().nn)
-    val source =
-      SourceFile.virtual(filePath.toString(), sourceText)
-    driver.run(uri, source)
+    driver.run(uri, sourceText)
     val unit = driver.currentCtx.run.nn.units.head
     val pos = driver.sourcePosition(params)
     val newctx = driver.currentCtx.fresh.setCompilationUnit(unit)

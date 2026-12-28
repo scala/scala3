@@ -26,7 +26,7 @@ import java.io._
  *  Here is an example that counts the number of lines in the normal and error
  *  output of a process:
  *  ```
- *  import scala.sys.process._
+ *  import scala.sys.process.*
  *
  *  var normalLines = 0
  *  var errorLines = 0

@@ -3,6 +3,7 @@ package dotty.tools.pc.tests.info
 import java.nio.file.Paths
 
 import scala.annotation.nowarn
+import scala.jdk.OptionConverters.*
 import scala.language.unsafeNulls
 import scala.meta.internal.jdk.CollectionConverters.*
 import scala.meta.internal.metals.CompilerOffsetParams
@@ -21,6 +22,9 @@ class InfoSuite extends BasePCSuite {
     assertEquals(true, result.isPresent(), s"no info returned for symbol $symbol")
     assertNoDiff(result.get().symbol(), symbol)
     result.get()
+
+  def overriddenSymbols(symbol: String): Option[List[String]] =
+    presentationCompiler.info(symbol).get().toScala.map(_.overriddenSymbols().asScala.toList)
 
   @Test def `list` =
     val info = getInfo("scala/collection/immutable/List#")
@@ -162,6 +166,111 @@ class InfoSuite extends BasePCSuite {
          |java/lang/Object#
          |java/io/Serializable#
          |""".stripMargin
+    )
+
+  @Test def i18773 =
+    withSource(
+      """|package a
+         |trait Accumulator[T <: BigInt | BigDecimal] {
+         |  def observe(n: T): Accumulator[T]
+         |  def observe(bi: BigInt): Accumulator[T]
+         |}
+         |
+         |class DiscreteAccumulator extends Accumulator[BigInt] {
+         |  override def observe(bi: BigInt): DiscreteAccumulator = ???
+         |}
+         |""".stripMargin
+    )
+    assertEquals(
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
+      overriddenSymbols("a/DiscreteAccumulator#observe()."),
+      "a/DiscreteAccumulator#observe()."
+    )
+
+  @Test def `i18773-type-member` =
+    withSource(
+      """|package a
+         |trait Accumulator {
+         |  type T <: BigInt | BigDecimal
+         |  def observe(n: T): Accumulator
+         |  def observe(bi: BigInt): Accumulator
+         |}
+         |
+         |class DiscreteAccumulator extends Accumulator {
+         |  type T = BigInt
+         |  override def observe(bi: BigInt): DiscreteAccumulator = ???
+         |}
+         |""".stripMargin
+    )
+    assertEquals(
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
+      overriddenSymbols("a/DiscreteAccumulator#observe()."),
+      "a/DiscreteAccumulator#observe()."
+    )
+
+  @Test def `i18773-grandparent` =
+    withSource(
+      """|package a
+         |trait Accumulator[T <: BigInt | BigDecimal] {
+         |  def observe(n: T): Accumulator[T]
+         |  def observe(bi: BigInt): Accumulator[T]
+         |}
+         |
+         |trait Discrete extends Accumulator[BigInt]
+         |
+         |class DiscreteAccumulator extends Discrete {
+         |  override def observe(bi: BigInt): DiscreteAccumulator = ???
+         |}
+         |""".stripMargin
+    )
+    assertEquals(
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
+      overriddenSymbols("a/DiscreteAccumulator#observe()."),
+      "a/DiscreteAccumulator#observe()."
+    )
+
+  @Test def `i18773-without-override` =
+    withSource(
+      """|package a
+         |trait Accumulator[T <: BigInt | BigDecimal] {
+         |  def observe(n: T): Accumulator[T]
+         |  def observe(bi: BigInt): Accumulator[T]
+         |}
+         |
+         |class DiscreteAccumulator extends Accumulator[BigInt] {
+         |  def observe(bi: BigInt): DiscreteAccumulator = ???
+         |}
+         |""".stripMargin
+    )
+    assertEquals(
+      Some(List("a/Accumulator#observe(+1).", "a/Accumulator#observe().")),
+      overriddenSymbols("a/DiscreteAccumulator#observe()."),
+      "a/DiscreteAccumulator#observe()."
+    )
+
+  @Test def `i18773-distinct-overloads` =
+    withSource(
+      """|package a
+         |trait Accumulator[T <: BigInt | BigDecimal] {
+         |  def observe(n: T): Accumulator[T]
+         |  def observe(bi: BigInt): Accumulator[T]
+         |}
+         |
+         |class ContinuousAccumulator extends Accumulator[BigDecimal] {
+         |  override def observe(n: BigDecimal): ContinuousAccumulator = ???
+         |  override def observe(bi: BigInt): ContinuousAccumulator = ???
+         |}
+         |""".stripMargin
+    )
+    assertEquals(
+      Some(List("a/Accumulator#observe().")),
+      overriddenSymbols("a/ContinuousAccumulator#observe()."),
+      "a/ContinuousAccumulator#observe()."
+    )
+    assertEquals(
+      Some(List("a/Accumulator#observe(+1).")),
+      overriddenSymbols("a/ContinuousAccumulator#observe(+1)."),
+      "a/ContinuousAccumulator#observe(+1)."
     )
 
   // hacky way to add a source file to the presentation compiler sources

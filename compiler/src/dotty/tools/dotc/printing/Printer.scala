@@ -6,7 +6,7 @@ import core.*
 import Texts.{*, given}, ast.Trees.*
 import Types.{Type, SingletonType, LambdaParam, LambdaType, NamedType, RefinedType},
        Symbols.Symbol, Scopes.Scope, Constants.Constant,
-       Names.Name, Denotations._, Annotations.Annotation, Contexts.Context
+       Names.Name, Denotations.*, Annotations.Annotation, Contexts.Context
 import typer.Implicits.*
 import util.SourcePosition
 import typer.ImportInfo

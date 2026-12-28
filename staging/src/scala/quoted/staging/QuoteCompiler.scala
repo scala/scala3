@@ -2,18 +2,18 @@ package scala.quoted
 package staging
 
 import dotty.tools.unsupported
-import dotty.tools.dotc._
+import dotty.tools.dotc.*
 import dotty.tools.dotc.ast.tpd
 import dotty.tools.dotc.core.Contexts.Context
 import dotty.tools.dotc.core.CompilationUnitInfo
-import dotty.tools.dotc.core.Decorators._
-import dotty.tools.dotc.core.Flags._
+import dotty.tools.dotc.core.Decorators.*
+import dotty.tools.dotc.core.Flags.*
 import dotty.tools.dotc.core.Mode
 import dotty.tools.dotc.core.Names.TypeName
 import dotty.tools.dotc.core.Phases.Phase
 import dotty.tools.dotc.core.Scopes.{EmptyScope, newScope}
 import dotty.tools.dotc.core.StdNames.nme
-import dotty.tools.dotc.core.Symbols._
+import dotty.tools.dotc.core.Symbols.*
 import dotty.tools.dotc.core.Types.ExprType
 import dotty.tools.dotc.quoted.PickledQuotes
 import dotty.tools.dotc.transform.Splicer.checkEscapedVariables
@@ -22,7 +22,7 @@ import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.dotc.util.{SourceFile, NoSourcePosition}
 import dotty.tools.io.{Path, VirtualFile}
 
-import scala.quoted.runtime.impl._
+import scala.quoted.runtime.impl.*
 
 import scala.annotation.tailrec
 import scala.compiletime.uninitialized
@@ -61,7 +61,7 @@ private class QuoteCompiler extends Compiler:
 
   /** Frontend that receives a scala.quoted.Expr or scala.quoted.Type as input */
   class QuotedFrontend extends Phase:
-    import tpd._
+    import tpd.*
 
     def phaseName: String = "quotedFrontend"
 

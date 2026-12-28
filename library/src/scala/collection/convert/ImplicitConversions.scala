@@ -165,7 +165,7 @@ object ImplicitConversionsToJava extends ToJavaImplicits
  * Example:
  *
  * ```scala sc-hidden sc-name:import-implicit-conversions
- *   import collection.convert.ImplicitConversions._
+ *   import collection.convert.ImplicitConversions.*
  * ```
  * ```scala sc-compile-with:import-implicit-conversions
  *   case class StringBox(s: String)
@@ -187,7 +187,7 @@ object ImplicitConversionsToScala extends ToScalaImplicits
  * Implicit conversions may cause unexpected issues. Example:
  *
  * ```scala sc-hidden sc-name:import-implicit-conversions
- *   import collection.convert.ImplicitConversions._
+ *   import collection.convert.ImplicitConversions.*
  * ```
  * ```scala sc-compile-with:import-implicit-conversions
  *   case class StringBox(s: String)

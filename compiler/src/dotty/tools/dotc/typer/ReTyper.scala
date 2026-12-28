@@ -21,7 +21,7 @@ import staging.StagingLevel.*
  *
  *  Otherwise, everything is as in Typer.
  */
-class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel) with ReChecking {
+class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel) with Checking.ReChecking {
   import tpd.*
 
   private def assertTyped(tree: untpd.Tree)(using Context): Unit =
@@ -174,7 +174,7 @@ class ReTyper(nestingLevel: Int = 0) extends Typer(nestingLevel) with ReChecking
 
   override def inferView(from: Tree, to: Type)(using Context): Implicits.SearchResult =
     Implicits.NoMatchingImplicitsFailure
-  override def checkCanEqual(left: Tree, rtp: Type, span: Span)(using Context): Unit = ()
+  override def checkCanEqual(left: Tree, right: Tree, span: Span)(using Context): Unit = ()
 
   override def widenEnumCase(tree: Tree, pt: Type)(using Context): Tree = tree
 

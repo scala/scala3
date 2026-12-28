@@ -9,7 +9,7 @@ trait macroTest[A] {
 
   def indexOf[X <: ElemTop: Type](x: Expr[X]): Expr[Index[X]]
 
-  def indexOfA(a: Expr[A]): Expr[IdxWrapper[_ <: ElemTop]]
+  def indexOfA(a: Expr[A]): Expr[IdxWrapper[? <: ElemTop]]
 }
 object macroTest {
 
@@ -27,7 +27,7 @@ object macroTest {
 
     override def indexOf[X <: ElemTop: Type](x: Expr[X]): Expr[Index[X]] = '{ $m.ordinal($x) }
 
-    override def indexOfA(a: Expr[A]): Expr[IdxWrapper[_ <: ElemTop]] =
+    override def indexOfA(a: Expr[A]): Expr[IdxWrapper[? <: ElemTop]] =
       given Type[IdxWrapper] = Type.of[IdxWrapper] // error
       given Type[ElemTop] = Type.of[ElemTop] // error
       '{ new IdxWrapper(${ indexOf(a.asInstanceOf[Expr[ElemTop]]) }) } // error // error

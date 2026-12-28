@@ -122,7 +122,7 @@ class C {
           try LazyRuntime.initialize(this, offset, init("x"))
           catch {
             case ex: Throwable =>
-              LazyRuntime.initialize(this, offset, null)
+              LazyRuntime.initialize(this, offset, ???)
               throw ex
           }
         }
@@ -151,7 +151,7 @@ object LazyRuntime {
     f.get(null).asInstanceOf[sun.misc.Unsafe]
   }
 
-  def fieldOffset(cls: Class[_], name: String): Long = {
+  def fieldOffset(cls: Class[?], name: String): Long = {
     val fld = cls.getDeclaredField(name)
     fld.setAccessible(true)
     unsafe.objectFieldOffset(fld)

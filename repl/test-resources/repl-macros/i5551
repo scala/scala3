@@ -1,4 +1,4 @@
-scala> import scala.quoted._
+scala> import scala.quoted.*
 scala> class MyException extends Exception { }
 // defined class MyException
 scala> def assertImpl(expr: Expr[Boolean])(using q: Quotes) = '{ if !($expr) then throw new MyException()}

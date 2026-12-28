@@ -1,0 +1,35 @@
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27725.scala:7:85 ----------------------------------------
+7 |def testRefinedOpaque(h: NonEmptyHandler[Int] { def apply(x: Int): Int }): Nothing = h // error
+  |                                                                                     ^
+  |                                                      Found:    (h : NonEmptyHandler[Int]{def apply(x: Int): Int})
+  |                                                      Required: Nothing
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27725.scala:8:69 ----------------------------------------
+8 |def testImpureCapturing(a: AnyRef^)(x: (Int => Unit)^{a}): Nothing = x // error
+  |                                                                     ^
+  |                                                                     Found:    (x : (Int => Unit)^{a})
+  |                                                                     Required: Nothing
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27725.scala:9:71 ----------------------------------------
+9 |def testPolyCapturing(a: AnyRef^)(x: ([A] -> A -> Int)^{a}): Nothing = x // error
+  |                                                                       ^
+  |                                                                       Found:    (x : ([A] -> A -> Int)^{a})
+  |                                                                       Required: Nothing
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27725.scala:10:71 ---------------------------------------
+10 |def testInfixCapturing(a: AnyRef^)(x: (Int ~|> String)^{a}): Nothing = x // error
+   |                                                                       ^
+   |                                                                       Found:    (x : (Int ~|> String)^{a})
+   |                                                                       Required: Nothing
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i27725.scala:11:77 ---------------------------------------
+11 |def testOpaqueInfixCapturing(a: AnyRef^)(x: (Int ~!> String)^{a}): Nothing = x // error
+   |                                                                             ^
+   |                                                                            Found:    (x : (Int ~!> String)^{a})
+   |                                                                            Required: Nothing
+   |
+   | longer explanation available when compiling with `-explain`

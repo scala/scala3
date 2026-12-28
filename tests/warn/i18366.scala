@@ -6,14 +6,14 @@ trait Builder {
 
 def `i18366` =
   val builder: Builder = ???
-  import builder.{foo => bar}
+  import builder.{foo as bar}
   bar()
 
 import java.io.DataOutputStream
 
 val buffer: DataOutputStream = ???
 
-import buffer.{write => put}
+import buffer.{write as put}
 
 def `i17315` =
   put(0: Byte)

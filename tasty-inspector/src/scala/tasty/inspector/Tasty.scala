@@ -1,6 +1,6 @@
 package scala.tasty.inspector
 
-import scala.quoted._
+import scala.quoted.*
 
 /** `.tasty` file representation containing file path and the AST */
 trait Tasty[Q <: Quotes & Singleton]:

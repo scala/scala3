@@ -14,7 +14,7 @@ import StdNames.*
 import dotty.tools.dotc.transform.sjs.JSSymUtils.*
 
 import dotty.tools.sjs.ir
-import dotty.tools.sjs.ir.{Trees => js, Types => jstpe, WellKnownNames => jswkn}
+import dotty.tools.sjs.ir.{Trees as js, Types as jstpe, WellKnownNames as jswkn}
 import dotty.tools.sjs.ir.Names.{LocalName, LabelName, SimpleFieldName, FieldName, SimpleMethodName, MethodName, ClassName}
 import dotty.tools.sjs.ir.OriginalName
 import dotty.tools.sjs.ir.OriginalName.NoOriginalName
@@ -44,7 +44,7 @@ object JSEncoding {
    *  to ensure that it is properly captured.
    *
    *  Using this identifier is only allowed if it was reserved in the current
-   *  local name scope using [[reserveLocalName]]. Otherwise, this name can
+   *  local name scope using `reserveLocalName`. Otherwise, this name can
    *  clash with another local identifier.
    */
   final val JSSuperClassParamName = LocalName("superClass$")

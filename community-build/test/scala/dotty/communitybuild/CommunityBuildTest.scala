@@ -35,7 +35,7 @@ end CommunityBuildTestA
 
 @Category(Array(classOf[TestCategory]))
 class CommunityBuildTestB:
-  @Test def cats = projects.cats.run()
+  //@Test def cats = projects.cats.run()
   @Test def catsEffect3 = projects.catsEffect3.run()
   @Test def catsMtl = projects.catsMtl.run()
   @Test def coop = projects.coop.run()

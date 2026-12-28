@@ -30,14 +30,14 @@ import java.{lang => jl}
  *
  *  @define parNote Note: parallel processing is only efficient for collections that have a
  *                 [[scala.collection.Stepper]] implementation which supports efficient splitting. For collections
- *                 where this is the case, the [[scala.collection.IterableOnce.stepper `stepper`]]
+ *                 where this is the case, the [[scala.collection.IterableOnce.stepper stepper]]
  *                 method has a return type marked `with EfficientSplit`.
  *
  *  @define primitiveNote Note: this method uses the boxed type `java.lang.X` instead of the
  *                       primitive type `scala.X` to improve compatibility when using it in
  *                       Java code (the Scala compiler emits `C[Int]` as `C[Object]` in bytecode
  *                       due to [scala/bug#4214](https://github.com/scala/bug/issues/4214)). In
- *                       Scala code, add `import scala.jdk.StreamConverters._` and use the
+ *                       Scala code, add `import scala.jdk.StreamConverters.*` and use the
  *                       extension methods instead.
  */
 object StreamConverters {

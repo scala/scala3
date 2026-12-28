@@ -1,7 +1,7 @@
 // Under explicit nulls, a named-tuple pattern should still resolve its
 // element names even when the selector type is nullable (e.g. coming from a
 // Java-defined generic method such as `java.util.stream.Stream.filter`).
-import java.util.stream.{Stream => JStream}
+import java.util.stream.{Stream as JStream}
 
 class Store
 class OriginalPath

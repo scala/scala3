@@ -530,7 +530,7 @@ object SpaceEngine {
   def projectSeq(pats: List[Tree])(using Context): Space = {
     if (pats.isEmpty) return Typ(defn.NilType, false)
 
-    val (items, zero) = if (isWildcardStarArg(pats.last))
+    val (items, zero) = if (isSpread(pats.last))
       (pats.init, Typ(defn.ListType.appliedTo(pats.last.tpe.elemType), false))
     else
       (pats, Typ(defn.NilType, false))
@@ -613,6 +613,10 @@ object SpaceEngine {
             // After all, there's nothing strictly "wrong" with unassigned type vars,
             // it just fails TreeChecker's linting.
             maximizeType(unapplyArgType, Spans.NoSpan)
+          // `gc()` here keeps the constraint from growing by one binder per pattern, each
+          // of which makes every later lookup linear in their number - so a file full of
+          // such patterns goes quadratic (i27301).
+          ctx.typerState.gc()
           mt
     }
 

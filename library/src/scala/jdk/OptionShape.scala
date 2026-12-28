@@ -13,7 +13,7 @@
 package scala.jdk
 
 import java.util.{Optional, OptionalDouble, OptionalInt, OptionalLong}
-import java.{lang => jl}
+import java.{lang as jl}
 
 import scala.language.`2.13`
 import scala.annotation.implicitNotFound

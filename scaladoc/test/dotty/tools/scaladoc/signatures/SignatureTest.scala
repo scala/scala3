@@ -2,7 +2,7 @@ package dotty.tools.scaladoc
 package signatures
 
 import scala.io.Source
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 import scala.util.matching.Regex
 import dotty.tools.scaladoc.test.BuildInfo
 import java.nio.file.Path;
@@ -13,7 +13,7 @@ import org.junit.Test
 private enum SignatureRes:
   case Expected(name: String, signature: String)
   case Unexpected(name: String)
-import SignatureRes._
+import SignatureRes.*
 
 abstract class SignatureTest(
   testName: String,

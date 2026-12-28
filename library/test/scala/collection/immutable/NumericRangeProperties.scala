@@ -6,8 +6,8 @@ import org.scalacheck.*
 import scala.util.Try
 
 class NumericRangeProperties extends Properties("immutable.NumericRange") {
-  import Prop._
-  import NumericRangeProperties._
+  import Prop.*
+  import NumericRangeProperties.*
 
   property("same length when take and drop with a specific amount (Byte)") = forAll { (r: NumericRange[Byte], amount: Int) =>
     Try(r.length).isSuccess ==> {

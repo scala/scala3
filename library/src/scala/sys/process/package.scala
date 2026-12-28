@@ -32,7 +32,7 @@ import scala.language.`2.13`
     * pipeline of commands such as this:
     *
     * ```
-    * import scala.sys.process._
+    * import scala.sys.process.*
     * "ls" #| "grep .scala" #&& Seq("sh", "-c", "scalac *.scala") #|| "echo nothing found" lazyLines
     * ```
     *
@@ -105,7 +105,7 @@ import scala.language.`2.13`
     *
     * Some simple examples of these methods:
     * ```
-    * import scala.sys.process._
+    * import scala.sys.process.*
     *
     * // This uses ! to get the exit code
     * def fileExists(name: String) = Seq("test", "-f", name).! == 0
@@ -155,7 +155,7 @@ import scala.language.`2.13`
     *
     * Some examples of I/O handling:
     * ```
-    * import scala.sys.process._
+    * import scala.sys.process.*
     *
     * // An overly complex way of computing size of a compressed file
     * def gzFileSize(name: String) = {
@@ -189,7 +189,7 @@ import scala.language.`2.13`
     * ```
     * import java.io.File
     * import java.net.URL
-    * import scala.sys.process._
+    * import scala.sys.process.*
     * new URL("https://www.scala-lang.org/") #> new File("scala-lang.html") !
     * ```
     *

@@ -12,7 +12,7 @@
 
 package scala.jdk
 
-import java.util.stream.{DoubleStream, IntStream, LongStream, Stream => JStream}
+import java.util.stream.{DoubleStream, IntStream, LongStream, Stream as JStream}
 
 import org.junit.Assert.{assertEquals, assertTrue}
 import org.junit.Test
@@ -248,7 +248,7 @@ class StreamConvertersTest {
 
   @Test
   def boxedPrimitiveAccumulatorFactoryInfo(): Unit = {
-    import java.{lang => jl}
+    import java.{lang as jl}
     import scala.collection.convert.StreamExtensions.AccumulatorFactoryInfo
 
     def assertCompanion[A, C](expected: AnyRef | Null, info: AccumulatorFactoryInfo[A, C]): Unit =

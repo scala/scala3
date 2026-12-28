@@ -186,10 +186,7 @@ trait Migrations:
           vdef.mods.mods.collectFirst {
             case mod: untpd.Mod.Implicit => mod.span
           }.get
-        patch(
-          Span(implicitSpan.start, implicitSpan.end + 1),
-          ""
-        )
+        patch(implicitSpan.withExtended(endDelta = 1), "")
         patch(
           Span(vdef.mods.mods.last.span.end + 1, vdef.namePos.span.start), "given "
         )
@@ -205,9 +202,7 @@ trait Migrations:
           ddef.mods.mods.collectFirst {
             case mod: untpd.Mod.Implicit => mod.span
           }.get
-        patch(
-          Span(implicitSpan.start, implicitSpan.end + 1), ""
-        )
+        patch(implicitSpan.withExtended(endDelta = 1), "")
         patch(
           Span(ddef.mods.mods.last.span.end + 1, ddef.namePos.span.start), "given "
         )

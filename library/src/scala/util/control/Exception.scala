@@ -19,6 +19,7 @@ import scala.language.`2.13`
 import scala.annotation.tailrec
 import scala.reflect.{ClassTag, classTag}
 import scala.language.implicitConversions
+import caps.unsafe.unsafeAssumePure
 
 /** Classes representing the components of exception handling.
  *
@@ -32,9 +33,9 @@ import scala.language.implicitConversions
  *  ### Examples
  *
  *  ```scala sc-hidden sc-name:exception-imports-1
- *  import scala.util.control.Exception._
+ *  import scala.util.control.Exception.*
  *  import scala.util.Try
- *  import java.net._
+ *  import java.net.*
  *  ```
  *
  *  Creates a `Catch` which handles specified exceptions.
@@ -57,8 +58,8 @@ import scala.language.implicitConversions
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-2
- *  import scala.util.control.Exception._
- *  import java.net._
+ *  import scala.util.control.Exception.*
+ *  import java.net.*
  *  ```
  *
  *  Creates a `Catch` which logs exceptions using `handling` and `by`.
@@ -87,7 +88,7 @@ import scala.language.implicitConversions
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-3
- *  import scala.util.control.Exception._
+ *  import scala.util.control.Exception.*
  *  ```
  *
  *  Use `unwrapping` to create a `Catch` that unwraps exceptions before rethrowing.
@@ -105,7 +106,7 @@ import scala.language.implicitConversions
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-4
- *  import scala.util.control.Exception._
+ *  import scala.util.control.Exception.*
  *  ```
  *
  *  Use `failAsValue` to provide a default when a specified exception is caught.
@@ -119,7 +120,8 @@ import scala.language.implicitConversions
  *  ```
  *
  *  ```scala sc-hidden sc-name:exception-imports-5
- *  import scala.util.control.Exception._
+ *  import scala.language.unsafeNulls
+ *  import scala.util.control.Exception.*
  *  ```
  *
  *  Compose multiple `Catch`s with `or` to build a `Catch` that provides default values varied by exception.
@@ -136,7 +138,7 @@ import scala.language.implicitConversions
  *  combinedDefaulting(p("tenty-nine"))
  *
  *  // Int = -1
- *  combinedDefaulting(p(null: String))
+ *  combinedDefaulting(p(null.asInstanceOf[String]))
  *
  *  // Int = -100
  *  combinedDefaulting(throw new IllegalStateException)
@@ -218,7 +220,7 @@ object Exception {
   class Finally private[Exception](body: => Unit) extends Described {
     protected val name = "Finally"
 
-    def and(other: => Unit): Finally = new Finally({ body ; other })
+    def and(other: => Unit): Finally^{this, other} = new Finally({ body ; other })
     def invoke(): Unit = { body }
   }
 
@@ -270,8 +272,13 @@ object Exception {
      *  @return a new `Catch` with the same catch logic and `body` appended to the finally logic
      */
     def andFinally(body: => Unit): Catch[T]^{this, body} = {
-      val appendedFin = fin map(_ and body) getOrElse new Finally(body)
-      new Catch(pf, Some(appendedFin), rethrow)
+      val appendedFin: Finally^{this, body} = fin match {
+        case Some(f) => f and body
+        case None => new Finally(body)
+      }
+      // escape-hatch: `fin` is declared as `Option[Finally]` without captures, so storing a
+      // capturing `Finally` in it needs an unsafe cast.
+      new Catch(pf, Some(appendedFin.unsafeAssumePure), rethrow)
     }
 
     /** Applies this catch logic to the supplied body, mapping the result
@@ -417,7 +424,7 @@ object Exception {
    *  an exception handler function as an argument to `by`.
    *  @example
    *  ```scala sc:compile
-   *  import scala.util.control.Exception._
+   *  import scala.util.control.Exception.*
    *  import java.net.MalformedURLException
    *
    *  handling(classOf[MalformedURLException], classOf[NullPointerException]) by (_.printStackTrace)

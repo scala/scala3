@@ -1,10 +1,10 @@
 package dotty.tools.scaladoc
 
 import scala.scalajs.js
-import scala.scalajs.js._
-import org.scalajs.dom._
-import org.scalajs.dom.ext._
-import scala.util.chaining._
+import scala.scalajs.js.*
+import org.scalajs.dom.*
+import org.scalajs.dom.ext.*
+import scala.util.chaining.*
 
 class SafeLocalStorage[T <: js.Any](key: String, defaultValue: T) {
 

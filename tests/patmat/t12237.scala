@@ -10,7 +10,7 @@ object PathAndQuery {
   case class +?(path: Path, next:(===)) extends Query
 }
 
-import PathAndQuery._
+import PathAndQuery.*
 
 class Test {
   val path = /(/(Root, "page"), "1")

@@ -24,7 +24,7 @@ object EndpointInput {
 }
 
 object Test {
-  import EndpointInput._
+  import EndpointInput.*
 
   def compare(left: EndpointInput[?], right: EndpointInput[?]): Boolean =
     (left, right) match {

@@ -34,12 +34,28 @@ class ReportingTest:
   }
 
   @Test
+  def noWarningForExportedObjectsWithCheckMacros =
+    val ctx = testContext
+    ctx.setSetting(ctx.settings.XcheckMacros, true)
+    checkReportedDiagnostics(_.copy(tastyFiles = tastyFiles("i27875")), ctx){ diag =>
+      assertNoWarning(diag)
+      assertNoErrors(diag)
+    }
+
+  @Test
+  def noErrorsForOpaqueFunctionAliases =
+    checkReportedDiagnostics(_.copy(tastyFiles = tastyFiles("i27725"))){ diag =>
+      assertNoWarning(diag)
+      assertNoErrors(diag)
+    }
+
+  @Test
   def errorsInCaseOfIncompleteClasspath =
     val notTasty = Files.createTempFile("broken", ".notTasty")
     try
       Files.write(notTasty, "Random file".getBytes)
       checkReportedDiagnostics(a => a.copy(tastyFiles = notTasty.toFile +: a.tastyFiles)){ diag =>
-        assertMessagesAbout(diag.errorMsgs)("File extension is not `tasty` or `jar`")
+        assertMessagesAbout(diag.errorMsgs)("File extension passed to Scaladoc is not `tasty` or `jar`")
       }
     finally Files.delete(notTasty)
 

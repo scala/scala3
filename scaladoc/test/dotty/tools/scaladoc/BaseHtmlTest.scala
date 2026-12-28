@@ -4,7 +4,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import java.nio.charset.Charset
@@ -44,7 +44,7 @@ class BaseHtmlTest:
     finally IO.delete(dest)
   end withGeneratedDoc
   class DocumentContext(d: Document, path: Path):
-    import scala.jdk.CollectionConverters._
+    import scala.jdk.CollectionConverters.*
 
     def niceMsg(msg: String) = s"$msg in $path (body):\n ${d.html()}:\n"
 

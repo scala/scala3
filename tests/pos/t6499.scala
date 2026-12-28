@@ -1,3 +1,3 @@
 object Test {
-  Map(): Map[_, Int] & Map[_, Int]
+  Map(): Map[?, Int] & Map[?, Int]
 }

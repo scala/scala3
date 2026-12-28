@@ -1,8 +1,8 @@
 package dotty.tools.scaladoc
 
 
-import org.scalajs.dom._
-import org.scalajs.dom.ext._
+import org.scalajs.dom.*
+import org.scalajs.dom.ext.*
 import scala.scalajs.js
 import scalajs.js.DynamicImplicits.truthValue
 

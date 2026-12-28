@@ -21,7 +21,7 @@ import reporting.*
 import inlines.Inlines
 
 object Dynamic {
-  private def isDynamicMethod(name: Name): Boolean =
+  private[dotc] def isDynamicMethod(name: Name): Boolean =
     name == nme.applyDynamic || name == nme.selectDynamic || name == nme.updateDynamic || name == nme.applyDynamicNamed
 
   /** Is `tree` a reference over `Dynamic` that should be expanded to a
@@ -36,18 +36,19 @@ object Dynamic {
           case Select(qual, nme.apply) =>
             isDynamicMethod(qual.symbol.name) && tree.span.isSynthetic
           case _ => false
+
+  object Unapply {
+    def unapply(tree: tpd.Tree): Option[List[tpd.Tree]] = tree match
+      case TypeApply(Select(qual, name), _) if name == nme.asInstanceOfPM =>
+        unapply(qual)
+      case Apply(Apply(Select(selectable, fname), Literal(Constant(name)) :: restArgs), _ :: implicits)
+      if fname == nme.applyDynamic && (name == "unapply" || name == "unapplySeq") =>
+        Some(selectable :: (restArgs ::: implicits))
+      case _ =>
+        None
+  }
 }
 
-object DynamicUnapply {
-  def unapply(tree: tpd.Tree): Option[List[tpd.Tree]] = tree match
-    case TypeApply(Select(qual, name), _) if name == nme.asInstanceOfPM =>
-      unapply(qual)
-    case Apply(Apply(Select(selectable, fname), Literal(Constant(name)) :: restArgs), _ :: implicits)
-    if fname == nme.applyDynamic && (name == "unapply" || name == "unapplySeq") =>
-      Some(selectable :: (restArgs ::: implicits))
-    case _ =>
-      None
-}
 
 /** Handles programmable member selections of `Dynamic` instances and values
  *  with structural types. Two functionalities:
@@ -84,7 +85,7 @@ trait Dynamic {
       def isNamedArg(arg: untpd.Tree): Boolean = arg match { case NamedArg(_, _) => true; case _ => false }
       val args = tree.args
       val dynName = if (args.exists(isNamedArg)) nme.applyDynamicNamed else nme.applyDynamic
-      if (dynName == nme.applyDynamicNamed && untpd.isWildcardStarArgList(args))
+      if (dynName == nme.applyDynamicNamed && untpd.endsInSpread(args))
         errorTree(tree, em"applyDynamicNamed does not support passing a vararg parameter")
       else {
         def namedArgTuple(name: String, arg: untpd.Tree) = untpd.Tuple(List(Literal(Constant(name)), arg))

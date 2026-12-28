@@ -24,7 +24,7 @@ import scala.language.`2.13`
   * then turn off all styling embed these codes,
   *
   * ```scala sc:compile
-  * import scala.io.AnsiColor._
+  * import scala.io.AnsiColor.*
   *
   * println(s"\${REVERSED}\${BOLD}Hello 1979!\${RESET}")
   * ```

@@ -14,7 +14,7 @@ object MutablePriorityQueueProps extends Properties("PriorityQueue") {
     // an extra slot in front so that the first real element is at
     // index 1.  The vector below is not padded, so subtract 1 from
     // every index.
-    import ord._
+    import ord.*
     val vec = pq.toVector // elements in same order as pq's internal array
     2 until pq.size forall { i => vec(i/2-1) >= vec(i-1) }
   }

@@ -264,15 +264,15 @@ abstract class IndexedTest[T, E] {
 
 }
 package IndexedTestImpl {
-  import java.lang.reflect.{Array => jlArray}
-  import java.lang.{Boolean => jlBoolean}
-  import java.lang.{Byte => jlByte}
-  import java.lang.{Short => jlShort}
-  import java.lang.{Integer => jlInt}
-  import java.lang.{Long => jlLong}
-  import java.lang.{Float => jlFloat}
-  import java.lang.{Double => jlDouble}
-  import java.lang.{Character => jlChar}
+  import java.lang.reflect.{Array as jlArray}
+  import java.lang.{Boolean as jlBoolean}
+  import java.lang.{Byte as jlByte}
+  import java.lang.{Short as jlShort}
+  import java.lang.{Integer as jlInt}
+  import java.lang.{Long as jlLong}
+  import java.lang.{Float as jlFloat}
+  import java.lang.{Double as jlDouble}
+  import java.lang.{Character as jlChar}
 
   import scala.collection.immutable.{StringOps, WrappedString}
   import scala.collection.mutable

@@ -156,41 +156,41 @@ class Z {
   def int_63(x: AnyVal & Int): Unit = {}
 
   def intARRAY_64(x: Array[Int & Singleton]): Unit = {}
-  def intARRAY_65(x: Array[_ <: Int]): Unit = {}
-  def intARRAY_66(x: Array[_ <: Int & Singleton]): Unit = {}
-  def intARRAY_67(x: Array[_ <: Singleton & Int]): Unit = {}
-  def intARRAY_68(x: Array[_ <: Int & Any]): Unit = {}
-  def intARRAY_69(x: Array[_ <: Any & Int]): Unit = {}
-  def intARRAY_70(x: Array[_ <: Int & AnyVal]): Unit = {}
-  def intARRAY_71(x: Array[_ <: AnyVal & Int]): Unit = {}
-  def intARRAY_71a(x: Array[_ <: Int | Int]): Unit = {}
-  def intARRAY_71b(x: Array[_ <: 1 | 2]): Unit = {}
+  def intARRAY_65(x: Array[? <: Int]): Unit = {}
+  def intARRAY_66(x: Array[? <: Int & Singleton]): Unit = {}
+  def intARRAY_67(x: Array[? <: Singleton & Int]): Unit = {}
+  def intARRAY_68(x: Array[? <: Int & Any]): Unit = {}
+  def intARRAY_69(x: Array[? <: Any & Int]): Unit = {}
+  def intARRAY_70(x: Array[? <: Int & AnyVal]): Unit = {}
+  def intARRAY_71(x: Array[? <: AnyVal & Int]): Unit = {}
+  def intARRAY_71a(x: Array[? <: Int | Int]): Unit = {}
+  def intARRAY_71b(x: Array[? <: 1 | 2]): Unit = {}
 
   def stringARRAY_72(x: Array[String & Singleton]): Unit = {}
-  def stringARRAY_73(x: Array[_ <: String]): Unit = {}
-  def stringARRAY_74(x: Array[_ <: String & Singleton]): Unit = {}
-  def stringARRAY_75(x: Array[_ <: Singleton & String]): Unit = {}
-  def stringARRAY_76(x: Array[_ <: String & Any]): Unit = {}
-  def stringARRAY_77(x: Array[_ <: Any & String]): Unit = {}
-  def stringARRAY_78(x: Array[_ <: String & AnyRef]): Unit = {}
-  def stringARRAY_79(x: Array[_ <: AnyRef & String]): Unit = {}
-  def stringARRAY_79a(x: Array[_ <: String | String]): Unit = {}
-  def stringARRAY_79b(x: Array[_ <: "a" | "b"]): Unit = {}
+  def stringARRAY_73(x: Array[? <: String]): Unit = {}
+  def stringARRAY_74(x: Array[? <: String & Singleton]): Unit = {}
+  def stringARRAY_75(x: Array[? <: Singleton & String]): Unit = {}
+  def stringARRAY_76(x: Array[? <: String & Any]): Unit = {}
+  def stringARRAY_77(x: Array[? <: Any & String]): Unit = {}
+  def stringARRAY_78(x: Array[? <: String & AnyRef]): Unit = {}
+  def stringARRAY_79(x: Array[? <: AnyRef & String]): Unit = {}
+  def stringARRAY_79a(x: Array[? <: String | String]): Unit = {}
+  def stringARRAY_79b(x: Array[? <: "a" | "b"]): Unit = {}
 
-  def object_80(x: Array[_ <: Singleton]): Unit = {}
-  def object_81(x: Array[_ <: AnyVal]): Unit = {}
-  def objectARRAY_82(x: Array[_ <: AnyRef]): Unit = {}
-  def object_83(x: Array[_ <: Any]): Unit = {}
-  def object_83a(x: Array[_ <: Matchable]): Unit = {}
-  def object_83b(x: Array[_ <: Int | Double]): Unit = {}
-  def object_83c(x: Array[_ <: String | Int]): Unit = {}
-  def object_83d(x: Array[_ <: Int | Matchable]): Unit = {}
-  def object_83e(x: Array[_ <: AnyRef | AnyVal]): Unit = {}
+  def object_80(x: Array[? <: Singleton]): Unit = {}
+  def object_81(x: Array[? <: AnyVal]): Unit = {}
+  def objectARRAY_82(x: Array[? <: AnyRef]): Unit = {}
+  def object_83(x: Array[? <: Any]): Unit = {}
+  def object_83a(x: Array[? <: Matchable]): Unit = {}
+  def object_83b(x: Array[? <: Int | Double]): Unit = {}
+  def object_83c(x: Array[? <: String | Int]): Unit = {}
+  def object_83d(x: Array[? <: Int | Matchable]): Unit = {}
+  def object_83e(x: Array[? <: AnyRef | AnyVal]): Unit = {}
 
-  def serializableARRAY_84(x: Array[_ <: Serializable]): Unit = {}
-  def univARRAY_85(x: Array[_ <: Univ]): Unit = {}
-  def aARRAY_86(x: Array[_ <: A]): Unit = {}
-  def aARRAY_87(x: Array[_ <: A & B]): Unit = {}
+  def serializableARRAY_84(x: Array[? <: Serializable]): Unit = {}
+  def univARRAY_85(x: Array[? <: Univ]): Unit = {}
+  def aARRAY_86(x: Array[? <: A]): Unit = {}
+  def aARRAY_87(x: Array[? <: A & B]): Unit = {}
 
   def objectARRAY_88(x: Array[Any]): Unit = {}
   def objectARRAY_89(x: Array[AnyRef]): Unit = {}
@@ -198,7 +198,7 @@ class Z {
 
   def nothing$ARRAY_91(x: Array[Nothing]): Unit = {}
   def null$ARRAY_92(x: Array[Null]): Unit = {}
-  def nothing$ARRAY_93(x: Array[_ <: Nothing]): Unit = {}
-  def null$ARRAY_94(x: Array[_ <: Null]): Unit = {}
+  def nothing$ARRAY_93(x: Array[? <: Nothing]): Unit = {}
+  def null$ARRAY_94(x: Array[? <: Null]): Unit = {}
 
 }

@@ -254,7 +254,7 @@ object AutoImports:
           .map {
             case ImportSel.Direct(sym) => importName(sym)
             case ImportSel.Rename(sym, rename) =>
-              s"${importName(sym.owner)}.{${sym.nameBackticked(false)} => $rename}"
+              s"${importName(sym.owner)}.{${sym.nameBackticked(false)} as $rename}"
           }
           .map(sel => s"${indent}import $sel")
           .mkString(topPadding, "\n", "\n")

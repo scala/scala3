@@ -8,7 +8,7 @@ import dotty.tools.tasty.{TastyFormat, TastyReader, TastyBuffer}, TastyFormat.{i
 import dotty.tools.dotc.core.tasty.TastyUnpickler.NameTable
 
 class AttributeUnpickler(reader: TastyReader, nameAtRef: NameTable):
-  import reader._
+  import reader.*
 
   lazy val attributes: Attributes = {
     val booleanTags = BitSet.newBuilder

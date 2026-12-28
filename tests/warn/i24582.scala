@@ -26,7 +26,7 @@ object TestImportShadowing:
     type Test3[B] = B // warn
 
   object RenamedTest:
-    import MyModule.{A => RenamedA}
+    import MyModule.{A as RenamedA}
     // Should NOT warn - A is imported but renamed to RenamedA
     type Test4[A] = A
 
@@ -43,7 +43,7 @@ object TestImportShadowing:
     type Test7[B] = B
 
   object WildcardAndDiscardTest:
-    import MyModule.{A => _, *}
+    import MyModule.{A as _, *}
     // Should NOT warn - A was explicitly discarded
     type Test8[A] = A
 

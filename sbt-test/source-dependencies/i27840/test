@@ -1,0 +1,6 @@
+> run 3
+
+# The uses of constValue in Size.scala and Main.scala expand to literals,
+# both files should still be recompiled.
+$ copy-file changes/Cfg.scala Cfg.scala
+> run 4

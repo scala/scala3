@@ -14,7 +14,6 @@ import unpickleScala2.Scala2Erasure
 import Decorators.*
 import Definitions.MaxImplementedFunctionArity
 import scala.annotation.tailrec
-import dotty.tools.dotc.transform.DesugarSpecializedTraits
 import dotty.tools.dotc.util.Property
 
 /** The language in which the definition being erased was written. */
@@ -161,7 +160,7 @@ object TypeErasure:
    *  during ElimErasedValueType. This type is outside the normal Scala class
    *  hierarchy: it is a subtype of no other type and is a supertype only of
    *  Nothing. This is because this type is only useful for type adaptation (see
-   *  [[Erasure.Boxing#adaptToType]]).
+   *  `Erasure.Boxing#adaptToType`).
    *
    *  @param   tycon             A TypeRef referring to the value class symbol
    *  @param   erasedUnderlying  The erased type of the single field of the value class
@@ -227,7 +226,7 @@ object TypeErasure:
     erasureFn(sourceLanguage = SourceLanguage.Scala3, semiEraseVCs = false, isConstructor = false, isSymbol = false, inSigName = false)(tp)(using preErasureCtx)
 
   /** The value class erasure of a Scala type, where value classes are semi-erased to
-   *  ErasedValueType (they will be fully erased in [[ElimErasedValueType]]).
+   *  ErasedValueType (they will be fully erased in `ElimErasedValueType`).
    *
    *  @param tp            The type to erase.
    */
@@ -732,7 +731,7 @@ import TypeErasure.*
  *  @param sourceLanguage Adapt our erasure rules to mimic what the given language
  *                        would do.
  *  @param semiEraseVCs   If true, value classes are semi-erased to ErasedValueType
- *                        (they will be fully erased in [[ElimErasedValueType]]).
+ *                        (they will be fully erased in `ElimErasedValueType`).
  *                        If false, they are erased like normal classes.
  *  @param isConstructor  Argument forms part of the type of a constructor
  *  @param isSymbol       If true, the type being erased is the info of a symbol.
@@ -798,7 +797,8 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
       // the signatures don't change before erasure which is required (meta-ordering
       // constraint in Compiler.scala)
       case Specialization(spec) if ((ctx.phase == erasurePhase || ctx.erasedTypes) &&
-        spec.isSpecialized && ctx.property(DisallowSpecialized).isEmpty) =>
+        spec.isSpecialized && ctx.property(DisallowSpecialized).isEmpty &&
+        !spec.hasVariantSpecializedParams) =>
           val specName = spec.newSpecializedTraitName
           val interfaceSymbol = spec.symbol.owner.enclosingPackageClass.info.decls.lookup(specName)
           assert(interfaceSymbol.exists && interfaceSymbol.isClass)
@@ -1101,7 +1101,7 @@ class TypeErasure(sourceLanguage: SourceLanguage, semiEraseVCs: Boolean, isConst
   private def nonClassEqUnit(tp: Type)(using Context): Boolean = tp.stripTypeVar match
     case tref: TypeRef if tref.symbol.isClass => false
     case AnnotatedType(tp1, _) => nonClassEqUnit(tp1)
-    case _ => tp =:= defn.UnitType
+    case _ => tp frozen_=:= defn.UnitType
 
   /** The name of the type as it is used in `Signature`s.
    *

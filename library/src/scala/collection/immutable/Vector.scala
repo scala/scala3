@@ -15,6 +15,7 @@ package immutable
 
 import scala.language.`2.13`
 import language.experimental.captureChecking
+import caps.unsafe.untrackedCaptures
 
 import java.lang.Math.{abs, max => mmax, min => mmin}
 import java.util.Arrays.{copyOf, copyOfRange}
@@ -123,7 +124,7 @@ object Vector extends StrictOptimizedSeqFactory[Vector] {
  *
  *  @tparam A the element type of the vector
  */
-sealed abstract class Vector[+A] private[immutable] (private[immutable] final val prefix1: Arr1)
+sealed abstract class Vector[+A] private[immutable] (@untrackedCaptures private[immutable] final val prefix1: Arr1)
   extends AbstractSeq[A]
     with IndexedSeq[A]
     with IndexedSeqOps[A, Vector, Vector[A]]
@@ -1512,12 +1513,12 @@ private final class VectorSliceBuilder(lo: Int, hi: Int) {
 
 final class VectorBuilder[A] extends ReusableBuilder[A, Vector[A]] {
 
-  private var a6: Arr6 = compiletime.uninitialized
-  private var a5: Arr5 = compiletime.uninitialized
-  private var a4: Arr4 = compiletime.uninitialized
-  private var a3: Arr3 = compiletime.uninitialized
-  private var a2: Arr2 = compiletime.uninitialized
-  private var a1: Arr1 = new Arr1(WIDTH)
+  @untrackedCaptures private var a6: Arr6 = compiletime.uninitialized
+  @untrackedCaptures private var a5: Arr5 = compiletime.uninitialized
+  @untrackedCaptures private var a4: Arr4 = compiletime.uninitialized
+  @untrackedCaptures private var a3: Arr3 = compiletime.uninitialized
+  @untrackedCaptures private var a2: Arr2 = compiletime.uninitialized
+  @untrackedCaptures private var a1: Arr1 = new Arr1(WIDTH)
   private var len1, lenRest, offset = 0
   private var prefixIsRightAligned = false
   private var depth = 1

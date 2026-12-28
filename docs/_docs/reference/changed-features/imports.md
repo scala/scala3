@@ -41,8 +41,8 @@ import java as j
 ## Migration
 
 To support cross-building, Scala 3.0 supports the old import syntax with `_` for wildcards and `=>` for renamings in addition to the new one. The old syntax
-will be dropped in a future versions. Automatic rewritings from old to new syntax
-are offered under settings `-source 3.1-migration -rewrite`.
+is deprecated from Scala 3.11, where it causes a warning, and will be dropped in a future version. Automatic rewritings from old to new syntax
+are offered under settings `-source 3.11-migration -rewrite`.
 
 ## Syntax
 

@@ -1,6 +1,6 @@
 package scala.collection.convert
 
-import java.{util => jutil}
+import java.{util as jutil}
 
 import org.junit.Assert.{assertEquals, assertFalse, assertTrue}
 import org.junit.Test

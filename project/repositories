@@ -1,0 +1,15 @@
+# The repositories of the sbt launcher, and the default resolvers of this build, of its meta-build,
+# and of the builds of the scripted tests and of the community build (passed to sbt as
+# `sbt.repository.config`, see .sbtopts).
+#
+# These are the defaults of the sbt launcher, plus Google's mirror of Maven Central as a fallback
+# for when Maven Central rate-limits us (HTTP 429) or otherwise fails. Keep the mirror after Maven
+# Central: it lags it by up to a week. Keep it in sync with `MavenCentralFallback`.
+[repositories]
+  local
+  maven-central
+  google-maven-central-mirror: https://maven-central.storage-download.googleapis.com/maven2/
+  sbt-maven-releases: https://repo.scala-sbt.org/scalasbt/maven-releases/, bootOnly
+  sbt-maven-snapshots: https://repo.scala-sbt.org/scalasbt/maven-snapshots/, bootOnly
+  typesafe-ivy-releases: https://repo.typesafe.com/typesafe/ivy-releases/, [organization]/[module]/[revision]/[type]s/[artifact](-[classifier]).[ext], bootOnly
+  sbt-ivy-snapshots: https://repo.scala-sbt.org/scalasbt/ivy-snapshots/, [organization]/[module]/[revision]/[type]s/[artifact](-[classifier]).[ext], bootOnly

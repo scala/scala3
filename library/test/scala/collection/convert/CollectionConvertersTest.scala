@@ -14,12 +14,12 @@ package scala.collection.convert
 
 import java.util.{
   Dictionary,
-  HashMap    => JMap,
-  Hashtable  => JTable,
-  Properties => JProperties,
+  HashMap    as JMap,
+  Hashtable  as JTable,
+  Properties as JProperties,
 }
 import java.util.concurrent.{
-  ConcurrentHashMap => JCMap,
+  ConcurrentHashMap as JCMap,
 }
 
 import org.junit.Assert.{assertEquals, assertNull, assertTrue}

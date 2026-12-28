@@ -1,13 +1,13 @@
 package dotty.tools.scaladoc
 package tasty
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
-import SymOps._
+import SymOps.*
 
 trait PackageSupport:
     self: TastyParser =>
-    import qctx.reflect._
+    import qctx.reflect.*
 
     private given qctx.type = qctx
 

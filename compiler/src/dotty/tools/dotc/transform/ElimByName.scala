@@ -54,6 +54,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
   thisPhase =>
 
   import ast.tpd.*
+  import ElimByName.*
 
   override def phaseName: String = ElimByName.name
 
@@ -72,10 +73,6 @@ class ElimByName extends MiniPhase, InfoTransformer:
   override def changesParents: Boolean = true
     // Expr types in parent type arguments are changed to function types.
 
-  /** If denotation had an ExprType before, it now gets a function type */
-  private def exprBecomesFunction(symd: SymDenotation)(using Context): Boolean =
-    symd.is(Param) || symd.is(ParamAccessor, butNot = Method)
-
   def transformInfo(tp: Type, sym: Symbol)(using Context): Type = tp match {
     case ExprType(rt) if exprBecomesFunction(sym) =>
       defn.ByNameFunction(rt)
@@ -84,10 +81,7 @@ class ElimByName extends MiniPhase, InfoTransformer:
         case ExprType(rt) =>
           if rt.hasAnnotation(defn.ErasedParamAnnot) then
             report.error(em"By-name parameter cannot be erased: $name", sym.srcPos)
-          // `@consume` belongs to the parameter, so it goes on the function type
-          rt.getAnnotation(defn.ConsumeAnnot) match
-            case Some(annot) => AnnotatedType(defn.ByNameFunction(rt.dropAnnot(defn.ConsumeAnnot)), annot)
-            case None => defn.ByNameFunction(rt)
+          defn.ByNameFunction(rt)
         case tp => tp
       tp.derivedLambdaType(
         paramInfos = tp.paramInfos.zipWithConserve(tp.paramNames)(exprToFun),
@@ -100,25 +94,14 @@ class ElimByName extends MiniPhase, InfoTransformer:
   override def infoMayChange(sym: Symbol)(using Context): Boolean =
     sym.is(Method) || exprBecomesFunction(sym)
 
-  def byNameClosure(arg: Tree, argType: Type)(using Context): Tree =
-    report.log(i"creating by name closure for $argType")
-    val meth = newAnonFun(ctx.owner, MethodType(Nil, argType), coord = arg.span)
-    Closure(meth,
-        _ => arg.changeOwnerAfter(ctx.owner, meth, thisPhase),
-        targetType = defn.ByNameFunction(argType)
-          // Note: this will forget any captures on the original by-name type
-          // But that's not a problem since we treat these closures specially
-          // anyway during recheck.
-      ).withSpan(arg.span)
-
   private def isByNameRef(tree: Tree)(using Context): Boolean =
     defn.isByNameFunction(tree.tpe.widen)
 
-  /** Map `tree` to `tree.apply()` is `tree` is of type `() ?=> T` */
+  /** Map `tree` to `tree.apply()` if `tree` is of type `() ?=> T` */
   private def applyIfFunction(tree: Tree)(using Context) =
     if isByNameRef(tree) then
       val tree0 = transformFollowing(tree)
-      atPhase(next) { tree0.select(defn.ContextFunction0_apply).appliedToNone }
+      atPhase(next) { applyByName(tree0) }
     else tree
 
   override def transformIdent(tree: Ident)(using Context): Tree =
@@ -149,7 +132,9 @@ class ElimByName extends MiniPhase, InfoTransformer:
               qual
             case _ =>
               if isByNameRef(arg) || arg.symbol.name.is(SuperArgName) then arg
-              else byNameClosure(arg, formalResult)
+              else
+                byNameClosure(arg, formalResult): meth =>
+                  arg.changeOwnerAfter(ctx.owner, meth, thisPhase)
         case _ =>
           arg
 
@@ -166,5 +151,27 @@ class ElimByName extends MiniPhase, InfoTransformer:
     }
 
 object ElimByName:
+  import ast.tpd.*
+
   val name: String = "elimByName"
   val description: String = "map by-name parameters to functions"
+
+  /** If denotation had an ExprType before, it now gets a function type. */
+  def exprBecomesFunction(symd: SymDenotation)(using Context): Boolean =
+    symd.is(Param) || symd.is(ParamAccessor, butNot = Method)
+
+  /** Wrap a reference to a by-name parameter in a `.apply()` call. */
+  def applyByName(tree: Tree)(using Context): Tree =
+    val sel = tree.select(defn.ContextFunction0_apply).withSpan(tree.span)
+    tree.tpe.widenSingleton match
+      case ExprType(rt) => Apply(sel, Nil).withType(rt).withSpan(tree.span)
+      case _ => sel.appliedToNone.withSpan(tree.span)
+
+  /** Wrap `arg` in a nullary context function closure `() ?=> ...` with result type `argType`. */
+  def byNameClosure(arg: Tree, argType: Type)(mkRhs: TermSymbol => Tree)(using Context): Block =
+    report.log(i"creating by name closure for $argType")
+    val meth = newAnonFun(ctx.owner, MethodType(Nil, argType), coord = arg.span)
+    Closure(meth,
+        _ => mkRhs(meth),
+        targetType = defn.ByNameFunction(argType)
+      ).withSpan(arg.span)

@@ -3,7 +3,7 @@
 import scala.language.unsafeNulls
 
 import java.util.concurrent.CompletableFuture
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 class Test1:
   def m1 =

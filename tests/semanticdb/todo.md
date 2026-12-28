@@ -1,10 +1,6 @@
 # Todo List
 Differences between scalameta implementation and dotc.
 
-- Emit for-comprehension desugaring (map|flatMap|withFilter|foreach) in the Synthetics section.
-  These calls are currently skipped (see `SyntheticsExtractor.isForSynthetic`); Scala 2 emits the
-  full desugared tree as a synthetic.
-
 ## Completed
 
 - [x] Recognise named arguments and traverse their bodies.
@@ -26,3 +22,4 @@ Differences between scalameta implementation and dotc.
 - [x] Emit synthetics for implicit|given arguments.
 - [x] Record signature information in Symbols section.
 - [x] Record access modifier information in Symbols section.
+- [x] Emit for-comprehension desugaring (map|flatMap|withFilter|foreach) in the Synthetics section.

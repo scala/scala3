@@ -93,7 +93,7 @@ case class StringContext(parts: String*) {
    *  @note   The Scala compiler may replace a call to this method with an equivalent, but more efficient,
    *          use of a StringBuilder.
    */
-  def s(args: Any*): String = macro ??? // fasttracked to scala.tools.reflect.FastStringInterpolator::interpolateS
+  final def s(args: Any*): String = ???
   object s {
     /** The simple string matcher.
      *
@@ -160,7 +160,7 @@ case class StringContext(parts: String*) {
    *  @note   The Scala compiler may replace a call to this method with an equivalent, but more efficient,
    *          use of a StringBuilder.
    */
-  def raw(args: Any*): String = macro ??? // fasttracked to scala.tools.reflect.FastStringInterpolator::interpolateRaw
+  final def raw(args: Any*): String = ???
 
   @deprecated("Use the static method StringContext.standardInterpolator instead of the instance method", "2.13.0")
   def standardInterpolator(process: String => String, args: Seq[Any]): String = scStandardInterpolator(process, args, parts)
@@ -202,7 +202,7 @@ case class StringContext(parts: String*) {
    *   2. Any `%` characters not in formatting positions must begin one of the conversions
    *      `%%` (the literal percent) or `%n` (the platform-specific line separator).
    */
-  def f[A >: Any](args: A*): String = macro ??? // fasttracked to scala.tools.reflect.FormatInterpolator::interpolateF
+  final def f[A >: Any](args: A*): String = ???
 }
 
 object StringContext {
@@ -385,37 +385,39 @@ object StringContext {
     val len = str.length()
     val b = new JLSBuilder
     // append replacement starting at index `i`, with `next` backslash
-    @tailrec def loop(i: Int, next: Int): String = {
+    @tailrec def loop(i: Int, next: Int): String =
       if (next >= 0) {
         //require(str(next) == '\\')
         if (next > i) b.append(str, i, next)
-          var idx = next + 1
-          if (idx >= len) throw new InvalidEscapeException(str, next)
-          val c = str(idx) match {
-            case 'u'  => 'u'
-            case 'b'  => '\b'
-            case 't'  => '\t'
-            case 'n'  => '\n'
-            case 'f'  => '\f'
-            case 'r'  => '\r'
-            case 's'  => ' '
-            case '"'  => '"'
-            case '\'' => '\''
-            case '\\' => '\\'
-            case _    => throw new InvalidEscapeException(str, next)
-          }
-          val (ch, advance) = if (c == 'u') readUEscape(str, idx)
-                              else (c, 1)
+        var idx = next + 1
+        if (idx >= len) throw new InvalidEscapeException(str, next)
+        val c = str(idx) match {
+          case 'u'  => 'u'
+          case 'b'  => '\b'
+          case 't'  => '\t'
+          case 'n'  => '\n'
+          case 'f'  => '\f'
+          case 'r'  => '\r'
+          case 's'  => ' '
+          case '"'  => '"'
+          case '\'' => '\''
+          case '\\' => '\\'
+          case _    => throw new InvalidEscapeException(str, next)
+        }
+        if c == 'u' then
+          val (ch, advance) = readUEscape(str, idx)
           idx += advance
           b.append(ch)
-          loop(idx, str.indexOf('\\', idx))
-        } else {
-          if (i < len) b.append(str, i, len)
-          b.toString
-        }
+        else
+          idx += 1
+          b.append(c)
+        loop(idx, str.indexOf('\\', idx))
+      } else {
+        if (i < len) b.append(str, i, len)
+        b.toString
       }
-      loop(0, first)
-    }
+    loop(0, first)
+  }
 
   /** replace Unicode escapes starting at index `backslash` which must be the
    *  index of the first index of a backslash character followed by a `u`

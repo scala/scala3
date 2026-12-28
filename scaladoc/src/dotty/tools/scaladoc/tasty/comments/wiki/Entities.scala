@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 package tasty.comments.wiki
 
-import scala.collection.{Seq => _, _}
+import scala.collection.{Seq as _, *}
 // import representations._
 
 /** A body of text. A comment has a single body, which is composed of

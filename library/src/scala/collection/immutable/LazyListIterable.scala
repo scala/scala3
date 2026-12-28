@@ -81,7 +81,7 @@ import caps.unsafe.untrackedCaptures
  *
  *  ```scala sc:compile
  *  import scala.math.BigInt
- *  import scala.util.chaining._
+ *  import scala.util.chaining.*
  *  val fibs: LazyListIterable[BigInt] =
  *    BigInt(0) #:: BigInt(1) #::
  *      fibs.zip(fibs.tail).map(n => (n._1 + n._2)

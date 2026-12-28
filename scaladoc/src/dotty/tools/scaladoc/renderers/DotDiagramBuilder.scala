@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 package renderers
 
-import util.HTML._
+import util.HTML.*
 
 object DotDiagramBuilder:
   def build(diagram: HierarchyGraph, renderer: SignatureRenderer)(using DocContext): String =

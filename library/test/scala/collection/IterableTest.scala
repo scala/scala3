@@ -298,8 +298,8 @@ class IterableTest {
   @nowarn("cat=deprecation") // Uses deprecated hasDefiniteSize, extends HashMap
   @Test
   def hasDefiniteSize(): Unit = {
-    import scala.{collection => c}
-    import scala.collection.{mutable => m, immutable => i}
+    import scala.{collection as c}
+    import scala.collection.{mutable as m, immutable as i}
     assertTrue(Some(1).hasDefiniteSize)
     assertTrue(None.hasDefiniteSize)
     assertTrue(Option(1).hasDefiniteSize)

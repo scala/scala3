@@ -142,7 +142,7 @@ has `(Symbol, Option[Term])` arguments and `unapply` has `(String, TypeTree, Opt
 To construct definition `Trees` we might have to create or use a `Symbol`. Symbols represent the "named" parts of the code, the declarations we can reference elsewhere later. Let’s try to create `val name: Int = 0` from scratch.
 To create a val like this, we need to first create a `Symbol` that matches the intended `Tree` type, so for a `ValDef` we would use the `Symbol.newVal` method:
 ```scala
-  import quotes.reflect._
+  import quotes.reflect.*
   val fooSym = Symbol.newVal(
     parent = Symbol.spliceOwner,
     name = "foo",

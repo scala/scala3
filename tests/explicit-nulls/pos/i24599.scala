@@ -1,5 +1,5 @@
-import java.math.{BigDecimal => JBigDecimal}
-import java.math.{BigInteger => JBigInteger}
+import java.math.{BigDecimal as JBigDecimal}
+import java.math.{BigInteger as JBigInteger}
 
 opaque type CurrencyValue = BigDecimal
 

@@ -2032,10 +2032,10 @@ trait Quotes { self: runtime.QuoteUnpickler & runtime.QuoteMatching =>
      *
      *  ```scala sc:compile
      *  //{
-     *  import scala.quoted._
+     *  import scala.quoted.*
      *  def inQuotes(using Quotes) = {
      *    val q: Quotes = summon[Quotes]
-     *    import q.reflect._
+     *    import q.reflect.*
      *  //}
      *    val intArgs = List(Literal(IntConstant(1)), Literal(IntConstant(2)))
      *    Typed(
@@ -2955,8 +2955,8 @@ trait Quotes { self: runtime.QuoteUnpickler & runtime.QuoteMatching =>
 
     /** Import/Export selectors:
      *  - SimpleSelector: `.bar` in `import foo.bar`
-     *  - RenameSelector: `.{bar => baz}` in `export foo.{bar => baz}`
-     *  - OmitSelector: `.{bar => _}` in `import foo.{bar => _}`
+     *  - RenameSelector: `.{bar as baz}` in `export foo.{bar as baz}`
+     *  - OmitSelector: `.{bar as _}` in `import foo.{bar as _}`
      *  - GivenSelector: `.given`/`.{given T}` in `export foo.given`/`import foo.{given T}`
      */
     type Selector <: AnyRef
@@ -4661,7 +4661,7 @@ trait Quotes { self: runtime.QuoteUnpickler & runtime.QuoteMatching =>
        *  import quotes.reflect.*
        *  //}
        *  '{
-       *    object MyModule$macro$1 extends Object:
+       *    object `MyModule$macro$1` extends Object:
        *      def run(): Unit = println("run")
        *    MyModule$macro$1.run()
        *  }
@@ -5096,7 +5096,7 @@ trait Quotes { self: runtime.QuoteUnpickler & runtime.QuoteMatching =>
          *  ```scala sc:compile
          *  def rhsExpr(using q: Quotes): Expr[Unit] =
          *    import q.reflect.*
-         *    '{ val y = ???; (y, y) }
+         *    '{ val y = ???; (y, y): Unit }
          *  def aValDef(using q: Quotes)(owner: q.reflect.Symbol) =
          *    import q.reflect.*
          *    val sym = Symbol.newVal(owner, "x", TypeRepr.of[Unit], Flags.EmptyFlags, Symbol.noSymbol)

@@ -4,14 +4,14 @@ package comments
 
 import org.junit.{Test, Rule}
 import org.junit.Assert.{assertSame, assertTrue, assertEquals}
-import com.vladsch.flexmark.util.{ast => mdu, sequence}
-import com.vladsch.flexmark.{ast => mda}
+import com.vladsch.flexmark.util.{ast as mdu, sequence}
+import com.vladsch.flexmark.{ast as mda}
 
 import wiki.WikiDocElement
 import org.junit.Test
 
 abstract class MemberGroupingTests(syntax: String) extends ScaladocTest("groups") {
-  import MemberGroupingTests._
+  import MemberGroupingTests.*
   override def moduleDocContext = super.moduleDocContext.copy(args = super.moduleDocContext.args.copy(defaultSyntax = List(syntax)))
 
   val expectedMemberGroups = Map(

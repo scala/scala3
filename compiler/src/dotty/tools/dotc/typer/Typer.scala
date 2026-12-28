@@ -29,7 +29,7 @@ import Inferencing.*
 import Dynamic.isDynamicExpansion
 import EtaExpansion.etaExpand
 import TypeComparer.CompareResult
-import inlines.{Inlines, PrepareInlineable}
+import inlines.{Inlines, PrepareInlineable, TraitInlines}
 import util.Spans.*
 import util.chaining.*
 import util.common.*
@@ -48,7 +48,7 @@ import staging.StagingLevel
 import reporting.*
 import Nullables.*
 import NullOpsDecorator.*
-import cc.{Setup, CheckCaptures, isRetainsLike, derivesFromCapSet}
+import cc.{Setup, CheckCaptures, isRetainsLike, derivesFromCapSet, RetainingAnnotation}
 import config.MigrationVersion
 import dotty.tools.dotc.core.Mode.Interactive
 import transform.CheckUnused.withOriginalName
@@ -63,14 +63,16 @@ object Typer {
    *  accessed by an Ident.
    */
   enum BindingPrec {
-    case NothingBound, PackageClause, WildImport, NamedImport, Inheritance, Definition
+    case NothingBound, ModuleImport, PackageClause, WildImport, NamedImport, Inheritance, Definition
 
-    def isImportPrec = this == NamedImport || this == WildImport
+    def isImportPrec = this == NamedImport || this == WildImport || this == ModuleImport
 
     /** special cases: definitions beat imports, and named imports beat
-     *  wildcard imports, provided both are in contexts with same scope */
+     *  wildcard imports, provided both are in contexts with same scope.
+     *  Both also beat Java module imports. */
     def beats(prevPrec: BindingPrec): Boolean =
       this == Definition || this == NamedImport && prevPrec == WildImport
+      || (this == NamedImport || this == WildImport) && prevPrec == ModuleImport
   }
 
   /** Assert tree has a position, unless it is empty or a typed splice, or we are in interactive mode where some positions are missing */
@@ -182,7 +184,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
                with SpecStrings {
 
   import Typer.*
-  import tpd.{cpy => _, *}
+  import tpd.{cpy as _, *}
   import untpd.cpy
 
   /** The scope of the typer.
@@ -295,6 +297,14 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         then
           // Don't let two ambiguous wildcard imports rule over
           // a winning named import. See pos/i18529.
+          found
+        else if newPrec == ModuleImport && ctx.outersIterator.exists: ctx =>
+          val importInfo = ctx.importInfoIfImportContext
+          (importInfo `ne` null) && !importInfo.isRootImport && !importInfo.isJavaModuleImport
+          && (namedImportRef(importInfo).exists || wildImportRef(importInfo).exists)
+        then
+          // Likewise for two ambiguous Java module imports, which also lose to
+          // a wildcard import
           found
         else
           if !scala2pkg && !previous.isError && !found.isError then
@@ -567,12 +577,13 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
               def updateUnimported() =
                 if (curImport.unimported ne NoSymbol) unimported += curImport.unimported
               val namedImp = namedImportRef(curImport)
+              val wildPrec = if curImport.isJavaModuleImport then ModuleImport else WildImport
               if (namedImp.exists)
                 checkImportAlternatives(namedImp, NamedImport, ctx)(using outer)
-              else if (isPossibleImport(WildImport) && !curImport.importSym.isCompleting) {
+              else if (isPossibleImport(wildPrec) && !curImport.importSym.isCompleting) {
                 val wildImp = wildImportRef(curImport)
                 if (wildImp.exists)
-                  checkImportAlternatives(wildImp, WildImport, ctx)(using outer)
+                  checkImportAlternatives(wildImp, wildPrec, ctx)(using outer)
                 else {
                   updateUnimported()
                   loop(ctx)(using outer)
@@ -1350,7 +1361,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
         if (id.name == nme.WILDCARD || id.name == nme.WILDCARD_STAR) ifPat
         else {
           import untpd.*
-          typed(Bind(id.name, Typed(Ident(wildName), tree.tpt)).withSpan(tree.span), pt)
+          typed(Bind(id.name, Typed(Ident(wildName), tree.tpt)).withSpan(withNamePoint(tree.span, id)), pt)
         }
       case _ => ifExpr
     }
@@ -1368,7 +1379,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       assignType(cpy.Typed(tree)(expr1, tpt), underlyingTreeTpe)
     }
 
-    if (untpd.isWildcardStarArg(tree)) {
+    if (untpd.isSpread(tree)) {
 
       def fromRepeated(pt: Type): Type = pt match
         case pt @ FlexibleType(hi) =>
@@ -1381,7 +1392,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             pt.translateFromRepeated(toArray = false, translateWildcard = true)
             | pt.translateFromRepeated(toArray = true, translateWildcard = true)
 
-      def typedWildcardStarArgExpr = {
+      def typedSpreadExpr = {
         // A sequence argument `xs*` can be either a `Seq[T]` or an `Array[_ <: T]`,
         // irrespective of whether the method we're calling is a Java or Scala method,
         // so the expected type is the union `Seq[T] | Array[_ <: T]`.
@@ -1404,7 +1415,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       }
       cases(
         ifPat = ascription(TypeTree(defn.RepeatedParamType.appliedTo(pt)), isWildcard = true),
-        ifExpr = typedWildcardStarArgExpr,
+        ifExpr = typedSpreadExpr,
         wildName = nme.WILDCARD_STAR)
     }
     else {
@@ -1926,11 +1937,6 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
      */
     var fnBody = tree.body
 
-    def refersTo(arg: untpd.Tree, param: untpd.ValDef): Boolean = arg match
-      case Ident(name) => name == param.name
-      case Typed(arg1, _) if untpd.isWildcardStarArg(arg) => refersTo(arg1, param)
-      case _ => false
-
     /** If parameter `param` appears exactly once as an argument in `args`,
      *  the singleton list consisting of its position in `args`, otherwise `Nil`.
      */
@@ -1938,7 +1944,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       def loop(args: List[untpd.Tree], start: Int): List[Int] = args match {
         case arg :: args1 =>
           val others = loop(args1, start + 1)
-          if (refersTo(arg, param)) start :: others else others
+          if (untpd.refersTo(arg, param)) start :: others else others
         case _ => Nil
       }
       val allIndices = loop(args, 0)
@@ -2712,8 +2718,13 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
     val tycon = typedType(tree.tycon)
     def spliced(tree: Tree) = untpd.TypedSplice(tree)
     val tparam = untpd.Ident(tree.paramName).withSpan(tree.span.withEnd(tree.span.point))
-    if Feature.ccEnabled && typed(tparam).tpe.derivesFromCapSet then
-      report.error(em"Capture variable `${tree.paramName}` cannot have a context bound.", tycon.srcPos)
+    if Feature.ccEnabled then
+      if typed(tparam).tpe.derivesFromCapSet then
+        report.error(em"Capture variable `${tree.paramName}` cannot have a context bound.", tycon.srcPos)
+      tycon.tpe match
+        case AnnotatedType(_, _ : RetainingAnnotation) =>
+          report.error(em"Context bound `${tree.tycon}` cannot have a capture set.", tycon.srcPos)
+        case _ =>
     if tycon.tpe.typeParams.nonEmpty then
       val tycon0 = tycon.withType(tycon.tpe.etaCollapse)
       typed(untpd.AppliedTypeTree(spliced(tycon0), tparam :: Nil))
@@ -3014,7 +3025,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             || body1.isInstanceOf[Literal]
           val symTp =
             if isStableIdentifierOrLiteral || isNamedTuplePattern then pt
-            else if isWildcardStarArg(body1)
+            else if isSpread(body1)
                     || pt == defn.ImplicitScrutineeTypeRef
                     || pt.isBottomType
                     || body1.tpe <:< pt  // There is some strange interaction with gadt matching.
@@ -3523,6 +3534,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             .filter(!willBeimplementedInParentClass(_)) // only implement the given in the topmost class
             //.showing(i"impl def filtered givens for $cls/$result")
             .filter(isGivenValue)
+            .sortBy[Name](_.name)
             .map(givenImpl)
         body ++ givenImpls
     end implementDeferredGivens
@@ -3601,7 +3613,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
             innerInlTrait.srcPos
           )
         )
-        val membersToInline = body1.filter(member => Inlines.isInlineableFromInlineTrait(cls, member))
+        val membersToInline = body1.filter(member => TraitInlines.isInlineableFromInlineTrait(cls, member))
         membersToInline.foreach {
           case tdef: TypeDef if tdef.symbol.isClass =>
             def rec(paramss: List[List[Symbol]]): Unit = paramss match {
@@ -3824,7 +3836,10 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       val argType =
         if (arg1.isInstanceOf[Bind]) arg1.tpe.widen // bound symbol is not accessible outside of Bind node
         else arg1.tpe.widenIfUnstable
-      val annotatedTpt = TypeTree(AnnotatedType(argType, Annotation(annot1)))
+      // The type is computed from the type of `arg1`, so it counts as inferred.
+      // This matters for capture checking, which checks explicitly written types
+      // for well-formedness, but recomputes captures in inferred types.
+      val annotatedTpt = TypeTree(AnnotatedType(argType, Annotation(annot1)), inferred = true)
       assignType(cpy.Typed(tree)(arg2, annotatedTpt), annotatedTpt)
     }
   }
@@ -3950,8 +3965,8 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
       // ambiguous and we issue a warning.
       report.migrationWarning(DeprecatedAssignmentSyntax(name, value), tree.srcPos)
       if MigrationVersion.AmbiguousNamedTupleSyntax.needsPatch then
-        patch(tree.source, Span(tree.span.start, tree.span.start + 1), "{")
-        patch(tree.source, Span(tree.span.end - 1, tree.span.end), "}")
+        patch(tree.source, SpanAfterStart(tree.span.start, 1), "{")
+        patch(tree.source, SpanBeforeEnd(tree.span.end, 1), "}")
 
   /** Retrieve symbol attached to given tree */
   protected def retrieveSym(tree: untpd.Tree)(using Context): Symbol = tree.removeAttachment(SymOfTree) match {
@@ -5004,11 +5019,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
           val inlined = Inlines.inlineCall(tree)
           if ((inlined ne tree) && errorCount == ctx.reporter.errorCount) readaptSimplified(inlined)
           else inlined
-        else if (tree.symbol.isScala2Macro &&
-                // `raw`, `f` and `s` are eliminated by the StringInterpolatorOpt phase
-                tree.symbol != defn.StringContext_raw &&
-                tree.symbol != defn.StringContext_f &&
-                tree.symbol != defn.StringContext_s)
+        else if (tree.symbol.isScala2Macro)
           if (ctx.settings.XignoreScala2Macros.value) {
             report.warning("Scala 2 macro cannot be used in Scala 3, this call will crash at runtime. See https://docs.scala-lang.org/scala3/reference/dropped-features/macros.html", tree.srcPos.startPos)
             Throw(New(defn.MatchErrorClass.typeRef, Literal(Constant(s"Reached unexpanded Scala 2 macro call to ${tree.symbol.showFullName} compiled with -Xignore-scala2-macros.")) :: Nil))

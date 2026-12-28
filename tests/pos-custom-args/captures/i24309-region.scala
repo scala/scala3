@@ -16,12 +16,14 @@ object Regions:
       // The inner function type has to be impure, since the argument
       // closures capture `r1` (the polymorphic function type `[R2^ >: R] => ...`
       // is a function type of its own, which returns the inner function).
-      def subregion[T](f: [R2^ >: R] => (Region[R2]) => T): T =
+      // The polymorphic function type itself also has to be impure, since
+      // creating the inner closure captures `r1` as well.
+      def subregion[T](f: ([R2^ >: R] => (Region[R2]) => T)^): T =
         val r = new Region[R] {}
         f(r)
 
       // Variant with an empty term-parameter list after the type binder.
-      def subregion2[T](f: [R2^ >: R] => () => (Region[R2]) => T): T =
+      def subregion2[T](f: ([R2^ >: R] => () => (Region[R2]) => T)^): T =
         val r = new Region[R] {}
         f()(r)
 

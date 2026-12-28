@@ -61,7 +61,7 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
 
   /** Set to `true` if there are inline traits (with or without Specialized context bounds)
    *  This is used by:
-   *  DesugarSpecializedTraits, SpecializeInlineTraits, PruneInlineTraits
+   *  SpecializeInlineTraits, PruneInlineTraits
    */
   var hasSpecializations: Boolean = false
 
@@ -98,6 +98,9 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
 
   var suspended: Boolean = false
   var suspendedAtInliningPhase: Boolean = false
+
+  /** Was this unit loaded on demand from the source path? */
+  var isLateCompiled: Boolean = false
 
   /** Can this compilation unit be suspended */
   def isSuspendable: Boolean = true

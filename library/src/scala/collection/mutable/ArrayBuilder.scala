@@ -45,6 +45,8 @@ sealed abstract class ArrayBuilder[T]
 
   def clear(): Unit = size = 0
 
+  def result(): Array[T]
+
   protected def resize(size: Int): Unit
 
   /** Adds all elements of an array.

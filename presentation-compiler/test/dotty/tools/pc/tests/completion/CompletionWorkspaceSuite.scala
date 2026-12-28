@@ -637,7 +637,7 @@ class CompletionWorkspaceSuite extends BaseCompletionSuite:
          |  Map@@
          |}
          |""".stripMargin,
-      """|import java.{util => ju}
+      """|import java.{util as ju}
          |object Main {
          |  ju.Map
          |}

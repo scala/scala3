@@ -5,7 +5,7 @@ import java.nio.file.Paths
 import scala.util.matching.Regex
 
 def pathToString(p: Path) =
-  import scala.jdk.CollectionConverters._
+  import scala.jdk.CollectionConverters.*
   // !!! gives wrong result for absolute paths!
   p.iterator.asScala.mkString("/")
 

@@ -9,7 +9,7 @@ import vulpix.ParallelTesting
 import reporting.TestReporter
 
 import java.io.*
-import java.nio.file.{Path => JPath}
+import java.nio.file.{Path as JPath}
 import java.nio.charset.StandardCharsets
 
 import interfaces.Diagnostic.INFO

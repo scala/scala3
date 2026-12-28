@@ -197,6 +197,37 @@ class PcPrepareRenameSuite extends BasePcRenameSuite:
          |""".stripMargin
     )
 
+  @Test def `unary` =
+    prepare(
+      """|package a
+         |
+         |object Main{
+         |  def m() = {
+         |    class User{
+         |      def unary_- = false
+         |    }
+         |    val user = new User()
+         |    <<@@->>user
+         |  }
+         |}
+         |""".stripMargin
+    )
+
+  @Test def `unary-extension` =
+    prepare(
+      """|package a
+         |
+         |object Main{
+         |  def m() = {
+         |    class User
+         |    extension (u: User) def unary_- = false
+         |    val user = new User()
+         |    <<@@->>user
+         |  }
+         |}
+         |""".stripMargin
+    )
+
   @Test def `java-classes` =
     prepare(
       """|package a

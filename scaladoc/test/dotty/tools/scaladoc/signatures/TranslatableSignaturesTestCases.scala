@@ -134,3 +134,5 @@ class InnerClasses extends SignatureTest("innerClasses", SignatureTest.all)
 class OptionalParams extends SignatureTest("optionalParams", SignatureTest.all)
 
 class I25529 extends SignatureTest("i25529", Seq("class", "object"))
+
+class I27725 extends SignatureTest("i27725", SignatureTest.all)

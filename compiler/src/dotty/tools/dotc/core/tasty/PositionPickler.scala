@@ -66,7 +66,7 @@ object PositionPickler:
     pickleLinesSizes()
 
     var lastIndex = 0
-    var lastSpan = Span(0, 0)
+    var lastSpan = Span(0)
     def pickleDeltas(index: Int, span: Span) = {
       val addrDelta = index - lastIndex
       val startDelta = span.start - lastSpan.start

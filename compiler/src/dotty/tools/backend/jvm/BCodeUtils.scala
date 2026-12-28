@@ -370,7 +370,7 @@ object BCodeUtils {
   }
 
   /**
-   * Create a new [[LabelNode]] with a correctly associated [[Label]].
+   * Create a new LabelNode with a correctly associated Label.
    */
   def newLabelNode: LabelNode = {
     val label = new Label
@@ -433,11 +433,11 @@ object BCodeUtils {
     )).toList
   }
 
-  implicit class AnalyzerExtensions[V <: Value](val analyzer: Analyzer[V]) extends AnyVal {
+  extension [V <: Value](analyzer: Analyzer[V]) {
     def frameAt(instruction: AbstractInsnNode, methodNode: MethodNode): Frame[V] = analyzer.getFrames()(methodNode.instructions.indexOf(instruction))
   }
 
-  implicit class FrameExtensions[V <: Value](val frame: Frame[V]) extends AnyVal {
+  extension [V <: Value](frame: Frame[V]) {
     /**
      * The value `n` positions down the stack.
      */

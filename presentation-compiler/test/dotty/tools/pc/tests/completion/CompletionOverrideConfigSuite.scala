@@ -34,7 +34,7 @@ class CompletionOverrideConfigSuite extends BaseCompletionSuite:
          |""".stripMargin,
       """|package a
          |
-         |import a.{Weekday => w}
+         |import a.{Weekday as w}
          |object Weekday {
          |  case class Monday()
          |}
@@ -59,7 +59,7 @@ class CompletionOverrideConfigSuite extends BaseCompletionSuite:
          |""".stripMargin,
       """|package b
          |
-         |import java.util.{function => f}
+         |import java.util.{function as f}
          |class Package {
          |  def function: java.util.function.Function[Int, String]
          |}

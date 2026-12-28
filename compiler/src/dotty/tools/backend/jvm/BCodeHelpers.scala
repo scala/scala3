@@ -570,7 +570,15 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic {
       // (one that doesn't erase to the actual signature). See run/t3452b for a test case.
 
       if !ctx.base.settings.XnoGenericSig.value then
-        val memberTpe = atPhase(erasurePhase) { moduleClass.denot.thisType.memberInfo(sym) }
+        val memberTpe = atPhase(erasurePhase) {
+          val moduleType = moduleClass.denot.thisType
+          // Mixin creates the getter and setter symbols for trait fields after erasure.
+          // Their pre-erasure types cannot be recovered by looking up those symbols at erasurePhase,
+          // so use the types that Mixin saved for them.
+          mixinPhase.asInstanceOf[Mixin].mixinGenericInfos.get(sym) match
+            case Some(info) => info.asSeenFrom(moduleType, sym.owner)
+            case None => moduleType.memberInfo(sym)
+        }
         val erasedMemberType = ElimErasedValueType.elimEVT(TypeErasure.transformInfo(sym, memberTpe))
         if (erasedMemberType =:= sym.denot.info)
           val gensig = getGenericSignatureHelper(sym, memberTpe)

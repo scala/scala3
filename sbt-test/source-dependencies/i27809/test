@@ -1,0 +1,8 @@
+> run 3
+
+# The inline methods in Lib.scala read these constants, their expansions in
+# the Use*.scala files are literals. Each of these files has a single call,
+# so each one should be recompiled because of its own dependency.
+$ copy-file changes/Limits.java Limits.java
+$ copy-file changes/Name.scala Name.scala
+> run 4

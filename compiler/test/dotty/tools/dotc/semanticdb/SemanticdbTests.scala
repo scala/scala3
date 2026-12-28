@@ -251,7 +251,7 @@ object SemanticdbTests:
     language match
       case SCALA => "Scala"
       case JAVA => "Java"
-      case UNKNOWN_LANGUAGE | Unrecognized(_) => "unknown"
+      case _ => "unknown"
   end languageString
 
   private def processSymbol(info: SymbolInformation, printer: SymbolInformationPrinter)(using sb: StringBuilder): Unit =

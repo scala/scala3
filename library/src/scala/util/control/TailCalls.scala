@@ -26,7 +26,7 @@ import annotation.tailrec
  *  [[https://blog.higher-order.com/assets/trampolines.pdf]]
  *
  *  ```scala sc-hidden sc-name:tailcalls-import
- *  import scala.util.control.TailCalls._
+ *  import scala.util.control.TailCalls.*
  *  ```
  *
  *  Here's a usage example:

@@ -1,7 +1,5 @@
 package dotty.tools.pc
 
-import java.nio.file.Paths
-
 import scala.meta.internal.pc.CodeActionErrorMessages
 import scala.meta.pc.OffsetParams
 
@@ -11,7 +9,6 @@ import dotty.tools.dotc.core.Flags
 import dotty.tools.dotc.core.Types.MethodType
 import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.pc.utils.InteractiveEnrichments.*
 
 import org.eclipse.lsp4j as l
@@ -25,8 +22,7 @@ final class ConvertToNamedArgumentsProvider(
   def convertToNamedArguments: Either[String, List[l.TextEdit]] =
     val uri = params.uri().nn
     val text = params.text().nn
-    val filePath = Paths.get(uri)
-    driver.run(uri, SourceFile.virtual(filePath.toString, text))
+    driver.run(uri, text)
 
     val unit = driver.currentCtx.run.nn.units.head
     val newctx = driver.currentCtx.fresh.setCompilationUnit(unit)

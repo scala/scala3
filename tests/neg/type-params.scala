@@ -32,7 +32,7 @@ class `various ancient kindedness`:
 
 def `t2918 t5093 detect cyclic error` =
   def g[X, A[X] <: A[X]](x: A[X]) = x // error // error
-  def f[C[X] <: C[X]](l: C[_]) = l.x // error // error
+  def f[C[X] <: C[X]](l: C[?]) = l.x // error // error
 
 class t1701 extends java.lang.Cloneable[String, Option, Int] // error
 

@@ -16,6 +16,7 @@ package mutable
 
 import scala.language.`2.13`
 import language.experimental.captureChecking
+import caps.unsafe.untrackedCaptures
 import java.util.Arrays
 import scala.annotation.{nowarn, tailrec}
 import scala.collection.Stepper.EfficientSplit
@@ -40,7 +41,7 @@ import scala.runtime.PStatics.VM_MaxArraySize
  *  @define willNotTerminateInf
  */
 @SerialVersionUID(-1582447879429021880L)
-class ArrayBuffer[A] private (initialElements: Array[AnyRef], initialSize: Int)
+class ArrayBuffer[A] private (@untrackedCaptures initialElements: Array[AnyRef], initialSize: Int)
   extends AbstractBuffer[A]
     with IndexedBuffer[A]
     with IndexedSeqOps[A, ArrayBuffer, ArrayBuffer[A]]
@@ -55,7 +56,7 @@ class ArrayBuffer[A] private (initialElements: Array[AnyRef], initialSize: Int)
   @transient private var mutationCount: Int = 0
 
   // needs to be `private[collection]` or `protected[collection]` for parallel-collections
-  protected[collection] var array: Array[AnyRef] = initialElements
+  @untrackedCaptures protected[collection] var array: Array[AnyRef] = initialElements
   protected var size0 = initialSize
 
   override def stepper[S <: Stepper[?]](implicit shape: StepperShape[A, S]): S & EfficientSplit = {

@@ -1,8 +1,8 @@
 package dotty.tools.scaladoc
 package renderers
 
-import util.HTML._
-import dotty.tools.scaladoc.site._
+import util.HTML.*
+import dotty.tools.scaladoc.site.*
 import org.jsoup.Jsoup
 import java.nio.file.Files
 
@@ -81,7 +81,7 @@ class HtmlRenderer(rootPackage: Member, members: Map[DRI, Member])(using ctx: Do
 
   private def renderResources(): Seq[String] =
     import scala.util.Using
-    import scala.jdk.CollectionConverters._
+    import scala.jdk.CollectionConverters.*
     // All static site resources need to be in _assets folder
     val staticSiteResources = staticSite
       .map(_.root.toPath.resolve("_assets").toFile)
@@ -130,7 +130,8 @@ class HtmlRenderer(rootPackage: Member, members: Map[DRI, Member])(using ctx: Do
       script(raw(s"""var pathToRoot = "${pathToRoot(page.link.dri)}";""")),
       ctx.args.versionsDictionaryUrl match
         case Some(url) => script(raw(s"""var versionsDictionaryUrl = "$url";"""))
-        case None => ""
+        // Declared anyway, so that an element with this id cannot stand in for it.
+        case None => script(raw("var versionsDictionaryUrl;"))
     )
 
   private def buildNavigation(pageLink: Link): (Option[(Boolean, Seq[AppliedTag])], Option[(Boolean, Seq[AppliedTag])]) =

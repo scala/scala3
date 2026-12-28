@@ -1,0 +1,38 @@
+//> using options -Werror
+scala> :type 3
+Int
+scala> :type "abc"
+String
+scala> :type (1 * 54).toString
+String
+scala> def f(x: Int) = x
+def f(x: Int): Int
+scala> :type f
+Int => Int
+scala> :type 1; f; "abc"
+String
+scala> :type class A; new A
+A
+scala> :type trait T; new T {}
+T
+scala> :type class A; { new A }
+A
+scala> :type type T = Int; (1: T)
+T
+scala> :type List(1): Seq[Int]
+Seq[Int]
+scala> enum Opt[+T] { case Sm(x: T) }
+// defined class Opt
+scala> :type Opt.Sm(1)
+Opt[Int]
+scala> :type class B; Opt.Sm(new B)
+Opt[B]
+scala> :doc 3
+// No doc for `3`
+scala> :type `ev$9`
+-- [E006] Not Found Error: -----------------------------------------------------
+1 |`ev$9`
+  |^^^^^^
+  |Not found: ev$9
+  |
+  | longer explanation available when compiling with `-explain`

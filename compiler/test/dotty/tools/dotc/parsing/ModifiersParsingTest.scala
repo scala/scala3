@@ -7,7 +7,7 @@ import org.junit.Assert.*
 
 import ast.Trees.mods
 import ast.untpd.*
-import ast.{ Trees => d }
+import ast.{ Trees as d }
 import Parsers.Parser
 import util.SourceFile
 import core.Contexts.*
@@ -74,7 +74,7 @@ object ModifiersParsingTest {
 
 
 class ModifiersParsingTest {
-  import ModifiersParsingTest.{_, given}
+  import ModifiersParsingTest.{*, given}
 
 
   @Test def valDef = {

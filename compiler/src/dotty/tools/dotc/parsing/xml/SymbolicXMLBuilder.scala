@@ -13,7 +13,6 @@ import Names.*, StdNames.*, ast.Trees.*, ast.{tpd, untpd}
 import Symbols.*, Contexts.*
 import util.Spans.*
 import Parsers.Parser
-import dotty.tools.dotc.ast.tpd.TreeOps
 
 /** This class builds instance of `Tree` that represent XML.
  *
@@ -36,31 +35,31 @@ class SymbolicXMLBuilder(parser: Parser, preserveWS: Boolean)(using Context) {
   private[parsing] var isPattern: Boolean = uninitialized
 
   private object xmltypes extends ScalaTypeNames {
-    val _Comment: TypeName             = "Comment"
-    val _Elem: TypeName                = "Elem"
-    val _EntityRef: TypeName           = "EntityRef"
-    val _Group: TypeName               = "Group"
-    val _MetaData: TypeName            = "MetaData"
-    val _NamespaceBinding: TypeName    = "NamespaceBinding"
-    val _NodeBuffer: TypeName          = "NodeBuffer"
-    val _PrefixedAttribute: TypeName   = "PrefixedAttribute"
-    val _ProcInstr: TypeName           = "ProcInstr"
-    val _Text: TypeName                = "Text"
-    val _Unparsed: TypeName            = "Unparsed"
-    val _UnprefixedAttribute: TypeName = "UnprefixedAttribute"
+    val _Comment: TypeName             = "Comment".N
+    val _Elem: TypeName                = "Elem".N
+    val _EntityRef: TypeName           = "EntityRef".N
+    val _Group: TypeName               = "Group".N
+    val _MetaData: TypeName            = "MetaData".N
+    val _NamespaceBinding: TypeName    = "NamespaceBinding".N
+    val _NodeBuffer: TypeName          = "NodeBuffer".N
+    val _PrefixedAttribute: TypeName   = "PrefixedAttribute".N
+    val _ProcInstr: TypeName           = "ProcInstr".N
+    val _Text: TypeName                = "Text".N
+    val _Unparsed: TypeName            = "Unparsed".N
+    val _UnprefixedAttribute: TypeName = "UnprefixedAttribute".N
   }
 
   private object xmlterms extends ScalaTermNames {
-    val _Null: TermName     = "Null"
-    val __Elem: TermName    = "Elem"
-    val __Text: TermName    = "Text"
-    val _TopScope: TermName = "TopScope"
-    val _buf: TermName      = "$buf"
-    val _md: TermName       = "$md"
-    val _plus: TermName     = "&+"
-    val _tmpscope: TermName = "$tmpscope"
-    val _xml: TermName      = "xml"
-    val _toVector: TermName = "toVector"
+    val _Null: TermName     = "Null".N
+    val __Elem: TermName    = "Elem".N
+    val __Text: TermName    = "Text".N
+    val _TopScope: TermName = "TopScope".N
+    val _buf: TermName      = "$buf".N
+    val _md: TermName       = "$md".N
+    val _plus: TermName     = "&+".N
+    val _tmpscope: TermName = "$tmpscope".N
+    val _xml: TermName      = "xml".N
+    val _toVector: TermName = "toVector".N
   }
 
   import xmltypes.{_Comment, _Elem, _EntityRef, _Group, _MetaData, _NamespaceBinding, _NodeBuffer,

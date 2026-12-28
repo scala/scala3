@@ -16,8 +16,8 @@ given String/*->scala::Predef.String#*/ = "str"
 given (using Int/*->scala::Int#*/): Double/*->scala::Double#*/ = 4.0
 given [T/*<-givens::InventedNames$package.given_List_T().[T]*/]: List/*->scala::package.List#*/[T/*->givens::InventedNames$package.given_List_T().[T]*/] = Nil/*->scala::package.Nil.*/
 given given_Char/*<-givens::InventedNames$package.given_Char.*/: Char/*->scala::Char#*/ = '?'
-given `given_Float/*<-givens::InventedNames$package.given_Float.*/`: Float/*->scala::Float#*/ = 3.0
-given `* */*<-givens::InventedNames$package.`* *`.*/`: Long/*->scala::Long#*/ = 5
+given `given_Float`/*<-givens::InventedNames$package.given_Float.*/: Float/*->scala::Float#*/ = 3.0
+given `* *`/*<-givens::InventedNames$package.`* *`.*/: Long/*->scala::Long#*/ = 5
 
 given X/*->givens::X#*/ with
   def doX/*<-givens::InventedNames$package.given_X.doX().*/ = 7

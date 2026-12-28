@@ -63,7 +63,7 @@ object Test:
   end main
 
   def testOriginalReport() =
-    import OriginalReport._
+    import OriginalReport.*
     val m                 = summon[Mirror.SumOf[TreeValue]]
     given Show[TreeValue] = Show.derived[TreeValue]
     val leaf1             = Leaf1("1")
@@ -75,7 +75,7 @@ object Test:
   end testOriginalReport
 
   def testFromAkkaCB() =
-    import FromAkkaCB._
+    import FromAkkaCB.*
     val m         = summon[Mirror.SumOf[A]]
     given Show[A] = Show.derived[A]
     val d         = D()
@@ -87,7 +87,7 @@ object Test:
   end testFromAkkaCB
 
   def testFromAkkaCB2() =
-    import FromAkkaCB2._
+    import FromAkkaCB2.*
     val m         = summon[Mirror.SumOf[A]]
     val n         = summon[Mirror.SumOf[N]]
     given Show[A] = Show.derived[A]

@@ -30,7 +30,7 @@ import language.experimental.captureChecking
  *  received input is a `String` or an `Int`.
  *
  *  ```scala sc:compile
- *  import scala.io.StdIn._
+ *  import scala.io.StdIn.*
  *  val in = readLine("Type Either a string or an Int: ")
  *  val result: Either[String,Int] =
  *    try Right(in.toInt)

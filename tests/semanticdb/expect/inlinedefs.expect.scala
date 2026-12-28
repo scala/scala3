@@ -12,6 +12,6 @@ object FakePredef/*<-inlinedefs::FakePredef.*/:
    *  sunt in culpa qui officia deserunt mollit anim id est laborum.
    */
   transparent inline final def assert/*<-inlinedefs::FakePredef.assert().*/(inline assertion/*<-inlinedefs::FakePredef.assert().(assertion)*/: Boolean/*->scala::Boolean#*/): Unit/*->scala::Unit#*/ = {
-    if (!assertion/*->inlinedefs::FakePredef.assert().(assertion)*/)
+    if (!/*->scala::Boolean#`unary_!`().*/assertion/*->inlinedefs::FakePredef.assert().(assertion)*/)
       throw new java.lang.AssertionError/*->java::lang::AssertionError#*/("assertion failed")
   }

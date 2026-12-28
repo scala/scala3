@@ -3,7 +3,7 @@ package tasty
 package comments
 
 import org.junit.Test
-import org.junit.Assert._
+import org.junit.Assert.*
 import java.nio.file.Files
 
 /** Test that `<sup>` tags render correctly in both wiki and markdown modes,

@@ -11,7 +11,7 @@ object scalax:
 
   def raise[E <: Exception](e: E): Nothing raises E = throw e
 
-import scalax._
+import scalax.*
 
 def foo(x: Boolean): Int =
   if x then 1 else raise(Fail())  // error

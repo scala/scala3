@@ -39,7 +39,7 @@ object Synthetics:
     || isSyntheticCopyDefaultGetterMethod(symd)
     || (symd.symbol eq defn.Object_eq)
     || (symd.symbol eq defn.Object_ne)
-    || defn.isFunctionClass(symd.owner) && functionCombinatorNames.contains(symd.name)
+    || (symd.owner == defn.Function1 || symd.owner == defn.Function2) && functionCombinatorNames.contains(symd.name)
 
   /** Method is excluded from regular capture checking.
    *  Excluded are synthetic class members
@@ -50,8 +50,7 @@ object Synthetics:
   def isExcluded(sym: Symbol)(using Context): Boolean =
     sym.is(Synthetic)
     && sym.owner.isClass
-    && ( defn.caseClassSynthesized.exists(
-             ccsym => sym.overriddenSymbol(ccsym.owner.asClass) == ccsym)
+    && ( defn.caseClassSynthesized.exists(sym.overrides(_))
         || isSyntheticCompanionMethod(sym, nme.fromProduct)
         || needsTransform(sym))
 
@@ -77,7 +76,9 @@ object Synthetics:
         val param = owner.asClass.paramGetters(idx)
         val pinfo = param.info
         atPhase(ctx.phase.next) {
-          if pinfo.captureSet.isAlwaysEmpty then info
+          if pinfo.captureSet.isAlwaysEmpty
+            || !param.termRef.isTrackableRef // e.g. a `var` parameter
+          then info
           else CapturingType(pinfo.stripCapturing, CaptureSet(param.termRef))
         }
       case _ =>

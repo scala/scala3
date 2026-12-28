@@ -1,0 +1,24 @@
+-- [E170] Type Error: tests/neg/i19745.scala:8:17 ----------------------------------------------------------------------
+8 |object O extends K // error
+  |                 ^
+  |                 [T] =>> C[Int] is not a class type
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E170] Type Error: tests/neg/i19745.scala:5:13 ----------------------------------------------------------------------
+5 |val k1 = new K {} // error
+  |             ^
+  |             [T] =>> C[Int] is not a class type
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E170] Type Error: tests/neg/i19745.scala:6:21 ----------------------------------------------------------------------
+6 |val k2: C[Int] = new K {} // error
+  |                     ^
+  |                     [T] =>> C[Int] is not a class type
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E170] Type Error: tests/neg/i19745.scala:7:13 ----------------------------------------------------------------------
+7 |val k3 = new AnyK {} // error
+  |             ^^^^
+  |             [T] =>> Any is not a class type
+  |
+  | longer explanation available when compiling with `-explain`

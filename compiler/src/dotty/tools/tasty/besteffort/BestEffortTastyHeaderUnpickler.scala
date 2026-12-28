@@ -33,8 +33,8 @@ sealed abstract case class BestEffortTastyHeader(
 )
 
 class BestEffortTastyHeaderUnpickler(config: UnpicklerConfig, reader: TastyReader) {
-  import BestEffortTastyHeaderUnpickler._
-  import reader._
+  import BestEffortTastyHeaderUnpickler.*
+  import reader.*
 
   def this(reader: TastyReader) = this(UnpicklerConfig.generic, reader)
   def this(bytes: Array[Byte]) = this(new TastyReader(bytes))

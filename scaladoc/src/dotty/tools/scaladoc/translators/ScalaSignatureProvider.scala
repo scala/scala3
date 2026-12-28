@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 package translators
 
-import scala.util.chaining._
+import scala.util.chaining.*
 
 class ScalaSignatureProvider:
   val builder = SignatureBuilder()

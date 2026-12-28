@@ -77,6 +77,8 @@ class JavaPlatform(precomputedSourcePackages: Option[LogicalPackage] = None) ext
   /** Is the SAMType `cls` also a SAM under the rules of the JVM? */
   def isSam(cls: ClassSymbol)(using Context): Boolean =
     cls.isAllOf(NoInitsTrait) &&
+    // A lambda cannot pass arguments to trait parameters, e.g. empty varargs
+    !cls.paramAccessors.exists(_.isTerm) &&
     cls.superClass == defn.ObjectClass &&
     cls.directlyInheritedTraits.forall(_.is(NoInits)) &&
     !ExplicitOuter.needsOuterIfReferenced(cls) &&

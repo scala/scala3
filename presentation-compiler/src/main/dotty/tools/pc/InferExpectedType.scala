@@ -11,7 +11,6 @@ import dotty.tools.dotc.interactive.Interactive
 import dotty.tools.dotc.interactive.InteractiveDriver
 import dotty.tools.dotc.typer.Applications.UnapplyArgs
 import dotty.tools.dotc.util.NoSourcePosition
-import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.pc.IndexedContext
 import dotty.tools.pc.printer.ShortenedTypePrinter
@@ -26,8 +25,7 @@ class InferExpectedType(
   val uri: java.net.URI = params.uri()
   val code: String = params.text()
 
-  val sourceFile = SourceFile.virtual(uri, code)
-  driver.run(uri, sourceFile)
+  driver.run(uri, code)
 
   val ctx = driver.currentCtx
   val pos = driver.sourcePosition(params)

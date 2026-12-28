@@ -1,7 +1,7 @@
 package scala.collection.mutable
 
 import org.junit.Test
-import org.junit.Assert.{ assertThrows => _, * }
+import org.junit.Assert.{ assertThrows as _, * }
 
 import tools.AssertUtil.*
 
@@ -148,7 +148,7 @@ class BitSetTest {
   }
 
   @Test def buildFromRange(): Unit = {
-    import scala.util.chaining._
+    import scala.util.chaining.*
     assert((1 to 1000).to(BitSet) == BitSet().tap(bs => (1 to 1000).foreach(bs.addOne)))
   }
 

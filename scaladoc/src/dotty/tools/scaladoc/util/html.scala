@@ -35,15 +35,18 @@ object HTML:
       sb.append(s"</$name>")
       sb
 
-  extension (s: String) def escapeReservedTokens: String =
+  extension (s: String) def escapeText: String =
     s.replace("&", "&amp;")
       .replace("<", "&lt;")
       .replace(">", "&gt;")
+
+  extension (s: String) def escapeReservedTokens: String =
+    s.escapeText
       .replace("\"", "&quot;")
       .replace("'", "&apos;")
 
   case class Attr(name: String):
-    def :=(value: String): AppliedAttr = new AppliedAttr(s"""$name="$value"""")
+    def :=(value: String): AppliedAttr = new AppliedAttr(s"""$name="${value.escapeReservedTokens}"""")
 
   opaque type AppliedTag = StringBuilder
 

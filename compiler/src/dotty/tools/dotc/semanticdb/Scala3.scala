@@ -9,7 +9,7 @@ import core.Types.{Type, TypeBounds}
 import core.Flags.*
 import core.NameKinds
 import core.StdNames.nme
-import SymbolInformation.{Kind => k}
+import SymbolInformation.{Kind as k}
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.util.Spans.Span
 import dotty.tools.dotc.core.Names.Designator
@@ -55,11 +55,25 @@ private[semanticdb] object Scala3:
             val target =
               if sym.isPackageObject then sym.owner
               else sym
-            nameInSource == target.name.stripModuleClassSuffix.lastPart.toString
+            val name = target.name.stripModuleClassSuffix.lastPart
+            // the source has no `_=` in an assignment `x.w = 1`, and no `unary_` in a prefix operator `-x`
+            nameInSource == name.toString
+            || name.isSetterName && nameInSource == name.getterName.toString
+            || name.startsWith(nme.UNARY_PREFIX.toString) && nameInSource == name.toString.drop(nme.UNARY_PREFIX.length)
         case name: Name =>
           // println(nameInSource)
           // println(name.mangledString)
           nameInSource == name.mangledString
+
+  /** The span of the name at `nameSpan`, with the backquotes around it if the source writes them */
+  def nameSpanInSource(nameSpan: Span, source: SourceFile): Span =
+    if !nameSpan.exists || nameSpan.isZeroExtent then nameSpan
+    else
+      val content = source.textContent()
+      val start = nameSpan.start
+      val end = nameSpan.end
+      val inBq = start > 0 && end < content.length && content(start - 1) == '`' && content(end) == '`'
+      if inBq then nameSpan.withExtended(1, 1) else nameSpan
 
   sealed trait FakeSymbol {
     private[Scala3] var sname: Option[String] = None
@@ -224,18 +238,10 @@ private[semanticdb] object Scala3:
           case NameKinds.AnyNumberedName(nme.EMPTY, _) => true
           case _                                       => false
         }
-
-      def isDynamic(using Context): Boolean =
-        name == nme.applyDynamic ||
-        name == nme.selectDynamic ||
-        name == nme.updateDynamic ||
-        name == nme.applyDynamicNamed
   end NameOps
 
   given SymbolOps: AnyRef with
     extension (sym: Symbol)
-
-      def ifExists(using Context): Option[Symbol] = if sym.exists then Some(sym) else None
 
       def isScala2PackageObject(using Context): Boolean =
         sym.name.isScala2PackageObjectName && sym.owner.is(Package) && sym.is(Module)
@@ -340,7 +346,7 @@ private[semanticdb] object Scala3:
           props |= SymbolInformation.Property.COVARIANT.value
         if sym.is(Contravariant) then
           props |= SymbolInformation.Property.CONTRAVARIANT.value
-        if sym.isAllOf(DefaultMethod | JavaDefined) || sym.is(Accessor) && sym.name.is(NameKinds.DefaultGetterName) then
+        if sym.isAllOf(JavaDefaultMethod | JavaDefined) || sym.is(Accessor) && sym.name.is(NameKinds.DefaultGetterName) then
           props |= SymbolInformation.Property.DEFAULT.value
         if symkinds.exists(_.isVal) then
           props |= SymbolInformation.Property.VAL.value

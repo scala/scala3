@@ -1,9 +1,9 @@
 package dotty.tools.tasty
 
-import org.junit.Assert._
+import org.junit.Assert.*
 import org.junit.Test
 
-import TastyBuffer._
+import TastyBuffer.*
 
 // Tests ensuring TASTY version emitted by compiler is matching expected TASTY version
 class BuildTastyVersionTest {

@@ -18,7 +18,7 @@ trait Init[ScopeType]:
 
 abstract class EvaluateSettings[ScopeType]:
     protected val init: Init[ScopeType]
-    import init._
+    import init.*
 
     val transform: [A] => Initialize[A] => Unit = [A] =>
         (fa: Initialize[A]) =>

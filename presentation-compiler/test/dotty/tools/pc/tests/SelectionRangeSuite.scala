@@ -323,3 +323,11 @@ class SelectionRangeSuite extends BaseSelectionRangeSuite:
         """object Main extends App { >>region>>def foo: Tuple3[Int, List[Int], Double] = ???<<region<< }"""
       )
     )
+
+  @Test def `backtick-lambda-param` =
+    check(
+      "object Main extends App { List(1).map(`a@@a` => aa) }",
+      List(
+        """object Main extends App { List(1).map(`>>region>>aa<<region<<` => aa) }"""
+      )
+    )

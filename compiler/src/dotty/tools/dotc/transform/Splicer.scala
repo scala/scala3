@@ -3,7 +3,7 @@ package transform
 
 
 import java.io.{PrintWriter, StringWriter}
-import java.lang.reflect.{InvocationTargetException, Method => JLRMethod}
+import java.lang.reflect.{InvocationTargetException, Method as JLRMethod}
 
 import dotty.tools.dotc.ast.tpd
 import dotty.tools.dotc.core.Contexts.*

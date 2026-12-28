@@ -656,7 +656,7 @@ final class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes) {
   }
 
   private case class PrimitiveBox(boxedType: Type, boxClass: InternalName) extends BoxKind {
-    import PrimitiveBox._
+    import PrimitiveBox.*
     def checkBoxCreation(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxCreation] = checkPrimitiveBox(insn, Some(this), prodCons).map(_._1)
     def checkBoxConsumer(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxConsumer] = checkPrimitiveUnbox(insn, this, prodCons)
     def boxedTypes: List[Type] = List(boxedType)
@@ -725,7 +725,7 @@ final class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes) {
   }
 
   private case class Ref(boxedType: Type, refClass: InternalName) extends BoxKind {
-    import Ref._
+    import Ref.*
     def checkBoxCreation(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxCreation] = checkRefCreation(insn, Some(this), prodCons).map(_._1)
     def checkBoxConsumer(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxConsumer] = checkRefConsumer(insn, this)
     def boxedTypes: List[Type] = List(boxedType)
@@ -777,7 +777,7 @@ final class BoxUnbox(callGraph: CallGraph, ts: OptimizerKnownBTypes) {
   }
 
   private case class Tuple(boxedTypes: List[Type], tupleClass: InternalName) extends BoxKind {
-    import Tuple._
+    import Tuple.*
     def checkBoxCreation(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxCreation] = checkTupleCreation(insn, Some(this), prodCons).map(_._1)
     def checkBoxConsumer(insn: AbstractInsnNode, prodCons: ProdConsAnalyzer): Option[BoxConsumer] = checkTupleExtraction(insn, this, prodCons)
     def extractedValueIndex(extraction: BoxConsumer): Int = extraction match {

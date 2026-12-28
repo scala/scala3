@@ -8,7 +8,7 @@ import Capabilities.*
 import util.SrcPos
 import config.Printers.capt
 import config.Feature
-import ast.tpd.Tree
+import ast.tpd.{Tree, Select, stripCast}
 import typer.ProtoTypes.LhsProto
 import StdNames.nme
 
@@ -20,7 +20,9 @@ object Mutability:
   private enum Exclusivity derives CanEqual:
     case OK
 
-    /** Enclosing symbol `sym` is a method of class `cls`, but not an update method */
+    /** Enclosing symbol `sym` is a method or class nested in class `cls`,
+     *  but not an update method or update class
+     */
     case NotInUpdateMethod(sym: Symbol, cls: Symbol)
 
     /** Access to `this` from outside its class (not sure this can happen) */
@@ -42,7 +44,8 @@ object Mutability:
         else
           i"the capture set ${tp.captureSet} of its prefix $tp is read-only"
       case Exclusivity.NotInUpdateMethod(sym: Symbol, cls: Symbol) =>
-        i"the access is in $sym, which is not an update method"
+        val kind = if sym.isTerm then "method" else "class"
+        i"the access is in $sym, which is not an update $kind"
       case Exclusivity.OutsideClass(cls: Symbol) =>
         i"the access from is from ouside $cls"
 
@@ -58,16 +61,31 @@ object Mutability:
         && (!sym.is(Accessor) || (sym.isSetter && sym.owner.derivesFrom(defn.Caps_Stateful) && !sym.field.hasAnnotation(defn.UntrackedCapturesAnnot)))
       || sym.name == nme.update && sym.owner.isArrayUnderStrictMut
 
+    /** An update class is a class declared with an `update` modifier */
+    def isUpdateClass(using Context): Boolean = sym.is(UpdateClass)
+
     /** A read-only member is a lazy val or a method that is not an update method. */
     def isReadOnlyMember(using Context): Boolean =
       sym.isOneOf(MethodOrLazy) && !sym.isUpdateMethod
 
+    /** Is this a field that is marked with @untrackedCaptures? For a parameter
+     *  accessor, the annotation is on the constructor parameter.
+     */
+    def isUntrackedField(using Context): Boolean =
+      sym.isField
+      && (sym.hasAnnotation(defn.UntrackedCapturesAnnot)
+        || sym.is(ParamAccessor)
+            && sym.owner.primaryConstructor.paramNamed(sym.name).hasAnnotation(defn.UntrackedCapturesAnnot))
+
     private def inExclusivePartOf(cls: Symbol)(using Context): Exclusivity =
       import Exclusivity.*
       if sym == cls then OK // we are directly in `cls` or in one of its constructors
-      else if sym.isUpdateMethod then OK
       else if sym.owner == cls then
-        if sym.isConstructor || !sym.isOneOf(MethodOrLazy) then OK
+        if sym.isUpdateMethod
+          || sym.isUpdateClass
+          || sym.isConstructor
+          || sym.isTerm && !sym.isOneOf(MethodOrLazy)
+        then OK
         else NotInUpdateMethod(sym, cls)
       else if sym.isRoot then OutsideClass(cls)
       else sym.owner.inExclusivePartOf(cls)
@@ -117,6 +135,13 @@ object Mutability:
       case _ =>
         tp.exclusivity(required)
 
+    /** The capture set of `tp`, mapped to its read-only version if `tp`
+     *  is not exclusive in the current context.
+     */
+    def captureSetInContext(using Context): CaptureSet =
+      if tp.exclusivityInContext().isOK then tp.captureSet
+      else tp.captureSet.readOnly
+
     def expectsReadOnly(using Context): Boolean = tp match
       case tp: PathSelectionProto =>
         tp.selector.isReadOnlyMember || tp.selector.isMutableVar && tp.pt != LhsProto
@@ -137,6 +162,16 @@ object Mutability:
       then ref.readOnly
       else ref
     }.showing(i"Adjust RO $ref vs $pt = $result", capt)
+
+  /** Does `tree` select the `update` method of an array that is stored in a field
+   *  marked with @untrackedCaptures? The elements of such an array can be updated even
+   *  if the type of the field is read-only, just like the field itself can be assigned
+   *  without an exclusivity check.
+   */
+  def isUntrackedArrayUpdate(tree: Select)(using Context): Boolean =
+    tree.symbol.name == nme.update
+    && tree.symbol.owner.isArrayUnderStrictMut
+    && stripCast(tree.qualifier).symbol.isUntrackedField
 
   /** Check that we can call an update method of `qualType` or perform an assignment
    *  of a field of `qualType`.
@@ -210,7 +245,9 @@ object Mutability:
                       if barg ne iarg
                       aarg <- aargs.find(_ eq barg)
                     yield (aarg, iarg)
-                  if updates.nonEmpty then AppliedType(atycon, aargs.map(updates.toMap))
+                  if updates.nonEmpty then
+                    val updateMap = updates.toMap
+                    AppliedType(atycon, aargs.map(aarg => updateMap.getOrElse(aarg, aarg)))
                   else actual
                 else actual
               case _ => actual

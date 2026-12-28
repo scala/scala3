@@ -4,6 +4,6 @@
 # the type of its result, while being an inline method.
 $ copy-file changes/B1.scala B.scala
 > compile
-# 1 to recompile B, then 1 more to recompile A due to B.inlinedAny change,
-# then 1 final compilation to recompile C due to A.callInline change
-> checkIterations 3
+# 1 to recompile B, then 1 more to recompile A, which calls B.inlinedAny,
+# and C, which expands that call
+> checkIterations 2

@@ -21,7 +21,7 @@ object RecMap {
   }
 
   def main(args: Array[String]) =
-    import Record._
+    import Record.*
 
     val foo: Any = Rec.empty.fetch("foo") // warn
     //                            ^

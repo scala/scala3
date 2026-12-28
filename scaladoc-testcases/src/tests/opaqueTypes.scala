@@ -11,3 +11,5 @@ opaque type PermissionChoice
 object Foo:
   opaque type Bar
    = Int
+  opaque type Handler[A] = A => Any //expected: opaque type Handler[A]
+  def handle(h: Handler[Int]): Unit = () //expected: def handle(h: Handler[Int]): Unit

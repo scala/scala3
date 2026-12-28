@@ -4,7 +4,7 @@ class Test {
 
   case class CaseClass[T](x: T)
 
-  def break(existB: B[_]) =
+  def break(existB: B[?]) =
     CaseClass(existB.a) match { case CaseClass(_) => }
 }
 
@@ -18,10 +18,10 @@ class Foo {
 
   case class ScopedKey1[T](val foo: Init[T]) extends ScopedKey[T]
 
-  val scalaHome: Setting[Option[String]] = null
-  val scalaVersion: Setting[String] = null
+  val scalaHome: Setting[Option[String]] = ???
+  val scalaVersion: Setting[String] = ???
 
-  def testPatternMatch(s: Setting[_]): Unit = {
+  def testPatternMatch(s: Setting[?]): Unit = {
     s.key match {
       case ScopedKey1(scalaHome.key | scalaVersion.key) => ()
     }
@@ -29,7 +29,7 @@ class Foo {
 }
 
 class Test2 {
-  type AnyCyclic = Execute[Task]#CyclicException[_]
+  type AnyCyclic = Execute[Task]#CyclicException[?]
 
   trait Task[T]
 

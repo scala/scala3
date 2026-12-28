@@ -25,14 +25,20 @@ import scala.collection.mutable
 def isCaptureChecking(using Context): Boolean =
   ctx.phaseId == Phases.checkCapturesPhaseId
 
-/** Are we in the CheckCaptures or Setup phase? */
+/** Are we in the Setup phase preceding CheckCaptures? */
+def isCaptureSetup(using Context): Boolean =
+  ctx.phaseId == Phases.checkCapturesPhaseId - 1 && ccState.iterationId > 0
+    // Note: just checking phase id is not enough since Setup is
+    // also the phase after PostTyper.
+
+/** Are we in the CheckCaptures or Setup phase?
+ *  Optimized version of `isCaptureChecking || isCaptureSetup
+ */
 def isCaptureCheckingOrSetup(using Context): Boolean =
   val ccId = Phases.checkCapturesPhaseId
   val ctxId = ctx.phaseId
-  ctxId == ccId
-  || ctxId == ccId - 1 && ccState.iterationId > 0
-    // Note: just checking phase id is not enough since Setup would
-    // also be the phase after pattern matcher.
+  ctxId == ccId || ctxId == ccId - 1 && ccState.iterationId > 0
+
 
 /** A dependent function type with given arguments and result type
  *  TODO Move somewhere else where we treat all function type related ops together.
@@ -262,6 +268,7 @@ extension (tp: Type)
       case _ => tp
     tp match
       case tp: MethodOrPoly => tp // don't box results of methods outside refinements
+      case tp: LazyRef => LazyRef.of(tp.ref.boxDeeply)
       case _ => recur(tp)
 
   /** Is this type boxed (i.e its outmost capturing type is boxed,
@@ -320,16 +327,17 @@ extension (tp: Type)
     || tp2.captureSet.isAlwaysEmpty
 
   /** If this type is a capturing type, the version with boxed statues as given by `boxed`.
-   *  If it is a TermRef of a capturing type, and the box status flips, widen to a capturing
-   *  type that captures the TermRef.
+   *  If it is a tracked singleton capability `x` of a capturing type, and the box status
+   *  flips, the capturing type `x.type^{x}` with the given box status.
    */
   def forceBoxStatus(boxed: Boolean)(using Context): Type = tp.widenDealias match
-    case tp @ CapturingType(parent, refs) if tp.isBoxed != boxed =>
-      val refs1 = tp match
-        case ref: Capability if ref.isTracked || ref.isInstanceOf[DerivedCapability] =>
-          ref.singletonCaptureSet
-        case _ => refs
-      CapturingType(parent, refs1, boxed)
+    case wtp @ CapturingType(parent, refs) if wtp.isBoxed != boxed =>
+      tp match
+        case ref: Capability
+        if tp.isSingleton && (ref.isTracked || ref.isInstanceOf[DerivedCapability]) =>
+          CapturingType(tp, ref.singletonCaptureSet, boxed)
+        case _ =>
+          CapturingType(parent, refs, boxed)
     case _ =>
       tp
 
@@ -405,37 +413,43 @@ extension (tp: Type)
         this(acc, upperBound)
     accumulate(true, tp)
 
-  /** Tests whether the type derives from capability class `cls`. */
-  def derivesFromCapTrait(cls: ClassSymbol)(using Context): Boolean = tp.dealiasKeepAnnots match
-    case tp: (TypeRef | AppliedType) =>
-      val sym = tp.typeSymbol
-      if sym.isClass
-      then (if sym.isArrayUnderStrictMut then defn.Caps_Mutable else sym).derivesFrom(cls)
-      else tp.superType.derivesFromCapTrait(cls)
-    case tp: (TypeProxy & ValueType) =>
-      tp.superType.derivesFromCapTrait(cls)
-    case tp: AndType =>
-      tp.tp1.derivesFromCapTrait(cls) || tp.tp2.derivesFromCapTrait(cls)
-    case tp: OrType =>
-      tp.tp1.derivesFromCapTrait(cls) && tp.tp2.derivesFromCapTrait(cls)
-    case _ =>
-      false
+  /** Tests whether the type derives from capability class `cls`.
+   *  @param keepOpaques  if true, opaque types are seen from the outside: they derive
+   *                      from `cls` only if their declared upper bound does, even if
+   *                      their prefix reveals the alias.
+   */
+  def derivesFromCapTrait(cls: ClassSymbol, keepOpaques: Boolean = false)(using Context): Boolean =
+    val dealiased = if keepOpaques then tp.dealiasKeepAnnotsAndOpaques else tp.dealiasKeepAnnots
+    dealiased match
+      case tp: (TypeRef | AppliedType) =>
+        val sym = tp.typeSymbol
+        if sym.isClass
+        then (if sym.isArrayUnderStrictMut then defn.Caps_Mutable else sym).derivesFrom(cls)
+        else if keepOpaques && sym.isOpaqueAlias then
+          val bound = sym.info.hiBound match
+            case hi: HKTypeLambda => hi.resType
+            case hi => hi
+          bound.derivesFromCapTrait(cls, keepOpaques)
+        else tp.superType.derivesFromCapTrait(cls, keepOpaques)
+      case tp: (TypeProxy & ValueType) =>
+        tp.superType.derivesFromCapTrait(cls, keepOpaques)
+      case tp: AndType =>
+        tp.tp1.derivesFromCapTrait(cls, keepOpaques) || tp.tp2.derivesFromCapTrait(cls, keepOpaques)
+      case tp: OrType =>
+        tp.tp1.derivesFromCapTrait(cls, keepOpaques) && tp.tp2.derivesFromCapTrait(cls, keepOpaques)
+      case _ =>
+        false
 
   def derivesFromStateful(using Context): Boolean = derivesFromCapTrait(defn.Caps_Stateful)
   def derivesFromCapability(using Context): Boolean = derivesFromCapTrait(defn.Caps_Capability)
+
+  /** Does this type derive from `Capability`, where opaque types are seen from the outside? */
+  def derivesFromCapabilityKeepOpaques(using Context): Boolean =
+    derivesFromCapTrait(defn.Caps_Capability, keepOpaques = true)
+
   def derivesFromCapSet(using Context) = tp.derivesFrom(defn.Caps_CapSet)
 
   def isArrayUnderStrictMut(using Context): Boolean = tp.classSymbol.isArrayUnderStrictMut
-
-  /** Drop @retains annotations everywhere */
-  def dropAllRetains(using Context): Type = // TODO we should drop retains from inferred types before unpickling
-    val tm = new TypeMap:
-      def apply(t: Type) = t match
-        case AnnotatedType(parent, annot) if annot.symbol.isRetains =>
-          apply(parent)
-        case _ =>
-          mapOver(t)
-    tm(tp)
 
   private def containsGlobal(c: GlobalCap, directly: Boolean)(using Context): Boolean =
     val search = new TypeAccumulator[Boolean]:
@@ -444,7 +458,7 @@ extension (tp: Type)
         else if variance <= 0 then false
         else if directly && defn.isFunctionSymbol(t.typeSymbol) then false
         else t match
-          case CapturingOrRetainsType(_, refs) if refs.elems.exists(_.core == c) =>
+          case CapturingType.OrRetains(_, refs) if refs.elems.exists(_.core == c) =>
             true
           case t @ AnnotatedType(parent, ann) =>
             // Don't traverse annotations, which includes capture sets
@@ -487,23 +501,36 @@ extension (tp: Type)
     case _ =>
       tp
 
-  def inheritedClassifier(using Context): ClassSymbol =
-    if tp.isArrayUnderStrictMut then defn.Caps_Unscoped
-    else tp.classSymbols.map(_.classifier).foldLeft(defn.AnyClass)(leastClassifier)
+  /** The classifier inherited by instances of `tp`. For a union type, this is the
+   *  least classifier that the classifiers of both alternatives extend, where
+   *  alternatives `Null` and `Nothing` are ignored since they carry no capabilities.
+   *  E.g. `A | Null` and `A | B` are classified as `Unscoped` if `A` and `B` are.
+   *  Unions need this special treatment since `classSymbols` of a union keeps only
+   *  the class symbols shared by both alternatives, so it would lose the classifier.
+   */
+  def inheritedClassifier(using Context): ClassSymbol = tp.dealias match
+    case OrType(tp1, tp2) =>
+      def isEmptyAlt(alt: Type) = alt.isNullType || alt.isNothingType
+      if isEmptyAlt(tp1) then tp2.inheritedClassifier
+      else if isEmptyAlt(tp2) then tp1.inheritedClassifier
+      else greatestClassifier(tp1.inheritedClassifier, tp2.inheritedClassifier)
+    case _ =>
+      if tp.isArrayUnderStrictMut then defn.Caps_Unscoped
+      else leastInheritedClassifier(tp.classSymbols.flatMap(_.classifierBases))
 
   /** The classifiers of all terminal capabilities in the span capture set of `tp` */
   def embeddedLocalCaps(using Context): List[Capability] =
     tp.spanCaptureSet.elems.filter(_.core.isInstanceOf[LocalCap]).toList
 
   /** If classifier `clsfier` exists: A localCap instance with this classifier,
-   *  possibly wrapped in a readOnly.
+   *  possibly wrapped in a readOnly. The classifier is frozen, so that it
+   *  cannot be narrowed later by comparisons with classified capture sets.
    */
   def impliedCaptures(clsfier: Symbol, contributing: List[Symbol], readOnly: => Boolean)(using Context): CaptureSet =
     clsfier match
     case clsfier: ClassSymbol =>
       val lcap = LocalCap(Origin.NewInstance(tp, contributing))
-      if !clsfier.isTopClassifier then
-        lcap.hiddenSet.adoptClassifier(clsfier)
+      lcap.adoptClassifier(clsfier, freeze = true)
       (if readOnly then lcap.readOnly else lcap).singletonCaptureSet
     case _ =>
       CaptureSet.empty
@@ -555,11 +582,12 @@ extension (cls: ClassSymbol) {
       defn.pureBaseClasses.contains(bc)
       || bc.is(CaptureChecked)
           && bc.givenSelfType.dealiasKeepAnnots.match
-            case CapturingOrRetainsType(_, refs) => refs.isAlwaysEmpty
+            case CapturingType.OrRetains(_, refs) => refs.isAlwaysEmpty
             case selfType =>
-              isCaptureChecking  // At Setup we have not processed self types yet, so
-                                 // unless a self type is explicitly given, we can't tell
-                                 // and err on the side of impure.
+              (isCaptureChecking || !bc.isDefinedInCurrentRun)
+              // For classes in the current run, Setup has not processed self types yet, so
+              // unless a self type is explicitly given, we can't tell
+              // and err on the side of impure.
               && selfType.exists && selfType.captureSet.isAlwaysEmpty
 
   def baseClassHasExplicitNonUniversalSelfType(using Context): Boolean =
@@ -574,22 +602,23 @@ extension (cls: ClassSymbol) {
       bc.is(CaptureChecked) && selfType.exists && selfType.captureSet.elems == refs.elems
 
   def isClassifiedCapabilityClass(using Context): Boolean =
-    cls.derivesFromCapability && cls.parentSyms.contains(defn.Caps_Classifier)
+    cls.parentSyms.contains(defn.Caps_Classifier) && cls.derivesFromCapability
 
   /** `Any`, the top of the classifier tree: not a classifier class, but accepted as a
    *  projection argument (`only[Any]` = identity, `except[Any]` = empty). */
   def isTopClassifier(using Context): Boolean =
     cls == defn.AnyClass
 
+  /** The classifier classes among the base classes of this capability class */
+  def classifierBases(using Context): List[ClassSymbol] =
+    if !cls.derivesFromCapability then Nil
+    else if cls.isArrayUnderStrictMut then defn.Caps_Unscoped :: Nil
+    else if !cls.derivesFrom(defn.Caps_Classifier) then Nil
+    else cls.baseClasses.filter(_.isClassifiedCapabilityClass)
+
+  /** The least of `classifierBases`, see `leastInheritedClassifier` */
   def classifier(using Context): ClassSymbol =
-    if cls.derivesFromCapability then
-      if cls.isArrayUnderStrictMut then
-        defn.Caps_Unscoped
-      else
-        cls.baseClasses
-          .filter(_.parentSyms.contains(defn.Caps_Classifier))
-          .foldLeft(defn.AnyClass)(leastClassifier)
-    else defn.AnyClass
+    leastInheritedClassifier(cls.classifierBases)
 
   /** The additional capture set implied by the capture sets of its fields. This
    *  is either empty or, if some fields have a terminal capability in their span
@@ -642,8 +671,10 @@ extension (cls: ClassSymbol) {
   }
 
   def creationCapset(using Context)(core: Type = cls.appliedRef): CaptureSet =
-    if cls.derivesFromCapability
-    then LocalCap(Origin.NewInstance(core, Nil)).singletonCaptureSet
+    if cls.derivesFromCapability then
+      val lcap = LocalCap(Origin.NewInstance(core, Nil))
+      lcap.adoptClassifier(cls.classifier, freeze = true)
+      lcap.singletonCaptureSet
     else cls.capturesImpliedByFields(core).refs
 
   /** Map locals set with an as-seen-from relative to the prefix path of the created class
@@ -731,6 +762,17 @@ extension (sym: Symbol) {
     && !defn.isPolymorphicAfterErasure(sym)
     && !defn.isTypeTestOrCast(sym)
 
+  /** If `sym` is a case class selector `_i`, the corresponding parameter accessor,
+   *  otherwise `sym` itself.
+   */
+  def mapCaseAccessor(using Context): Symbol =
+    val cls = sym.maybeOwner
+    if cls.is(CaseClass) && sym.name.isSelectorName then
+      sym.name.selectorIndex match
+        case Some(idx) if idx < cls.caseAccessors.length => cls.caseAccessors(idx)
+        case _ => sym
+    else sym
+
   /** It's a parameter accessor for a parameter that that is not annotated
    *  @constructorOnly or @uncheckedCaptures and that is not a consume parameter.
    */
@@ -798,7 +840,7 @@ extension (sym: Symbol) {
    */
   def isExemptFromExplicitChecks(using Context): Boolean =
     sym.isLocalToCompilationUnit
-    || sym.isScalaDocSnippet
+    || sym.ownersIterator.exists(_.isScalaDocSnippet)
     || sym.name.isReplWrapperName
     || sym.isConstructor && sym.owner.name.isReplWrapperName
     || ctx.owner.enclosingPackageClass.isEmptyPackage

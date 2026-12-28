@@ -31,7 +31,7 @@ import config.SourceVersion.*
 import dotty.tools.dotc.util.SourcePosition
 import dotty.tools.dotc.ast.untpd.{MemberDef, Modifiers, PackageDef, RefTree, Template, TypeDef, ValOrDefDef}
 import cc.*
-import cc.Mutability.isUpdateMethod
+import cc.Mutability.{isUpdateMethod, isUpdateClass}
 import dotty.tools.dotc.parsing.JavaParsers
 import dotty.tools.dotc.transform.TreeExtractors.BinaryOp
 
@@ -165,6 +165,13 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
       else simpleNameString(tsym)
     }
 
+  /** Is `app` an application to a using clause?
+    * Carefully not forcing completion of a typed tree symbol to avoid cyclic references.
+    */
+  private def isUsingApply(app: Apply[?]): Boolean =
+    val fnSym = if app.fun.hasType then app.fun.symbol else NoSymbol
+    (!fnSym.exists || fnSym.isCompleted) && app.applyKind == ApplyKind.Using
+
   protected def arrow(isGiven: Boolean, isPure: Boolean): String =
     (if isGiven then "?" else "") + (if isPure then "->" else "=>")
 
@@ -181,7 +188,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
       else if isElidableUniversal(refs) then (false, Str(""))
       else refs match
         case cs: CaptureSet if cs.isConst && cs.elems.isEmpty => (true, Str(""))
-        case _ => (isPure, toTextGeneralCaptureSet(refs))
+        case _ => (true, toTextGeneralCaptureSet(refs))
     arrow(isContextual, printPure) ~ refsText
 
   private def toTextFunction(args: List[Type], res: Type, fn: MethodType | AppliedType,
@@ -201,8 +208,12 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
           case fn: MethodType => CCState.inNewExistentialScope(fn)(argText(res))
           case _ => argText(res)
 
+  private def isFunctionOrPolyParent(parent: Type): Boolean =
+    val p = parent.dealiasKeepOpaques
+    defn.isFunctionClass(p.typeSymbol) || p.derivesFrom(defn.PolyFunctionClass)
+
   private def isPrintableFunctionType(tp: RefinedType): Boolean =
-    defn.isFunctionType(tp) && !printDebug
+    defn.isFunctionType(tp) && isFunctionOrPolyParent(tp.parent) && !printDebug
       && tp.refinedInfo.match
             case rinfo: MethodOrPoly => !rinfo.resType.isInstanceOf[MethodOrPoly]
             case _ => false // old two parameter section representation of PolyFunctions
@@ -324,7 +335,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
       if !printDebug && appliedText(tp.asInstanceOf[HKLambda].resType).isEmpty =>
         // don't eta contract if the application would be printed specially
         toText(tycon)
-      case tp: RefinedType if defn.isFunctionType(tp) && !printDebug =>
+      case tp: RefinedType if defn.isFunctionType(tp) && isFunctionOrPolyParent(tp.parent) && !printDebug =>
         toTextMethodAsFunction(tp.refinedInfo,
           isPure = Feature.pureFunsEnabled && !tp.typeSymbol.name.isImpureFunction,
           refs = tp.parent match
@@ -505,7 +516,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
           case _ =>
             toText(name)
         }
-        if (isBackquoted(tree) && !homogenizedView) "`" ~ toText(name) ~ "`"
+        if (isBackquoted(id) && !homogenizedView) "`" ~ toText(name) ~ "`"
         else if (name.isTypeName) typeText(txt)
         else txt
       case tree @ Select(qual, name) =>
@@ -529,7 +540,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
         else
           toTextLocal(fun)
           ~ "("
-          ~ Str("using ").provided(app.applyKind == ApplyKind.Using && !homogenizedView)
+          ~ Str("using ").provided(isUsingApply(app) && !homogenizedView)
           ~ argsTreeText(args)
           ~ ")"
       case tree: TypeApply =>
@@ -548,7 +559,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
         }
       case Typed(expr, tpt) =>
         changePrec(DotPrec) {
-          if isWildcardStarArg(tree) then
+          if isSpread(tree) then
             expr match
               case Ident(nme.WILDCARD_STAR) =>
                 // `_*` is used as a wildcard name to indicate a vararg splice pattern;
@@ -872,10 +883,10 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
   }
 
   override protected def toTextCapturing(tp: Type, refs: GeneralCaptureSet, boxText: Text): Text = tp match
-    case tp: AppliedType if defn.isFunctionSymbol(tp.typeSymbol) && !printDebug =>
+    case tp: AppliedType if defn.isFunctionSymbol(tp.typeSymbol) && !tp.typeSymbol.name.isImpureFunction && !printDebug =>
       boxText ~ toTextFunction(tp, refs)
-    case tp: RefinedType if isPrintableFunctionType(tp) =>
-      boxText ~ toTextMethodAsFunction(tp.refinedInfo, isPure = !tp.typeSymbol.name.isImpureFunction, refs)
+    case tp: RefinedType if isPrintableFunctionType(tp) && tp.refinedInfo.isInstanceOf[MethodType] && !tp.typeSymbol.name.isImpureFunction =>
+      boxText ~ toTextMethodAsFunction(tp.refinedInfo, isPure = true, refs)
     case _ =>
       super.toTextCapturing(tp, refs, boxText)
 
@@ -1198,7 +1209,7 @@ class RefinedPrinter(_ctx: Context) extends PlainPrinter(_ctx) {
     if (rawFlags.is(Param)) flagMask = flagMask &~ Given
     val flags = rawFlags & flagMask
     var flagsText = toTextFlags(sym, flags)
-    if sym.isUpdateMethod then flagsText ~~= keywordStr("update")
+    if sym.isUpdateMethod || sym.isUpdateClass then flagsText ~~= keywordStr("update")
     val annotTexts =
       if sym.exists then
         sym.annotationsUNSAFE.filterNot(ann => dropAnnotForModText(ann.symbol)).map(toText)

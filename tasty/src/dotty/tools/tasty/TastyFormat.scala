@@ -440,7 +440,7 @@ object TastyFormat {
    * For debugging purposes when unpickling names in a TASTy file.
    */
   def nameTagToString(tag: Int) = {
-    import NameTags._
+    import NameTags.*
     tag match {
       case UTF8 => "UTF8"
       case QUALIFIED => "QUALIFIED"
