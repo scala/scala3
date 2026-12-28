@@ -19,6 +19,10 @@ private final case class InputStatement(start: Int, end: Int, original: SourceFi
 
 private object WorksheetSource:
   def statements(original: SourceFile, trees: List[untpd.Tree]): List[InputStatement] =
-    trees.collect:
-      case tree if tree.span.exists =>
-        InputStatement(tree.span.start, tree.span.end, original)
+    trees
+      .filter(_.span.exists)
+      .foldLeft(List.empty[InputStatement]):
+        case (first :: inputs, clause: untpd.Import) if clause.span.start == clause.span.point =>
+          first.copy(end = clause.span.end) :: inputs
+        case (inputs, tree) => InputStatement(tree.span.start, tree.span.end, original) :: inputs
+      .reverse

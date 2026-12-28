@@ -62,6 +62,18 @@ class WorksheetEvaluationTest extends WorksheetTest:
       expression -> "res0: Foo & Bar = Foo"
     )
 
+  @Test def importSeveralClauses(): Unit =
+    checkStatements(
+      "import scala.util.Try, scala.util.Success\nSuccess(1)\n",
+      "Success(1)" -> "res0: scala.util.Success[Int] = Success(1)"
+    )
+
+  @Test def importSeveralClausesOnTheirOwnLines(): Unit =
+    checkStatements(
+      "import scala.util.Try, // after a comma\n  scala.math.E // before a comma\n  , scala.util.{Failure, Success}\nSuccess(E)\n",
+      "Success(E)" -> "res0: scala.util.Success[Double] = Success(2.718281828459045)"
+    )
+
   @Test def produceMultilineOutput(): Unit =
     val text = "1 to 3 foreach println"
     val result = checkStatements(text, text -> "// 1\n// 2\n// 3")
