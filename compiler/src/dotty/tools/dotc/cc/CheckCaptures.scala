@@ -1377,7 +1377,7 @@ class CheckCaptures extends Recheck, SymTransformer:
      */
     private def checkSAMClosure(tree: Closure)(using Context): Unit =
       if !tree.tpt.isEmpty && !defn.isFunctionType(tree.tpt.tpe) then
-        tree.tpt.nuType match
+        tree.tpt.nuType.stripCapturing match
           case SAMType(samType, parent) =>
             val cs = tree.meth.symbol.useSet
             parent.classSymbol match
