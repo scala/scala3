@@ -1265,7 +1265,18 @@ object Capabilities:
      */
     override protected def mapOverLambda(tp: LambdaType) = tp match
       case tp: PolyType => derivedLambdaType(tp)(tp.paramInfos, this(tp.resultType))
+      case _ if variance == 0 => derivedLambdaType(tp)(tp.paramInfos, this(tp.resultType))
       case _ => super.mapOverLambda(tp)
+
+    /** Arguments of contravariant type parameters are kept as they are, like other
+     *  types at contravariant positions. This matters if the applied type is itself
+     *  at an invariant position: The variance of the argument is then `0`, but an `any`
+     *  in, say, a function parameter type still means that the function accepts
+     *  arguments with arbitrary capture sets.
+     */
+    override protected def mapArg(arg: Type, tparam: ParamInfo): Type =
+      if variance == 0 && tparam.paramVarianceSign < 0 then arg
+      else super.mapArg(arg, tparam)
 
     override def mapCapability(c: Capability): Capability = c match
       case GlobalAny =>
