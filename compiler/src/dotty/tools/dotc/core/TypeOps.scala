@@ -135,6 +135,11 @@ object TypeOps:
       case tp: NamedType =>
         if (tp.symbol.isStatic || (tp.prefix `eq` NoPrefix)) tp
         else tp.derivedSelect(simplify(tp.prefix, theMap)) match {
+          case tp1: NamedType if tp.prefix.isInstanceOf[AndType] && !tp1.denot.exists && tp.denot.exists =>
+            // Simplifying the prefix lost the member, so bring back tp. This happens for a private member of
+            // a class `C` selected on `p.type & C` where `p.type <: C`. It's simplified to p.type
+            // which cannot see the private members
+            tp
           case tp1: NamedType if tp1.denotationIsCurrent =>
             val tp2 = tp1.reduceProjection
             //if (tp2 ne tp1) println(i"simplified $tp1 -> $tp2")
@@ -514,10 +519,20 @@ object TypeOps:
      *      named `tp.name` anymmore. In that case, we need to fall back to Bot..Top.
      */
     override def derivedSelect(tp: NamedType, pre: Type) =
+      // Like a singleton, keep selecting on a stable `p.type & C` if the member is only
+      // visible through `C`, e.g. a private member of `C` (see `Inliner.PrivateMemberView`).
+      def hiddenOnSingleton(side: Type) = side match
+        case side: SingletonType => !side.member(tp.name).exists
+        case _ => false
+      val keepPath = pre.isSingleton || pre.match
+        case pre @ AndType(tp1, tp2) =>
+          pre.isStable && (hiddenOnSingleton(tp1) || hiddenOnSingleton(tp2))
+        case _ => false
+      
       if (pre eq tp.prefix)
         tp
-      else (if pre.isSingleton then NoType else tryWiden(tp, tp.prefix)).orElse {
-        if (tp.isTerm && variance > 0 && !pre.isSingleton)
+      else (if keepPath then NoType else tryWiden(tp, tp.prefix)).orElse {
+        if (tp.isTerm && variance > 0 && !keepPath)
           tp.prefix match
             case inlines.Inliner.OpaqueProxy(ref) =>
               // Strip refinements on an opaque alias proxy

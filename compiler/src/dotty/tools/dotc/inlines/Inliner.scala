@@ -707,10 +707,23 @@ class Inliner(val call: tpd.Tree)(using Context):
 
   val reducer = new InlineReducer(this)
 
+  /** If `tp` selects a private term member of `C` on `C.this` that is not a member of the
+   *  this-proxy for `C` (typed by a subclass of `C`), extract the same selection
+   *  with (`C_this.type & C`) as the prefix instead.
+   */
+  private object PrivateMemberView:
+    def unapply(tp: NamedType): Option[Type] = tp.prefix match
+      case pre: ThisType if tp.symbol.is(Private, butNot = TypeParam) && tp.symbol.owner == pre.cls =>
+        thisProxy.get(pre.cls).collect:
+          case proxy if !proxy.member(tp.name).hasAltWith(_.symbol == tp.symbol) =>
+            tp.derivedSelect(AndType(proxy, proxy.widen.baseType(pre.cls)))
+      case _ => None
+
   protected class InlinerTypeMap extends DeepTypeMap {
     override def stopAt =
       if opaqueProxies.isEmpty then StopAt.Static else StopAt.Package
     def apply(t: Type) = t match {
+      case PrivateMemberView(selection) => selection
       case t: ThisType => thisProxy.get(t.cls).getOrElse(t)
       case t: TypeRef => paramProxy.getOrElse(t, mapOver(t))
       case t: SingletonType =>
@@ -754,8 +767,9 @@ class Inliner(val call: tpd.Tree)(using Context):
         // This inline method refers to another (private) inline method (see tests/pos/i14042.scala).
         // We insert upcast to access the private inline method once inlined. This makes the selection
         // keep the symbol when re-typechecking in the InlineTyper. The method is inlined and hence no
-        // reference to a private method is kept at runtime.
-        cpy.Select(tree)(qual.asInstance(qual.tpe.widen), name)
+        // reference to a private method is kept at runtime. The upcast is done with AndType which
+        // keeps the path of the receiver, see `PrivateMemberView`.
+        cpy.Select(tree)(qual.asInstance(AndType(qual.tpe, qual.tpe.widen)), name)
 
       case tree => tree
     }
