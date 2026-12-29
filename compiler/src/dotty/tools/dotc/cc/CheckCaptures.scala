@@ -684,6 +684,21 @@ class CheckCaptures extends Recheck, SymTransformer:
           var locals = sym.useSet
           if sym.isConstructor then
             locals = sym.owner.asClass.mapClassCaptures(resType, locals)
+          else if sym.owner.isClass && !locals.elems.isEmpty then
+            // Capture set parameters of the method's class or its outer classes
+            // have to be seen from the prefix of the call
+            def isCapSetParam(ref: Capability) = ref match
+              case ref: TypeRef => ref.symbol.isType && ref.symbol.owner.isClass
+              case _ => false
+            methPart(tree) match
+              case Select(qual, _) =>
+                // This roundabout way is used in order to schedule a new run only if a
+                // new class capset parameter appears in locals. Otherwise, we'd just use
+                // a map.
+                locals = locals.filter(!isCapSetParam(_))
+                  ++ locals.filter(isCapSetParam)
+                      .map(TypeOps.AsSeenFromMap(qual.nuType.widen, sym.owner))
+              case _ =>
           markFree(locals.filter(isRetained), tree)
 
     /** Type arguments come either from a TypeApply node or from an AppliedType
@@ -2706,7 +2721,7 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  symbol denotations after the cc phase.
      */
     object copyInferred extends TreeTraverser:
-    
+
       def updateType(tpt: Tree, tree: Tree)(using Context): Unit = tpt match
         case tpt: InferredTypeTree =>
           // Take the symbol only for inferred type trees. Other definitions, such as
