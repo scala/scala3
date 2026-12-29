@@ -376,8 +376,6 @@ object PatternMatcher {
 
       /** Plan for matching the result of an unapply against argument patterns `args` */
       def unapplyPlan(unapp: Tree, args: List[Tree]): Plan = {
-        def caseClass = unapp.symbol.owner.linkedClass
-        lazy val caseAccessors = caseClass.caseAccessors
         val unappType = unapp.tpe.widen.stripNamedTuple.simplified
 
         def isSyntheticScala2Unapply(sym: Symbol) =
@@ -396,7 +394,20 @@ object PatternMatcher {
         val wasUnaryNamedTupleSelectArgForNamedTuple =
           args.length == 1 && args.head.removeAttachment(FirstTransform.WasNamedArg).isDefined &&
             isGetMatch(unappType) && getOfGetMatch(unapp).tpe.widenDealias.isNamedTupleType
-        if (isSyntheticScala2Unapply(unapp.symbol) && caseAccessors.length == args.length && !wasUnaryNamedTupleSelectArgForNamedTuple)
+
+        val scala2Case =
+          if isSyntheticScala2Unapply(unapp.symbol) && !wasUnaryNamedTupleSelectArgForNamedTuple then
+            val caseClass = unapp.symbol.owner.linkedClass
+            val caseAccessors = caseClass.caseAccessors
+            if caseAccessors.length == args.length then
+              Some((caseClass, caseAccessors))
+            else
+              None
+          else
+            None
+
+        if scala2Case.nonEmpty then
+          val (caseClass, caseAccessors) = scala2Case.get
           def tupleSel(sym: Symbol) =
             // If scrutinee is a named tuple, cast to underlying tuple, so that we can
             // continue to select with _1, _2, ...
@@ -416,9 +427,9 @@ object PatternMatcher {
         else if unappType.derivesFrom(defn.BooleanClass) then
           TestPlan(GuardTest, unapp, unapp.span, onSuccess)
         else
-          letAbstract(unapp) { unappResult =>
+          def core(unappResult: Symbol): Plan = {
             val isUnapplySeq = unapp.symbol.name == nme.unapplySeq
-            if isProductMatch(unappType, args.length) && !isUnapplySeq then
+            if !isUnapplySeq && isProductMatch(unappType, args.length) then
               val selectors = productSelectors(unappType).take(args.length)
                 .map(ref(unappResult).select(_))
               matchArgsPlan(selectors, args, onSuccess)
@@ -471,6 +482,15 @@ object PatternMatcher {
               TestPlan(NonEmptyTest, unappResult, unapp.span, argsPlan)
             }
           }
+
+          val caseClass = unappType.typeSymbol
+          lazy val caseAccessors = caseClass.caseAccessors
+          if caseClass.is(CaseClass, butNot = Scala2x) && unapp.symbol.is(Synthetic) && caseAccessors.length == args.length then
+            // Use the scrutinee directly when we have a Scala 3 case class
+            // (since in that case the `unapply` is a synthetic identity function)
+            core(scrutinee)
+          else
+            letAbstract(unapp)(core)
       }
 
       // begin patternPlan

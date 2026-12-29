@@ -46,4 +46,22 @@ class LocalOptimizationBytecodeTests extends OptimizationBytecodeTest {
       genericParams = List("T"),
       returnType = "T"
     )
+
+  // Ensure pattern matching on case classes is efficient, see scala/scala3#27949
+  @Test def patternMatchingCaseClass =
+    assertEquivalence(
+      "if (o.isInstanceOf[C]) { val c = o.asInstanceOf[C]; val x = c._1; val y = c._2; x + y } else { 42 }",
+      "o match { case C(x, y) => x + y ; case _ => 42 }",
+      extraSource = "case class C(x: Int, y: Int)",
+      params = List("o: AnyRef"),
+      returnType = "Int"
+    )
+  // To test the tuple case, use a form that won't be specialized, so we don't have to also test specialization-related stuff
+  @Test def patternMatchingTuple =
+    assertEquivalence(
+      "if (o.isInstanceOf[Tuple2[Int, AnyRef]]) { val t = o.asInstanceOf[Tuple2[Int, AnyRef]]; val x = t._1; val y = t._2; x + y.hashCode } else { 42 }",
+      "o match { case (x, y) => x + y.hashCode ; case _ => 42 }",
+      params = List("o: (Int, AnyRef) | Double"),
+      returnType = "Int"
+    )
 }
