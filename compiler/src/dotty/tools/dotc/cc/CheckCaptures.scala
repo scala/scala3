@@ -170,8 +170,16 @@ object CheckCaptures:
       // in ccState when printing a part of the offending type.
       var openExistentialScopes: List[MethodType] = Nil
 
+      /** Are we traversing the upper bound of a type parameter of a PolyType? */
+      private var inBound = false
+
       def traverse(t: Type) =
-        t.dealiasKeepAnnots match
+        if variance < 0 && !inBound then
+          // Setup keeps every `any` under a contravariant position, as in the function
+          // parameter types of `(C^ -> Unit) -> Unit` or `Box[C^] -> Unit`. Such an `any`
+          // belongs to the enclosing function type, no matter how it is nested.
+          ()
+        else t.dealiasKeepAnnots match
           case t: TypeRef =>
             if !seen.contains(t) then
               seen += t
@@ -208,15 +216,16 @@ object CheckCaptures:
             traverse(mt)
           case t: PolyType =>
             // The capture set of an upper bound only says what the type parameter can be
-            // instantiated with, as `{any}` in `[C^]`, so it is not checked. Method parameter
-            // types do not need this: where they are not contravariant, as in
-            // `Box[(f: File^) -> Unit]`, Setup maps their `any` to a local root, but it keeps
-            // `any` in bounds. Roots nested in a bound are still checked: with
+            // instantiated with, as `{any}` in `[C^]`, so it is not checked. Roots nested
+            // in a bound are still checked, also at contravariant positions: with
             // `[R, X <: Boxed[IO^] -> R]`, a function can pass a capability of its own to its
             // argument, see i21401.scala.
             for case TypeBounds(lo, hi) <- t.paramInfos do
               traverse(lo)
-              atVariance(-variance)(traverse(hi.stripCapturing))
+              val saved = inBound
+              inBound = true
+              try atVariance(-variance)(traverse(hi.stripCapturing))
+              finally inBound = saved
             traverse(t.resType)
           case t: MethodType if t.marksExistentialScope =>
             atVariance(-variance):
