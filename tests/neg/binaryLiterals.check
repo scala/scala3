@@ -1,0 +1,24 @@
+-- Error: tests/neg/binaryLiterals.scala:5:10 --------------------------------------------------------------------------
+5 |  val y = 0b1__0000_0000_0000_0000__0000_0000_0000_0000__0000_0000_0000_0000__0000_0000_0000_0000L // error: number too large
+  |          ^
+  |          number too large
+-- Error: tests/neg/binaryLiterals.scala:6:2 ---------------------------------------------------------------------------
+6 |  val Y = 0B1__0000_0000_0000_0000__0000_0000_0000_0000__0000_0000_0000_0000__0000_0000_0000_0000L // error: number too large
+  |  ^^^
+  |  end of statement expected but 'val' found
+-- Error: tests/neg/binaryLiterals.scala:7:2 ---------------------------------------------------------------------------
+7 |  0b // error: invalid literal number
+  |  ^
+  |  invalid literal number
+-- Error: tests/neg/binaryLiterals.scala:8:2 ---------------------------------------------------------------------------
+8 |  0b2 // error: invalid literal number
+  |  ^
+  |  invalid literal number
+-- Error: tests/neg/binaryLiterals.scala:3:10 --------------------------------------------------------------------------
+3 |  val x = 0b1__0000_0000_0000_0000__0000_0000_0000_0000 // error: number too large
+  |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |          number too large
+-- Error: tests/neg/binaryLiterals.scala:4:10 --------------------------------------------------------------------------
+4 |  val X = 0B1__0000_0000_0000_0000__0000_0000_0000_0000 // error: number too large
+  |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |          number too large
