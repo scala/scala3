@@ -75,6 +75,12 @@ object DependencyLockFile {
   def mismatches(locked: Artifacts, resolved: Artifacts): Seq[String] =
     resolved.collect { case (path, hashes) if locked.get(path).exists(_ != hashes) => path }.toSeq.sorted
 
+  /** Whether the artifact at `path` is one IDEs add to the projects of the build, which the CI does not have:
+   *  the SemanticDB plugins of javac and Scala 2 `sbt-metals` adds (see `project/metals.sbt`, which Metals generates).
+   */
+  def isAddedByIde(path: String): Boolean =
+    path.startsWith("com/sourcegraph/semanticdb-javac/") || path.startsWith("org/scalameta/semanticdb-scalac_")
+
   val mismatchDescription = "Artifacts whose hashes are not the ones of the lock file"
 
   /** What differs between the `resolved` artifacts and the `locked` ones, if anything */
