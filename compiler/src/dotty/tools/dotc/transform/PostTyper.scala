@@ -101,7 +101,7 @@ class PostTyper extends MacroTransform with DenotTransformer { thisPhase =>
     if Feature.safeEnabled then
       // Check safe refs before PostTyper's run since that way Inline calls have not
       // yet been replaced with InlineCallTraces.
-      SafeRefs.checker.traverse(unit.tpdTree)
+      SafeRefs.check(unit.tpdTree)
     super.run
 
   /** The anonymous function symbols that need an explicified result type
