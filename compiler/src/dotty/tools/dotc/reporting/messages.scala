@@ -2363,9 +2363,9 @@ extends ReferenceMsg(BadSymbolicReferenceID) {
   def msg(using Context) = {
     val denotationOwner = denot.owner
     val denotationName = ctx.fresh.setSetting(ctx.settings.YdebugNames, true).printer.nameString(denot.name)
-    val source = denot.symbol.source
+    val file = denot.symbol.associatedFile
     val (location, src) =
-      if (source.exists) (s" in ${source.path}", source.path)
+      if (file != null) (s" in ${file.path}", file.path)
       else ("", "the signature")
 
     i"""Bad symbolic reference. A signature$location

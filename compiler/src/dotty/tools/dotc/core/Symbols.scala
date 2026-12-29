@@ -150,9 +150,9 @@ object Symbols extends SymUtils {
     private[dotc] def defRunId: RunId =
       lastDenot.validFor.runId
 
-    private inline def associatedMatches[T](inline getter: T | Null, inline filter: T => Boolean)(using Context): Boolean =
+    private inline def associatedFileMatches(inline filter: AbstractFile => Boolean)(using Context): Boolean =
       try
-        val file = getter
+        val file = associatedFile
         file != null && filter(file)
       catch case ex: StaleSymbol =>
         // can happen for constructor proxy companions. Test case is pos-macros/i9484.
@@ -160,18 +160,18 @@ object Symbols extends SymUtils {
 
     /** Does this symbol come from a currently compiled source file? */
     final def isDefinedInCurrentRun(using Context): Boolean =
-      span.exists && defRunId == ctx.runId && associatedMatches(associatedFile, ctx.run.nn.files.contains)
+      span.exists && defRunId == ctx.runId && associatedFileMatches(ctx.run.nn.files.contains)
 
     /** Is this symbol valid in the current run and has an associated file that is
       * not a binary file. e.g. This will return true for
       * symbols defined by the user in a prior run of the REPL, that are still valid.
       */
     final def isDefinedInSource(using Context): Boolean =
-      span.exists && isValidInCurrentRun && associatedMatches(source, !_.ext.isScalaBinary)
+      span.exists && isValidInCurrentRun && associatedFileMatches(!_.ext.isScalaBinary)
 
     /** Is this symbol valid in the current run, but comes from the classpath? */
     final def isDefinedInBinary(using Context): Boolean =
-      isValidInCurrentRun && associatedMatches(source, _.ext.isScalaBinary)
+      isValidInCurrentRun && associatedFileMatches(_.ext.isScalaBinary)
 
     /** Is symbol valid in current run? */
     final def isValidInCurrentRun(using Context): Boolean =
@@ -315,6 +315,13 @@ object Symbols extends SymUtils {
           case src => src
         }
     }
+
+    /** Whether this symbol is a stale symbol previously defined in the given source file */
+    final def wasDefinedInSource(source: SourceFile)(using Context): Boolean =
+      // We need to be careful to not force the denotation of `this` here,
+      // otherwise it will be brought forward to the current run.
+      val file = associatedFile
+      file != null && defRunId != ctx.runId && source.path == file.path
 
     /** A symbol related to `sym` that is defined in source code.
      *
@@ -755,9 +762,6 @@ object Symbols extends SymUtils {
                   case _ => NoSource
                 case _ => NoSource
             }
-          // the source being a binary output is a last resort if we don't know anything else
-          if !mySource.exists && file != null && file.ext.isScalaBinary then
-            mySource = ctx.getSource(file)
       mySource
     }
 

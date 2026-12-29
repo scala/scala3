@@ -1286,7 +1286,7 @@ final class ClassfileParser(
           failUnless(!source.exists || allowedList.exists(path => source.path.contains(path)))
         }
 
-        val unpickler = new unpickleScala2.Scala2Unpickler(bytes, classRoot, moduleRoot)(ctx)
+        val unpickler = new unpickleScala2.Scala2Unpickler(bytes, classfile, classRoot, moduleRoot)(ctx)
         withMode(Scala2UnpicklingMode)(unpickler.run())
         Some(unpickler)
       }

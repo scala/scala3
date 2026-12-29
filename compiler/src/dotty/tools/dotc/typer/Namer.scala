@@ -378,7 +378,7 @@ class Namer { typer: Typer =>
         case d: PackageClassDenotation =>
           // Remove existing members coming from a previous compilation of this file,
           // they are obsolete.
-          d.unlinkFromFile(ctx.source.path)
+          d.unlinkFromFile(ctx.source)
         case _ =>
       }
       existing

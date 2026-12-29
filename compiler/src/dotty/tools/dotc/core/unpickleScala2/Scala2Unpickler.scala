@@ -132,10 +132,11 @@ object Scala2Unpickler {
 /** Unpickle symbol table information descending from a class and/or module root
  *  from an array of bytes.
  *  @param bytes      bytearray from which we unpickle
+ *  @param source     file from which the bytes come from
  *  @param classRoot  the top-level class which is unpickled, or NoSymbol if inapplicable
  *  @param moduleClassRoot the top-level module class which is unpickled, or NoSymbol if inapplicable
  */
-class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClassRoot: ClassDenotation)(ictx: Context)
+class Scala2Unpickler(bytes: Array[Byte], source: AbstractFile, classRoot: ClassDenotation, moduleClassRoot: ClassDenotation)(ictx: Context)
   extends PickleBuffer(bytes, 0, -1) with ClassfileParser.Embedded {
 
   def showPickled(): Unit =
@@ -221,16 +222,6 @@ class Scala2Unpickler(bytes: Array[Byte], classRoot: ClassDenotation, moduleClas
     catch {
       case ex: RuntimeException => handleRuntimeException(ex)
     }
-
-  private def source(using Context): AbstractFile = {
-    val f = classRoot.symbol.associatedFile
-    if (f != null)
-      f
-    else
-      val moduleF = moduleClassRoot.symbol.associatedFile
-      assert(moduleF != null, i"neither $classRoot nor $moduleClassRoot has an associated file")
-      moduleF
-  }
 
   private def checkVersion(using Context): Unit = {
     val major = readNat()

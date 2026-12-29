@@ -16,8 +16,8 @@ import ast.Trees.{LambdaTypeTree, TypeBoundsTree}
 import Trees.Literal
 import Variances.Variance
 import annotation.tailrec
-import util.SimpleIdentityMap
-import util.Stats
+import util.{SimpleIdentityMap, SourceFile, Stats}
+
 import java.util.WeakHashMap
 import config.Config
 import reporting.*
@@ -2810,16 +2810,9 @@ object SymDenotations {
     }
 
     /** Unlink all package members defined in `source` in a previous run. */
-    def unlinkFromFile(path: String)(using Context): Unit = {
+    def unlinkFromFile(source: SourceFile)(using Context): Unit =
       val scope = unforcedDecls.openForMutations
-      for (sym <- scope.toList.iterator)
-        // We need to be careful to not force the denotation of `sym` here,
-        // otherwise it will be brought forward to the current run.
-        if sym.defRunId != ctx.runId && sym.isClass then
-          val file = sym.associatedFile
-          if file != null && file.path == path then
-            scope.unlink(sym, sym.lastKnownDenotation.name)
-    }
+      for sym <- scope.toList if sym.isClass && sym.wasDefinedInSource(source) do scope.unlink(sym, sym.lastKnownDenotation.name)
   }
 
   @sharable object NoDenotation
