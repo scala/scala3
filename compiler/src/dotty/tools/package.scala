@@ -1,6 +1,7 @@
 package dotty
 
 import scala.annotation.nowarn
+import scala.util.control.NonFatal
 
 package object tools {
 
@@ -35,7 +36,7 @@ package object tools {
     try
       op
     catch
-      case ex: AssertionError =>
+      case NonFatal(ex: AssertionError) =>
         println(text)
         throw ex
 
