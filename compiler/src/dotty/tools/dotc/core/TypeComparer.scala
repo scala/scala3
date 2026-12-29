@@ -3834,7 +3834,9 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx) {
 
           case MatchTypeCasePattern.BaseTypeTest(classType, argPatterns, needsConcreteScrut) =>
             val cls = classType.classSymbol.asClass
-            scrut.baseType(cls) match
+            // Under capture checking, the base type of a capturing type is again a
+            // capturing type. Its capture set is irrelevant for matching the arguments.
+            scrut.baseType(cls).stripCapturing match
               case base @ AppliedType(baseTycon, baseArgs) =>
                 // #19445 Don't check the prefix of baseTycon here; it is handled by `scrut <:< instantiatedPat`.
                 val innerScrutIsWidenedAbstract =
@@ -3977,7 +3979,14 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx) {
         else
           val defn.MatchCase(instantiatedPat, reduced) =
             instantiateParamsSpec(instances, constrainedCaseLambda)(constrainedCaseLambda.resultType): @unchecked
-          if scrut <:< instantiatedPat then
+          // Under capture checking, capture sets in parts of the scrutinee are ignored
+          // for the test whether the scrutinee matches the pattern. They are kept in the
+          // parts that are bound to pattern variables.
+          val scrutMatches =
+            if isCaptureCheckingOrSetup
+            then withMode(Mode.IgnoreCaptures)(scrut <:< instantiatedPat)
+            else scrut <:< instantiatedPat
+          if scrutMatches then
             if disjoint then
               MatchResult.ReducedAndDisjoint
             else
