@@ -828,7 +828,12 @@ object Scanners {
       recur(lastOffset, false)
     }
 
-    import Character.{isHighSurrogate, isLowSurrogate, isUnicodeIdentifierPart, isUnicodeIdentifierStart, isValidCodePoint, toCodePoint}
+    import Character.{
+      isHighSurrogate, isLowSurrogate,
+      isUnicodeIdentifierPart, isUnicodeIdentifierStart,
+      isValidCodePoint, toCodePoint,
+      isLetterOrDigit
+    }
 
     // f"\\u$c%04x" or f"${"\\"}u$c%04x"
     private def toUnicode(c: Char): String = { val s = c.toInt.toHexString; "\\u" + "0" * (4 - s.length) + s }
@@ -1526,15 +1531,14 @@ object Scanners {
     }
     def checkNoLetter(): Unit =
       if (isIdentifierPart(ch) && ch >= ' ')
-        error(em"Invalid literal number")
+        error(IllegalLiteral())
 
     /** Read a number into strVal and set base and token.
      */
     def getNumber(): Unit = {
-      def checkNumberChar() =
-        if !isNumberSeparator(ch) && digit2int(ch, base) < 0 then
-          error(em"invalid literal number")
+      inline def isNumberChar = isNumberSeparator(ch) || digit2int(ch, base) >= 0
       if ch == '0' then
+        def checkNumberChar() = if !isNumberChar then error(IllegalLiteral())
         nextChar()
         ch match
           case 'x' | 'X' => base = 16; nextChar(); checkNumberChar()
@@ -1543,15 +1547,14 @@ object Scanners {
       else
         base = 10
 
-      while (isNumberSeparator(ch) || digit2int(ch, base) >= 0) {
+      while isNumberChar do
         putChar(ch)
         nextChar()
-      }
-      checkNoTrailingSeparator()
       token = INTLIT
       if (base == 10 && ch == '.') {
         val lch = lookaheadChar()
         if ('0' <= lch && lch <= '9') {
+          checkNoTrailingSeparator()
           putChar('.')
           nextChar()
           getFraction()
@@ -1559,11 +1562,17 @@ object Scanners {
       }
       else (ch: @switch) match {
         case 'e' | 'E' | 'f' | 'F' | 'd' | 'D' =>
-          if (base == 10) getFraction()
+          if base == 10 then
+            checkNoTrailingSeparator()
+            getFraction()
+          else error(IllegalLiteral())
         case 'l' | 'L' =>
+          checkNoTrailingSeparator()
           nextChar()
           token = LONGLIT
         case _ =>
+          if isLetterOrDigit(ch) then
+            error(IllegalLiteral())
       }
       checkNoTrailingSeparator()
       setStrVal()

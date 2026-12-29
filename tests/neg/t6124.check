@@ -2,10 +2,12 @@
 3 |  def f = 3_14_E-2 // error
   |              ^
   |              trailing separator is not allowed
--- Error: tests/neg/t6124.scala:4:10 -----------------------------------------------------------------------------------
+-- [E028] Syntax Error: tests/neg/t6124.scala:4:10 ---------------------------------------------------------------------
 4 |  def e = 3_14E-_2 // error
   |          ^
-  |          Invalid literal number
+  |          Illegal literal
+  |
+  | longer explanation available when compiling with `-explain`
 -- Error: tests/neg/t6124.scala:5:17 -----------------------------------------------------------------------------------
 5 |  def d = 3_14E-2_ // error
   |                 ^
@@ -22,10 +24,12 @@
 9 |  def r = 3.1_4_dd // error // error
   |               ^
   |               trailing separator is not allowed
--- Error: tests/neg/t6124.scala:9:10 -----------------------------------------------------------------------------------
+-- [E028] Syntax Error: tests/neg/t6124.scala:9:10 ---------------------------------------------------------------------
 9 |  def r = 3.1_4_dd // error // error
   |          ^
-  |          Invalid literal number
+  |          Illegal literal
+  |
+  | longer explanation available when compiling with `-explain`
 -- Error: tests/neg/t6124.scala:10:11 ----------------------------------------------------------------------------------
 10 |  def s = 3_.1 // error
    |           ^
@@ -42,8 +46,14 @@
 22 |  val x3 = 52_ // error
    |             ^
    |             trailing separator is not allowed
+-- [E028] Syntax Error: tests/neg/t6124.scala:24:11 --------------------------------------------------------------------
+24 |  val x5 = 0_x52 // error // error
+   |           ^
+   |           Illegal literal
+   |
+   | longer explanation available when compiling with `-explain`
 -- Error: tests/neg/t6124.scala:24:12 ----------------------------------------------------------------------------------
-24 |  val x5 = 0_x52 // error
+24 |  val x5 = 0_x52 // error // error
    |            ^
    |            trailing separator is not allowed
 -- Error: tests/neg/t6124.scala:26:13 ----------------------------------------------------------------------------------
