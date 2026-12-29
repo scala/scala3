@@ -1407,6 +1407,8 @@ object Parsers {
      */
     def literal(start: Int = in.offset, inPattern: Boolean = false, inTypeOrSingleton: Boolean = false, inStringInterpolation: Boolean = false): Tree = {
 
+      import scala.util.FromDigits.*
+      def lit[T](value: T)(using Constant.ValueToConstant[T]): Tree = Literal(Constant.fromValue(value))
       def literalOf(token: Token): Tree = {
         val isNegated = start < in.offset
         def digits0 = in.removeNumberSeparators(in.strVal.nn)
@@ -1419,7 +1421,7 @@ object Parsers {
             val d = digits
             if d.isEmpty then
               syntaxError(IllegalLiteral(), start)
-              Literal(Constant.fromValue(null))
+              lit(null)
             else
               Number(d, kind)
           token match {
@@ -1428,10 +1430,7 @@ object Parsers {
             case EXPOLIT => return num(NumberKind.Floating)
             case _ =>
           }
-        import scala.util.FromDigits.*
-        def lit[T](value: T)(using Constant.ValueToConstant[T]): Tree =
-          Literal(Constant.fromValue(value))
-        try token match {
+        token match
           case INTLIT                         => lit(intFromDigits(digits, in.base))
           case LONGLIT                        => lit(longFromDigits(digits, in.base))
           case FLOATLIT                       => lit(floatFromDigits(digits))
@@ -1449,22 +1448,16 @@ object Parsers {
           case _                              =>
             syntaxErrorOrIncomplete(IllegalLiteral())
             lit(null)
-        }
-        catch {
-          case ex: FromDigitsException =>
-            syntaxErrorOrIncomplete(ex.getMessage.toMessage)
-            lit(null)
-        }
       }
 
       if (inStringInterpolation) {
         val t = in.token match {
           case STRINGLIT | STRINGPART =>
             val value = in.strVal.nn
-            atSpan(start, start, start + value.length) { Literal(Constant(value)) }
+            atSpan(start, start, start + value.length) { lit(value) }
           case _ =>
             syntaxErrorOrIncomplete(IllegalLiteral())
-            atSpan(start) { Literal(Constant(null)) }
+            atSpan(start) { lit(null) }
         }
         in.nextToken()
         t
@@ -1500,11 +1493,17 @@ object Parsers {
             atSpan(in.skipToken()) { SymbolLit(in.strVal.nn) }
         else if in.token == INTERPOLATIONID then
           interpolatedString(inPattern)
-        else {
-          val t = literalOf(in.token)
-          in.nextToken()
-          t
-        }
+        else
+          try
+            val t = literalOf(in.token)
+            in.nextToken()
+            t
+          catch case e: FromDigitsException =>
+            if e.isInstanceOf[NumberTooSmall] || e.isInstanceOf[NumberTooLarge] then
+              syntaxError(e.getMessage.toMessage)
+            else
+              syntaxErrorOrIncomplete(e.getMessage.toMessage)
+            lit(null)
       }
     }
 
