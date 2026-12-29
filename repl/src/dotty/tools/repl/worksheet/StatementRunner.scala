@@ -22,6 +22,7 @@ import dotty.tools.repl.State
 
 import java.io.ByteArrayOutputStream
 import java.io.InterruptedIOException
+import java.io.OutputStream
 import java.io.PrintStream
 import java.nio.channels.ClosedByInterruptException
 import java.nio.charset.StandardCharsets
@@ -137,9 +138,24 @@ private final class StatementRunner(startup: ReplStartup, screenWidth: Int):
     Option(rendering.myClassLoader).foreach(ReplBytecodeInstrumentation.setStopFlag(_, true))
 
 private object StatementRunner:
-  private def capturing[A](body: => A): (A, String) =
+  @volatile private var latest = new ByteArrayOutputStream
+
+  /** A pool thread keeps the `Console` of the statement that started it, and sessions share pool
+   *  threads. So what it prints after that statement has ended goes to the latest one of any session.
+   */
+  private final class Output(own: ByteArrayOutputStream) extends OutputStream:
+    @volatile var hasEnded = false
+    private def target = if hasEnded then latest else own
+    override def write(byte: Int): Unit = target.write(byte)
+    override def write(bytes: Array[Byte], offset: Int, length: Int): Unit =
+      target.write(bytes, offset, length)
+
+  def capturing[A](body: => A): (A, String) =
     val buffer = new ByteArrayOutputStream
-    val stream = new PrintStream(buffer, true, StandardCharsets.UTF_8)
+    latest = buffer
+    val output = new Output(buffer)
+    val stream = new PrintStream(output, true, StandardCharsets.UTF_8)
     val result = Console.withOut(stream)(Console.withErr(stream)(body))
     stream.flush()
+    output.hasEnded = true
     (result, buffer.toString(StandardCharsets.UTF_8))

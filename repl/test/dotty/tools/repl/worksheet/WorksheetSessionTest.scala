@@ -702,6 +702,30 @@ class WorksheetSessionTest extends WorksheetTest:
     checkDiagnostics(result)
     checkDetails(result, "answer: Int = 42\n// child-output")
 
+  @Test def capturesOutputFromPoolThreadsOfEarlierStatements(): Unit =
+    val text =
+      """import scala.concurrent.*
+        |import scala.concurrent.duration.*
+        |import ExecutionContext.Implicits.global
+        |Await.result(Future(println("one")), 30.seconds)
+        |Await.result(Future(println("two")), 30.seconds)
+        |""".stripMargin
+    val other = new WorksheetSession(ReplTest.defaultOptions)
+
+    try
+      for session <- List(driver, other) do
+        val result = session.evaluate("pool.worksheet.scala", text)
+        checkDiagnostics(result)
+        checkDetails(result, "// one", "// two")
+    finally other.shutdown()
+
+  @Test def keepsOutputOfAStatementWhileAnotherOneRuns(): Unit =
+    val (_, output) = StatementRunner.capturing:
+      val own = Console.out
+      StatementRunner.capturing(own.print("own"))
+
+    assertEquals("own", output)
+
   @Test def rebuildsASessionAfterACommandReplacesTheSameWorksheet(): Unit = withProperty: property =>
     val text = s"""System.setProperty("$property", "1")
                   |val value = 1
