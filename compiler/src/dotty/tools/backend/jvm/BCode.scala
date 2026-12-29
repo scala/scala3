@@ -16,8 +16,8 @@ final class BCode(knownBTypes: KnownBTypes, bTypeLoader: BTypeLoader, primitives
   private val mirrorBuilder = new impl.JMirrorBuilder()
 
   /** Generates a ClassNode for the given type definition. */
-  def genClassNode(typeDef: TypeDef)(using Context): ClassNode =
-    new impl.SyncAndTryBuilder().genPlainClass(typeDef)
+  def genClassNode(typeDef: TypeDef, lambdasMayChange: Boolean)(using Context): ClassNode =
+    new impl.SyncAndTryBuilder().genPlainClass(typeDef, lambdasMayChange)
 
   /** Generates a mirror ClassNode for the given type definition, if necessary. */
   def genMirrorClassNode(typeDef: TypeDef)(using Context): Option[ClassNode] =

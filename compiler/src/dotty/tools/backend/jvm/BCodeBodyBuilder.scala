@@ -1855,9 +1855,9 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
       else
         // altMetafactory required to be able to pass the flags and additional arguments if needed
         bc.invokedynamic(methodName, desc, bTypes.jliLambdaMetaFactoryAltMetafactoryHandle, bsmArgs)
-        // collect serializable lambdas
-        if isSerializable then
-          serializableLambdas ::= targetHandle
+        // collect serializable lambdas if needed
+        if isSerializable && serializableLambdas != null then
+          serializableLambdas = targetHandle :: serializableLambdas.nn
 
       generatedType
     }

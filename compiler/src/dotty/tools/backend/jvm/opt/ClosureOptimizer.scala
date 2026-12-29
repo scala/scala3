@@ -185,7 +185,7 @@ class ClosureOptimizer(byteCodeRepository: BCodeRepository, callGraph: Optimizer
           declClassBType              <- bTypesFromClassfile.classBTypeFromParsedClassfile(declClass)
           lambdaOwnerBType            <- bTypesFromClassfile.classBTypeFromParsedClassfile(lambdaBodyHandle.getOwner)
         } yield {
-          Inliner.memberIsAccessible(bodyMethodNode.access, declClassBType, lambdaOwnerBType, ownerClass)
+          GlobalOptimizer.memberIsAccessible(bodyMethodNode.access, declClassBType, lambdaOwnerBType, ownerClass)
         }
 
         def pos = callGraph.getCallsite(ownerMethod, invocation).map(_.callsitePosition).getOrElse(NoSourcePosition)
