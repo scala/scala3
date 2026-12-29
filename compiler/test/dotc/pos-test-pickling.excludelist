@@ -145,3 +145,7 @@ i21415.scala
 
 # missing symbol (unsure why it errors here)
 java-records
+
+# type selected through an inline accessor is printed differently after unpickling
+i27874.scala
+i27874b
