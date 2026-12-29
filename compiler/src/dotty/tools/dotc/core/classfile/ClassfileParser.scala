@@ -1276,14 +1276,14 @@ final class ClassfileParser(
 
         def failUnless(cond: Boolean) =
           assert(cond,
-            s"Unpickling ${classRoot.symbol.showLocated} from ${classRoot.symbol.source.path} is not allowed with -Yscala2-unpickler $allowed")
+            s"Unpickling ${classRoot.symbol.showLocated} from ${classRoot.symbol.associatedFile} is not allowed with -Yscala2-unpickler $allowed")
 
         if (allowed != "always") {
           failUnless(allowed != "never")
           val allowedList = allowed.split(java.io.File.pathSeparator).toList
-          val source = classRoot.symbol.source
-          // Using `.contains` isn't great, but it's good enough for a debug flag.
-          failUnless(!source.exists || allowedList.exists(path => source.path.contains(path)))
+          val file = classRoot.symbol.associatedFile
+          // Using `.toString.contains` isn't great, but it's good enough for a debug flag.
+          failUnless(file == null || allowedList.exists(path => file.toString.contains(path)))
         }
 
         val unpickler = new unpickleScala2.Scala2Unpickler(bytes, classfile, classRoot, moduleRoot)(ctx)
