@@ -97,21 +97,20 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
       mySuspendedMessages.getOrElseUpdate(warning.pos.source, mutable.LinkedHashSet.empty) += warning
 
     def nowarnAction(dia: Diagnostic): Action.Warning.type | Action.Verbose.type | Action.Silent.type =
-      mySuppressions.get(dia.pos.source) match
-      case Some(suppressions) =>
-        val matching = suppressions.iterator.filter(_.matches(dia))
-        if matching.hasNext then
-          val s = matching.next()
-          for other <- matching do
+      val candidates = dia.pos.inlinePosStack.flatMap: p =>
+        mySuppressions.get(p.source) match
+          case Some(suppressions) => suppressions.filter(_.matches(dia, p)).toList
+          case _ => Nil
+      candidates match
+        case first :: rest =>
+          for other <- rest do
             if !other.used then
               other.markSuperseded() // superseded unless marked used later
-          s.markUsed()
-          if s.verbose then Action.Verbose
+          first.markUsed()
+          if first.verbose then Action.Verbose
           else Action.Silent
-        else
+        case _ =>
           Action.Warning
-      case none =>
-        Action.Warning
 
     def registerNowarn(annotPos: SourcePosition, range: Span)(conf: String, pos: SrcPos)(using Context): Unit =
       var verbose = false
