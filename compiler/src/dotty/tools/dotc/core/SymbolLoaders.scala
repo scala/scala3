@@ -409,10 +409,10 @@ abstract class SymbolLoader extends LazyType { self =>
 
   private inline def profileCompletion[T](root: SymDenotation)(inline body: T)(using Context): T = {
     val sym = root.symbol
-    def associatedFileName = root.symbol.associatedFile match
-      case file: AbstractFile => Some(file.name)
-      case null => None
-    ctx.profiler.onCompletion(sym, associatedFileName)(body)
+    def sourceName =
+      val source = root.symbol.source
+      Option.when(source.exists)(source.name)
+    ctx.profiler.onCompletion(sym, sourceName)(body)
   }
 
   override def complete(root: SymDenotation)(using Context): Unit = profileCompletion(root) {

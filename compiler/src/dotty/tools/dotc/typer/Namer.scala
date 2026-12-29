@@ -153,7 +153,7 @@ class Namer { typer: Typer =>
       if (preExisting.isDefinedInCurrentRun || preExisting.lastKnownDenotation.is(Package))
           && (!preExisting.lastKnownDenotation.is(Private) || preExisting.owner.is(Package))
           && (!preExisting.lastKnownDenotation.isPackageObject
-              || preExisting.associatedFile != ctx.source.file)
+              || preExisting.source != ctx.source)
               // isDefinedInCurrentRun does not work correctly for package objects, because
               // package objects are updated to the new run earlier than normal classes, everytime
               // some member of the enclosing package is accessed. Therefore, we use another
@@ -378,7 +378,7 @@ class Namer { typer: Typer =>
         case d: PackageClassDenotation =>
           // Remove existing members coming from a previous compilation of this file,
           // they are obsolete.
-          d.unlinkFromFile(ctx.source.path)
+          d.unlinkFromFile(ctx.source)
         case _ =>
       }
       existing
@@ -430,7 +430,7 @@ class Namer { typer: Typer =>
         // Don't invalidate the module that `SymbolLoaders.enterToplevelsFromSource` entered for a class of this
         // sourcepath file. The synthetic companion is later fully resolved by its loader (see `SymbolLoader.complete`).
         val enteredFromThisSourcepathSource =
-          lateCompile && !member.isCompleted && member.symbol.associatedFile == ctx.compilationUnit.source.file
+          lateCompile && !member.isCompleted && member.symbol.source == ctx.compilationUnit.source
         if (member.isClass && !(member.is(Package)) && !enteredFromThisSourcepathSource) member.markAbsent()
       }
     xstats foreach {
@@ -1799,7 +1799,7 @@ class Namer { typer: Typer =>
             // The second condition avoids generating a useless message (See #22236 for more details)
             if pclazz.is(Final) && !(pclazz.is(Enum) && pclazz.isDerivedValueClass) then
               report.error(ExtendFinalClass(cls, pclazz), cls.srcPos)
-            else if pclazz.isEffectivelySealed && pclazz.associatedFile != cls.associatedFile then
+            else if pclazz.isEffectivelySealed && pclazz.source != cls.source then
               if pclazz.is(Sealed) && !pclazz.is(JavaDefined) then
                 report.error(UnableToExtendSealedClass(pclazz), cls.srcPos)
               else if sourceVersion.isAtLeast(future) then

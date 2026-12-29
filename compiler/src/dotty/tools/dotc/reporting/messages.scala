@@ -2183,8 +2183,8 @@ extends NamingMsg(AlreadyDefinedID):
   private def isCaptureConflict = addingCaptureSet || Feature.ccEnabled && conflicting.isDummyCaptureParam
   def msg(using Context) =
     def where: String =
-      if conflicting.effectiveOwner.is(Package) && conflicting.associatedFile != null then
-        i" in ${conflicting.associatedFile}"
+      if conflicting.effectiveOwner.is(Package) && conflicting.source.exists then
+        i" in ${conflicting.source.path}"
       else if conflicting.owner == owner then ""
       else i" in ${conflicting.owner}"
     def print(tpe: Type): String =
@@ -2236,11 +2236,11 @@ extends NamingMsg(AlreadyDefinedID):
 
 class PackageNameAlreadyDefined(pkg: Symbol)(using Context) extends NamingMsg(PackageNameAlreadyDefinedID) {
   def msg(using Context) =
-    def where = if pkg.associatedFile == null then "" else s" in ${pkg.associatedFile}"
+    def where = if pkg.source.exists then s" in ${pkg.source.path}" else ""
     i"""${pkg.name} is the name of $pkg$where.
         |It cannot be used at the same time as the name of a package."""
   def explain(using Context) =
-    def or = if pkg.associatedFile == null then "" else " or delete the containing class file"
+    def or = if pkg.source.exists then " or delete the containing class file" else ""
     i"""An ${hl("object")} or other toplevel definition cannot have the same name as an existing ${hl("package")}.
         |Rename either one of them$or."""
 }
@@ -2363,9 +2363,10 @@ extends ReferenceMsg(BadSymbolicReferenceID) {
   def msg(using Context) = {
     val denotationOwner = denot.owner
     val denotationName = ctx.fresh.setSetting(ctx.settings.YdebugNames, true).printer.nameString(denot.name)
+    // This has to use the original file, not the source, because this error happens in symbols defined in classfiles
     val file = denot.symbol.associatedFile
     val (location, src) =
-      if (file != null) (s" in $file", file.toString)
+      if (file != null) (s" in ${file.path}", file.path)
       else ("", "the signature")
 
     i"""Bad symbolic reference. A signature$location

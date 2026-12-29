@@ -100,7 +100,7 @@ private class QuoteCompiler extends Compiler:
               val source = SourceFile.virtual("<quoted.Expr>", "")
               val unitInfo = CompilationUnitInfo(source.file)
               result = Left(outputClassName.toString)
-              Some(CompilationUnit(source, tree, forceTrees = true, unitInfo))
+              Some(CompilationUnit(unitInfo, tree, forceTrees = true))
       }
 
     /** Get the literal value if this tree only contains a literal tree */

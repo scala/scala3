@@ -218,7 +218,7 @@ object NamerOps:
         constructorCompanionCompleter(cls),
         cls.privateWithin,
         cls.coord,
-        cls.compUnitInfo)
+        cls.compilationUnitInfo)
     companion.moduleClass.registerCompanion(cls)
     cls.registerCompanion(companion.moduleClass)
     companion

@@ -160,15 +160,11 @@ object CompilationUnit {
 
   class SuspendException extends Exception with NoStackTrace
 
-  /** Make a compilation unit for top class `clsd` with the contents of the `unpickled` tree */
-  def apply(clsd: ClassDenotation, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
-    val compilationUnitInfo = clsd.symbol.compilationUnitInfo.nn
-    val file = compilationUnitInfo.associatedFile
-    apply(SourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value)), unpickled, forceTrees, compilationUnitInfo)
-
-  /** Make a compilation unit, given picked bytes and unpickled tree */
-  def apply(source: SourceFile, unpickled: Tree, forceTrees: Boolean, info: CompilationUnitInfo)(using Context): CompilationUnit = {
+  /** Make a compilation unit for given `CompilationUnitInfo` with the contents of the `unpickled` tree */
+  def apply(info: CompilationUnitInfo, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
     assert(!unpickled.isEmpty, unpickled)
+    val file = info.associatedFile
+    val source = SourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value))
     val unit1 = new CompilationUnit(source, info)
     unit1.tpdTree = unpickled
     if (forceTrees) {
@@ -179,7 +175,6 @@ object CompilationUnit {
       unit1.hasMacroAnnotations = force.containsMacroAnnotation
     }
     unit1
-  }
 
   /** Create a compilation unit corresponding to an in-memory String.
    *  Used for `compiletime.testing.typeChecks`.

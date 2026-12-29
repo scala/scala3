@@ -277,51 +277,37 @@ object Symbols extends SymUtils {
      *  containing this symbol instead of the directly enclosing class.
      */
     def associatedFile(using Context): AbstractFile | Null =
-      val compUnitInfo = compilationUnitInfo
-      if compUnitInfo == null then null
-      else compUnitInfo.associatedFile
+      compilationUnitInfo.associatedFile
 
     /** The compilation unit info (associated file, tasty versions, ...).
      *  Note that the returned CompilationUnitInfo might be from the top-level class
      *  containing this symbol instead of the directly enclosing class.
      *  Overridden in ClassSymbol
      */
-    def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
+    def compilationUnitInfo(using Context): CompilationUnitInfo =
       lastDenot.topLevelClass.compilationUnitInfo
 
     /** The info of the TASTy from which this symbol was loaded, None if not applicable. */
     def tastyInfo(using Context): Option[TastyInfo] =
-      val compUnitInfo = compilationUnitInfo
-      if compUnitInfo == null then None
-      else compUnitInfo.tastyInfo
-
-    /** The class file from which this class was generated, null if not applicable. */
-    final def binaryFile(using Context): AbstractFile | Null = {
-      val file = associatedFile
-      if file != null && file.ext.isScalaBinary then file else null
-    }
+      compilationUnitInfo.tastyInfo
 
     /** A trap to avoid calling x.symbol on something that is already a symbol.
-     *  This would be expanded to `toDenot(x).symbol` which is guaraneteed to be
+     *  This would be expanded to `toDenot(x).symbol` which is guaranteed to be
      *  the same as `x`.
      *  With the given setup, all such calls will give implicit-not found errors
      */
     final def symbol(implicit ev: DontUseSymbolOnSymbol): Nothing = unsupported("symbol")
 
     final def source(using Context): SourceFile = {
-      def valid(src: SourceFile): SourceFile =
-        if (src.exists && !src.ext.isScalaBinary) src
-        else NoSource
-
       if (!denot.exists) NoSource
       else
-        valid(defTree.source) match {
+        defTree.source match {
           case NoSource =>
-            valid(denot.owner.source) match {
+            denot.owner.source match {
               case NoSource =>
                 this match {
-                  case cls: ClassSymbol      => valid(cls.sourceOfClass)
-                  case _ if denot.is(Module) => valid(denot.moduleClass.source)
+                  case cls: ClassSymbol      => cls.sourceOfClass
+                  case _ if denot.is(Module) => denot.moduleClass.source
                   case _ => NoSource
                 }
               case src => src
@@ -329,6 +315,13 @@ object Symbols extends SymUtils {
           case src => src
         }
     }
+
+    /** Whether this symbol is a stale symbol previously defined in the given source file */
+    final def wasDefinedInSource(source: SourceFile)(using Context): Boolean =
+      // We need to be careful to not force the denotation of `this` here,
+      // otherwise it will be brought forward to the current run.
+      val file = associatedFile
+      file != null && defRunId != ctx.runId && source.path == file.path
 
     /** A symbol related to `sym` that is defined in source code.
      *
@@ -687,7 +680,7 @@ object Symbols extends SymUtils {
   type TermSymbol = Symbol { type ThisName = TermName }
   type TypeSymbol = Symbol { type ThisName = TypeName }
 
-  class ClassSymbol private[Symbols] (coord: Coord, val compUnitInfo: CompilationUnitInfo | Null, id: Int, nestingLevel: Int)
+  class ClassSymbol private[Symbols] (coord: Coord, compUnitInfo: CompilationUnitInfo, id: Int, nestingLevel: Int)
     extends Symbol(coord, id, nestingLevel) {
 
     type ThisName = TypeName
@@ -747,24 +740,20 @@ object Symbols extends SymUtils {
     }
 
     /** The source or class file from which this class was generated, null if not applicable. */
-    override def compilationUnitInfo(using Context): CompilationUnitInfo | Null =
-      if compUnitInfo != null || this.is(Package) || this.owner.is(Package) then compUnitInfo
-      else super.compilationUnitInfo
+    override def compilationUnitInfo(using Context): CompilationUnitInfo =
+      compUnitInfo
 
     private var mySource: SourceFile = NoSource
 
     final def sourceOfClass(using Context): SourceFile = atPhaseNoLater(flattenPhase) {
       if !mySource.exists && !denot.is(Package) then
-        // this allows sources to be added in annotations after `sourceOfClass` is first called
         val file = associatedFile
         if file != null && !file.ext.isScalaBinary then
           mySource = ctx.getSource(file)
         else if !mySource.exists then
-          val compUnitInfo = compilationUnitInfo
-          if compUnitInfo != null then
-            compUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile) match
-              case Some(path) => mySource = ctx.getSource(path)
-              case _ =>
+          compilationUnitInfo.tastyInfo.flatMap(_.attributes.sourceFile) match
+            case Some(path) => mySource = ctx.getSource(path)
+            case _ =>
           if !mySource.exists then
             mySource = {
               denot.topLevelClass.unforcedAnnotation(defn.SourceFileAnnot) match
@@ -812,7 +801,7 @@ object Symbols extends SymUtils {
   end ClassSymbol
 
   @sharable object NoSymbol extends Symbol(NoCoord, 0, 0) {
-    override def compilationUnitInfo(using Context): CompilationUnitInfo | Null = CompilationUnitInfo(NoSource.file)
+    override def compilationUnitInfo(using Context): CompilationUnitInfo = CompilationUnitInfo(NoSource.file)
     override def recomputeDenot(lastd: SymDenotation)(using Context): SymDenotation = NoDenotation
   }
 
@@ -863,7 +852,8 @@ object Symbols extends SymUtils {
       coord: Coord = NoCoord,
       compUnitInfo: CompilationUnitInfo | Null = null)(using Context): ClassSymbol
   = {
-    val cls = new ClassSymbol(coord, compUnitInfo, ctx.base.nextSymId, ctx.nestingLevel)
+    val compUnitInfo1 = if compUnitInfo == null then owner.compilationUnitInfo else compUnitInfo
+    val cls = new ClassSymbol(coord, compUnitInfo1, ctx.base.nextSymId, ctx.nestingLevel)
     val denot = SymDenotation(cls, owner, name, flags, infoFn(cls), privateWithin)
     cls.denot = denot
     cls

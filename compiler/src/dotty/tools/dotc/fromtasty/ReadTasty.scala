@@ -54,7 +54,7 @@ class ReadTasty extends Phase {
                 else if attributes.isOutline && !ctx.settings.XallowOutlineFromTasty.value then
                   cannotUnpickle("it contains outline signatures and -Xallow-outline-from-tasty is not set.")
                 else
-                  val unit = CompilationUnit(cls, cls.rootTree, forceTrees = true)
+                  val unit = CompilationUnit(cls.compilationUnitInfo, cls.rootTree, forceTrees = true)
                   unit.pickled += (cls -> (() => unpickler.unpickler.bytes))
                   Some(unit)
               }
