@@ -54,12 +54,12 @@ jobs:
           check-latest: true
           java-version: 17
           cache: 'sbt'
-      - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
+      - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1.6.1
       - name: Generate The Website
         run: ./project/scripts/sbt scaladoc/generateScalaDocumentation
       - name: Generate GitHub App Token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ secrets.SCALA_APP_ID }}
           private-key: ${{ secrets.SCALA_APP_PRIVATE_KEY }}

@@ -35,7 +35,7 @@ jobs:
           check-latest: true
           java-version: 17
           cache: sbt
-      - uses: sbt/setup-sbt@95665340d6dfc3a033181b5434050fc8f64a0fa3 # v1.6.0
+      - uses: sbt/setup-sbt@9491e4c02f17d1c7117b88ca1d882a6eb61c1895 # v1.6.1
       - name: Ensure RPM build tooling
         run: command -v rpmbuild >/dev/null || (sudo apt-get update && sudo apt-get install -y rpm)
       - name: Extract Scala version
