@@ -2363,6 +2363,7 @@ extends ReferenceMsg(BadSymbolicReferenceID) {
   def msg(using Context) = {
     val denotationOwner = denot.owner
     val denotationName = ctx.fresh.setSetting(ctx.settings.YdebugNames, true).printer.nameString(denot.name)
+    // This has to use the original file, not the source, because this error happens in symbols defined in classfiles
     val file = denot.symbol.associatedFile
     val (location, src) =
       if (file != null) (s" in ${file.path}", file.path)
