@@ -4,6 +4,7 @@ package parsing
 
 import ast.untpd.*
 import util.SourceFile
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class OutlineParserTest extends DottyTest {
@@ -44,5 +45,33 @@ class OutlineParserTest extends DottyTest {
   @Test def `outline parser handles string interpolation with nested braces`: Unit = {
     val code = """val x = s"result: ${list.map { x => x + 1 }.mkString}""""
     parseOutline(code)
+  }
+
+  @Test def `outline parser handles default argument on its own line`: Unit = {
+    val code =
+      """|case class Sample(
+         |    first: Boolean = false,
+         |    second: String =
+         |      "unspecified",
+         |    third: Option[Int] = None,
+         |)
+         |""".stripMargin
+    parseOutline(code)
+    assertFalse(ctx.reporter.allErrors.map(_.message).mkString("\n"), ctx.reporter.hasErrors)
+  }
+
+  @Test def `outline parser handles nested indented default argument`: Unit = {
+    val code =
+      """|def sample(
+         |    first: Int =
+         |      if true then
+         |        1
+         |      else
+         |        2,
+         |    second: Int = 0,
+         |): Int = first + second
+         |""".stripMargin
+    parseOutline(code)
+    assertFalse(ctx.reporter.allErrors.map(_.message).mkString("\n"), ctx.reporter.hasErrors)
   }
 }
