@@ -45,13 +45,14 @@ private class InsertExpression(config: ExpressionCompilerConfig) extends Phase:
   override def phaseName: String = InsertExpression.name
   override def isCheckable: Boolean = false
 
-  private val (indexCheck, returnTypeCheck) = if config.oldSyntax
+  private def syntaxChecks(using Context) = if ctx.settings.oldSyntax.value
     then ("if (idx == -1) throw new NoSuchElementException(name)", """if (returnTypeName == "void") { () } else { res }""")
     else ("if idx == -1 then throw new NoSuchElementException(name)", """if returnTypeName == "void" then () else res""")
 
   // TODO move reflection methods (callMethod, getField, etc) to scala3-library
   // under scala.runtime (or scala.debug?) to avoid recompiling them again and again
-  private val expressionClassSource =
+  private def expressionClassSource(using Context) =
+    val (indexCheck, returnTypeCheck) = syntaxChecks
     s"""|class ${config.expressionClassName}(thisObject: Any, names: Array[String], values: Array[Any]) {
         |  import java.lang.reflect.InvocationTargetException
         |  val classLoader = getClass.getClassLoader
