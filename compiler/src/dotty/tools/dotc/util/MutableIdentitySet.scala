@@ -182,6 +182,14 @@ final class MutableIdentitySet[E <: AnyRef] extends MutableSet[E]:
       i += 1
     true
 
+  def exists(p: E => Boolean): Boolean =
+    var i = 0
+    while i < end do
+      val e = elems(i)
+      if e != null && p(e.asInstanceOf[E]) then return true
+      i += 1
+    false
+
   def foldLeft[A](z: A)(f: (A, E) => A): A =
     var acc = z
     foreach(e => acc = f(acc, e))

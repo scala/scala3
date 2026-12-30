@@ -8,15 +8,6 @@
    |                      ^
    |                      Reference `A.this.f` is not included in the allowed capture set {test.Console}
    |                      of the enclosing class C in class A.
--- [E223] CaptureChecking Error: tests/neg-custom-args/captures/class-uses.scala:33:6 ----------------------------------
-33 |      Console.println("") // error
-   |      ^^^^^^^
-   |      Reference `test.Console` is not included in the allowed capture set {}
-   |      of the enclosing class B in class A0.
-   |
-   |      External uses should be declared explicitly with a uses clause in class B:
-   |
-   |          uses test.Console
 -- [E223] CaptureChecking Error: tests/neg-custom-args/captures/class-uses.scala:43:6 ----------------------------------
 43 |      Console.println("") // error
    |      ^^^^^^^

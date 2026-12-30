@@ -8,7 +8,7 @@ class Ref extends Mutable:
 
 class Counter:
   private val count: Ref^ = Ref()
-  val incr = () =>
+  val incr = () => // error
     count.put(count.get + 1)
   val decr: () ->{this} Unit = () =>
     count.put(count.get - 1)

@@ -1,0 +1,4 @@
+-- Error: tests/neg-custom-args/captures/toplevel-var.scala:9:4 --------------------------------------------------------
+9 |var y: File^ = File() // error
+  |    ^
+  |    toplevel variable `y` with `any` in its type needs to be put in an object

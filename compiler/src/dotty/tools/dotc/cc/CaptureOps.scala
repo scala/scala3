@@ -856,8 +856,10 @@ extension (sym: Symbol) {
       // too annoying. This is a hole since a default getter's result type
       // might leak into a type variable.
 
-  /** If `sym` is a method or a non-static inner class, a capture set
+  /** If `sym` is a method or class, a capture set
    *  representing the captured references of the environment associated with `sym`.
+   *  Package classes and toplevel classes and constructors that are not exempted
+   *  get the empty use set, unless a use set is given explicitly.
    */
   def useSet(using Context): CaptureSet =
     ccState.useSetCache.getOrElseUpdate(sym,
@@ -872,10 +874,9 @@ extension (sym: Symbol) {
             CaptureSet.empty
         case _ =>
           if sym.is(Package)
-            || (sym.isClass || sym.isConstructor) && !sym.isExemptFromExplicitChecks
-            // If `sym` does not have a `uses` clause, set its capture set to the empty set,
-            // unless it is local to the current compilation unit.
-            // For local classes and constructors we infer their use set.
+            || (sym.isClass || sym.isConstructor)
+                && sym.enclosingClass.owner.is(Package)
+                && !sym.isExemptFromExplicitChecks
           then CaptureSet.empty
           else CaptureSet.Var(sym, nestedOK = false)
     )
@@ -935,6 +936,19 @@ extension (sym: Symbol) {
 extension (clss: List[ClassSymbol])
   def commonAncestor(using Context): Symbol =
     if clss.isEmpty then NoSymbol else clss.reduce(greatestClassifier)
+
+/** Combine @retains annotation `ann` with the `@retains` annotation in
+ *  annots, or append it if annots does not contain a `@retains` annotation.
+ */
+extension (annots: List[Annotation])
+  def addRetains(retainsAnnot: RetainingAnnotation)(using Context) =
+    val combinedAnnots = annots.mapConserve:
+      case ann: cc.RetainingAnnotation if ann.symbol == defn.RetainsAnnot =>
+        cc.RetainingAnnotation(defn.RetainsAnnot,
+          OrType(ann.retainedType, retainsAnnot.retainedType, soft = false))
+      case ann => ann
+    if combinedAnnots ne annots then combinedAnnots
+    else combinedAnnots :+ retainsAnnot
 
 /** A prototype that indicates selection */
 class PathSelectionProto(val selector: Symbol, val pt: Type, val tree: Tree) extends typer.ProtoTypes.WildcardSelectionProto

@@ -14,7 +14,7 @@ def foo2() = // error: separation failure
 
 class Struct:
   private val r: Ref^ = Ref()
-  val getter = () => r.get
-  val setter = (x: Int) => r.set(x)
+  val getter = () => r.get // error
+  val setter = (x: Int) => r.set(x) // error
 
 def bar() = Struct()  // ok

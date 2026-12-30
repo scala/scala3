@@ -269,7 +269,7 @@ def test(): Unit =
 //}
 ```
 
-A `uses` clause must be given if a class that is visible in other compilation units captures external capabilities. This is to support separate compilation where we need to know the capture set of `C(...)` without analyzing the internals of `C`.
+A `uses` clause must be given if a top-level class or object that is visible in other compilation units captures external capabilities, either directly or through classes nested in it. This is to support separate compilation where we need to know the capture set of `C(...)` without analyzing the internals of `C`. Nested classes do not need a `uses` clause of their own; their capture sets are inferred and recorded for use in other compilation units.
 
 If `C` extends `Capability` then we always add an `any` to the capture set of `new C`.
 
@@ -302,9 +302,23 @@ val c = C() // `c` has type `C^`
 //}
 ```
 
-If a class `C` with fields that capture `any` is visible in other compilation units,
-it must extend `Capability`. This makes sure we add the proper capture set to `new C`
-under separate compilation without having to scan its fields.
+The same holds for objects: an object with fields that capture `any` is itself a capability, so other
+top-level classes and objects that refer to it need to mention it in a `uses` clause.
+
+Top-level definitions follow a slightly different rule, since they are not members of an object that
+could be named in a `uses` clause. A top-level `val` that captures `any` is a capability by itself and
+can be mentioned in `uses` clauses. A top-level `var` that captures `any` is not allowed if it is
+visible in other compilation units; it needs to be put in an object instead.
+
+```scala sc:nocompile
+package p
+
+val out: File^ = File()   // ok, classes using it declare `uses out`
+var cur: File^ = File()   // error: needs to be put in an object
+
+object State:
+  var cur: File^ = File() // ok, classes using it declare `uses State`
+```
 
 
 ## Captures due to Class Initialization
@@ -354,7 +368,7 @@ def test(): Unit =
   ()
 //}
 ```
-A `uses` clause must be given if a class that is visible in other compilation units accesses capabilities during initialization. Like for regular `uses` clauses, this is to support separate compilation where we need to know the use set of a class instance creation without analyzing the internals of the class.
+A `uses` clause must be given if a top-level class or object that is visible in other compilation units accesses capabilities during initialization. Like for regular `uses` clauses, this is to support separate compilation where we need to know the use set of a class instance creation without analyzing the internals of the class.
 
 **Syntax**
 
