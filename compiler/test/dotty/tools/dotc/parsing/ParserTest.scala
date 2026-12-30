@@ -11,8 +11,6 @@ import scala.collection.mutable.ListBuffer
 
 class ParserTest extends DottyTest {
 
-  def parse(name: String): Tree = parse(File.getOnDisk(name).get)
-
   var parsed = 0
   val parsedTrees = new ListBuffer[Tree]
 
@@ -21,8 +19,6 @@ class ParserTest extends DottyTest {
     parsedTrees.clear()
   }
 
-  def parse(file: File): Tree = parseSource(SourceFile(file, FileContainer.workingDirectory(), Codec.UTF8))
-
   private def parseSource(source: SourceFile): Tree = {
     //println("***** parsing " + source.file)
     val parser = new Parser(source)
@@ -30,15 +26,6 @@ class ParserTest extends DottyTest {
     parsed += 1
     parsedTrees += tree
     tree
-  }
-
-  def parseDir(path: String): Unit = parseDir(FileContainer.getOnDisk(path).get)
-
-  def parseDir(dir: FileContainer): Unit = {
-    for e <- dir.entries do
-      e match
-        case f: File => if f.extension.isScala then parse(f)
-        case fc: FileContainer => parseDir(fc)
   }
 
   def parseText(code: String): Tree = parseSource(SourceFile.virtual("<code>", code))

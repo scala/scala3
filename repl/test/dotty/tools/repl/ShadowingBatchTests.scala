@@ -24,15 +24,9 @@ class ShadowingBatchTests extends ErrorMessagesTest:
 
   override def initializeCtx(ictx: FreshContext) = inContext(ictx) {
     super.initializeCtx(ictx)
-<<<<<<< HEAD
     val settings = ictx.settings; import settings.*
-    ictx.setSetting(outputDir, new PlainDirectory(dir))
-    ictx.setSetting(classpath, classpath.value + File.pathSeparator + dir.jpath.toAbsolutePath)
-=======
-    val settings = ictx.settings; import settings._
     ictx.setSetting(outputDir, dir)
     ictx.setSetting(classpath, classpath.value + ClassPath.pathSeparator + dir.path)
->>>>>>> 88fb9e4482 (New IO layer)
   }
 
   @Test def io =

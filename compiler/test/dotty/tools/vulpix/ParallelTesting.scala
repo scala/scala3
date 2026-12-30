@@ -23,6 +23,7 @@ import dotc.reporting.Diagnostic
 import dotc.util.{NoSourcePosition, SourceFile, SourcePosition, Spans}
 import dotty.tools.nio.*
 import dotty.tools.dotc.classpath.ClassPath
+import dotty.tools.dotc.config.ScalaSettings
 
 /** A parallel testing suite whose goal is to integrate nicely with JUnit
  *
@@ -613,7 +614,11 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
             val lineNum = line.nn.toInt
             val columnNum = column.nn.toInt
             val file = File.getOnDisk(filePath.nn).get
-            val sourceFile = SourceFile(file, FileContainer.workingDirectory(), Codec.UTF8)
+            val contextBase = new ContextBase {}
+            given Context = contextBase.initialCtx.fresh
+              .setSetting(ScalaSettings.sourceroot, FileContainer.workingDirectory())
+              .setSetting(ScalaSettings.encoding, Codec.UTF8.name)
+            val sourceFile = SourceFile.fromFile(file)
             val offset = sourceFile.lineToOffset(lineNum - 1) + columnNum - 1
             val span = Spans.Span(offset)
             val sourcePos = SourcePosition(sourceFile, span)

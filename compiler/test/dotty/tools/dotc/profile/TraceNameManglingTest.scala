@@ -1,11 +1,12 @@
 package dotty.tools.dotc.profile
 
 import org.junit.*
-
 import dotty.tools.DottyTest
+import dotty.tools.dotc.CompilationUnit
 import dotty.tools.dotc.util.SourceFile
 import dotty.tools.dotc.core.Contexts.FreshContext
 import dotty.tools.nio.*
+
 import java.util.Locale
 import scala.io.Codec
 
