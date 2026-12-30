@@ -183,12 +183,6 @@ object CompilationUnit {
   def apply(file: File)(using Context): CompilationUnit =
     new CompilationUnit(ctx.getSource(file), CompilationUnitInfo(file))
 
-  /** Create a compilation unit corresponding to `source`.
-   */
-  def apply(source: SourceFile)(using Context): CompilationUnit =
-    val info = if source.exists then CompilationUnitInfo(source.file) else CompilationUnitInfo(null)
-    new CompilationUnit(source, info)
-
   /** Creates a fresh compilation unit based on the given one. */
   def apply(other: CompilationUnit): CompilationUnit =
     new CompilationUnit(other.source, other.info)

@@ -325,8 +325,6 @@ object Contexts {
         if ctx1 == null then
           util.Stats.record("Context.withSource.new")
           val ctx2 = fresh.setSource(source)
-          if ctx2.compilationUnit eq NoCompilationUnit then
-            ctx2.setCompilationUnit(CompilationUnit(source))
           ctx1 = ctx2
           related = related.nn.updated(source, ctx2)
         ctx1

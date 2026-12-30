@@ -68,12 +68,12 @@ public class CompilerBridgeDriver extends Driver {
   }
 
   private static VirtualFile asVirtualFile(SourceFile sourceFile, DelegatingReporter reporter,
-      HashMap<File, VirtualFile> lookup) {
-    return lookup.computeIfAbsent(sourceFile.file(), path -> {
+      HashMap<String, VirtualFile> lookup) {
+    return lookup.computeIfAbsent(sourceFile.path(), path -> {
       reportMissingFile(reporter, sourceFile);
-      var pathBasedFile = sourceFile.jfile();
-      if (pathBasedFile.isPresent())
-        return new FallbackPathBasedFile(sourceFile, pathBasedFile.get().toPath());
+      var pathBasedFile = File.getOnDisk(sourceFile.path());
+      if (pathBasedFile.isDefined())
+        return new FallbackPathBasedFile(sourceFile, java.nio.file.Path.of(pathBasedFile.get().path()));
       else
         return new FallbackVirtualFile(sourceFile);
     });
@@ -97,13 +97,13 @@ public class CompilerBridgeDriver extends Driver {
     Arrays.sort(sortedSources, (x0, x1) -> x0.id().compareTo(x1.id()));
 
     ListBuffer<File> sourcesBuffer = new ListBuffer<>();
-    HashMap<File, VirtualFile> lookup = new HashMap<>(sources.length, 0.25f);
+    HashMap<String, VirtualFile> lookup = new HashMap<>(sources.length, 0.25f);
 
     for (int i = 0; i < sources.length; i++) {
       VirtualFile source = sortedSources[i];
       File dottyFile = asDottyFile(source);
       sourcesBuffer.append(dottyFile);
-      lookup.put(dottyFile, source);
+      lookup.put(dottyFile.path(), source);
     }
 
     DelegatingReporter reporter = new DelegatingReporter(delegate, sourceFile -> {
@@ -112,7 +112,7 @@ public class CompilerBridgeDriver extends Driver {
 
       // Zinc will use the output of this function to possibly lookup a mapped virtual file,
       // e.g. convert `${ROOT}/Foo.scala` to `/path/to/Foo.scala` if it exists in the lookup map.
-      VirtualFile vf = lookup.get(sourceFile.file());
+      VirtualFile vf = lookup.get(sourceFile.path());
       if (vf != null)
         return vf.id();
       else

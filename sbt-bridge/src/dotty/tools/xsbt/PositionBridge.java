@@ -89,7 +89,9 @@ public class PositionBridge implements Position {
   @Override
   public Optional<File> sourceFile() {
     if (!src.exists()) return Optional.empty();
-    return src.jfile();
+    var file = new File(src.path());
+    if (file.exists()) return Optional.of(file);
+    return Optional.empty();
   }
 
   @Override

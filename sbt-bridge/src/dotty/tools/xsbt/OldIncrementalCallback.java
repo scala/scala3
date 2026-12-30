@@ -1,8 +1,6 @@
 package dotty.tools.xsbt;
 
 import dotty.tools.dotc.util.SourceFile;
-import java.util.function.Function;
-import java.util.Optional;
 
 import java.io.File;
 
@@ -16,9 +14,9 @@ public final class OldIncrementalCallback implements dotty.tools.dotc.sbt.interf
   }
 
   private static File asJavaFile(SourceFile sourceFile) {
-    var jfile = sourceFile.jfile();
-    if (jfile.isPresent()) return jfile.get();
-    throw new IllegalArgumentException("SourceFile " + sourceFile + " is not backed by a java.io.File");
+    var jfile = new File(sourceFile.path());
+    if (jfile.exists()) return jfile;
+    throw new IllegalArgumentException("SourceFile " + sourceFile.path() + " does not exist on disk");
   }
 
   @SuppressWarnings("deprecation")
