@@ -476,12 +476,13 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic {
      *
      * @param sym        The symbol for which to generate a signature.
      * @param descriptor The descriptor of the symbol; the signature is unnecessary if they are equal.
+     * @param interfaces If `sym` is a class, the interfaces it directly implements in the class file.
      * @return The generic signature of `sym` before erasure, as specified in the Java Virtual
      *         Machine Specification, §4.3.4, or `null` if `sym` doesn't need a generic signature.
      *
      * @see    https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html#jvms-4.3.4
      */
-    def getGenericSignature(sym: Symbol, descriptor: String | Null)(using Context): String | Null = {
+    def getGenericSignature(sym: Symbol, descriptor: String | Null, interfaces: List[ClassSymbol] = Nil)(using Context): String | Null = {
       // Finding the member's type is nontrivial because of erasure and how it interacts with other phases.
       def computeMemberType(): Type = atPhase(erasurePhase) {
         // Mixins are resolved _after_ erasure, so we cannot simply ask for "the information before erasure" for these,
@@ -517,19 +518,19 @@ trait BCodeHelpers(val bTypeLoader: BTypeLoader) extends BCodeIdiomatic {
 
       if ctx.base.settings.XnoGenericSig.value then null
       else
-        val genSig = getGenericSignatureHelper(sym, computeMemberType())
+        val genSig = getGenericSignatureHelper(sym, computeMemberType(), interfaces)
         if genSig == null || (descriptor != null && descriptor.contentEquals(genSig)) then null
         else genSig.toString
     }
 
-    private def getGenericSignatureHelper(sym: Symbol, memberTpe: Type)(using Context): java.lang.StringBuilder | Null = {
+    private def getGenericSignatureHelper(sym: Symbol, memberTpe: Type, interfaces: List[ClassSymbol] = Nil)(using Context): java.lang.StringBuilder | Null = {
       // We must ensure all classes used in generic signatures are known to the loader so they can later be resolved
       // if necessary; and to do so, we must have a context with flattened names, because the callback is called with an erasure-time context.
       // The one exception is `scala.Array`, which can end up in a signature like `class C extends T[Array]` with `trait T[C[_]]`.
       val loadingCtx = ctx
       val jsOpt = GenericSignatures.javaSig(sym, memberTpe, c => {
         if c != defn.ArrayClass then bTypeLoader.classBTypeFromSymbol(c)(using loadingCtx)
-      })
+      }, interfaces)
       if (jsOpt != null && ctx.settings.XverifySignatures.value) {
         verifySignature(sym, jsOpt.toString)
       }
