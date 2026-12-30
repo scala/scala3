@@ -560,11 +560,12 @@ class Pickler extends Phase {
     val resolveCheck = ctx.settings.YtestPicklerCheck.value
     val unpicklers =
       for ((cls, (unit, bytes)) <- pickledBytes) yield {
-        val unpickler = new DottyUnpickler(bytes, unit.source.file, isBestEffortTasty = false)
+        val associatedFile = unit.info.associatedFile
+        val unpickler = new DottyUnpickler(bytes, associatedFile, isBestEffortTasty = false)
         unpickler.enter(roots = Set.empty)
         val optCheck =
-          if resolveCheck && unit.source.file != null then
-            unit.source.file.parent.getFile(s"${cls.name.mangledString}.tastycheck")
+          if resolveCheck && associatedFile != null then
+            associatedFile.parent.getFile(s"${cls.name.mangledString}.tastycheck")
           else None
         cls -> (unit, unpickler, optCheck)
       }
