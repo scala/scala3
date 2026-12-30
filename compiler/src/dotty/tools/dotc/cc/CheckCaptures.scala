@@ -2565,9 +2565,9 @@ class CheckCaptures extends Recheck, SymTransformer:
         traverseChildren(t)
     end checkOverrides
 
-    /** Collect use sets, result types and self types inferred by capture checking
-     *  in the maps `inferredRetains` and `inferredType` of CCState, to be consulted
-     *  during pickling.
+    /** Record use sets (as `@retains` annotations on class/constructor denotations)
+     *  and collect inferred result types and self types in `inferredType`, to be
+     *  installed onto the original tree and symbol denotations by `copyInferred`.
      */
     object rememberInferred extends TreeTraverser:
 
