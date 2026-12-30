@@ -88,10 +88,9 @@ class ReplCompiler extends Compiler:
     assert(!parsed.trees.isEmpty)
 
     given Context = state.context
-    val unit = ReplCompilationUnit(ctx.source, ctx.compilationUnit.info).tap { unit =>
-      unit.untpdTree = packaged(parsed.trees)
-      unit.untpdTree.putAttachment(ReplCompiler.ReplState, state)
-    }
+    val unit = ReplCompilationUnit(ctx.compilationUnit)
+    unit.untpdTree = packaged(parsed.trees)
+    unit.untpdTree.putAttachment(ReplCompiler.ReplState, state)
     ctx.run.nn.compileUnits(unit :: Nil)
     if printSummary then ctx.run.nn.printSummary()
 
@@ -318,7 +317,7 @@ object ReplCompiler:
       .length
 end ReplCompiler
 
-class ReplCompilationUnit(source: SourceFile, info: CompilationUnitInfo) extends CompilationUnit(source, info):
+class ReplCompilationUnit(other: CompilationUnit) extends CompilationUnit(other.source, other.info):
   override def isSuspendable: Boolean = false
 
 /** A placeholder phase that receives parse trees.

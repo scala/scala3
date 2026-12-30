@@ -20,7 +20,7 @@ import transform.MacroAnnotations.isMacroAnnotation
 import dotty.tools.nio.*
 import scala.io.Codec
 
-class CompilationUnit protected (val source: SourceFile, val info: CompilationUnitInfo | Null) {
+class CompilationUnit protected (val source: SourceFile, val info: CompilationUnitInfo) {
 
   override def toString: String = source.toString
 
@@ -36,12 +36,7 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
   /** Is this the compilation unit of a Java file, or TASTy derived from a Java file */
   def typedAsJava: Boolean =
     val ext = source.extension
-    ext.isJava || ext.isTasty && tastyInfo.exists(_.attributes.isJava)
-
-  def tastyInfo: Option[TastyInfo] =
-    val local = info
-    if local == null then None else local.tastyInfo
-
+    ext.isJava || ext.isTasty && info.tastyInfo.exists(_.attributes.isJava)
 
   /** The source version for this unit, as determined by a language import */
   var sourceVersion: Option[SourceVersion] = None
@@ -147,7 +142,7 @@ class CompilationUnit protected (val source: SourceFile, val info: CompilationUn
     myAssignmentSpans.nn
 }
 
-@sharable object NoCompilationUnit extends CompilationUnit(NoSourceFile, info = null) {
+@sharable object NoCompilationUnit extends CompilationUnit(NoSourceFile, CompilationUnitInfo(null)) {
 
   override def isJava: Boolean = false
 
@@ -181,7 +176,7 @@ object CompilationUnit {
    */
   def apply(path: String, source: String, maybeIncomplete: Boolean = false): CompilationUnit =
     val src = SourceFile.virtual(path, source, maybeIncomplete)
-    new CompilationUnit(src, null)
+    new CompilationUnit(src, CompilationUnitInfo(null))
 
   /** Create a compilation unit corresponding to `file`.
    */
@@ -191,7 +186,7 @@ object CompilationUnit {
   /** Create a compilation unit corresponding to `source`.
    */
   def apply(source: SourceFile)(using Context): CompilationUnit =
-    val info = if source.exists then CompilationUnitInfo(source.file) else null
+    val info = if source.exists then CompilationUnitInfo(source.file) else CompilationUnitInfo(null)
     new CompilationUnit(source, info)
 
   /** Creates a fresh compilation unit based on the given one. */

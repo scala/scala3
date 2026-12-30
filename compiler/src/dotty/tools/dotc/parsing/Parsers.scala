@@ -100,7 +100,7 @@ object Parsers {
   def unimplementedExpr(using Context): Select =
     Select(scalaDot(nme.Predef), nme.???)
 
-  abstract class ParserCommon(val source: SourceFile)(using Context) {
+  abstract class ParserCommon(source: SourceFile)(using Context) {
 
     val in: ScannerCommon
 

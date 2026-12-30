@@ -122,9 +122,8 @@ class ExtractAPI extends Phase {
 
   protected def run(using Context): Unit = {
     val unit = ctx.compilationUnit
-    val sourceFile = unit.source
     ctx.withIncCallback: cb =>
-      cb.startSource(sourceFile)
+      cb.startSource(unit.source)
 
     val nonLocalClassSymbols = ctx.property(NonLocalClassSymbolsInCurrentUnits).get
     val apiTraverser = ExtractAPICollector(nonLocalClassSymbols)
@@ -133,14 +132,15 @@ class ExtractAPI extends Phase {
 
     if (ctx.settings.YdumpSbtInc.value) {
       // Append to existing file that should have been created by ExtractDependencies
-      assert(sourceFile.file != null, s"unexpected null file for $sourceFile")
-      sourceFile.file.getOrCreateSiblingWithExtension("inc").writeLines(classes.map(c => DefaultShowAPI(c)), Codec.UTF8, append = true)
+      val file = unit.info.associatedFile
+      assert(file != null, s"unexpected null file for ${unit.source.path}")
+      file.getOrCreateSiblingWithExtension("inc").writeLines(classes.map(c => DefaultShowAPI(c)), Codec.UTF8, append = true)
     }
 
     ctx.withIncCallback: cb =>
       if !ctx.compilationUnit.suspendedAtInliningPhase then // already registered before this unit was suspended
-        classes.foreach(cb.api(sourceFile, _))
-        mainClasses.foreach(cb.mainClass(sourceFile, _))
+        classes.foreach(cb.api(unit.source, _))
+        mainClasses.foreach(cb.mainClass(unit.source, _))
   }
 }
 

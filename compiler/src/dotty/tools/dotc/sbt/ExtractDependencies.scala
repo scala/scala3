@@ -586,7 +586,7 @@ class DependencyRecorder {
 
   /** Write the dependencies to a `.inc` file next to the source, for `-Ydump-sbt-inc`. */
   private def dumpInc()(using Context): Unit =
-    val file = ctx.compilationUnit.source.file
+    val file = ctx.compilationUnit.info.associatedFile
     if file != null then
       val sortedDeps = _foundDeps.iterator.map { case (clazz, found) => (clazz.toString, found) }.toList.sortBy(_._1)
       val lines = new mutable.ArrayBuffer[String]()
