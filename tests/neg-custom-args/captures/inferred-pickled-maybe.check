@@ -1,0 +1,50 @@
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/inferred-pickled-maybe/B_2.scala:15:21 -------------------
+15 |  val _: File^{} = h.cov // error
+   |                   ^^^^^
+   |                   Found:    p.File^{h.cov.rd}
+   |                   Required: p.File^{}
+   |
+   |                   Note that capability `h.cov.rd` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/inferred-pickled-maybe/B_2.scala:17:21 -------------------
+17 |  val _: File^{} = h.inv // error
+   |                   ^^^^^
+   |                   Found:    p.File^{h.a.rd}
+   |                   Required: p.File^{}
+   |
+   |                   Note that capability `h.a.rd` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/inferred-pickled-maybe/B_2.scala:20:32 -------------------
+20 |  val escaped: File = withFile: a => // error
+   |                                ^
+   |Capability `f` outlives its scope: it leaks into outer capture set 's1 which is owned by value escaped.
+   |The leakage occurred when trying to match the following types:
+   |
+   |Found:    (a: p.File^) ->'s2 p.File^{a}
+   |Required: (f: p.File^) => p.File^'s1
+   |
+   |where:    => refers to a root capability created in value escaped when checking argument to parameter op of method withFile
+   |          ^  refers to the root capability caps.any
+   |
+21 |    val h = new MaybeHost(a)
+22 |    h.cov
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/inferred-pickled-maybe/B_2.scala:26:32 -------------------
+26 |  val escaped: File = withFile: a => // error
+   |                                ^
+   |Capability `f` outlives its scope: it leaks into outer capture set 's3 which is owned by value escaped.
+   |The leakage occurred when trying to match the following types:
+   |
+   |Found:    (a: p.File^) ->'s4 p.File^{a}
+   |Required: (f: p.File^) => p.File^'s3
+   |
+   |where:    => refers to a root capability created in value escaped when checking argument to parameter op of method withFile
+   |          ^  refers to the root capability caps.any
+   |
+27 |    val h = new MaybeHost(a)
+28 |    h.inv
+   |
+   | longer explanation available when compiling with `-explain`

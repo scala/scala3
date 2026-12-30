@@ -2634,7 +2634,9 @@ class CheckCaptures extends Recheck, SymTransformer:
        *   - rebuild `RefinedFunctionOf` into standard function types,
        *   - map function-bound `ResultCap`s to `caps.fresh`,
        *   - drop refinements of private parameter accessors (reporting an error if
-       *     non-trivial in a non-covariant position), and
+       *     non-trivial in a non-covariant position),
+       *   - eliminate unpicklable `Maybe(u)` capabilities (widening for non-contravariant
+       *     positions and dropping contravariantly), and
        *   - reject foreign `LocalCap`s in invariant positions (including mutable `var`s).
        *
        *  @param sym       the definition (`val`, `var`, or `def`) whose inferred type is being
@@ -2708,6 +2710,9 @@ class CheckCaptures extends Recheck, SymTransformer:
             if !isOwnCap(c) then
               fail(i"contains unpicklable capability ${c.showAsCapability} in an invariant position")
             c
+          case Maybe(u) =>
+            if variance >= 0 then mapCapability(u)
+            else (CaptureSet.empty, true)
           case c: DerivedCapability => super.mapCapability(c)
           case _ => c
 
