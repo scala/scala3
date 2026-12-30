@@ -1,0 +1,25 @@
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/inferred-aux-constr-uses/B_2.scala:13:30 -----------------
+13 |  val badAux: () -> o.Inner = () => new o.Inner() // error
+   |                              ^^^^^^^^^^^^^^^^^^^
+   |                              Found:    () ->{o.c} o.Inner
+   |                              Required: () -> o.Inner
+   |
+   |                              Note that capability `o.c` cannot flow into capture set {}.
+   |
+   | longer explanation available when compiling with `-explain`
+-- [E007] Type Mismatch Error: tests/neg-custom-args/captures/inferred-aux-constr-uses/B_2.scala:18:40 -----------------
+18 |  val escaped: () -> Any = withConsole: c => // error
+   |                                        ^
+   |Capability `c` outlives its scope: it leaks into outer capture set 's1 which is owned by value escaped.
+   |The leakage occurred when trying to match the following types:
+   |
+   |Found:    (c: p.Console^) ->'s2 () ->{c} Any
+   |Required: (c: p.Console^) => () ->'s1 Any
+   |
+   |where:    => refers to a root capability created in value escaped when checking argument to parameter op of method withConsole
+   |          ^  refers to the root capability caps.any
+   |
+19 |    val o = new Outer(c)
+20 |    () => new o.Inner()
+   |
+   | longer explanation available when compiling with `-explain`

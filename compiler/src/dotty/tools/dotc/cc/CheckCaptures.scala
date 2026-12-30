@@ -2757,6 +2757,10 @@ class CheckCaptures extends Recheck, SymTransformer:
             rememberSelfType(tree.symbol.asClass, impl)
           case tree: ValOrDefDef =>
             val sym = tree.symbol
+            // Primary constructors are handled above via `impl.constr`; auxiliary
+            // constructors of nested classes also have inferred use sets to pickle.
+            if sym.isConstructor && !sym.isPrimaryConstructor && !sym.isLocalToCompilationUnit then
+              rememberUseSet(tree)
             tree.tpt match
               case tpt: InferredTypeTree
               if tpt.hasNuType // Remember newly inferred (result-) type, provided ...
