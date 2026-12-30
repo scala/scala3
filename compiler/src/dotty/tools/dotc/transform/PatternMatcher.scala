@@ -118,24 +118,13 @@ object PatternMatcher {
       val tpe = tree.tpe.widenDealias
       if tpe.isNamedTupleType then tree.cast(tpe.stripNamedTuple) else tree
 
-    /** The plan `let x = rhs in body(x)` where `x` is a fresh variable if needed */
+    /** The plan `let x = rhs in body(x)` where `x` is a fresh variable */
     private def letAbstract(rhs0: Tree, tpe: Type = NoType)(body: Symbol => Plan): Plan = {
-      def fresh = {
-        val rhs = dropNamedTuple(rhs0)
-        val declTpe = if tpe.exists then tpe else rhs.tpe
-        val vble = newVar(rhs, EmptyFlags, declTpe)
-        initializer(vble) = rhs
-        LetPlan(vble, body(vble))
-      }
-      rhs0 match
-        case Ident(_) =>
-          val sym = rhs0.symbol
-          // It's illegal to match on an erased val. If we did not create a fresh variable,
-          // the rest of the compiler might not even see the match and thus not error; see `tests/neg/erased-match.scala`
-          if sym.isOneOf(Method | Erased) then fresh
-          else body(sym)
-        case _ =>
-          fresh
+      val rhs = dropNamedTuple(rhs0)
+      val declTpe = if tpe.exists then tpe else rhs.tpe
+      val vble = newVar(rhs, EmptyFlags, declTpe)
+      initializer(vble) = rhs
+      LetPlan(vble, body(vble))
     }
 
     /** The plan `l: { expr(l) }` where `l` is a fresh label */
