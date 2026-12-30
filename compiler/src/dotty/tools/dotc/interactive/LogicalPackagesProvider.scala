@@ -21,10 +21,9 @@ class LogicalPackagesProvider(sourcePath: String) {
    */
   def root(using Context): LogicalPackage =
     val pkg: ParsedLogicalPackage = newPackage()
-    val sourceRoots = allSources(sourcePath).map(SourceFile.fromFile)
-    for sourceFile <- sourceRoots do
+    for file <- allSources(sourcePath) do
       try
-        parseSourceFile(sourceFile, pkg)
+        parseSourceFile(file, pkg)
       catch
         case e: Exception =>
           // Silently ignore parsing errors
@@ -33,32 +32,31 @@ class LogicalPackagesProvider(sourcePath: String) {
   private def newPackage(): ParsedLogicalPackage =
     new ParsedLogicalPackage("", None)
 
-  private def parseSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
-    val fileName = sourceFile.path
-    if sourceFile.extension.isScala then
-      parseScalaSourceFile(sourceFile, rootPackage)
-    else if sourceFile.extension.isJava then
-      parseJavaSourceFile(sourceFile, rootPackage)
+  private def parseSourceFile(file: File, rootPackage: ParsedLogicalPackage)(using Context): Unit =
+    if file.extension.isScala then
+      parseScalaSourceFile(file, rootPackage)
+    else if file.extension.isJava then
+      parseJavaSourceFile(file, rootPackage)
 
-  private def parseScalaSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
+  private def parseScalaSourceFile(file: File, rootPackage: ParsedLogicalPackage)(using Context): Unit =
     try
       // Use OutlineParser for fast parsing that skips method bodies
-      val parser = new Parsers.OutlineParser(sourceFile)
+      val parser = new Parsers.OutlineParser(SourceFile.fromFile(file))
       val tree = parser.parse()
-      val traverser = new SourceFileTraverser(sourceFile, rootPackage)
+      val traverser = new FileTraverser(file, rootPackage)
       traverser.traverse(tree)
     catch
       case e: Exception =>
         // Silently ignore parsing errors
 
-  private def parseJavaSourceFile(sourceFile: SourceFile, rootPackage: ParsedLogicalPackage)(using Context): Unit =
+  private def parseJavaSourceFile(file: File, rootPackage: ParsedLogicalPackage)(using Context): Unit =
     try
       // Use OutlineJavaParser for fast parsing
-      val parser = new JavaParsers.OutlineJavaParser(sourceFile)
+      val parser = new JavaParsers.OutlineJavaParser(SourceFile.fromFile(file))
       val tree = parser.parse()
 
       // Traverse the tree to extract package info
-      val traverser = new SourceFileTraverser(sourceFile, rootPackage)
+      val traverser = new FileTraverser(file, rootPackage)
       traverser.traverse(tree)
     catch
       case e: Exception =>
@@ -67,8 +65,8 @@ class LogicalPackagesProvider(sourcePath: String) {
   /**
    * Traverse an untyped AST to extract package and class definitions.
    */
-  private class SourceFileTraverser(
-      sourceFile: SourceFile,
+  private class FileTraverser(
+      file: File,
       rootPackage: ParsedLogicalPackage
   ) {
     private var currentPackage = rootPackage
@@ -80,7 +78,7 @@ class LogicalPackagesProvider(sourcePath: String) {
         traversePackageDef(pkg)
       case _: untpd.MemberDef | _: untpd.Export | _: untpd.ExtMethods =>
         // Top-level definition, export or extension, which contributes members to the enclosing package
-        currentPackage.enterSource(sourceFile.file.nn)
+        currentPackage.enterSource(file)
       case _ =>
 
     private def traversePackageDef(pkg: untpd.PackageDef): Unit = {

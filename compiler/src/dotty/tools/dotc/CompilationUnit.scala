@@ -161,7 +161,7 @@ object CompilationUnit {
 
   class SuspendException extends Exception with NoStackTrace
 
-  /** Make a compilation unit for top class `clsd` with the contents of the `unpickled` tree */
+  /** Make a compilation unit for given `CompilationUnitInfo` with the contents of the `unpickled` tree */
   def apply(info: CompilationUnitInfo, unpickled: Tree, forceTrees: Boolean)(using Context): CompilationUnit =
     assert(!unpickled.isEmpty, unpickled)
     val file = info.associatedFile
