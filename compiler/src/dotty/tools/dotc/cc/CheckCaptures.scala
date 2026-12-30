@@ -2633,7 +2633,8 @@ class CheckCaptures extends Recheck, SymTransformer:
        *     `() ?=> T` is not a legal type in source, so it must come from Setup),
        *   - rebuild `RefinedFunctionOf` into standard function types,
        *   - map function-bound `ResultCap`s to `caps.fresh`,
-       *   - drop refinements of private parameter accessors, and
+       *   - drop refinements of private parameter accessors (reporting an error if
+       *     non-trivial in a non-covariant position), and
        *   - reject foreign `LocalCap`s in invariant positions (including mutable `var`s).
        *
        *  @param sym       the definition (`val`, `var`, or `def`) whose inferred type is being
@@ -2731,7 +2732,10 @@ class CheckCaptures extends Recheck, SymTransformer:
               // cannot be selected from the refined type. This includes all by-name
               // parameter accessors.
               val member = parent.member(rname).symbol
-              if member.exists && member.originDenotation.is(Private) then this(parent)
+              if member.exists && member.originDenotation.is(Private) then
+                if variance <= 0 && !(parent.memberInfo(member) frozen_<:< rinfo) then
+                  fail(i"refines private parameter ${member.name} in a non-covariant position")
+                this(parent)
               else t.derivedRefinedType(this(parent), rname, this(rinfo))
             case _ =>
               mapOver(t)

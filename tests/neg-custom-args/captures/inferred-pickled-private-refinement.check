@@ -1,0 +1,30 @@
+-- Error: tests/neg-custom-args/captures/inferred-pickled-private-refinement/A_1.scala:10:6 ----------------------------
+10 |  var pbVar = PrivBox2(r1, r2) // error
+   |      ^
+   |variable pbVar needs an explicit type because its inferred type p.PrivBox2{val m1: p.File^{PrivRefHolder.this.r1}; val m2: p.File^{PrivRefHolder.this.r2}}^{PrivRefHolder.this.r1,
+   |  PrivRefHolder.this.r2}
+   |refines private parameter m2 in a non-covariant position.
+-- Error: tests/neg-custom-args/captures/inferred-pickled-private-refinement/A_1.scala:13:6 ----------------------------
+13 |  val box = Box(PrivBox2(r1, r2)) // error
+   |      ^
+   |value box needs an explicit type because its inferred type p.Box[
+   |  p.PrivBox2{val m1: p.File^{PrivRefHolder.this.r1}; val m2: p.File^{PrivRefHolder.this.r2}}^{PrivRefHolder.this.r1,
+   |    PrivRefHolder.this.r2}
+   |]^
+   |refines private parameter m2 in a non-covariant position.
+   |
+   |where:    ^ refers to a root capability classified as Unscoped in the type of value box
+-- Error: tests/neg-custom-args/captures/inferred-pickled-private-refinement/A_1.scala:18:6 ----------------------------
+18 |  def holder(r1: File^) = // error
+   |      ^
+   |method holder needs an explicit result type because its inferred type p.Box[p.PrivBoxFn{val m: () => p.File^{r1}}^]^²
+   |refines private parameter m in a non-covariant position.
+   |
+   |where:    => and ^ refer to a root capability created in method holder
+   |          ^²       refers to a root capability classified as Unscoped in the result type of method holder
+-- [E006] Not Found Error: tests/neg-custom-args/captures/inferred-pickled-private-refinement/B_2.scala:12:18 ----------
+12 |      val h = new PrivRefHolder(r1, r2) // error: A_1.scala did not compile
+   |                  ^^^^^^^^^^^^^
+   |                  Not found: type PrivRefHolder
+   |
+   | longer explanation available when compiling with `-explain`
