@@ -1,0 +1,27 @@
+-- Error: tests/neg-custom-args/captures/inferred-pickled-invariant-mat/A_1.scala:7:6 ----------------------------------
+7 |  val box2 = box // error
+  |      ^
+  |value box2 needs an explicit type because its inferred type p.Box[p.File^]^{Outer.this.box}
+  |contains unpicklable capability any in an invariant position.
+  |
+  |where:    ^ refers to a root capability classified as Unscoped created in value box when constructing instance p.File
+-- Error: tests/neg-custom-args/captures/inferred-pickled-invariant-mat/A_1.scala:8:6 ----------------------------------
+8 |  def getBox() = box // error
+  |      ^
+  |method getBox needs an explicit result type because its inferred type p.Box[p.File^]^{Outer.this.box.rd}
+  |contains unpicklable capability any in an invariant position.
+  |
+  |where:    ^ refers to a root capability classified as Unscoped created in value box when constructing instance p.File
+-- Error: tests/neg-custom-args/captures/inferred-pickled-invariant-mat/A_1.scala:9:6 ----------------------------------
+9 |  var varBox = box // error
+  |      ^
+  |variable varBox needs an explicit type because its inferred type p.Box[p.File^]^{Outer.this.box}
+  |contains unpicklable capability any in an invariant position.
+  |
+  |where:    ^ refers to a root capability classified as Unscoped created in value box when constructing instance p.File
+-- [E006] Not Found Error: tests/neg-custom-args/captures/inferred-pickled-invariant-mat/B_2.scala:13:14 ---------------
+13 |  val o = new Outer // error: A_1.scala did not compile
+   |              ^^^^^
+   |              Not found: type Outer
+   |
+   | longer explanation available when compiling with `-explain`

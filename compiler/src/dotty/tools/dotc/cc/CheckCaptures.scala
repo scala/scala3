@@ -2627,11 +2627,34 @@ class CheckCaptures extends Recheck, SymTransformer:
               inferredType(cls) = selfType
             case _ =>
 
-      /** Reverse the map in Setup which mapped a possibly annotated by-name type
-       *  to a ContextFunction0. Every type `() ?=> T` is mapped back to `=> T`. That's
-       *  safe since `() ?=> T` is not a legal type in source, so it must come from Setup.
+      /** Revert capture-checking Setup transformations in the inferred type `origType`
+       *  of `sym` so that it can be pickled:
+       *   - map by-name `() ?=> T` back to `=> T` with `@retainsByName` (safe since
+       *     `() ?=> T` is not a legal type in source, so it must come from Setup),
+       *   - rebuild `RefinedFunctionOf` into standard function types,
+       *   - map function-bound `ResultCap`s to `caps.fresh`,
+       *   - drop refinements of private parameter accessors, and
+       *   - reject foreign `LocalCap`s in invariant positions (including mutable `var`s).
+       *
+       *  @param sym       the definition (`val`, `var`, or `def`) whose inferred type is being
+       *                   reverted; used to initialize variance (`0` for mutable `var`s, `1`
+       *                   otherwise), identify `sym`'s own `LocalCap`s, and report errors at
+       *                   `sym.srcPos`.
+       *  @param origType  the full inferred type of `sym` prior to reverting, shown in
+       *                   explicit-type error diagnostics.
        */
-      def revertSetup(using Context) = new TypeMap:
+      class RevertSetup(sym: Symbol, origType: Type)(using Context) extends TypeMap:
+        variance = if sym.isMutableVar then 0 else 1
+
+        private var errorReported = false
+        private def fail(detail: String): Unit =
+          if !errorReported then
+            errorReported = true
+            val maybeResult = if sym.is(Method) then " result" else ""
+            report.error(
+              em"""$sym needs an explicit$maybeResult type because its inferred type $origType
+                  |$detail.""",
+              sym.srcPos)
 
         /** If `tp` is a by-name function type `() ?=> T`, the by-name type `=> T`,
          *  otherwise NoType. This is the inverse of `Recheck.mapExprType`:
@@ -2663,15 +2686,27 @@ class CheckCaptures extends Recheck, SymTransformer:
          */
         private var enclBinders: SimpleIdentitySet[MethodType] = SimpleIdentitySet.empty
 
+        private def isOwnCap(c: LocalCap): Boolean =
+          c.ccOwner.isContainedIn(sym)
+          || c.hiddenSet.owner.isContainedIn(sym)
+          || c.origin.match
+            case Origin.InDecl(s, _) => s == sym
+            case _ => false
+
         /** Map result capabilities bound by one of the `enclBinders` to `GlobalFresh`,
          *  so that they are pickled as `caps.fresh`. Other root capabilities are
          *  pickled as `caps.any`. That would not be correct for a result capability of
          *  an enclosing function type, since `any` in a function result is expanded
          *  to `fresh` only for methods, not for function values.
+         *  Reject foreign `LocalCap`s in invariant positions.
          *  All other capabilities are left as they are.
          */
         override def mapCapability(c: Capability): Capability | (CaptureSet, Boolean) = c match
           case ResultCap(binder: MethodType) if enclBinders.contains(binder) => GlobalFresh
+          case c: LocalCap if variance == 0 =>
+            if !isOwnCap(c) then
+              fail(i"contains unpicklable capability ${c.showAsCapability} in an invariant position")
+            c
           case c: DerivedCapability => super.mapCapability(c)
           case _ => c
 
@@ -2684,7 +2719,7 @@ class CheckCaptures extends Recheck, SymTransformer:
               // non-dependent.
               this(rinfo).toFunctionType(alwaysDependent = !rinfo.allParamNamesSynthetic)
             case t: MethodType =>
-              val paramInfos1 = t.paramInfos.mapConserve(this)
+              val paramInfos1 = atVariance(-variance)(t.paramInfos.mapConserve(this))
               val saved = enclBinders
               if t.marksExistentialScope then enclBinders = enclBinders + t
               val resType1 = try this(t.resType) finally enclBinders = saved
@@ -2700,7 +2735,10 @@ class CheckCaptures extends Recheck, SymTransformer:
               else t.derivedRefinedType(this(parent), rname, this(rinfo))
             case _ =>
               mapOver(t)
-      end revertSetup
+      end RevertSetup
+
+      def revertSetup(sym: Symbol, tp: Type)(using Context): Type =
+        RevertSetup(sym, tp)(tp)
 
       def traverse(tree: Tree)(using Context): Unit =
         tree match
@@ -2720,7 +2758,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 && !Synthetics.isSyntheticCopyMethod(sym)  // case class apply or copy method.
                 && !(tpt.nuType frozen_=:= tpt.tpe)
                 =>
-                  inferredType(sym) = checkNoPrivateLeaks(sym, revertSetup(tpt.nuType))
+                  inferredType(sym) = checkNoPrivateLeaks(sym, revertSetup(sym, tpt.nuType))
               case _ =>
           case _ =>
         traverseChildren(tree)
