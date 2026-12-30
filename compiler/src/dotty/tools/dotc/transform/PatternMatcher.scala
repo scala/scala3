@@ -118,13 +118,24 @@ object PatternMatcher {
       val tpe = tree.tpe.widenDealias
       if tpe.isNamedTupleType then tree.cast(tpe.stripNamedTuple) else tree
 
-    /** The plan `let x = rhs in body(x)` where `x` is a fresh variable */
+    /** The plan `let x = rhs in body(x)` where `x` is a fresh variable if needed */
     private def letAbstract(rhs0: Tree, tpe: Type = NoType)(body: Symbol => Plan): Plan = {
-      val rhs = dropNamedTuple(rhs0)
-      val declTpe = if tpe.exists then tpe else rhs.tpe
-      val vble = newVar(rhs, EmptyFlags, declTpe)
-      initializer(vble) = rhs
-      LetPlan(vble, body(vble))
+      def fresh = {
+        val rhs = dropNamedTuple(rhs0)
+        val declTpe = if tpe.exists then tpe else rhs.tpe
+        val vble = newVar(rhs, EmptyFlags, declTpe)
+        initializer(vble) = rhs
+        LetPlan(vble, body(vble))
+      }
+      rhs0 match
+        case Ident(_) =>
+          val sym = rhs0.symbol
+          // It's illegal to match on an erased val. If we did not create a fresh variable,
+          // the rest of the compiler might not even see the match and thus not error; see `tests/neg/erased-match.scala`
+          if sym.isOneOf(Method | Erased) then fresh
+          else body(sym)
+        case _ =>
+          fresh
     }
 
     /** The plan `l: { expr(l) }` where `l` is a fresh label */
@@ -292,7 +303,14 @@ object PatternMatcher {
               assert(syms.isEmpty)
               onSuccess
           }
-        matchArgsComponentsPlan(components, Nil)
+        args match
+          case (b @ Bind(_, Ident(nme.WILDCARD))) :: rest if components.nonEmpty =>
+            // Avoid creating unnecessary lets if possible
+            val bSym = b.symbol.asTerm
+            initializer(bSym) = components.head
+            LetPlan(bSym, matchArgsPlan(components.tail, rest, onSuccess))
+          case _ =>
+            matchArgsComponentsPlan(components, Nil)
       }
 
       /** Plan for matching the sequence in `seqSym` against sequence elements `args`.
@@ -792,17 +810,15 @@ object PatternMatcher {
      *  - Drop the `tail` of `SeqPlan`s whose `head` cannot fall through.
      */
     private def inlineVars(plan: Plan): Plan = {
-      val refCount = varRefCount(plan)
-      val LetPlan(topSym, _) = plan: @unchecked
+      class Inliner(topSym: Symbol) extends PlanTransform {
+        val refCount = varRefCount(plan)
+        def toDrop(sym: Symbol) =
+          val rhs = initializer.lookup(sym)
+          if rhs != null then
+            isPatmatGenerated(sym) && refCount(sym) <= 1 && sym != topSym && isPureExpr(rhs)
+          else
+            false
 
-      def toDrop(sym: Symbol) =
-        val rhs = initializer.lookup(sym)
-        if rhs != null then
-          isPatmatGenerated(sym) && refCount(sym) <= 1 && sym != topSym && isPureExpr(rhs)
-        else
-          false
-
-      object Inliner extends PlanTransform {
         override val treeMap = new TreeMap {
           override def transform(tree: Tree)(using Context) = tree match {
             case tree: Ident =>
@@ -832,7 +848,12 @@ object PatternMatcher {
           }
         }
       }
-      Inliner(plan)
+
+      plan match {
+        case LetPlan(topSym, _) => new Inliner(topSym).apply(plan)
+        case s: SeqPlan => new Inliner(NoSymbol).apply(s)
+        case p => p
+      }
     }
 
     // ----- Generating trees from plans ---------------
