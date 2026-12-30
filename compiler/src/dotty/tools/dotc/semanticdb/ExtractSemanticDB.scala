@@ -187,9 +187,7 @@ private[semanticdb] object ExtractSemanticDB:
     base
       .getOrCreateContainer("META-INF")
       .getOrCreateContainer("semanticdb")
-      .getOrCreateFile(source.pathRelativeToSourceRoot)
-      .parent
-      .getOrCreateFile(source.name + ".semanticdb")
+      .getOrCreateFile(source.pathRelativeToSourceRoot + ".semanticdb")
 
   /** Extractor of symbol occurrences from trees */
   class Extractor(root: Tree) extends TreeTraverser:

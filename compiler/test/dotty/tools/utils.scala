@@ -71,8 +71,7 @@ def toolArgsFor(files: List[File], codec: Codec = Codec.UTF8): ToolArgs =
 def platformAndToolArgsFor(files: List[File], codec: Codec = Codec.UTF8): (PlatformFiles, ToolArgs) =
   files.foldLeft(Map.empty[TestPlatform, List[String]] -> Map.empty[ToolName, List[String]]) { (res, path) =>
     val lines = path.readLines(codec).take(10).toList
-    val content = path.readText(codec)
-    val toolargs = toolArgsParse(lines, content, Some(path.path))
+    val toolargs = toolArgsParse(lines, Some(path.path))
     toolargs.foldLeft(res) {
       case ((plat, acc), (tool, args)) =>
         val name = ToolName.named(tool)
@@ -90,7 +89,7 @@ def platformAndToolArgsFor(files: List[File], codec: Codec = Codec.UTF8): (Platf
   }
 
 def toolArgsFor(tool: ToolName, filename: Option[String])(lines: List[String]): List[String] =
-  toolArgsParse(lines, lines.mkString("\n"), filename).collectFirst { case (name, args) if tool eq ToolName.named(name) => CommandLineParser.tokenize(args) }.getOrElse(Nil)
+  toolArgsParse(lines, filename).collectFirst { case (name, args) if tool eq ToolName.named(name) => CommandLineParser.tokenize(args) }.getOrElse(Nil)
 
 // scalajs: arg1 arg2, with alternative opening, optional space, alt names, text that is not */ up to end.
 // groups are (name, args)
@@ -123,20 +122,20 @@ private def directiveToolArgs(content: String, filename: Option[String]): List[(
 // `//> using options args`, `// scalajs: args`, `/* scalajs: args`, ` * scalajs: args` etc.
 // If args string ends in close comment, stop at the `*` `/`.
 // Returns all the matches by the regex.
-def toolArgsParse(lines: List[String], content: String, filename: Option[String]): List[(String,String)] =
+def toolArgsParse(lines: List[String], filename: Option[String]): List[(String,String)] =
   lines.flatMap {
     case toolArg("scalac", _) => sys.error(s"`// scalac: args` not supported. Please use `//> using options args`${filename.fold("")(f => s" in file $f")}")
     case toolArg("javac", _) => sys.error(s"`// javac: args` not supported. Please use `//> using javacOpt args`${filename.fold("")(f => s" in file $f")}")
     case toolArg(name, args) => List((name.nn, args.nn))
     case _ => Nil
-  } ++ directiveToolArgs(content, filename)
+  } ++ directiveToolArgs(lines.mkString("\n"), filename)
 
 import org.junit.Test
 import org.junit.Assert.*
 
 class ToolArgsTest:
-  @Test def `missing toolarg is absent`: Unit = assertEquals(Nil, toolArgsParse(List(""), "", None))
-  @Test def `toolarg is present`: Unit = assertEquals(("test", " -hey") :: Nil, toolArgsParse("// test: -hey" :: Nil, "// test: -hey", None))
+  @Test def `missing toolarg is absent`: Unit = assertEquals(Nil, toolArgsParse(List(""), None))
+  @Test def `toolarg is present`: Unit = assertEquals(("test", " -hey") :: Nil, toolArgsParse("// test: -hey" :: Nil, None))
   @Test def `tool is present`: Unit = assertEquals("-hey" :: Nil, toolArgsFor(ToolName.Test, None)("// test: -hey" :: Nil))
   @Test def `missing tool is absent`: Unit = assertEquals(Nil, toolArgsFor(ToolName.Javac, None)("// test: -hey" :: Nil))
   @Test def `multitool is present`: Unit =

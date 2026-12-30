@@ -297,6 +297,7 @@ object SymbolLoaders {
           classPath.sources(packageName),
         )
 
+        // TODO: instead of this function returning Unit, it should return the worklist of not-entered (= flat if !flat, empty otherwise)
         for (classRep <- classReps)
           if (!maybeModuleClass(classRep) && hasFlatName(classRep) == flat &&
             ((!forceAbsentCheck && !flat) || isAbsent(classRep))) // Check isAbsent: always if forceAbsentCheck, or on 2nd enter of flat names

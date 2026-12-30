@@ -175,10 +175,7 @@ class ScalaSettingsTests:
     util.SourceFile.virtual(uri, "")
 
   private def diskFile(file: File) =
-    val base = new ContextBase {}
-    given Context = base.initialCtx.fresh
-      .setSetting(ScalaSettings.sourceroot, FileContainer.workingDirectory())
-    util.SourceFile.fromFile(file)
+    util.SourceFile.fromFile(file, FileContainer.workingDirectory(), Codec.UTF8)
 
   @Test def `WConf src filter silences warnings from a matching path for virtual file`: Unit =
     val result = wconfSrcFilterTest(

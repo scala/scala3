@@ -2,8 +2,6 @@ package dotty.tools
 package dotc
 package util
 
-import dotty.tools.dotc.core.Contexts.*
-import dotty.tools.dotc.core.Decorators.*
 import dotty.tools.dotc.util.Spans.*
 import dotty.tools.nio.*
 
@@ -12,42 +10,6 @@ import scala.annotation.internal.sharable
 import scala.collection.mutable
 import scala.compiletime.uninitialized
 import scala.io.Codec
-
-object WrappedSourceFile:
-  enum MagicHeaderInfo:
-    case HasHeader(offset: Int, originalFile: SourceFile)
-    case NoHeader
-
-  import MagicHeaderInfo.*
-
-  /** Convert a (source, span) pair into a SourcePosition, remapping through the
-   * magic offset header if applicable. */
-  def sourcePos(sourceFile: SourceFile, span: Span)(using Context): SourcePosition =
-    lookupMagicHeader(sourceFile) match
-      case HasHeader(offset, originalFile) if span.exists && span.start >= offset =>
-        originalFile.atSpan(span.shift(-offset))
-      case _ => sourceFile.atSpan(span)
-
-  private def lookupMagicHeader(sourceFile: SourceFile)(using Context): MagicHeaderInfo =
-    ctx.base.magicHeaderCache.getOrElseUpdate(sourceFile, {
-      val magicHeader = ctx.settings.YmagicOffsetHeader.value
-      if magicHeader.isEmpty then NoHeader
-      else
-        val text = sourceFile.textContent()
-        val headerQuoted = java.util.regex.Pattern.quote("///" + magicHeader)
-        val regex = s"(?m)^$headerQuoted:(.+)$$".r
-        regex.findFirstMatchIn(text) match
-          case Some(m) =>
-            val sourceStartOffset = sourceFile.nextLine(m.start)
-            val name = m.group(1).nn
-            val src = ctx.getSource(name)
-            if src.hasContent then
-              HasHeader(sourceStartOffset, src)
-            else
-              report.warning(em"original source file not found: $name")
-              NoHeader
-          case None => NoHeader
-    })
 
 abstract class SourceFile extends interfaces.SourceFile {
   private var cachedCharArrayContent: Array[Char] | Null = null
@@ -195,14 +157,12 @@ abstract class SourceFile extends interfaces.SourceFile {
 }
 
 object SourceFile {
-  implicit def fromContext(using Context): SourceFile = ctx.source
-
-  /** Creates a source file from the given text or binary file. */
-  def fromFile(file: File)(using Context): SourceFile =
+  /** Creates a source file from the given text or binary file, using the given source root and codec if needed. */
+  def fromFile(file: File, sourceRoot: FileContainer, codec: Codec): SourceFile =
     if file.extension.isScala || file.extension.isJava then
-      new TextSourceFile(file, ctx.settings.sourceroot.value, Codec(ctx.settings.encoding.value))
+      new TextSourceFile(file, sourceRoot, codec)
     else if file.extension.isClass || file.extension.isTasty || file.extension.isBetasty then
-      new BinarySourceFile(file, ctx.settings.sourceroot.value)
+      new BinarySourceFile(file, sourceRoot)
     else
       throw new AssertionError(s"SourceFile.fromFile called with unknown file type. File name: '${file.name}'")
 

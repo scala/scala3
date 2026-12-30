@@ -24,7 +24,7 @@ class RewritesTest extends DottyTest:
         .setSetting(ctx.settings.rewrite, true)
         .setSetting(ctx.settings.sourceroot, virtualRoot)
         .setSetting(ctx.settings.encoding, Codec.UTF8.name)
-      val source = SourceFile.fromFile(file)
+      val source = ctx.getSource(file)
       Rewrites.patch(source, Span(6, 11), "B")
       Rewrites.patch(source, Span(8, 9), "")
       try

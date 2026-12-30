@@ -41,7 +41,7 @@ class LogicalPackagesProvider(sourcePath: String) {
   private def parseScalaSourceFile(file: File, rootPackage: ParsedLogicalPackage)(using Context): Unit =
     try
       // Use OutlineParser for fast parsing that skips method bodies
-      val parser = new Parsers.OutlineParser(SourceFile.fromFile(file))
+      val parser = new Parsers.OutlineParser(ctx.getSource(file))
       val tree = parser.parse()
       val traverser = new FileTraverser(file, rootPackage)
       traverser.traverse(tree)
@@ -52,7 +52,7 @@ class LogicalPackagesProvider(sourcePath: String) {
   private def parseJavaSourceFile(file: File, rootPackage: ParsedLogicalPackage)(using Context): Unit =
     try
       // Use OutlineJavaParser for fast parsing
-      val parser = new JavaParsers.OutlineJavaParser(SourceFile.fromFile(file))
+      val parser = new JavaParsers.OutlineJavaParser(ctx.getSource(file))
       val tree = parser.parse()
 
       // Traverse the tree to extract package info

@@ -22,7 +22,7 @@ import scala.io.Codec
 
 class CompilationUnit protected (val source: SourceFile, val info: CompilationUnitInfo) {
 
-  override def toString: String = source.toString
+  override def toString: String = source.path
 
   var untpdTree: untpd.Tree = untpd.EmptyTree
 

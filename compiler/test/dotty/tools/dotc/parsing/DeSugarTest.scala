@@ -7,7 +7,7 @@ import core.*
 import ast.Trees.*
 import ast.desugar
 import core.Mode
-import Contexts.Context
+import Contexts.*
 
 
 class DeSugarTest extends ParserTest {

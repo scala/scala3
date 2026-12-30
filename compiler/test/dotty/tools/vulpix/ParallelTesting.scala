@@ -614,11 +614,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
             val lineNum = line.nn.toInt
             val columnNum = column.nn.toInt
             val file = File.getOnDisk(filePath.nn).get
-            val contextBase = new ContextBase {}
-            given Context = contextBase.initialCtx.fresh
-              .setSetting(ScalaSettings.sourceroot, FileContainer.workingDirectory())
-              .setSetting(ScalaSettings.encoding, Codec.UTF8.name)
-            val sourceFile = SourceFile.fromFile(file)
+            val sourceFile = SourceFile.fromFile(file, FileContainer.workingDirectory(), Codec.UTF8)
             val offset = sourceFile.lineToOffset(lineNum - 1) + columnNum - 1
             val span = Spans.Span(offset)
             val sourcePos = SourcePosition(sourceFile, span)

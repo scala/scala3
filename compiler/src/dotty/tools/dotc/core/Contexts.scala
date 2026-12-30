@@ -106,6 +106,8 @@ object Contexts {
   inline def withoutMode[T](mode: Mode)(inline op: Context ?=> T)(using ctx: Context): T =
     withModeBits(ctx.mode &~ mode)(op)
 
+  implicit def toFile(using Context): SourceFile = ctx.source
+
   /** A context is passed basically everywhere in dotc.
    *  This is convenient but carries the risk of captured contexts in
    *  objects that turn into space leaks. To combat this risk, here are some
@@ -264,12 +266,16 @@ object Contexts {
     def getFile(path: String): Option[File] =
       // Not memoized, this should never be called more than once per path
       // TODO we should not need both sourceroot and absolute fetches
-      settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path))
+      settings.sourceroot.value.getFile(path).orElse(File.getOnDisk(path)).orElse {
+        if settings.sourceroot.value.getContainer(path).orElse(FileContainer.getOnDisk(path)).nonEmpty then
+          report.error(em"expected file, received directory '$path'")
+        None
+      }
 
     /** SourceFile corresponding to given file, memoized */
     def getSource(file: File): SourceFile =
       util.Stats.record("Context.getSource")
-      base.sources.getOrElseUpdate(file.path, SourceFile.fromFile(file))
+      base.sources.getOrElseUpdate(file.path, SourceFile.fromFile(file, settings.sourceroot.value, Codec(settings.encoding.value)))
 
     /** SourceFile with given path, memoized */
     def getSource(path: String): SourceFile =
@@ -278,13 +284,9 @@ object Contexts {
         try
           getFile(path) match
             case Some(f) =>
-              SourceFile.fromFile(f)
+              SourceFile.fromFile(f, settings.sourceroot.value, Codec(settings.encoding.value))
             case None =>
-              if settings.sourceroot.value.getContainer(path).orElse(FileContainer.getOnDisk(path)).nonEmpty then
-                report.error(em"expected file, received directory '$path'")
-                NoSourceFile
-              else
-                SourceFile.missing(path)
+              SourceFile.missing(path)
         catch case ex: Exception =>
           report.error(em"invalid file path: ${ex.getMessage}")
           NoSourceFile

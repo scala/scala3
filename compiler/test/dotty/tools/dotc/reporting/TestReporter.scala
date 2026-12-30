@@ -95,7 +95,7 @@ class TestConsoleReporter(writer: PrintWriter) extends ConsoleReporter(null, wri
 object TestReporter {
   private val testLogsDirName: String = "testlogs"
   private val failedTestsFileName: String = "last-failed.log"
-  private val failedTestsFile: File = File.getOrCreateOnDisk(s"$testLogsDirName/$failedTestsFileName")
+  private lazy val failedTestsFile: File = File.getOrCreateOnDisk(s"$testLogsDirName/$failedTestsFileName")
 
   private var outFile: File = uninitialized
   private var logWriter: PrintWriter = uninitialized
@@ -142,7 +142,7 @@ object TestReporter {
   def writeFailedTests(tests: List[String]): Unit =
     initLog()
     tests.foreach(failed => failedTestsWriter.println(failed))
-    failedTestsWriter.flush()
+    if tests.nonEmpty then failedTestsWriter.flush()
 
   def renderPath(path: String): String =
     if FileSystemEntry.separator == '\\' then

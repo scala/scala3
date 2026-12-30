@@ -22,14 +22,14 @@ class TASTYRun(comp: Compiler, ictx: Context) extends Run(comp, ictx) {
           .recursiveEntries
           .collect{ case f: File if f.extension.isTasty => (f, f.pathRelativeTo(jarContainer).stripPrefix("/")) }
           .filter((_, p) => !fromTastyIgnoreList(p.replace('/', FileSystemEntry.separator)))
-          .map((f, e) => new TASTYCompilationUnit(e.stripSuffix(".tasty").replace('/', '.'), SourceFile.fromFile(f)))
+          .map((f, e) => new TASTYCompilationUnit(e.stripSuffix(".tasty").replace('/', '.'), ctx.getSource(f)))
           .toList
       else if file.extension.isTasty then
         TastyFileUtil.getClassName(file)
-          .map(cn => new TASTYCompilationUnit(cn, SourceFile.fromFile(file)))
+          .map(cn => new TASTYCompilationUnit(cn, ctx.getSource(file)))
       else if file.extension.isBetasty && ctx.withBestEffortTasty then
         TastyFileUtil.getClassName(file, withBestEffortTasty = true)
-          .map(cn => new TASTYCompilationUnit(cn, SourceFile.fromFile(file)))
+          .map(cn => new TASTYCompilationUnit(cn, ctx.getSource(file)))
       else
         report.error(s"File extension given to TASTY compiler is not `tasty` or `jar`: ${file.path}")
         Nil
