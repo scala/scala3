@@ -364,19 +364,32 @@ class CheckUnused private (phaseMode: PhaseMode, suffix: String) extends MiniPha
 
   /** Is a reference at `pos` an unobserved update of `sym`: the LHS of an enclosing assignment
    *  to `sym`, or a read in its RHS which does not escape into an application that might observe
-   *  the value?
+   *  the value, and which does not select between branches that have an effect?
+   *
+   *  A read in the scrutinee of an `if` or `match` is observed when a branch has an effect, since
+   *  the read decides which branch runs. A read elsewhere in those trees only contributes to the
+   *  value being assigned.
    */
   private def isUnobservedUpdate(sym: Symbol, pos: SrcPos)(using Context): Boolean =
+    def isEffect(t: Tree): Boolean = t.match
+      case t: GenericApply => !InstrumentCoverage.isCoverageProbe(t) && !isKnownPureOp(funPart(t).symbol)
+      case t: Assign => !t.lhs.symbol.eq(sym)
+      case _ => false
+    def selectsEffect(scrutinee: Tree, branches: List[Tree]): Boolean =
+      scrutinee.srcPos.sourcePos.contains(pos.sourcePos) && branches.exists(_.existsSubTree(isEffect))
     def mightObserve(rhs: Tree): Boolean =
       rhs.existsSubTree: t =>
         t.srcPos.sourcePos.contains(pos.sourcePos) && t.match
-          case t: GenericApply => !InstrumentCoverage.isCoverageProbe(t) && !isKnownPureOp(funPart(t).symbol)
+          case t: GenericApply => isEffect(t)
           case _: DefDef => true
+          case t: If => selectsEffect(t.cond, t.thenp :: t.elsep :: Nil)
+          case t: Match => selectsEffect(t.selector, t.cases.map(_.body))
           case _ => false
-    enclosingAssigns.exists: assign =>
+    enclosingAssigns.find: assign =>
          assign.lhs.symbol.eq(sym)
       && assign.srcPos.sourcePos.contains(pos.sourcePos)
-      && !mightObserve(assign.rhs)
+    .exists: assign =>
+      !mightObserve(assign.rhs)
 
   /** Look up a reference in enclosing contexts to determine whether it was introduced by a definition or import.
    *  The binding of highest precedence must then be correct.
