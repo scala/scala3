@@ -292,14 +292,7 @@ object PatternMatcher {
               assert(syms.isEmpty)
               onSuccess
           }
-        args match
-          case (b @ Bind(_, Ident(nme.WILDCARD))) :: rest if components.nonEmpty =>
-            // Avoid creating unnecessary lets if possible
-            val bSym = b.symbol.asTerm
-            initializer(bSym) = components.head
-            LetPlan(bSym, matchArgsPlan(components.tail, rest, onSuccess))
-          case _ =>
-            matchArgsComponentsPlan(components, Nil)
+        matchArgsComponentsPlan(components, Nil)
       }
 
       /** Plan for matching the sequence in `seqSym` against sequence elements `args`.
@@ -492,8 +485,8 @@ object PatternMatcher {
 
           val caseClass = unappType.typeSymbol
           lazy val caseAccessors = caseClass.caseAccessors
-          if caseClass.is(CaseClass, butNot = Scala2x) && unapp.symbol.is(Synthetic) && caseAccessors.length == args.length then
-            // Use the scrutinee directly when we have a Scala 3 case class
+          if caseClass.is(CaseClass, butNot = Scala2x) && unapp.symbol.is(Synthetic) && scrutinee.info == unapp.tpe && caseAccessors.length == args.length then
+            // Use the scrutinee directly when we have a Scala 3 case class (and the type is exactly `unapp`, not an `| Null`)
             // (since in that case the `unapply` is a synthetic identity function)
             core(scrutinee)
           else
