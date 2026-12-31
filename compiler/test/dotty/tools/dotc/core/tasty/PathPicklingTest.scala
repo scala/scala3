@@ -31,7 +31,7 @@ class PathPicklingTest {
       val sb = new StringBuffer
       val jar = FileContainer.getFromFile(File.getOnDisk(outPath).get, "", 0).get
       try
-        for file <- jar.entries.collect { case f: File if f.extension.isTasty => f } do
+        for file <- jar.files.filter(_.extension.isTasty) do
           sb.append(TastyPrinter.showContents(file.readBytes(), noColor = true, isBestEffortTasty = false))
       finally jar.close()
       sb.toString()

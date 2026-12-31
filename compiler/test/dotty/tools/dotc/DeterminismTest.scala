@@ -489,7 +489,7 @@ class DeterminismTester {
     p.extension.isClass || p.extension.isTasty
 
   private def relativeArtifacts(dir: FileContainer): Map[String, File] =
-    dir.recursiveEntries.collect { case f: File if isBinaryArtifact(f) => f.path.substring(dir.path.length) -> f }.toMap
+    dir.recursiveFiles.filter(isBinaryArtifact).map(f => f.path.substring(dir.path.length) -> f).toMap
 
   private def assertDirectorySame(dir1: FileContainer, dir2: FileContainer, note: String): Unit = {
     // On failure the two directories are intentionally kept for inspection.

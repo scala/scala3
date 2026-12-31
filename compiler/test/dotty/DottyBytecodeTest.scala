@@ -69,19 +69,8 @@ trait DottyBytecodeTest {
     ctx.settings.outputDir.value
   }
 
-  def getGeneratedClassfiles(outDir: FileContainer): List[(String, Array[Byte])] = {
-    import scala.collection.mutable.ListBuffer
-    def files(dir: FileContainer): List[(String, Array[Byte])] = {
-      val res = ListBuffer.empty[(String, Array[Byte])]
-      for (e <- dir.entries) {
-        e match
-          case f: File => res += ((f.name, f.readBytes()))
-          case fc: FileContainer => res ++= files(fc)
-      }
-      res.toList
-    }
-    files(outDir)
-  }
+  def getGeneratedClassfiles(outDir: FileContainer): List[(String, Array[Byte])] =
+    outDir.recursiveFiles.map(f => (f.name, f.readBytes())).toList
 
   protected def lookupClass(dir: FileContainer, name: String): InputStream =
     dir.getFile(name).get.input()

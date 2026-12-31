@@ -187,7 +187,7 @@ class BootstrappedOnlyCompilationTests {
       val outDir = defaultOutputDir.getOrCreateContainer("testPlugins")
       val sourceDir = TestSources.rootPath().getContainer(dir).get
 
-      val dirs = sourceDir.entries.collect{ case c: FileContainer => c }.toList
+      val dirs = sourceDir.containers.toList
       val targets = dirs.map { dir =>
         val compileDir = createOutputDirsForDir(dir, sourceDir, outDir)
         dir.getFile(pluginFile).get.copyTo(compileDir.getOrCreateFile(pluginFile))

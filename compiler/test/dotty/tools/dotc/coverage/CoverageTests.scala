@@ -52,7 +52,7 @@ class CoverageTests:
       // as these are generated at runtime by the scala.runtime.coverage.Invoker
       val (targetDir, expectFile, expectMeasurementFile) = path match
         case d: FileContainer =>
-          assert(d.recursiveEntries.collect { case f: File if f.extension.isScala => f }.nonEmpty, s"No scala files found in test directory: ${path.path}")
+          assert(d.recursiveFiles.filter(_.extension.isScala).nonEmpty, s"No scala files found in test directory: ${path.path}")
           val targetDir = computeCoverageInTmp(d, isDirectory = true, dir, run)
           (targetDir, d.getOrCreateFile("test.scoverage.check"), d.getFile("test.measurement.check"))
         case f: File =>
@@ -109,14 +109,14 @@ class CoverageTests:
       p.extension.isScala
       && (Properties.testsFilter.isEmpty || Properties.testsFilter.exists(p.path.contains))
 
-    dir.entries.collect { case f: File if runOnFile(f) => f }.foreach { path =>
+    dir.files.filter(runOnFile).foreach { path =>
       val target = FileContainer.createTemporaryOnDisk("coverage-warning")
       val options = defaultOptions.and("-Ycheck:instrumentCoverage", "-Ylog:instrumentCoverage", "-coverage-out", target.path, "-sourceroot", rootSrc.path)
       compileFile(path, options).checkWarnings()
     }
 
   private def findMeasurementFile(targetDir: FileContainer): File = {
-    val allFilesInTarget = targetDir.entries.collect { case f: File => f }.toList
+    val allFilesInTarget = targetDir.files.toList
     allFilesInTarget.find(_.name.startsWith("scoverage.measurements.")).getOrElse(
       throw new AssertionError(s"Expected to find measurement file in targetDir [${targetDir.path}] but none were found.")
     )

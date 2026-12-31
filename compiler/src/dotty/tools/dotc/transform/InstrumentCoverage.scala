@@ -118,7 +118,7 @@ class InstrumentCoverage extends MacroTransform with IdentityDenotTransformer:
   override def runOn(units: List[CompilationUnit])(using ctx: Context): List[CompilationUnit] =
     val outputPath = ctx.settings.coverageOutputDir.value.get
     // Clean any existing measurement files.
-    outputPath.entries.collect{ case f: File if f.name.startsWith("scoverage.measurements.") => f }.foreach(_.delete())
+    outputPath.files.filter(_.name.startsWith("scoverage.measurements.")).foreach(_.delete())
 
     // Deserialize previous coverage once at the start
     val previousCoverage = outputPath.getFile(Serializer.CoverageFileName) match

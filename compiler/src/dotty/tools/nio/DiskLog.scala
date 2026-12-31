@@ -9,7 +9,7 @@ object DiskLog:
   private inline val isEnabled = false
 
   // Enable to print a stack trace if any file or directory is opened more than once.
-  private inline val isDuplicateOpenDetectionEnabled = true
+  private inline val isDuplicateOpenDetectionEnabled = false
 
   private val prefix = "Disk:"
   private val openedPaths = mutable.Map.empty[JPath, Throwable]

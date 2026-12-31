@@ -8,7 +8,7 @@ import dotty.tools.nio.*
   * Implementation `ClassPath` based on the \$JAVA_HOME/lib/ct.sym backing http://openjdk.java.net/jeps/247
   */
 private final class CtSymClassPath(root: FileContainer, release: Int) extends ClassPath {
-  private val roots = root.entries.collect { case c: FileContainer => c }.toSeq
+  private val roots = root.containers.toSeq
 
   // http://mail.openjdk.java.net/pipermail/compiler-dev/2018-March/011737.html
   private def codeFor(major: Int): String = if (major < 10) major.toString else ('A' + (major - 10)).toChar.toString
@@ -20,15 +20,12 @@ private final class CtSymClassPath(root: FileContainer, release: Int) extends Cl
   // e.g. "java.lang" -> Seq(/876/java/lang, /87/java/lang, /8/java/lang))
   private val packageIndex: collection.Map[String, collection.Seq[FileContainer]] = {
     val index = mutable.Map.empty[String, mutable.ListBuffer[FileContainer]]
-    val subRoots = rootsForRelease.flatMap(_.entries.collect { case c: FileContainer => c })
+    val subRoots = rootsForRelease.flatMap(_.containers)
     subRoots.foreach(subRoot =>
-      subRoot.recursiveEntries.foreach {
-        case c: FileContainer =>
-          val packageDotted = c.pathRelativeTo(subRoot).replace('/', '.')
-          index.getOrElseUpdate(packageDotted, new mutable.ListBuffer) += c
-        case _ =>
-          ()
-      }
+      subRoot.recursiveContainers.foreach(c =>
+        val packageDotted = c.pathRelativeTo(subRoot).replace('/', '.')
+        index.getOrElseUpdate(packageDotted, new mutable.ListBuffer) += c
+      )
     )
     index
   }

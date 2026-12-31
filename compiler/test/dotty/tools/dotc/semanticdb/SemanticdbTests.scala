@@ -29,9 +29,7 @@ import scala.io.Codec
   val rootSrc = FileContainer.getOnDisk(root).get
   val sourceSrc = File.getOnDisk(source).get
   def inputFile(): File =
-    val files = rootSrc.getOrCreateContainer("META-INF").getOrCreateContainer("semanticdb").entries.collect {
-      case f: File if f.extension.isSemanticdb => f
-    }.toList
+    val files = rootSrc.getOrCreateContainer("META-INF").getOrCreateContainer("semanticdb").files.filter(_.extension.isSemanticdb).toList
     require(files.sizeCompare(1) == 0, s"No semanticdb files! ${rootSrc.path}")
     files.head
   val metacSb: StringBuilder = StringBuilder(5000)
@@ -97,16 +95,12 @@ class SemanticdbTests:
     Pattern.compile(" +$", Pattern.MULTILINE).matcher(s).replaceAll("")
 
   def inputFiles(): List[File] =
-    val files = expectSrc.recursiveEntries.collect {
-      case f: File if f.extension.isScala && !f.nameWithoutExtension.endsWith(".expect") => f
-    }.toList
+    val files = expectSrc.recursiveFiles.filter(f => f.extension.isScala && !f.nameWithoutExtension.endsWith(".expect")).toList
     require(files.nonEmpty, s"No input files! ${expectSrc.path}")
     files
 
   def javaFiles(): List[File] =
-    val files = javaRoot.recursiveEntries.collect {
-      case f: File if f.extension.isJava => f
-    }.toList
+    val files = javaRoot.recursiveFiles.filter(f => f.extension.isJava).toList
     require(files.nonEmpty, s"No input files! ${javaRoot.path}")
     files
 

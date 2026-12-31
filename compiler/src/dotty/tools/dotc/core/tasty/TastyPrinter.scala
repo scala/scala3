@@ -58,7 +58,7 @@ object TastyPrinter:
         File.getOnDisk(arg).flatMap(f => FileContainer.getFromFile(f, FileContainer.DefaultJarVersion, FileContainer.DefaultCompressionLevel)) match
           case Some(jar) =>
             try
-              for file <- jar.recursiveEntries.collect { case f: File if f.extension.isTasty => f } do
+              for file <- jar.recursiveFiles if file.extension.isTasty do
                 printTasty(s"$arg ${file.path}", file.readBytes(), isBestEffortTasty = false)
             finally jar.close()
           case None =>

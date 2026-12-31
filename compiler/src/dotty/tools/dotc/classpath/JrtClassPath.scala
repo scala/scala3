@@ -16,7 +16,7 @@ private final class JrtClassPath(packagesDir: FileContainer) extends ClassPath {
   // Right now the compiler always asks for those at the root package anyway (inPackage == ""),
   // and we have no way to query the file system for "entries without a dot in their name",
   // so might as well cache them
-  private val allPackages = packagesDir.entries.map(f => f.name).toSeq
+  private val allPackages = packagesDir.entries.map(_.name).toSeq
 
   // e.g. "java.lang" -> Seq("/modules/java.base")
   // On a modern JDK there are 100s of packages,
@@ -27,11 +27,11 @@ private final class JrtClassPath(packagesDir: FileContainer) extends ClassPath {
     cachedPackageToModuleBases.get(pkg) match
       case Some(ps) => ps
       case None =>
-        val moduleFiles = packagesDir.getContainer(pkg) match
-          case Some(c) => c.entries.collect { case c: FileContainer => c }.toSeq
+        val modules = packagesDir.getContainer(pkg) match
+          case Some(c) => c.containers.toSeq
           case None => Seq.empty
-        cachedPackageToModuleBases(pkg) = moduleFiles
-        moduleFiles
+        cachedPackageToModuleBases(pkg) = modules
+        modules
 
   override def hasPackage(pkg: String): Boolean =
     packageToModuleBases(pkg).nonEmpty
@@ -48,8 +48,9 @@ private final class JrtClassPath(packagesDir: FileContainer) extends ClassPath {
     case Some(cs) => cs
     case None =>
       val cs = packageToModuleBases(inPackage)
-        .flatMap(pkg => pkg.getContainer(inPackage, separator = '.').get.entries)
-        .collect { case f: File if f.extension.isClass => (f.name, BinaryFileEntry(f)) }
+        .flatMap(pkg => pkg.getContainer(inPackage, separator = '.').get.files)
+        .filter(_.extension.isClass)
+        .map(f => (f.name, BinaryFileEntry(f)))
         .toMap
       cachedClasses(inPackage) = cs
       cs

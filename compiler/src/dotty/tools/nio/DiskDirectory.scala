@@ -33,20 +33,13 @@ private object DiskDirectory:
 // Invariant: `underlying` is normalized
 private final class DiskDirectory(private val underlying: JPath, namespace: String | Null) extends FileContainer, DiskEntry(underlying, namespace):
   override def entries: Iterable[FileSystemEntry] =
-    val result = mutable.ArrayBuffer.empty[FileSystemEntry]
-    JFiles.walkFileTree(underlying, DiskDirectory.VisitOptions, 1, new SimpleFileVisitor[JPath] {
-      override def preVisitDirectory(dir: JPath, attrs: BasicFileAttributes): FileVisitResult =
-        if dir `ne` underlying then
-          result.addOne(new DiskDirectory(dir, namespace))
-        FileVisitResult.CONTINUE
-      override def visitFile(file: JPath, attrs: BasicFileAttributes): FileVisitResult =
-        if attrs.isDirectory then
-          result.addOne(new DiskDirectory(file, namespace)) // weird but needed with JRT
-        else
-          result.addOne(new DiskFile(file, namespace))
-        FileVisitResult.CONTINUE
-    })
-    result
+    entries(includeFiles = true, includeDirs = true)
+
+  override def files: Iterable[File] =
+    entries(includeFiles = true, includeDirs = false)
+
+  override def containers: Iterable[FileContainer] =
+    entries(includeFiles = false, includeDirs = true)
 
   override def getFile(path: String, extension: String | Null = null, separator: Char = FileSystemEntry.separator): Option[File] =
     val jpath = underlying.resolve(FileContainer.getPath(path, extension, separator)).normalize()
@@ -91,3 +84,20 @@ private final class DiskDirectory(private val underlying: JPath, namespace: Stri
   override def equals(obj: Any): Boolean = obj match
     case otherDiskDirectory: DiskDirectory => underlying.equals(otherDiskDirectory.underlying)
     case _ => false
+
+  private def entries[T <: FileSystemEntry](includeFiles: Boolean, includeDirs: Boolean): Iterable[T] =
+    val result = mutable.ArrayBuffer.empty[FileSystemEntry]
+    JFiles.walkFileTree(underlying, DiskDirectory.VisitOptions, 1, new SimpleFileVisitor[JPath] {
+      override def preVisitDirectory(dir: JPath, attrs: BasicFileAttributes): FileVisitResult =
+        if includeDirs && (dir `ne` underlying) then
+          result.addOne(new DiskDirectory(dir, namespace))
+        FileVisitResult.CONTINUE
+
+      override def visitFile(file: JPath, attrs: BasicFileAttributes): FileVisitResult =
+        if attrs.isDirectory then
+          if includeDirs then result.addOne(new DiskDirectory(file, namespace)) // weird but needed with JRT
+        else
+          if includeFiles then result.addOne(new DiskFile(file, namespace))
+        FileVisitResult.CONTINUE
+    })
+    result.asInstanceOf[Iterable[T]]

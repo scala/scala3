@@ -142,8 +142,7 @@ object Plugin {
 
     // List[(jar, Try(descriptor))] in dir
     def scan(d: FileContainer) =
-      d.entries.toList
-        .collect { case f: File => f }
+      d.files.toList
         .sortBy(_.name)
         .flatMap(FileContainer.getFromFile(_, FileContainer.DefaultJarVersion, FileContainer.DefaultCompressionLevel))
         .map(j => (j, loadDescription(j)))

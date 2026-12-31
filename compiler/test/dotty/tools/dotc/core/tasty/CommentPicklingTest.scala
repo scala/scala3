@@ -94,7 +94,7 @@ class CommentPicklingTest {
       Main.process(options.all, reporter)
       assertFalse("Compilation failed.", reporter.hasErrors)
 
-      val tastyFiles = out.recursiveEntries.collect{ case f: File if f.extension.isTasty => f }.toList
+      val tastyFiles = out.recursiveFiles.filter(_.extension.isTasty).toList
       val unpicklingOptions = unpickleOptions
         .withClasspath(out.path)
         .and("dummy") // Need to pass a dummy source file name

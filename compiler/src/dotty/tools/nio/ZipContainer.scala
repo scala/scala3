@@ -98,20 +98,20 @@ private final class ZipContainer private(val underlyingPath: String, val archive
         val crc = new CRC32()
         if compressionLevel == 0 then
           output.setMethod(ZipOutputStream.STORED)
-        for f <- recursiveEntries.collect { case f: ZipEntryFile => f } do // No need to output directory entries
+        for f <- recursiveFiles; zf = f.asInstanceOf[ZipEntryFile] do // No need to output directory entries
           if compressionLevel == 0 then
             val bytes = f.readBytes()
             // Java's ZIP API requires callers to set the size, compressed size, and CRC when using STORED
-            f.entry.setSize(bytes.length)
-            f.entry.setCompressedSize(bytes.length)
+            zf.entry.setSize(bytes.length)
+            zf.entry.setCompressedSize(bytes.length)
             crc.reset()
             crc.update(bytes)
-            f.entry.setCrc(crc.getValue)
-            output.putNextEntry(f.entry)
+            zf.entry.setCrc(crc.getValue)
+            output.putNextEntry(zf.entry)
             output.write(bytes)
             output.closeEntry()
           else
-            output.putNextEntry(f.entry)
+            output.putNextEntry(zf.entry)
             val in = f.input()
             try in.transferTo(output)
             finally in.close()

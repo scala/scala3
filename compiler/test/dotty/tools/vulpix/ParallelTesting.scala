@@ -190,8 +190,8 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
         val compiler = groupSuffixParts.collectFirst { case CompilerVersion(c) => c.nn }.getOrElse("")
         Group(ordinal, compiler)
 
-      dir.entries
-        .collect { case f: File if f.extension.isJava || f.extension.isScala => f }
+      dir.files
+        .filter(f =>  f.extension.isJava || f.extension.isScala)
         .toList
         .groupBy(groupFor)
         .toList
@@ -817,7 +817,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     /** Returns all files in directory */
     private def flattenFiles(f: FileSystemEntry): List[File] = f match
       case f: File => List(f)
-      case c: FileContainer => c.recursiveEntries.collect { case f: File => f }.toList
+      case c: FileContainer => c.recursiveFiles.toList
 
     def description =
       this.getClass.getSimpleName.stripSuffix("Test") match
@@ -1484,7 +1484,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     val sourceDir = TestSources.rootPath().getContainer(f).get
 
     // Sort files either alphabetically or randomly using the provided seed:
-    val sortedFiles = (if recursive then sourceDir.recursiveEntries else sourceDir.entries).collect { case f: File => f }.toList.sortBy(_.path)
+    val sortedFiles = (if recursive then sourceDir.recursiveFiles else sourceDir.files).toList.sortBy(_.path)
     val randomized  = randomOrder match {
       case None       => sortedFiles
       case Some(seed) => new Random(seed).shuffle(sortedFiles)
@@ -1601,7 +1601,7 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
     ) extends JointCompilationSource(name, List(file), flags, bestEffortDir, fromTasty = FromBestEffortTasty) {
 
       override def buildInstructions(errors: Int, warnings: Int): String = {
-        val beTastyFilesString = bestEffortDir.recursiveEntries.collect { case f: File if f.extension.isBetasty => f.path }.mkString(" ")
+        val beTastyFilesString = bestEffortDir.recursiveFiles.filter(_.extension.isBetasty).map(_.path).mkString(" ")
         val sep = FileSystemEntry.separator
         s"""|
             |Test '$title' compiled with a compiler crash,

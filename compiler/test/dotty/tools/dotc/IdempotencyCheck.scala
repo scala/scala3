@@ -16,9 +16,9 @@ object IdempotencyCheck {
 
     val groupedBytecodeFiles: Iterable[(File, File, File, File)] = {
       val bytecodeFiles = {
-        def bytecodeFiles(paths: Iterable[FileSystemEntry], dir: String): Iterable[(String, File)] =
-          paths.collect{ case f: File if f.extension.isClass || f.extension.isTasty => (f.nameWithoutExtension, f) }
-        bytecodeFiles(dir1.recursiveEntries, dir1.path) ++ bytecodeFiles(dir2.recursiveEntries, dir2.path)
+        def bytecodeFiles(paths: Iterable[File], dir: String): Iterable[(String, File)] =
+          paths.filter(f => f.extension.isClass || f.extension.isTasty).map(f => (f.nameWithoutExtension, f))
+        bytecodeFiles(dir1.recursiveFiles, dir1.path) ++ bytecodeFiles(dir2.recursiveFiles, dir2.path)
       }
       val groups = bytecodeFiles.groupBy(_._1).view.mapValues(_.map(_._2))
 

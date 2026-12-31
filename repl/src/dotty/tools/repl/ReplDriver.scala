@@ -763,7 +763,7 @@ class ReplDriver(settings: Array[String],
           }
 
           try {
-            val existingClass = jar.recursiveEntries.collect { case f: File if f.extension.isClass => f }.find(tryClassLoad(_).isDefined)
+            val existingClass = jar.recursiveFiles.filter(_.extension.isClass).find(tryClassLoad(_).isDefined)
             if (existingClass.nonEmpty)
               out.println(s"The path '$path' cannot be loaded, it contains a classfile that already exists on the classpath: ${existingClass.get.path}")
             else inContext(state.context):

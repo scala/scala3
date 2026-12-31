@@ -27,8 +27,9 @@ object Debug {
     val fromTastyOut = tmpOut.getOrCreateContainer("from-tasty")
 
     val tastyFiles =
-      fromSourcesOut.recursiveEntries
-        .collect { case f: File if f.extension.isTasty => f.path }
+      fromSourcesOut.recursiveFiles
+        .filter(_.extension.isTasty)
+        .map(_.path)
         .toList
 
     val fromTastyArgs =

@@ -75,12 +75,31 @@ abstract class FileContainer extends FileSystemEntry:
   /** All file system entries directly contained by this container. */
   def entries: Iterable[FileSystemEntry]
 
+  /** All files directly contained by this container. */
+  def files: Iterable[File] =
+    entries.collect { case f: File => f }
+
+  /** All containers directly contained by this container. */
+  def containers: Iterable[FileContainer] =
+    entries.collect { case c: FileContainer => c }
+
   /** All file system entries recursively contained by this container, not including itself. */
   def recursiveEntries: Iterable[FileSystemEntry] =
     entries.flatMap {
       case c: FileContainer => Iterable.single(c) ++ c.recursiveEntries
       case e => Iterable.single(e)
     }
+
+  /** All files recursively contained by this container. */
+  def recursiveFiles: Iterable[File] =
+    entries.flatMap {
+      case c: FileContainer => c.recursiveFiles
+      case f: File => Iterable.single(f)
+    }
+
+  /** All containers recursively contained by this container, not including itself. */
+  def recursiveContainers: Iterable[FileContainer] =
+    containers.flatMap(c => Iterable.single(c) ++ c.recursiveContainers)
 
   /** Gets the file in this container at the given path if it exists, optionally with the given extension and using the given path separator. */
   def getFile(path: String, extension: String | Null = null, separator: Char = FileSystemEntry.separator): Option[File]

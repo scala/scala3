@@ -23,8 +23,8 @@ private final class FileContainerClassPath(root: FileContainer, isForSources: Bo
 
   override def packages(inPackage: String): Iterable[String] =
     getPackageContainer(inPackage) match
-      case Some(c) if inPackage == ClassPath.RootPackage => c.entries.collect { case c: FileContainer => c.name }
-      case Some(c) => c.entries.collect { case c: FileContainer => inPackage + "." + c.name }
+      case Some(c) if inPackage == ClassPath.RootPackage => c.containers.map(c => c.name)
+      case Some(c) => c.containers.map(c => inPackage + "." + c.name)
       case None => Iterable.empty
 
   override def searchLocations: Iterable[String] =
@@ -39,7 +39,7 @@ private final class FileContainerClassPath(root: FileContainer, isForSources: Bo
       case Some(c) =>
         // This is a little tricky because we only want `.class` files if there is no corresponding `.tasty`,
         // but we only want to list files once; it'd be wasteful to re-ask the container "do you have the `.tasty` file?" for every `.class` file.
-        val entries = SortedMap.from(c.entries.collect { case f: File => f.name -> f })
+        val entries = SortedMap.from(c.files.map(f => f.name -> f))
         entries.values
           .filter(f => f.extension.isTasty || f.extension.isBetasty || (f.extension.isClass && !entries.contains(ClassPath.classNameToTasty(f.name))))
           .map(f => BinaryFileEntry(f))
@@ -48,7 +48,7 @@ private final class FileContainerClassPath(root: FileContainer, isForSources: Bo
   override def sources(inPackage: String): Iterable[SourceFileEntry] =
     if !isForSources then Iterable.empty
     else getPackageContainer(inPackage) match
-      case Some(c) => c.entries.collect { case f: File if isSource(f) => SourceFileEntry(f) }.toSeq.sortBy(_.fileName)
+      case Some(c) => c.files.filter(isSource).map(f => SourceFileEntry(f)).toSeq.sortBy(_.fileName)
       case None => Iterable.empty
 
   override def findClassFile(className: String): Option[File] =

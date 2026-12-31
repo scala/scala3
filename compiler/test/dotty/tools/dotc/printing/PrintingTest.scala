@@ -38,9 +38,7 @@ class PrintingTest {
   }
 
   def testIn(testsDir: String, phase: String) =
-    val res = TestSources.rootPath().getContainer(testsDir).get.entries.collect {
-      case f: File if f.extension.isJava || f.extension.isScala => compileFile(f, phase)
-    }.toList
+    val res = TestSources.rootPath().getContainer(testsDir).get.files.filter(f => f.extension.isJava || f.extension.isScala).map(f => compileFile(f, phase)).toList
 
     val failed = res.filter(!_)
     val msg = s"Pass: ${res.length - failed.length}, Failed: ${failed.length}"

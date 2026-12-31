@@ -20,7 +20,7 @@ private final class MemoryFile(override val parent: MemoryContainer,
 
   override def delete(): Unit =
     contents = null
-    parent.files.remove(name)
+    parent.filesByName.remove(name)
 
   override def input(): InputStream =
     new ByteArrayInputStream(readBytes())

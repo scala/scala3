@@ -29,7 +29,7 @@ class TastyToolsTest:
     classes
 
   private def tastyFiles(classes: FileContainer): List[File] =
-    classes.recursiveEntries.collect{ case f: File if f.extension.isTasty => f }.toList
+    classes.recursiveFiles.filter(_.extension.isTasty).toList
 
   private def classpath(classes: FileContainer): String =
     s"${TestConfiguration.basicClasspath}${ClassPath.pathSeparator}${classes.path}"

@@ -19,8 +19,9 @@ class TASTYRun(comp: Compiler, ictx: Context) extends Run(comp, ictx) {
       if file.extension.isJar then
         val jarContainer = FileContainer.getFromFile(file, ctx.settings.javaOutputVersion.value, ctx.settings.XjarCompressionLevel.value).get
         jarContainer
-          .recursiveEntries
-          .collect{ case f: File if f.extension.isTasty => (f, f.pathRelativeTo(jarContainer).stripPrefix("/")) }
+          .recursiveFiles
+          .filter(_.extension.isTasty)
+          .map(f => (f, f.pathRelativeTo(jarContainer).stripPrefix("/")))
           .filter((_, p) => !fromTastyIgnoreList(p.replace('/', FileSystemEntry.separator)))
           .map((f, e) => new TASTYCompilationUnit(e.stripSuffix(".tasty").replace('/', '.'), ctx.getSource(f)))
           .toList

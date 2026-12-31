@@ -7,8 +7,8 @@ private object MemoryContainer:
     new MemoryContainer(None, name)
 
 private final class MemoryContainer(realParent: Option[MemoryContainer], override val name: String) extends FileContainer:
-  val files: mutable.Map[String, MemoryFile] = mutable.Map.empty
-  private val containers: mutable.Map[String, MemoryContainer] = mutable.Map.empty
+  val filesByName: mutable.Map[String, MemoryFile] = mutable.Map.empty
+  private val containersByName: mutable.Map[String, MemoryContainer] = mutable.Map.empty
 
   override def path: String = realParent match
     case Some(p) => p.path + FileSystemEntry.separator + name
@@ -21,7 +21,13 @@ private final class MemoryContainer(realParent: Option[MemoryContainer], overrid
     None
 
   override def entries: Iterable[FileSystemEntry] =
-    files.values ++ containers.values
+    filesByName.values ++ containersByName.values
+
+  override def files: Iterable[File] =
+    filesByName.values
+
+  override def containers: Iterable[FileContainer] =
+    containersByName.values
 
   override def getFile(path: String, extension: String | Null = null, separator: Char = FileSystemEntry.separator): Option[File] =
     lookupPath(path, extension, separator, create = false, isFile = true).map(_.asInstanceOf[File])
@@ -36,19 +42,19 @@ private final class MemoryContainer(realParent: Option[MemoryContainer], overrid
     lookupPath(path, null, separator, create = true, isFile = false).get.asInstanceOf[FileContainer]
 
   override def deleteRecursively(): Unit =
-    files.clear()
-    containers.clear()
-    realParent.foreach(_.containers.remove(name))
+    filesByName.clear()
+    containersByName.clear()
+    realParent.foreach(_.containersByName.remove(name))
 
 
   private def createFile(name: String): MemoryFile =
     val res = new MemoryFile(this, name)
-    files(name) = res
+    filesByName(name) = res
     res
 
   private def createContainer(name: String): MemoryContainer =
     val res = new MemoryContainer(Some(this), name)
-    containers(name) = res
+    containersByName(name) = res
     res
 
   private def lookupPath(path: String, extension: String | Null, separator: Char, create: Boolean, isFile: Boolean): Option[FileSystemEntry] =
@@ -61,7 +67,7 @@ private final class MemoryContainer(realParent: Option[MemoryContainer], overrid
     do
       val name = path.substring(idx, nextStepIdx)
       idx = nextStepIdx + 1
-      container.containers.get(name) match
+      container.containersByName.get(name) match
         case Some(c) =>
           container = c
         case None if create =>
@@ -70,13 +76,13 @@ private final class MemoryContainer(realParent: Option[MemoryContainer], overrid
           return None
     val finalName = FileContainer.getPath(path.substring(idx), extension)
     if isFile then
-      container.files.get(finalName) match
+      container.filesByName.get(finalName) match
         case s @ Some(_) => s
         case None if create => Some(container.createFile(finalName))
         case None => None
     else
       if finalName == "" then Some(container)
-      else container.containers.get(finalName) match
+      else container.containersByName.get(finalName) match
         case s @ Some(_) => s
         case None if create => Some(container.createContainer(finalName))
         case None => None
