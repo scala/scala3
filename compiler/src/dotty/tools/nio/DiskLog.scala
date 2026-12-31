@@ -8,7 +8,7 @@ object DiskLog:
   // Enable to answer the question "what I/O does the compiler do?".
   private inline val isEnabled = false
 
-  // Enable to print a stack trace if any file or container is opened more than once.
+  // Enable to print a stack trace if any file or directory is opened more than once.
   private inline val isDuplicateOpenDetectionEnabled = true
 
   private val prefix = "Disk:"
