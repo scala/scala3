@@ -4,7 +4,7 @@ package snippets
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import dotty.tools.dotc.config.Feature
-import dotty.tools.dotc.util.{ NoSource, SourceFile, SourcePosition }
+import dotty.tools.dotc.util.{ NoSourceFile, SourceFile, SourcePosition }
 import dotty.tools.dotc.util.Spans.Span
 
 case class WrappedSnippet(
@@ -55,7 +55,7 @@ object WrappedSnippet:
       endBase: Int
     ): Option[Position] =
       val lineOffset = sourceFile match
-        case NoSource => Some(0)
+        case NoSourceFile => Some(0)
         case sf: SourceFile => sf.lineToOffsetOpt(sourceLine)
       lineOffset.map: offset =>
         val startColumn = (startBase + outerColumnOffset - wrappedColumnOffset).max(0)

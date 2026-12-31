@@ -11,7 +11,7 @@ import Denotations.Denotation
 import typer.Typer
 import typer.ImportInfo.withRootImports
 import Decorators.*
-import io.AbstractFile
+import nio.File
 import Phases.{unfusedPhases, Phase}
 
 import sbt.interfaces.ProgressCallback
@@ -29,11 +29,7 @@ import config.Feature
 import StdNames.nme
 import Spans.Span
 
-import java.io.{BufferedWriter, OutputStreamWriter}
-import java.nio.charset.StandardCharsets
-
 import scala.collection.mutable, mutable.ListBuffer
-import scala.io.Codec
 
 import Run.Progress
 import Comments.docCtx
@@ -73,7 +69,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
 
   private var myUnits: List[CompilationUnit] = Nil
   private var myUnitsCached: List[CompilationUnit] = Nil
-  private var myFiles: Set[AbstractFile] = Set.empty
+  private var myFiles: Set[String] = Set.empty
 
   // `@nowarn` annotations by source file, populated during typer
   private val mySuppressions: mutable.LinkedHashMap[SourceFile, ListBuffer[Suppression]] = mutable.LinkedHashMap.empty
@@ -91,7 +87,7 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
       if oldRun != null then
         mySuspendedMessages ++= oldRun.mySuspendedMessages
 
-    def suppressionsComplete(source: SourceFile) = source == NoSource || mySuppressionsComplete(source)
+    def suppressionsComplete(source: SourceFile) = source == NoSourceFile || mySuppressionsComplete(source)
 
     def addSuspendedMessage(warning: Warning) =
       mySuspendedMessages.getOrElseUpdate(warning.pos.source, mutable.LinkedHashSet.empty) += warning
@@ -194,21 +190,21 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
                     |
                     |To fix this, place macros in one set of files and their callers in another.$enableXprintSuspensionHint""")
 
-  /** The files currently being compiled (active or suspended).
+  /** The file paths currently being compiled (active or suspended).
    *  This may return different results over time.
    *  These files do not have to be source files since it's possible to compile
    *  from TASTY.
    */
-  def files: Set[AbstractFile] = {
+  def files: Set[String] = {
     if (myUnits ne myUnitsCached) {
       myUnitsCached = myUnits
-      myFiles = (myUnits ++ suspendedUnits).map(_.source.file).collect{ case f: AbstractFile => f }.toSet
+      myFiles = (myUnits ++ suspendedUnits).map(_.source.path).toSet
     }
     myFiles
   }
 
   /** The source files of all late entered symbols, as a set */
-  private val lateFiles = mutable.Set.empty[AbstractFile]
+  private val lateFiles = mutable.Set.empty[File]
 
   /** Contexts of earlier runs, and their copies in this run. See `LateCompilation.rebaseContextRun`. */
   private[dotc] val rebasedContexts = util.EqHashMap[Context, Context]()
@@ -336,25 +332,19 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
 
   private var myEnrichedErrorMessage = false
 
-  def compile(files: List[AbstractFile]): Unit =
-    try compileSources(files.map(runContext.getSource(_)))
+  def compile(files: List[File]): Unit =
+    try compileUnits(files.map(CompilationUnit(_)))
     catch case ex: Exception if !this.enrichedErrorMessage =>
-      val files1 = if units.isEmpty then files else units.map(_.source)
-      report.echo(this.enrichErrorMessage(s"exception occurred while compiling ${files1.map(_.path)}"))
+      val files1 = if units.isEmpty then files.map(_.path) else units.map(_.source.path)
+      report.echo(this.enrichErrorMessage(s"exception occurred while compiling $files1"))
       throw ex
 
-  /** TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`
+  /* TODO: There's a fundamental design problem here: We assemble phases using `fusePhases`
    *  when we first build the compiler. But we modify them with -Yskip, -Ystop
    *  on each run. That modification needs to either transform the tree structure,
    *  or we need to assemble phases on each run, and take -Yskip, -Ystop into
    *  account. I think the latter would be preferable.
    */
-  def compileSources(sources: List[SourceFile]): Unit =
-    if (sources forall (_.exists)) {
-      units = sources.map(CompilationUnit(_))
-      compileUnits()
-    }
-
 
   def compileUnits(us: List[CompilationUnit]): Unit = {
     units = us
@@ -501,11 +491,11 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
    *  If `typeCheck = true`, also run typer on the compilation unit, and set
    *  `rootTreeOrProvider`.
    */
-  def lateCompile(file: AbstractFile, typeCheck: Boolean)(using Context): Unit =
-    if (!files.contains(file) && !lateFiles.contains(file)) {
+  def lateCompile(file: File, typeCheck: Boolean)(using Context): Unit =
+    if (!files.contains(file.path) && !lateFiles.contains(file)) {
       lateFiles += file
 
-      val unit = CompilationUnit(ctx.getSource(file))
+      val unit = CompilationUnit(file)
       unit.isLateCompiled = true
       val unitCtx = runContext.fresh
         .setCompilationUnit(unit)
@@ -568,17 +558,17 @@ extends ImplicitRunInfo, ConstraintRunInfo, cc.CaptureRunInfo {
   }
 
   def compileFromStrings(scalaSources: List[String], javaSources: List[String] = Nil): Unit = {
-    def sourceFile(source: String, isJava: Boolean): SourceFile = {
+    def unit(source: String, isJava: Boolean): CompilationUnit = {
       val uuid = java.util.UUID.randomUUID().toString
       val ext = if (isJava) "java" else "scala"
       val name = s"compileFromString-$uuid.$ext"
-      SourceFile.virtual(name, source)
+      CompilationUnit(name, source)
     }
-    val sources =
-      scalaSources.map(sourceFile(_, isJava = false)) ++
-       javaSources.map(sourceFile(_, isJava = true))
+    val units =
+      scalaSources.map(unit(_, isJava = false)) ++
+       javaSources.map(unit(_, isJava = true))
 
-    compileSources(sources)
+    compileUnits(units)
   }
 
   /** Print summary of warnings and errors encountered */

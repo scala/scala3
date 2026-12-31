@@ -9,7 +9,6 @@ import unpickleScala2.Scala2Unpickler.ensureConstructor
 import scala.collection.mutable
 import collection.mutable
 import Denotations.{SingleDenotation, staticRef}
-import util.{SimpleIdentityMap, SourceFile, NoSource}
 import typer.ImportInfo.RootRef
 import Comments.{Comment, docCtx}
 import util.Spans.NoSpan

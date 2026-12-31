@@ -1,7 +1,7 @@
 package dotty.tools.scaladoc
 package snippets
 
-import dotty.tools.io.{ AbstractFile }
+import dotty.tools.nio.FileContainer
 import dotty.tools.dotc.util.{ SourcePosition, SrcPos }
 
 case class Position(srcPos: SourcePosition, relativeLine: Int)
@@ -19,7 +19,7 @@ case class SnippetCompilerMessage(position: Option[Position], message: String, l
 case class SnippetCompilationResult(
   wrappedSnippet: WrappedSnippet,
   isSuccessful: Boolean,
-  result: Option[AbstractFile],
+  result: Option[FileContainer],
   messages: Seq[SnippetCompilerMessage]
 ):
   def reportMessages()(using CompilerContext) = messages.foreach(_.emit())

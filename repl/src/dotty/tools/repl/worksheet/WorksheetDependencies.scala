@@ -1,5 +1,6 @@
 package dotty.tools.repl.worksheet
 
+import dotty.tools.nio.File
 import dotty.tools.dotc.util.SourceFile
 
 import dotty.tools.repl.DependencyResolver
@@ -7,8 +8,6 @@ import dotty.tools.repl.ReplDirectives
 import dotty.tools.repl.ReplDirectives.DirectiveLines
 import dotty.tools.repl.ReplDirectives.ReplDirective
 import dotty.tools.repl.State
-
-import java.io.File
 
 private final case class DirectiveOutcome(
     dependencies: List[WorksheetDependency],
@@ -52,8 +51,9 @@ private object WorksheetDependencies:
 
       val (missingJars, jars) = valuesOf { case ReplDirective.Jar(path) => path }
         .partitionMap: (line, path) =>
-          val file = new File(path)
-          if file.exists then Right(file) else Left(line -> path)
+          File.getOnDisk(path) match
+            case Some(f) => Right(f)
+            case None => Left(line -> path)
 
       val resolution =
         if parsed.isEmpty then Right(Nil)

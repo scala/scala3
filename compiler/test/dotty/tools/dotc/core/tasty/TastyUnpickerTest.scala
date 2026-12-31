@@ -1,6 +1,6 @@
 package dotty.tools.dotc.core.tasty
 
-import dotty.tools.io.VirtualFile
+import dotty.tools.nio.*
 import dotty.tools.dotc.core.Contexts.*
 import dotty.tools.dotc.ast.*
 import dotty.tools.dotc.ast.tpd.*
@@ -14,7 +14,8 @@ class TastyUnpickerTest {
     given Context = base.initialCtx.fresh
     val bytesArray = bytes.map(_.toByte).toArray
     val dotty = new DottyUnpickler(
-      tastyFile = new VirtualFile("bytes.tasty", bytesArray),
+      tastyBytes = bytesArray,
+      associatedFile = null,
       isBestEffortTasty = false
     )
     dotty.enter(roots = Set.empty)

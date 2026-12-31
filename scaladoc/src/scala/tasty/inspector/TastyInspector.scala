@@ -20,8 +20,8 @@ import dotty.tools.dotc.util.ClasspathFromClassloader
 import dotty.tools.dotc.CompilationUnit
 import dotty.tools.unsupported
 import dotty.tools.dotc.report
-
-import java.io.File.pathSeparator
+import dotty.tools.nio.*
+import dotty.tools.dotc.classpath.ClassPath
 
 object ScaladocInternalTastyInspector:
 
@@ -44,14 +44,15 @@ object ScaladocInternalTastyInspector:
     inspectAllTastyFiles(Nil, List(jar), Nil)(inspector)
 
   private def checkFiles(tastyFiles: List[String], jars: List[String]): Unit =
-    def checkFile(fileName: String, ext: String): Unit =
-      val file = dotty.tools.io.Path(fileName)
-      if !file.ext.toLowerCase.equalsIgnoreCase(ext) then
-        throw new IllegalArgumentException(s"File extension is not `.$ext`: $file")
-      else if !file.exists then
-        throw new IllegalArgumentException(s"File not found: ${file.toAbsolute}")
-    tastyFiles.foreach(checkFile(_, "tasty"))
-    jars.foreach(checkFile(_, "jar"))
+    def checkFile(fileName: String, extCheck: FileExtension => Boolean, ext: String): Unit =
+      File.getOnDisk(fileName) match
+        case Some(file) =>
+          if !extCheck(file.extension) then
+            throw new IllegalArgumentException(s"File extension is not `.$ext`: $file")
+        case None =>
+          throw new IllegalArgumentException(s"File not found: ${fileName}")
+    tastyFiles.foreach(checkFile(_, _.isTasty, "tasty"))
+    jars.foreach(checkFile(_, _.isJar, "jar"))
 
   /** Added for Scaladoc-only.
    *  Meant to fix regressions introduces by the switch from old to new TastyInspector:
@@ -134,7 +135,7 @@ object ScaladocInternalTastyInspector:
 
   private def fullClasspath(classpath: List[String]): String =
     val currentClasspath = ClasspathFromClassloader(getClass.getClassLoader)
-    (classpath :+ currentClasspath).mkString(pathSeparator)
+    (classpath :+ currentClasspath).mkString(ClassPath.pathSeparator)
 
   private def inspectorArgs(classpath: List[String], classes: List[String]): Array[String] =
     ("-from-tasty" :: "-Yretain-trees" :: "-classpath" :: fullClasspath(classpath) :: classes).toArray

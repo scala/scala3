@@ -4,7 +4,7 @@ package snippets
 import scala.quoted.*
 import dotty.tools.scaladoc.tasty.SymOps.*
 import dotty.tools.dotc.core.*
-import dotty.tools.dotc.util.{ SourceFile as CSourceFile, NoSource }
+import dotty.tools.dotc.util.{ SourceFile as CSourceFile, NoSourceFile }
 
 class SnippetCompilerDataCollector[Q <: Quotes](val qctx: Q):
   import qctx.reflect.*
@@ -16,7 +16,7 @@ class SnippetCompilerDataCollector[Q <: Quotes](val qctx: Q):
       case csym: Symbols.Symbol => csym.source(using ctx)
       case _ =>
         report.warning(s"Can't cast symbol $sym to compiler symbol. This is a bug of snippet compiler, please create an issue on dotty repository.")
-        NoSource
+        NoSourceFile
 
   def getSnippetCompilerData(sym: Symbol, originalSym: Symbol): SnippetCompilerData =
     val packageName = sym.packageName

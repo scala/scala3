@@ -15,7 +15,7 @@ private final case class SessionState(
     diagnostics: List[WorksheetDiagnostic],
     dependencies: List[WorksheetDependency] = Nil,
     repositories: List[String] = Nil,
-    extraClasspath: List[java.nio.file.Path] = Nil,
+    extraClasspath: List[String] = Nil,
     directiveLines: List[DirectiveLine] = Nil,
     stale: Boolean = false
 ):
@@ -27,7 +27,7 @@ private final case class SessionState(
   ): Boolean =
     !stale &&
       (filename.isEmpty ||
-      filename == Some(nextFilename) &&
+      filename.contains(nextFilename) &&
       directiveLines == nextDirectiveLines &&
       nextText.startsWith(text) &&
       inputStatements.zip(nextStatements).forall((previous, next) =>

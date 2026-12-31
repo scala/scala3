@@ -174,7 +174,7 @@ class Completions(
         val allAdvanced = advanced ++ keywords
         path match
           // should not show completions for toplevel
-          case Nil | (_: PackageDef) :: _ if !completionPos.originalCursorPosition.source.ext.isScalaScript =>
+          case Nil | (_: PackageDef) :: _ if !completionPos.originalCursorPosition.source.extension.isScalaScript =>
             (allAdvanced, SymbolSearch.Result.COMPLETE)
           case (sel @ Select(qual, name)) :: _ if qual.typeOpt.isErroneous =>
             val fromCompiler = withGuessApplyType(sel)

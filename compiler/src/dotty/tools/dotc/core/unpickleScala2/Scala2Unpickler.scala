@@ -16,7 +16,7 @@ import ast.untpd.Modifiers
 import backend.sjs.JSDefinitions
 import printing.Texts.{*, given}
 import printing.Printer
-import io.AbstractFile
+import nio.File
 import util.common.*
 import util.NoSourcePosition
 import typer.Checking.checkNonCyclic
@@ -136,7 +136,7 @@ object Scala2Unpickler {
  *  @param classRoot  the top-level class which is unpickled, or NoSymbol if inapplicable
  *  @param moduleClassRoot the top-level module class which is unpickled, or NoSymbol if inapplicable
  */
-class Scala2Unpickler(bytes: Array[Byte], source: AbstractFile, classRoot: ClassDenotation, moduleClassRoot: ClassDenotation)(ictx: Context)
+class Scala2Unpickler(bytes: Array[Byte], source: File, classRoot: ClassDenotation, moduleClassRoot: ClassDenotation)(ictx: Context)
   extends PickleBuffer(bytes, 0, -1) with ClassfileParser.Embedded {
 
   def showPickled(): Unit =
@@ -170,7 +170,7 @@ class Scala2Unpickler(bytes: Array[Byte], source: AbstractFile, classRoot: Class
 
   protected def errorBadSignature(msg: String, original: Option[RuntimeException] = None)(using Context): Nothing = {
     val ex = new BadSignature(
-      i"""error reading Scala signature of $classRoot from $source:
+      i"""error reading Scala signature of $classRoot from ${source.path}:
          |error occurred at position $readIndex: $msg""")
     if (ctx.settings.YdebugMissingRefs.value) original.getOrElse(ex).printStackTrace()
     throw ex

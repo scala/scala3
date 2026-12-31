@@ -88,10 +88,9 @@ class ReplCompiler extends Compiler:
     assert(!parsed.trees.isEmpty)
 
     given Context = state.context
-    val unit = ReplCompilationUnit(ctx.source).tap { unit =>
-      unit.untpdTree = packaged(parsed.trees)
-      unit.untpdTree.putAttachment(ReplCompiler.ReplState, state)
-    }
+    val unit = ReplCompilationUnit(ctx.compilationUnit)
+    unit.untpdTree = packaged(parsed.trees)
+    unit.untpdTree.putAttachment(ReplCompiler.ReplState, state)
     ctx.run.nn.compileUnits(unit :: Nil)
     if printSummary then ctx.run.nn.printSummary()
 
@@ -283,20 +282,19 @@ class ReplCompiler extends Compiler:
           error[untpd.ValDef](sourceFile0)
       }
 
-    val src = SourceFile.virtual("<typecheck>", expr)
     inContext(state.context.fresh
       .setReporter(reporter)
       .setSetting(state.context.settings.YstopAfter, List("typer"))
     ) {
-      wrapped(expr, src, state).flatMap { pkg =>
-        val unit = CompilationUnit(src)
+      val unit = CompilationUnit("<typecheck>", expr)
+      wrapped(expr, unit.source, state).flatMap { pkg =>
         unit.untpdTree = pkg
         ctx.run.nn.compileUnits(unit :: Nil, ctx)
 
         if (errorsAllowed || !ctx.reporter.hasErrors)
           for
-            tpdTree <- unwrappedTypeTree(unit.tpdTree, src)
-            untpdTree <- unwrappedUntypedTree(unit.untpdTree, src)
+            tpdTree <- unwrappedTypeTree(unit.tpdTree, unit.source)
+            untpdTree <- unwrappedUntypedTree(unit.untpdTree, unit.source)
           yield untpdTree -> tpdTree
         else
           Left(ctx.reporter.removeBufferedMessages)
@@ -319,7 +317,7 @@ object ReplCompiler:
       .length
 end ReplCompiler
 
-class ReplCompilationUnit(source: SourceFile) extends CompilationUnit(source, CompilationUnitInfo(source.file)):
+class ReplCompilationUnit(other: CompilationUnit) extends CompilationUnit(other.source, other.info):
   override def isSuspendable: Boolean = false
 
 /** A placeholder phase that receives parse trees.
@@ -421,7 +419,7 @@ class ReplPhase extends Phase:
   private def wrapped(defs: Definitions, span: Span)(using Context): untpd.PackageDef =
     import untpd.*
 
-    val objectName = ctx.source.file.toString
+    val objectName = ctx.source.name
     assert(objectName.startsWith(str.REPL_SESSION_LINE))
     assert(objectName.endsWith(defs.state.objectIndex.toString))
     val objectTermName = objectName.toTermName

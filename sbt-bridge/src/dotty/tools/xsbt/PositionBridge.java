@@ -7,12 +7,10 @@ package dotty.tools.xsbt;
 
 import dotty.tools.dotc.util.SourceFile;
 import dotty.tools.dotc.util.SourcePosition;
-import dotty.tools.io.AbstractFile;
 import xsbti.Position;
 
 import java.io.File;
 import java.util.Optional;
-import java.util.function.Function;
 
 public class PositionBridge implements Position {
   private final SourcePosition pos;
@@ -91,7 +89,9 @@ public class PositionBridge implements Position {
   @Override
   public Optional<File> sourceFile() {
     if (!src.exists()) return Optional.empty();
-    return src.jfile();
+    var file = new File(src.path());
+    if (file.exists()) return Optional.of(file);
+    return Optional.empty();
   }
 
   @Override

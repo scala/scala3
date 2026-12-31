@@ -1,23 +1,23 @@
 package dotty.tools.dotc.util
 
-import java.net.URLClassLoader
-import java.nio.file.Paths
+import dotty.tools.nio.FileContainerClassLoader
+import dotty.tools.dotc.classpath.ClassPath
 
-import dotty.tools.io.AbstractFileClassLoader
+import java.net.URLClassLoader
 
 object ClasspathFromClassloader {
 
-  /** Is `cl` an `AbstractFileClassLoader`, possibly loaded by another classloader?
+  /** Is `cl` an `FileContainerClassLoader`, possibly loaded by another classloader?
    *  A type test is not enough in the REPL, where this class is loaded twice.
    */
-  private def isAbstractFileClassLoader(cl: ClassLoader): Boolean =
-    val name = classOf[AbstractFileClassLoader].getName
+  private def isFileContainerClassLoader(cl: ClassLoader): Boolean =
+    val name = classOf[FileContainerClassLoader].getName
     var c: Class[?] | Null = cl.getClass
     while c != null && c.getName != name do c = c.getSuperclass
     c != null
 
-  /** `AbstractFileClassLoader#classpathEntries`, called reflectively. */
-  private def abstractFileClassLoaderEntries(cl: ClassLoader): Array[String] =
+  /** `FileContainerClassLoader#classpathEntries`, called reflectively. */
+  private def fileContainerClassLoaderEntries(cl: ClassLoader): Array[String] =
     cl.getClass.getMethod("classpathEntries").nn.invoke(cl).asInstanceOf[Array[String]]
 
   /** Attempt to recreate a classpath from a classloader.
@@ -38,15 +38,15 @@ object ClasspathFromClassloader {
             // the classpath coming from the child is added at the _end_ of the
             // classpath.
             classpathBuff ++=
-              cl.getURLs.iterator.map(url => Paths.get(url.toURI).toAbsolutePath.toString)
-          case af: AbstractFileClassLoader =>
+              cl.getURLs.iterator.map(url => java.nio.file.Path.of(url.toURI).toAbsolutePath.toString)
+          case af: FileContainerClassLoader =>
             collectClassLoaderPaths(cl.getParent)
-            classpathBuff ++= af.classpathEntries
-          case _ if isAbstractFileClassLoader(cl) =>
+            classpathBuff ++= af.searchLocations
+          case _ if isFileContainerClassLoader(cl) =>
             // HACK: Don't recurse into arbitrary parents: some classloaders hide them on purpose
             // (e.g. sbt's BootFilteredLoader hides the scala-library sbt depends on).
             collectClassLoaderPaths(cl.getParent)
-            classpathBuff ++= abstractFileClassLoaderEntries(cl)
+            classpathBuff ++= fileContainerClassLoaderEntries(cl)
           case _ if cl eq ClassLoader.getSystemClassLoader =>
             // HACK: For Java 9+, if the classloader is an AppClassLoader then use the classpath from the system
             // property `java.class.path`.
@@ -56,6 +56,6 @@ object ClasspathFromClassloader {
       }
     }
     collectClassLoaderPaths(cl)
-    classpathBuff.result().mkString(java.io.File.pathSeparator)
+    classpathBuff.result().mkString(ClassPath.pathSeparator)
   }
 }

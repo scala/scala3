@@ -100,7 +100,7 @@ object Parsers {
   def unimplementedExpr(using Context): Select =
     Select(scalaDot(nme.Predef), nme.???)
 
-  abstract class ParserCommon(val source: SourceFile)(using Context) {
+  abstract class ParserCommon(source: SourceFile)(using Context) {
 
     val in: ScannerCommon
 
@@ -4336,7 +4336,7 @@ object Parsers {
       if in.token != USCORE && isKeyword(in.token) then
         syntaxError(ExpectedTokenButFound(IDENTIFIER, in.token), Span(in.offset))
       val first = pattern2(Location.InPattern)
-      var lhs = first match {
+      val lhs = first match {
         case id: Ident if in.token == COMMA =>
           in.nextToken()
           id :: commaSeparated(() => termIdent())
