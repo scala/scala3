@@ -116,13 +116,13 @@ object Scaladoc:
     val commonScalaSettings = (new SettingGroup with CommonScalaSettings).allSettings
     val allScalaSettings = (new SettingGroup with AllScalaSettings).allSettings
 
-    val (shared, other) = ss.allSettings
+    val (shared, unused) = ss.allSettings
       .filter(s => !s.isDefaultIn(summary.sstate))
       .filter(allScalaSettings.contains)
       .partition(commonScalaSettings.contains)
     shared.foreach(setInGlobal)
 
-    if ss.warnOnUnusedOptions.value && other.nonEmpty then report.warning(s"Skipping unused scalacOptions: ${other.map(_.name).mkString(", ")}")
+    if ss.warnOnUnusedOptions.value && unused.nonEmpty then report.warning(s"Skipping unused scalacOptions: ${unused.map(_.name).mkString(", ")}")
 
     def parseTastyRoots(roots: String) =
       roots.split(File.pathSeparatorChar).toList.map(new File(_))
@@ -190,6 +190,8 @@ object Scaladoc:
         // their phases may depend on phases that do not exist in a `-from-tasty` run.
         ictx.setSetting(s, s.valueIn(ss.defaultState))
       }
+      // Also reset the unused ones, so that they are not passed to nested compilations, such as those of snippets.
+      unused.foreach(s => ictx.setSetting(s, s.valueIn(ss.defaultState)))
       val destFile = ss.outputDir.valueSetByUser.fold(defaultDest())(_.file)
       val printableProjectName = ss.projectName.valueSetByUser.fold("")("for " + _ )
       report.inform(

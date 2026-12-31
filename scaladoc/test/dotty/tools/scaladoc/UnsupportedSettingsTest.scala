@@ -51,6 +51,27 @@ class UnsupportedSettingsTest:
       ctx.reportedDiagnostics.warningMsgs.exists(_.contains("Setting -Xplugin is currently not supported.")),
     )
 
+  /** Compiler settings that Scaladoc does not use must not reach nested compilations,
+   *  such as those of snippets, which take all the settings set in the context.
+   */
+  @Test
+  def unusedCompilerSettingsAreReset(): Unit =
+    val tasty = tastyFiles("nested").head
+    val dest = Files.createTempDirectory("test-doc")
+    val args = Array(
+      "-d", dest.toString,
+      "-Ycheck-reentrant",
+      "-explain",
+      tasty.getAbsolutePath,
+    )
+    val (docArgs, ctx) =
+      try Scaladoc.extract(args, testContext)
+      finally util.IO.delete(dest.toFile)
+    assertTrue("Arguments should be parsed", docArgs.isDefined)
+    given CompilerContext = ctx
+    assertFalse("Unused setting should be reset", ctx.settings.YcheckReentrant.value)
+    assertTrue("Shared setting should be kept", ctx.settings.explain.value)
+
   // i27802
   @Test
   def pluginWithPhaseAfterParser(): Unit = generatesDocsWithPlugin(classOf[EarlyPhasePlugin])
