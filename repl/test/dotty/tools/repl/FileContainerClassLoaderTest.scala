@@ -10,12 +10,12 @@ import scala.io.{Codec, Source}
 import java.io.{BufferedInputStream, BufferedOutputStream, Closeable, InputStream}
 import java.net.{URLClassLoader, URL}
 
-import AbstractFileClassLoader.InterruptInstrumentation
-import AbstractFileClassLoader.InterruptInstrumentation.*
+import FileContainerClassLoader.InterruptInstrumentation
+import FileContainerClassLoader.InterruptInstrumentation.*
 
 class InterruptProbe
 
-class AbstractFileClassLoaderTest:
+class FileContainerClassLoaderTest:
 
   given `we love utf8`: Codec = Codec.UTF8
 
@@ -47,7 +47,7 @@ class AbstractFileClassLoaderTest:
   val noResourcesParent: ClassLoader = ScalaClassLoader.fromURLsParallelCapable(Nil)
 
   val defaultJavaVersion = ""
-  private def newClassLoader(root: FileContainer, parent: ClassLoader) = AbstractFileClassLoader(root, defaultJavaVersion, parent, InterruptInstrumentation.fromString("true"))
+  private def newClassLoader(root: FileContainer, parent: ClassLoader) = FileContainerClassLoader(root, defaultJavaVersion, parent, InterruptInstrumentation.fromString("true"))
 
   // virtual dir "fuzz" and "fuzz/buzz/booz.class"
   def fuzzBuzzBooz: (FileContainer, File) =
@@ -150,7 +150,7 @@ class AbstractFileClassLoaderTest:
     val root = FileContainer.createInMemory("replout")
     val dir = root.getOrCreateContainer(name, separator = '.')
     closing(dir.getOrCreateFile("InterruptProbe.class").output())(_.write(classOf[InterruptProbe].getClassLoader.classBytes(name)))
-    val loader = new AbstractFileClassLoader(root, defaultJavaVersion, parent, mode)
+    val loader = new FileContainerClassLoader(root, defaultJavaVersion, parent, mode)
     ReplBytecodeInstrumentation.setStopFlag(loader, true)
     try
       loader.loadClass(name).getDeclaredConstructor().newInstance()
@@ -172,7 +172,7 @@ class AbstractFileClassLoaderTest:
 
   @Test def localModeDefinesItsOwnStopFlagOnceUnderConcurrentLoads(): Unit =
     val name = classOf[StopRepl].getName
-    val loader = new AbstractFileClassLoader(FileContainer.createInMemory("stop"), defaultJavaVersion, getClass.getClassLoader, Local)
+    val loader = new FileContainerClassLoader(FileContainer.createInMemory("stop"), defaultJavaVersion, getClass.getClassLoader, Local)
     val start = new java.util.concurrent.CountDownLatch(1)
     val loaded = java.util.Collections.synchronizedList(new java.util.ArrayList[Any])
     val threads = (1 to 8).toList.map: _ =>
@@ -190,4 +190,4 @@ class AbstractFileClassLoaderTest:
     assertEquals(loaded.toString, 1, new java.util.HashSet(loaded).size)
     assertNotSame(getClass.getClassLoader.loadClass(name), loaded.get(0))
 
-end AbstractFileClassLoaderTest
+end FileContainerClassLoaderTest

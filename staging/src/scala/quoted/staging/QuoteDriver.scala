@@ -68,7 +68,7 @@ private class QuoteDriver(appClassloader: ClassLoader) extends Driver:
         assert(!ctx.reporter.hasErrors)
 
         // TODO propagate the right Java version here
-        val classLoader = new AbstractFileClassLoader(outDir, "", appClassloader)
+        val classLoader = new FileContainerClassLoader(outDir, "", appClassloader)
 
         val clazz = classLoader.loadClass(classname)
         val method = clazz.getMethod("apply")

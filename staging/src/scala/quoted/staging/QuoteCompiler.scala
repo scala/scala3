@@ -100,8 +100,7 @@ private class QuoteCompiler extends Compiler:
               val run = DefDef(meth, quoted)
               val classTree = ClassDef(cls, DefDef(cls.primaryConstructor.asTerm), run :: Nil)
               val tree = PackageDef(ref(defn.RootPackage).asInstanceOf[Ident], classTree :: Nil).withSpan(pos)
-              val source = SourceFile.virtual("<quoted.Expr>", "")
-              val unitInfo = CompilationUnitInfo(source.file)
+              val unitInfo = CompilationUnitInfo(null)
               result = Left(outputClassName.toString)
               Some(CompilationUnit(unitInfo, tree, forceTrees = true))
       }

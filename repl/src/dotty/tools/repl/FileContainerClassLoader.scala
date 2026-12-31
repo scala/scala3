@@ -18,11 +18,11 @@ import nio.*
 
 import java.net.{URL, URLConnection, URLStreamHandler}
 import java.util.Collections
-import AbstractFileClassLoader.InterruptInstrumentation
+import FileContainerClassLoader.InterruptInstrumentation
 import dotty.tools.nio.FileContainerClassLoader
 
 
-object AbstractFileClassLoader:
+object FileContainerClassLoader:
   enum InterruptInstrumentation(val stringValue: String):
     case Disabled extends InterruptInstrumentation("false")
     case Enabled extends InterruptInstrumentation("true")
@@ -39,7 +39,7 @@ object AbstractFileClassLoader:
       case _ => throw new IllegalArgumentException(s"Invalid interrupt instrumentation value: $string")
     }
 
-class AbstractFileClassLoader(root: FileContainer, jarVersion: String, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
+class FileContainerClassLoader(root: FileContainer, jarVersion: String, parent: ClassLoader, interruptInstrumentation: InterruptInstrumentation)
   extends nio.FileContainerClassLoader(root, jarVersion, parent):
   private val stopReplName = classOf[StopRepl].getName
 
@@ -63,7 +63,7 @@ class AbstractFileClassLoader(root: FileContainer, jarVersion: String, parent: C
       val is = Option(getParent.getResourceAsStream(classFileName))
         // Can't get as resource, use the classloader that loaded this FileContainerClassLoader
         // class itself, which must have access to StopRepl
-        .getOrElse(classOf[AbstractFileClassLoader].getClassLoader.getResourceAsStream(classFileName))
+        .getOrElse(classOf[FileContainerClassLoader].getClassLoader.getResourceAsStream(classFileName))
       try
         val bytes = is.readAllBytes()
         defineClass(name, bytes, 0, bytes.length)
@@ -106,4 +106,4 @@ class AbstractFileClassLoader(root: FileContainer, jarVersion: String, parent: C
               finally is.close()
           }
 
-end AbstractFileClassLoader
+end FileContainerClassLoader

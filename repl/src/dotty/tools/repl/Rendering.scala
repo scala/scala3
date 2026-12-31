@@ -40,7 +40,7 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
 
   import Rendering.*
 
-  var myClassLoader: AbstractFileClassLoader = uninitialized
+  var myClassLoader: FileContainerClassLoader = uninitialized
   // Used to notice when the output directory is changed within a REPL session
   var myClassLoaderRoot: FileContainer = uninitialized
 
@@ -249,11 +249,11 @@ private[repl] class Rendering(parentClassLoader: Option[ClassLoader] = None):
       }
 
       myClassLoaderRoot = ctx.settings.outputDir.value
-      myClassLoader = new AbstractFileClassLoader(
+      myClassLoader = new FileContainerClassLoader(
         myClassLoaderRoot,
         ctx.settings.javaOutputVersion.value,
         parent,
-        AbstractFileClassLoader.InterruptInstrumentation.fromString(ReplSettings.XreplInterruptInstrumentation.value)
+        FileContainerClassLoader.InterruptInstrumentation.fromString(ReplSettings.XreplInterruptInstrumentation.value)
       )
       myClassLoader
     }
