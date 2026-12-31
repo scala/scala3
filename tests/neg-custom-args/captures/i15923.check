@@ -1,8 +1,8 @@
 -- [E007] Type Mismatch Error: tests/neg-custom-args/captures/i15923.scala:27:23 ---------------------------------------
 27 |    val leak = withCap(cap => mkId(cap))  // error
    |                       ^^^^^^^^^^^^^^^^
-   |Found:    (lcap: scala.caps.Capability^) ?->'s1 (cap: test2.Cap^'s2) ->'s3 [T] -> (op: test2.Cap^'s4 ->'s5 T) ->'s6 T
-   |Required: (lcap²: scala.caps.Capability^) ?-> test2.Cap^{lcap²} => [T] -> (op: test2.Cap^'s7 ->'s8 T) ->'s9 T
+   |Found:    (lcap: scala.caps.Capability^) ?->'s1 (cap: test2.Cap^'s2) ->'s3 [T] => (op: test2.Cap^'s4 ->'s5 T) ->'s6 T
+   |Required: (lcap²: scala.caps.Capability^) ?-> test2.Cap^{lcap²} => [T] => (op: test2.Cap^'s7 ->'s8 T) ->'s9 T
    |
    |Note that capability `lcap³` cannot flow into capture set {}.
    |

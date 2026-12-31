@@ -1,4 +1,4 @@
-def polyFun: PolyFunction {  } =
+def polyFun: PolyFunction {  } = // error
   new PolyFunction {  } // error
 
-def polyFun(f: PolyFunction {  }) = ()
+def polyFun(f: PolyFunction {  }) = () // error

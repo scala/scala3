@@ -647,15 +647,21 @@ class QuoteMatcher(debug: Boolean) {
         else
           val typeArgs1 = PolyType.syntheticParamNames(typeArgs.length)
           val bounds = typeArgs map (_ => TypeBounds.empty)
-          val resultTypeExp = (pt: PolyType) =>
+          val resultTypeExp = (pt: PolyType) => {
             val argTypes1 = paramTypes.map(_.subst(ptTypeVarSymbols, pt.paramRefs))
             val resultType1 = mapTypeHoles(patternTpe).subst(ptTypeVarSymbols, pt.paramRefs)
-            defn.FunctionNOf(argTypes1, resultType1)
+            MethodType(argTypes1, resultType1)
+          }
           PolyType(typeArgs1)(_ => bounds, resultTypeExp)
 
         val meth = newAnonFun(ctx.owner, methTpe)
 
-        def mkBody(typeParams: List[Type], params: List[Tree], owner: Symbol): Tree = {
+        def bodyFn(lambdaArgss: List[List[Tree]]): Tree = {
+          val (typeParams, params) = if isNotPoly then
+              (List.empty, lambdaArgss.head)
+            else
+              (lambdaArgss.head.map(_.tpe), lambdaArgss.tail.head)
+
           val typeArgsMap = ptTypeVarSymbols.zip(typeParams).toMap
           val argsMap = argIds.view.map(_.symbol).zip(params).toMap
 
@@ -681,18 +687,8 @@ class QuoteMatcher(debug: Boolean) {
             }.transform
           ).transform(tree)
 
-          TreeOps(body).changeNonLocalOwners(owner)
+          TreeOps(body).changeNonLocalOwners(meth)
         }
-
-        def bodyFn(lambdaArgss: List[List[Tree]]): Tree =
-          if isNotPoly then mkBody(Nil, lambdaArgss.head, meth)
-          else
-            val typeParams = lambdaArgss.head.map(_.tpe)
-            val defn.FunctionOf(argTypes1, resultType1, _) =
-              methTpe.asInstanceOf[PolyType].instantiate(typeParams).runtimeChecked
-            val innerMeth = newAnonFun(meth, MethodType(names)(_ => argTypes1, _ => resultType1))
-            Closure(innerMeth, paramss => mkBody(typeParams, paramss.head, innerMeth))
-
         val hoasClosure = Closure(meth, bodyFn).withSpan(tree.span)
         new ExprImpl(hoasClosure, spliceScope)
 
