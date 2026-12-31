@@ -5224,6 +5224,7 @@ object Parsers {
   class OutlineParser(source: SourceFile)(using Context) extends Parser(source) with OutlineParserCommon {
 
     def skipBracesHook(): Option[Tree] =
+      if (in.token == COMMA) in.observeOutdented()
       if (in.token == XMLSTART) Some(xmlLiteral()) else None
 
     override def blockExpr(): Tree = {
