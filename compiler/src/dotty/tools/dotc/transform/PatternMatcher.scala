@@ -485,7 +485,11 @@ object PatternMatcher {
 
           val caseClass = unappType.typeSymbol
           lazy val caseAccessors = caseClass.caseAccessors
-          if caseClass.is(CaseClass, butNot = Scala2x) && unapp.symbol.is(Synthetic) && scrutinee.info.widenDealias == unapp.tpe && caseAccessors.length == args.length then
+          if caseClass.is(CaseClass, butNot = Scala2x)
+            && unapp.symbol.is(Synthetic)
+            && scrutinee.info.widenDealias == unapp.tpe
+            && caseAccessors.lengthCompare(args) == 0
+          then
             // Use the scrutinee directly when we have a Scala 3 case class (and the type is exactly `unapp`, not an `| Null`)
             // (since in that case the `unapply` is a synthetic identity function)
             core(scrutinee)

@@ -72,6 +72,33 @@ class LocalOptimizationBytecodeTests extends OptimizationBytecodeTest {
       params = List("c: X"),
       returnType = "Int"
     )
+  @Test def `match with exported unapply is deoptimized` =
+    assertEquivalence(
+      "if c != null then { val z = C.unapply(c); val x = z._1; val y = z._2; x + y } else throw new MatchError(c)",
+      "c match { case C(x, y) => x + y }",
+      extraSource =
+        """|case class C(x: Int, y: Int)
+           |object C { export D.unapply }
+           |object D { def unapply(c: C): C = new C(c.x, 27) }
+        """,
+      params = List("c: C"),
+      returnType = "Int"
+    )
+  @Test def `match with autotupling of tupled case element is semi-optimized` =
+    assertEquivalence(
+      """|if c != null then
+         |  val t = c._1
+         |  if t != null then
+         |    val x = t._1
+         |    val y = t._2
+         |    return x + y
+         |throw new MatchError(c)
+      """,
+      "c match { case C(x, y) => x + y }",
+      extraSource = "case class C(t: (Int, Int))",
+      params = List("c: C"),
+      returnType = "Int"
+    )
   // To test the tuple case, use a form that won't be specialized, so we don't have to also test specialization-related stuff
   @Test def patternMatchingTuple =
     assertEquivalence(
