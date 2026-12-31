@@ -56,6 +56,22 @@ class LocalOptimizationBytecodeTests extends OptimizationBytecodeTest {
       params = List("o: AnyRef"),
       returnType = "Int"
     )
+  @Test def patternMatchingCaseClass2 =
+    assertEquivalence(
+      "if c != null then { val x = c._1; val y = c._2; x + y } else throw new MatchError(c)",
+      "c match { case C(x, y) => x + y }",
+      extraSource = "case class C(x: Int, y: Int)",
+      params = List("c: C"),
+      returnType = "Int"
+    )
+  @Test def patternMatchingCaseClass3 =
+    assertEquivalence(
+      "if c != null then { val x = c._1; val y = c._2; x + y } else throw new MatchError(c)",
+      "c match { case C(x, y) => x + y }",
+      extraSource = "case class C(x: Int, y: Int); type X = C",
+      params = List("c: X"),
+      returnType = "Int"
+    )
   // To test the tuple case, use a form that won't be specialized, so we don't have to also test specialization-related stuff
   @Test def patternMatchingTuple =
     assertEquivalence(
