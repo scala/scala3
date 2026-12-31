@@ -4,8 +4,9 @@ package core
 
 import java.io.{IOException, File}
 import java.nio.channels.ClosedByInterruptException
+import scala.collection.mutable
 
-import dotty.tools.dotc.classpath.{ClassPath, ClassRepresentation, PackageNameUtils}
+import dotty.tools.dotc.classpath.{ClassPath, ClassRepresentation}
 import dotty.tools.io.AbstractFile
 
 import Contexts.*, Symbols.*, Flags.*, SymDenotations.*, Types.*, Scopes.*, Names.*
@@ -13,14 +14,14 @@ import NameOps.*
 import StdNames.*
 import classfile.ClassfileParser
 import Decorators.*
-import util.{NoSourcePosition, Stats}
+import Denotations.*
+import util.{NoSource, Stats}
 import reporting.{Diagnostic, Message, trace}
 import ast.desugar
 
 import parsing.JavaParsers.OutlineJavaParser
 import parsing.Parsers.OutlineParser
 import dotty.tools.tasty.UnpickleException
-import dotty.tools.tasty.besteffort.BestEffortTastyHeaderUnpickler
 
 object SymbolLoaders {
   import ast.untpd.*
@@ -43,7 +44,7 @@ object SymbolLoaders {
 
   /** Enter class with given `name` into scope of `owner`.
    */
-  def enterClass(
+  private def enterClass(
       owner: Symbol, name: PreName, completer: SymbolLoader,
       flags: FlagSet = EmptyFlags, scope: Scope = EmptyScope, privateWithin: Symbol = NoSymbol,
   )(using Context): Symbol = {
@@ -53,7 +54,7 @@ object SymbolLoaders {
 
   /** Enter module with given `name` into scope of `owner`.
    */
-  def enterModule(
+  private def enterModule(
       owner: Symbol, name: PreName, completer: SymbolLoader,
       modFlags: FlagSet = EmptyFlags, clsFlags: FlagSet = EmptyFlags,
       scope: Scope = EmptyScope, privateWithin: Symbol = NoSymbol,
@@ -131,7 +132,7 @@ object SymbolLoaders {
    *
    *  All entered symbols are given a source completer of `src` as info.
    */
-  def enterToplevelsFromSource(
+  private def enterToplevelsFromSource(
       owner: Symbol, src: AbstractFile,
       scope: Scope = EmptyScope)(using Context): Unit =
     if src.exists && !src.isDirectory then
@@ -198,13 +199,13 @@ object SymbolLoaders {
    *  Note: We do a name-base comparison here because the method is called before we even
    *  have ReflectPackage defined.
    */
-  def binaryOnly(owner: Symbol, name: String)(using Context): Boolean =
+  private def binaryOnly(owner: Symbol, name: String)(using Context): Boolean =
     name == nme.PACKAGE.toString &&
       (owner.name == nme.scala || owner.name == nme.reflect && owner.owner.name == nme.scala)
 
   /** Initialize toplevel class and module symbols in `owner` from class path representation `classRep`
    */
-  def initializeFromClassPath(owner: Symbol, classRep: ClassRepresentation)(using Context): Unit =
+  private def initializeFromClassPath(owner: Symbol, classRep: ClassRepresentation)(using Context): Unit =
     // module-info is a special class added by JPMS (Java 9+) that cannot be parsed like a normal class
     if classRep.name != "module-info" then
       ((classRep.binary, classRep.source): @unchecked) match {
@@ -221,7 +222,7 @@ object SymbolLoaders {
         enterClassAndModule(owner, termName(classRep.name), completer)
     }
 
-  def needCompile(bin: AbstractFile, src: AbstractFile): Boolean =
+  private def needCompile(bin: AbstractFile, src: AbstractFile): Boolean =
     src.lastModified >= bin.lastModified
 
   /** Load contents of a package
@@ -231,7 +232,9 @@ object SymbolLoaders {
     override def sourceModule(using Context): TermSymbol = _sourceModule
     def description(using Context): String = "package loader " + sourceModule.fullName
 
-    private var enterFlatClasses: Option[() => Context ?=> Unit] = None
+    private var flatClassesToEnter = Iterable.empty[ClassRepresentation]
+    private var flatClassesRoot: SymDenotation = NoDenotation
+    private var flatClassesContext: Context = NoContext
 
     Stats.record("package scopes")
 
@@ -246,16 +249,23 @@ object SymbolLoaders {
         val mangled = name.mangled
         val e = super.lookupEntry(mangled)
         if (e != null) e
-        else if (isFlatName(mangled.toSimpleName) && enterFlatClasses.isDefined) {
+        else if (isFlatName(mangled.toSimpleName) && flatClassesToEnter.nonEmpty) {
           Stats.record("package scopes with flatnames entered")
-          enterFlatClasses.get()
+          ensureComplete()
           lookupEntry(name)
         }
         else e
       }
 
       override def ensureComplete()(using Context): Unit =
-        for (enter <- enterFlatClasses) enter()
+        if flatClassesToEnter.nonEmpty then
+          inContext(flatClassesContext):
+            val classReps = flatClassesToEnter
+            val root = flatClassesRoot
+            flatClassesToEnter = Iterable.empty
+            flatClassesRoot = NoDenotation
+            flatClassesContext = NoContext
+            for classRep <- classReps if isAbsent(root, classRep) do initializeFromClassPath(root.symbol, classRep)
 
       override def newScopeLikeThis(): PackageScope = new PackageScope
     }
@@ -269,45 +279,53 @@ object SymbolLoaders {
     }
 
     /** Name of class contains `$`, excepted names ending in `$package` */
-    def hasFlatName(classRep: ClassRepresentation): Boolean = {
+    private def hasFlatName(classRep: ClassRepresentation): Boolean = {
       val name = classRep.name
       val idx = name.lastIndexOf('$', name.length - 2)
       idx >= 0 &&
       (idx + str.TOPLEVEL_SUFFIX.length + 1 != name.length || !name.endsWith(str.TOPLEVEL_SUFFIX))
     }
 
-    def maybeModuleClass(classRep: ClassRepresentation): Boolean =
+    private def maybeModuleClass(classRep: ClassRepresentation): Boolean =
       classRep.name.nonEmpty && classRep.name.last == '$'
 
-    /** Enter classes from the classpath into the given package.
-      *
-      * @param root The package denotation to enter classes into
-      * @param packageName The name of the package
-      * @param flat Whether to enter flat names (nested classes with $ in name)
-      * @param forceAbsentCheck If true, always check isAbsent to avoid re-entering existing classes.
-      *                         This is needed when merging entries from a new JAR (REPL :jar/:dep).
-      *                         If false, only check isAbsent for flat names (original behavior).
-      */
-    def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = false)(using Context) = {
-      def isAbsent(classRep: ClassRepresentation) =
-        !root.unforcedDecls.lookup(classRep.name.toTypeName).exists
+    private def isAbsent(root: SymDenotation, classRep: ClassRepresentation)(using Context): Boolean =
+      !root.unforcedDecls.lookup(classRep.name.toTypeName).exists
 
-      if (!root.isRoot) {
+    /** Enter classes from the classpath into the given package.
+     *
+     * If `flat` is false, returns the class representations that were *not* visited,
+     * otherwise returns an empty iterable.
+     *
+     * @param root The package denotation to enter classes into
+     * @param packageName The name of the package
+     * @param flat Whether to enter flat names (nested classes with $ in name)
+     * @param forceAbsentCheck If true, always check isAbsent to avoid re-entering existing classes.
+     *                         This is needed when merging entries from a new JAR (REPL :jar/:dep).
+     */
+    private def enterClasses(root: SymDenotation, packageName: String, flat: Boolean, forceAbsentCheck: Boolean = false)(using Context): Iterable[ClassRepresentation] =
+      if root.isRoot then
+        Iterable.empty
+      else
         val classReps = ClassPath.mergeClassesAndSources(
           classPath.classes(packageName),
           classPath.sources(packageName),
         )
+        val remaining = mutable.ListBuffer.empty[ClassRepresentation]
+        for classRep <- classReps if !maybeModuleClass(classRep) && (!forceAbsentCheck || isAbsent(root, classRep))
+        do
+          if hasFlatName(classRep) == flat then initializeFromClassPath(root.symbol, classRep)
+          else if !flat then remaining.addOne(classRep)
+        for classRep <- classReps if maybeModuleClass(classRep) && isAbsent(root, classRep)
+        do
+          if hasFlatName(classRep) == flat then initializeFromClassPath(root.symbol, classRep)
+          else if !flat then remaining.addOne(classRep)
+        remaining.result()
 
-        for (classRep <- classReps)
-          if (!maybeModuleClass(classRep) && hasFlatName(classRep) == flat &&
-            ((!forceAbsentCheck && !flat) || isAbsent(classRep))) // Check isAbsent: always if forceAbsentCheck, or on 2nd enter of flat names
-            initializeFromClassPath(root.symbol, classRep)
-        for (classRep <- classReps)
-          if (maybeModuleClass(classRep) && hasFlatName(classRep) == flat &&
-              isAbsent(classRep))
-            initializeFromClassPath(root.symbol, classRep)
-      }
-    }
+    /** Enters all classes from the classpath into the given package, always checking isAbsent. */
+    private[SymbolLoaders] def enterClasses(root: SymDenotation, packageName: String)(using Context): Unit =
+      val remaining = enterClasses(root, packageName, flat = false, forceAbsentCheck = true)
+      for classRep <- remaining if isAbsent(root, classRep) do initializeFromClassPath(root.symbol, classRep)
 
     def doComplete(root: SymDenotation)(using Context): Unit = {
       assert(root.is(PackageClass), root)
@@ -318,11 +336,9 @@ object SymbolLoaders {
 
       val packageName = if (root.isEffectiveRoot) "" else root.symbol.javaClassName
 
-      enterFlatClasses = Some { () =>
-        enterFlatClasses = None
-        inContext(ctx){enterClasses(root, packageName, flat = true)}
-      }
-      enterClasses(root, packageName, flat = false)
+      flatClassesToEnter = enterClasses(root, packageName, flat = false)
+      flatClassesRoot = root
+      flatClassesContext = ctx
       if (!root.isEmptyPackage)
         for (fullName <- classPath.packages(packageName)) {
           val name =
@@ -357,16 +373,14 @@ object SymbolLoaders {
       val packageVal = packageClass.sourceModule.asInstanceOf[TermSymbol]
       if packageClass.isRoot then
         val loader = new PackageLoader(packageVal, fullClasspath)
-        loader.enterClasses(defn.EmptyPackageClass, fullPackageName, flat = false, forceAbsentCheck = true)
-        loader.enterClasses(defn.EmptyPackageClass, fullPackageName, flat = true, forceAbsentCheck = true)
+        loader.enterClasses(defn.EmptyPackageClass, fullPackageName)
       else if fullClasspath.hasPackage(fullPackageName) then
         // Enter new classes into the existing scope without replacing the package info
         // (which would cause cyclic references). Use jarClasspath (not fullClasspath)
         // to only enter new classes from the JAR.
         // This allows libraries like scala-parallel-collections and os-lib-watch to work with :dep/:jar
         val loader = new PackageLoader(packageVal, jarClasspath)
-        loader.enterClasses(packageClass, fullPackageName, flat = false, forceAbsentCheck = true)
-        loader.enterClasses(packageClass, fullPackageName, flat = true, forceAbsentCheck = true)
+        loader.enterClasses(packageClass, fullPackageName)
       else
         packageClass.owner.info.decls.openForMutations.unlink(packageVal)
 
@@ -524,8 +538,8 @@ class TastyLoader(tastyFile: AbstractFile) extends SymbolLoader {
   override def doComplete(root: SymDenotation)(using Context): Unit =
     handleUnpicklingExceptions:
       val (classRoot, moduleRoot) = rootDenots(root.asClass)
-      if (!isBestEffortTasty || ctx.withBestEffortTasty) then
-        unpickler.enter(roots = Set(classRoot, moduleRoot, moduleRoot.sourceModule))(using ctx.withSource(util.NoSource))
+      if !isBestEffortTasty || ctx.withBestEffortTasty then
+        unpickler.enter(roots = Set(classRoot, moduleRoot, moduleRoot.sourceModule))(using ctx.withSource(NoSource))
         if mayLoadTreesFromTasty || isBestEffortTasty then
           classRoot.classSymbol.rootTreeOrProvider = unpickler
           moduleRoot.classSymbol.rootTreeOrProvider = unpickler
