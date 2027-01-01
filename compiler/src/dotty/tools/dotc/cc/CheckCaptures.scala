@@ -2622,9 +2622,9 @@ class CheckCaptures extends Recheck, SymTransformer:
        */
       def rememberSelfType(cls: ClassSymbol, impl: Template)(using Context): Unit =
         if impl.self.tpt.isInstanceOf[InferredTypeTree] && !cls.is(ModuleClass) then
-          cls.classInfo.selfType match
-            case selfType @ CapturingType(_, refs) if !refs.elems.isEmpty =>
-              inferredType(cls) = selfType
+          cls.classInfo.selfType.stripRefinement match
+            case CapturingType(_, refs) if !refs.elems.isEmpty =>
+              inferredType(cls) = impl.self.tpt.tpe.capturing(refs)
             case _ =>
 
       /** Reverse the map in Setup which mapped a possibly annotated by-name type
@@ -2731,6 +2731,11 @@ class CheckCaptures extends Recheck, SymTransformer:
      */
     object copyInferred extends TreeTraverser:
 
+      private def replaceRefinedBase(tp: Type, newBase: Type)(using Context): Type = tp match
+        case tp @ RefinedType(parent, rname, rinfo) =>
+          tp.derivedRefinedType(replaceRefinedBase(parent, newBase), rname, rinfo)
+        case _ => newBase
+
       def updateType(tpt: Tree, tree: Tree)(using Context): Unit = tpt match
         case tpt: InferredTypeTree =>
           // Take the symbol only for inferred type trees. Other definitions, such as
@@ -2749,11 +2754,20 @@ class CheckCaptures extends Recheck, SymTransformer:
       def updateInfo(sym: Symbol, tp: Type)(using Context): Unit =
         // Copy the denotation after this phase, where infos have snapped back
         atPhase(thisPhase.next):
-          val newInfo = sym.info match
-            case cinfo: ClassInfo => cinfo.derivedClassInfo(selfInfo = tp)
-            case _ if sym.is(Method) => NamerOps.methodType(sym.paramSymss, tp)
-            case _ => tp
-          sym.copySymDenotation(info = newInfo).installAfter(thisPhase)
+          sym.info match
+            case cinfo: ClassInfo =>
+              cinfo.selfInfo match
+                case selfSym: Symbol =>
+                  selfSym.copySymDenotation(info = replaceRefinedBase(selfSym.info, tp))
+                    .installAfter(thisPhase)
+                case existing: Type =>
+                  sym.copySymDenotation(info = cinfo.derivedClassInfo(selfInfo = replaceRefinedBase(existing, tp)))
+                    .installAfter(thisPhase)
+            case _ =>
+              val newInfo =
+                if sym.is(Method) then NamerOps.methodType(sym.paramSymss, tp)
+                else tp
+              sym.copySymDenotation(info = newInfo).installAfter(thisPhase)
           if sym.isMutableVar then
             val setter = sym.setter
             setter.info match

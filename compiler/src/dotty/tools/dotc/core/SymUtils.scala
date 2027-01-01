@@ -424,6 +424,8 @@ class SymUtils:
       extension (tp: Type) def stripOpaques: Type = tp match
         case RefinedType(parent, name, _) if self.info.decl(name).symbol.isOpaqueAlias =>
           parent.stripOpaques
+        case tp @ AnnotatedType(parent, annot) =>
+          tp.derivedAnnotatedType(parent.stripOpaques, annot)
         case _ =>
           tp
       self.asClass.givenSelfType.stripOpaques.asSeenFrom(site, self)
