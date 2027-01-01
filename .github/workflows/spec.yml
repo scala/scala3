@@ -49,7 +49,7 @@ jobs:
         env:
           USER_FOR_TEST: ${{ secrets.SPEC_DEPLOY_USER }}
         if: ${{ env.USER_FOR_TEST != '' }}
-        uses: burnett01/rsync-deployments@b8733f9f81fe2d9c29b756e57cd373429be7bae2 # 9.0.4
+        uses: burnett01/rsync-deployments@0092e70aaa4a2f39801464666f5d1133537d530a # 10.0.1
         with:
           switches: -rzv
           path: docs/_spec/_site/
