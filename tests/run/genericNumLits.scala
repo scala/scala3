@@ -1,6 +1,7 @@
 import language.experimental.genericNumberLiterals
 import scala.util.FromDigits
-object Test extends App {
+
+@main def Test: Unit = {
 
   val x: BigInt = 13232202002020202020202
   val y: BigInt = -0xaabb12345ACF12345AC
@@ -71,4 +72,9 @@ object Test extends App {
     case 1234: Even =>
     case _: Even =>
   }
+
+  try println(FromDigits.floatFromDigits("+0.0"))
+  catch case ex: FromDigits.NumberTooSmall => println("tiny +0.0")
+  try println(FromDigits.floatFromDigits("-0.0"))
+  catch case ex: FromDigits.NumberTooSmall => println("tiny -0.0")
 }
