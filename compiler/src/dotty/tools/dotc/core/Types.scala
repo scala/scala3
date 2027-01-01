@@ -1519,7 +1519,9 @@ object Types extends TypeUtils, TypeApplications {
     def atoms(using Context): Atoms =
       def normalize(tp: Type): Type = tp match
         case tp: SingletonType =>
-          tp.underlying.dealias match
+          // Strip capture sets since capture checking adds them to the self types of
+          // module classes, so that `M.this` would otherwise not normalize to `M` anymore.
+          tp.underlying.dealias.stripCapturing match
             case tp1: SingletonType => normalize(tp1)
             case _ =>
               tp match

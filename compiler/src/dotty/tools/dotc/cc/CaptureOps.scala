@@ -244,8 +244,7 @@ extension (tp: Type)
         if tp.isBoxed || parent.derivesFromCapSet then tp
         else tp.boxed
       case tp @ AnnotatedType(parent, ann: RetainingAnnotation)
-      if !parent.derivesFromCapSet =>
-        assert(ann.isStrict)
+      if ann.isStrict && !parent.derivesFromCapSet =>
         CapturingType(parent, ann.toCaptureSet, boxed = true)
       case tp @ AnnotatedType(parent, ann) =>
         tp.derivedAnnotatedType(parent.boxDeeply, ann)
@@ -319,12 +318,15 @@ extension (tp: Type)
       case _ => false
 
   /** Is the box status of `tp` and `tp2` compatible? I.e. they are
-   *  both boxed, or both unboxed, or one of them has an empty capture set.
+   *  both boxed, or both unboxed, or one of them has an empty or fluid capture set.
+   *  Fluid capture sets come from code that was not capture checked, so they
+   *  conform to boxed as well as unboxed capture sets.
    */
   def isBoxCompatibleWith(tp2: Type)(using Context): Boolean =
+    def isLenient(cs: CaptureSet) = cs.isAlwaysEmpty || cs == CaptureSet.Fluid
     isBoxed == tp2.isBoxed
-    || tp.captureSet.isAlwaysEmpty
-    || tp2.captureSet.isAlwaysEmpty
+    || isLenient(tp.captureSet)
+    || isLenient(tp2.captureSet)
 
   /** If this type is a capturing type, the version with boxed statues as given by `boxed`.
    *  If it is a tracked singleton capability `x` of a capturing type, and the box status
@@ -634,6 +636,14 @@ extension (cls: ClassSymbol) {
       ccState.fieldsWithExplicitTypes             // pick fields with explicit types for classes in this compilation unit
         .getOrElse(cls, cls.info.decls.toList)  // pick all symbols in class scope for other classes
 
+    /** The parent classes that can contribute to the implied capture set. Pure
+     *  parent classes are excluded. Their instances capture nothing, which is
+     *  either checked or, for classes compiled without strict mutability such as
+     *  `mutable.HashMap` with its array field, asserted by their definition.
+     */
+    def impureParents(cls: ClassSymbol) =
+      cls.parentSyms.filterNot(_.isPureClass)
+
     /** The implied classifier of the LocalCap of the class instance, derived from
      *    - the classifiers of the LocalCaps in the span capture sets of all fields
      *    - the implied classifiers of the parent classes
@@ -646,7 +656,7 @@ extension (cls: ClassSymbol) {
         val fieldClassifiers =
           knownFields(cls).flatMap(classifiersOfLocalCapsInInfo)
         val parentClassifiers =
-          cls.parentSyms.map(impliedClassifier).collect:
+          impureParents(cls).map(impliedClassifier).collect:
             case cl: ClassSymbol => cl
         val stateClassifiers =
           if cls.typeRef.isStatefulType(varsOnly = true)
@@ -658,7 +668,7 @@ extension (cls: ClassSymbol) {
     def contributingFields(cls: Symbol): List[Symbol] = cls match
       case cls: ClassSymbol =>
         var ownFields = knownFields(cls).filter(memberCaps(_).nonEmpty)
-        val parentFields = cls.parentSyms.flatMap(contributingFields)
+        val parentFields = impureParents(cls).flatMap(contributingFields)
         ownFields ++ parentFields
       case _ => Nil
 

@@ -10,7 +10,7 @@ import TypeOps.refineUsingParent
 import collection.mutable
 import util.{Stats, NoSourcePosition, EqHashMap}
 import config.Config
-import config.Feature.{migrateTo3, sourceVersion}
+import config.Feature.{migrateTo3, sourceVersion, ccEnabledSomewhere}
 import config.Printers.{subtyping, gadts, matchTypes, capt, noPrinter}
 import config.SourceVersion
 import TypeErasure.{erasedLub, erasedGlb}
@@ -290,6 +290,11 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
   protected def recur(tp1: Type, tp2: Type): Boolean = trace(s"isSubType ${traceInfo(tp1, tp2)}${approx.show}", subtyping) {
 
     def monitoredIsSubType = {
+      assert(
+        !ctx.settings.YnoDeepSubtypes.value
+        || ccEnabledSomewhere && recCount <= Config.LogPendingSubTypesThreshold * 2
+        // Under capture checking, allow for extra recursions due to comparisons of capturing types
+      )
       if (pendingSubTypes == null) {
         pendingSubTypes = mutable.Set.empty[(Type, Type)]
         report.log(s"!!! deep subtype recursion involving ${tp1.show} <:< ${tp2.show}, constraint = ${state.constraint.show}")
@@ -297,7 +302,6 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
         //if (ctx.settings.YnoDeepSubtypes.value) {
         //  new Error("deep subtype").printStackTrace()
         //}
-        assert(!ctx.settings.YnoDeepSubtypes.value)
         if (Config.traceDeepSubTypeRecursions && !this.isInstanceOf[ExplainingTypeComparer])
           report.log(explained(_.isSubType(tp1, tp2, approx), short = false))
       }
@@ -3830,7 +3834,9 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx) {
 
           case MatchTypeCasePattern.BaseTypeTest(classType, argPatterns, needsConcreteScrut) =>
             val cls = classType.classSymbol.asClass
-            scrut.baseType(cls) match
+            // Under capture checking, the base type of a capturing type is again a
+            // capturing type. Its capture set is irrelevant for matching the arguments.
+            scrut.baseType(cls).stripCapturing match
               case base @ AppliedType(baseTycon, baseArgs) =>
                 // #19445 Don't check the prefix of baseTycon here; it is handled by `scrut <:< instantiatedPat`.
                 val innerScrutIsWidenedAbstract =
@@ -3973,7 +3979,14 @@ class MatchReducer(initctx: Context) extends TypeComparer(initctx) {
         else
           val defn.MatchCase(instantiatedPat, reduced) =
             instantiateParamsSpec(instances, constrainedCaseLambda)(constrainedCaseLambda.resultType): @unchecked
-          if scrut <:< instantiatedPat then
+          // Under capture checking, capture sets in parts of the scrutinee are ignored
+          // for the test whether the scrutinee matches the pattern. They are kept in the
+          // parts that are bound to pattern variables.
+          val scrutMatches =
+            if isCaptureCheckingOrSetup
+            then withMode(Mode.IgnoreCaptures)(scrut <:< instantiatedPat)
+            else scrut <:< instantiatedPat
+          if scrutMatches then
             if disjoint then
               MatchResult.ReducedAndDisjoint
             else

@@ -19,7 +19,7 @@ import printing.{Printer, Texts}, Texts.{Text, Str}
 import collection.mutable
 import CCState.*
 import CheckCaptures.CheckerAPI
-import NamerOps.methodType
+import NamerOps.{methodType, suppressIntoIfParam}
 import NameOps.isSelectorName
 import NameKinds.{CanThrowEvidenceName, TryOwnerName, DefaultGetterName}
 import Constants.Constant
@@ -445,7 +445,20 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             val saved = refiningNames
             refiningNames += rname
             val parent1 = try this(parent) finally refiningNames = saved
-            addVar(tp.derivedRefinedType(parent1, rname, this(rinfo)), tp)
+            val rinfo1 = rinfo match
+              case rinfo: SkolemType =>
+                // The refinement of a tracked parameter with an unstable argument.
+                // Mapping the skolem would give a different skolem if its underlying
+                // type changes, and no other type would conform to that one. So we
+                // widen instead, which is also what rechecking the argument gives.
+                rinfo.underlying
+              case _ => rinfo
+            addVar(tp.derivedRefinedType(parent1, rname, this(rinfo1)), tp)
+          case tp: TypeRef if tp.symbol == defn.FromJavaObjectSymbol =>
+            // Keep the alias; following it would give `Object^{...}`, which loses the
+            // special treatment of `FromJavaObject` as a supertype of all types.
+            // See also `decorate`.
+            tp
           case _ =>
             addVar(mapFollowingAliases(tp), tp)
     }
@@ -698,10 +711,40 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
         .withSpan(tree.span)
         .withAttachmentsFrom(tree)
 
-    /** Collapse a type-test or cast type tree to a fresh `TypeTree` with local capture roots. */
+    /** Box the capturing types that are type arguments of applied types in `tp`,
+     *  as it is done for explicit types in `normalizeCaptures`.
+     */
+    private def boxTypeArgs(tp: Type)(using Context): Type =
+      val tm = new TypeMap:
+        def apply(t: Type) = mapOver(t) match
+          case t1 @ AppliedType(tycon, args)
+          if !defn.isFunctionClass(t1.dealias.typeSymbol) && (t1.dealias eq t1) =>
+            t1.derivedAppliedType(tycon, args.mapConserve(boxArg))
+          case t1 => t1
+        def boxArg(arg: Type): Type =
+          try arg.boxDeeply
+          catch case ex: IllegalCaptureRef => arg
+            // can happen for inferred types of casts that are generated when inlining
+      tm(tp)
+
+    /** Map by-name types `=> T` that are type arguments of applied types in `tp`
+     *  to by-name function types, as it is done in `SetupTypeMap`.
+     */
+    private def byNameArgsToFunctions(tp: Type)(using Context): Type =
+      val tm = new SetupTypeMap:
+        def innerApply(t: Type): Type = mapOver(t)
+      tm(tp)
+
+    /** Collapse a type-test or cast type tree to a fresh `TypeTree` with local capture roots.
+     *  The type is otherwise not transformed like an explicit type, since it should not
+     *  get capture sets implied by capability classes. But by-name types in it are
+     *  mapped to by-name function types, and its type arguments are boxed, so that it
+     *  can be compared with other types at invariant positions.
+     */
     private def toCastTypeTree(tree: Tree)(using Context): TypeTree =
       val tpt = toTypeTree(tree)
-      tpt.setNuType(globalCapToLocal(tpt.tpe, Origin.TypeArg(tpt.tpe)))
+      val tpe = byNameArgsToFunctions(tpt.tpe)
+      tpt.setNuType(boxTypeArgs(globalCapToLocal(tpe, Origin.TypeArg(tpt.tpe))))
       tpt
 
     /** Collapse `tree` to a fresh `TypeTree`, transform its type, and record it as its `nuType`.
@@ -709,7 +752,11 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
      */
     private def transformTT(tree: Tree, sym: Symbol = NoSymbol, boxed: Boolean = false, typeArgFormal: Type = NoType)(using Context): TypeTree =
       val tpt = toTypeTree(tree)
-      val tpe = if isByNameParam(sym) then Recheck.mapExprType(tpt.tpe) else tpt.tpe
+      val tpe0 = tpt.tpe.suppressIntoIfParam(sym)
+        // As in Namer, a parameter declared with type `into[T]` has info `T @$into`.
+        // Suppressing `into` before the transformation also makes sure that an `any`
+        // in `T` is treated like an `any` at the toplevel of the parameter type.
+      val tpe = if isByNameParam(sym) then Recheck.mapExprType(tpe0) else tpe0
       var transformed =
         if tpt.isInferred || sym.is(ModuleVal)
         then transformInferredType(tpe, sym, typeArgFormal)
@@ -809,7 +856,17 @@ class Setup extends PreRecheck, SymTransformer, SetupAPI:
             case tl: TypeLambda => tl.paramInfos
             case _ => args.map(_ => NoType)
           val args1 = args.zipWithConserve(formals): (arg, formal) =>
-            if defn.isTypeTestOrCast(fn.symbol) then toCastTypeTree(arg)
+            if fn.symbol.isTypeCast
+                && arg.tpe.derivesFrom(defn.MirrorClass) && !arg.tpe.isSingleton
+            then
+              // The type of a synthesized mirror is derived from the declared types
+              // of the mirrored class. It is transformed like an explicit type, so
+              // that it matches a mirror type written in the source. The type members
+              // of mirrors are aliases, so the two have to agree exactly.
+              // Casts to singleton types are excluded; the inliner generates these to
+              // cast a proxy back to the skolem of its argument, which has to stay as it is.
+              transformTT(arg)
+            else if defn.isTypeTestOrCast(fn.symbol) then toCastTypeTree(arg)
             else transformTT(arg, boxed = true, typeArgFormal = formal) // type arguments in type applications are boxed
           val app1 = cpy.TypeApply(tree)(fn1, args1)
           if app1.symbol == defn.Any_asInstanceOf && app1.tpe.widen.isInstanceOf[ExprType] then

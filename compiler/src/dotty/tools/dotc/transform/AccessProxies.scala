@@ -13,6 +13,8 @@ import Types.*
 import util.Spans.Span
 import config.Printers.transforms
 import Annotations.ExperimentalAnnotation
+import config.Feature
+import cc.Mutability.isUpdateMethod
 
 /** A utility class for generating access proxies. Currently used for
  *  inline accessors and protected accessors.
@@ -83,12 +85,28 @@ abstract class AccessProxies {
       reference
     }
 
+    /** Under capture checking: Does `accessor` have to be an update method? This is
+     *  the case if it forwards to an update method or if it assigns to a tracked
+     *  field of a Stateful class, and the receiver of that access is `this`.
+     *  If the receiver is passed as an argument, exclusive access is demanded by
+     *  the type of the corresponding parameter instead.
+     */
+    private def isUpdateAccessor(accessor: Symbol, accessed: Symbol)(using Context): Boolean =
+      Feature.ccEnabled
+      && !passReceiverAsArg(accessor.name)
+      && accessor.owner.derivesFrom(defn.Caps_Stateful)
+      && (accessed.isUpdateMethod
+          || accessor.name.isSetterName
+              && accessed.owner.derivesFrom(defn.Caps_Stateful)
+              && !accessed.hasAnnotation(defn.UntrackedCapturesAnnot))
+
     /** A fresh accessor symbol */
     private def newAccessorSymbol(owner: Symbol, name: TermName, info: Type, accessed: Symbol)(using Context): TermSymbol = {
       val sym = newSymbol(owner, name, Synthetic | Method, info, coord = accessed.span).entered
       if accessed.is(Private) then sym.setFlag(Final)
       else if sym.allOverriddenSymbols.exists(!_.is(Deferred)) then sym.setFlag(Override)
       if accessed.is(Erased) then sym.setFlag(Erased)
+      if isUpdateAccessor(sym, accessed) then sym.setFlag(Mutable)
       ExperimentalAnnotation.copy(accessed).foreach(sym.addAnnotation)
       sym
     }
