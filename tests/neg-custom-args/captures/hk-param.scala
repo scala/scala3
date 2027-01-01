@@ -8,7 +8,7 @@ trait IPolyTransforms[+A, +C[A]] extends Any:
 trait ILike[+A, +C[X] <: Itable[X]^] extends IPolyTransforms[A, C]
 
 /** Base trait for generic collections */
-trait Itable[+A] extends ItableOnce[A] with ILike[A, Itable^] // error
+trait Itable[+A] extends ItableOnce[A] with ILike[A, [X] =>> Itable[X]^] // error
 
 /** Iterator can be used only once */
 trait ItableOnce[+A] {
