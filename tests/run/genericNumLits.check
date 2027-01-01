@@ -7,3 +7,6 @@ Even(1234)
 malformed
 0.0
 -0.0
+Even(-2)
+Even(0)
+Even(0)

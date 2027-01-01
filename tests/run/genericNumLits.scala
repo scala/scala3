@@ -77,4 +77,8 @@ import scala.util.FromDigits
   catch case ex: FromDigits.NumberTooSmall => println("tiny +0.0")
   try println(FromDigits.floatFromDigits("-0.0"))
   catch case ex: FromDigits.NumberTooSmall => println("tiny -0.0")
+  println(-2: Even)
+  println(-0: Even)
+  extension (x: Even) def unary_+ : Even = Even(x.n)
+  println(+(0: Even))
 }
