@@ -256,6 +256,9 @@ trait QuotesAndSplices {
       case Some(argPt: ValueType) => argPt // excludes TypeBounds
       case _ => defn.AnyType
     }
+    val scrutineePt = exprPt.argInfos.headOption.collect {
+      case argPt: (ValueType | HKTypeLambda) if !hasUnknownKind(argPt) => argPt
+    }
     val (untpdTypeVariables, quoted0) = desugar.quotedPatternTypeVariables(desugar.quotedPattern(quoted, untpd.TypedSplice(TypeTree(quotedPt))))
 
     val checkedUntpdTypeVariables = untpdTypeVariables.filter { tdef =>
@@ -292,6 +295,10 @@ trait QuotesAndSplices {
       if quoted.isType then typedType(quoted0, WildcardType)
       else typedExpr(quoted0, WildcardType)
     }
+
+    for expectedPt <- scrutineePt if quoted.isType do
+      if body1.tpe.typeParams.nonEmpty != expectedPt.typeParams.nonEmpty then
+        report.error(em"Kind mismatch: the pattern ${body1.tpe} does not have the kind of the scrutinee type $expectedPt", quoted.srcPos)
 
     val extractTypeBindings = new TreeMapWithVariance {
       override def transform(tree: Tree)(using Context) = tree match
@@ -330,6 +337,12 @@ object QuotesAndSplices {
   def addQuotedPatternTypeVariable(sym: Symbol)(using Context): Unit =
     ctx.property(TypeVariableKey).get.update(sym.name.asTypeName, sym)
 
+  private def hasUnknownKind(tp: Type)(using Context): Boolean = tp match
+    case tp: TypeRef => tp.info match
+      case TypeBounds(_, hi) => hi.isAnyKind
+      case _ => false
+    case _ => false
+
   /** Context used to type the contents of a quote pattern */
   def quotePatternContext(isTypePattern: Boolean)(using Context): Context =
     quoteContext.fresh.setNewScope
@@ -363,10 +376,13 @@ object QuotesAndSplices {
       override def transform(tree: Tree)(using Context) = tree match
         // TODO: handle TypeBoundsTree, LambdaTypeTree as well as method parameters in DefTrees?
         case tree @ AppliedTypeTree(tpt, args) =>
+          // The variance of a pattern variable's parameters depends on the constructor it is bound to,
+          // so keep the variance of the context: `f[x] => Any` approximates `x` from above
+          val isPatternVariable = tpt.symbol.isType && tpt.symbol.is(Case)
           val args1: List[Tree] = args.zipWithConserve(tpt.tpe.typeParams.map(_.paramVarianceSign)) { (arg, v) =>
             arg.tpe match {
               case _: TypeBounds => transform(arg)
-              case _ => atVariance(v * variance)(transform(arg))
+              case _ => atVariance(if v == 0 && isPatternVariable then variance else v * variance)(transform(arg))
             }
           }
           cpy.AppliedTypeTree(tree)(transform(tpt), args1)
