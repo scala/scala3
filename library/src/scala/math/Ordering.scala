@@ -16,9 +16,8 @@ package math
 import language.experimental.captureChecking
 import scala.language.`2.13`
 import java.util.Comparator
-
 import scala.language.implicitConversions
-import scala.annotation.migration
+import scala.annotation.{migration, targetName}
 import scala.annotation.unchecked.uncheckedOverride
 
 /** Ordering is a trait whose instances each represent a strategy for sorting
@@ -254,6 +253,19 @@ trait Ordering[T] extends Comparator[T] with PartialOrdering[T] with Serializabl
     if (res1 != 0) res1 else ord.compare(f(x), f(y))
   }
 
+  extension (lhs: T) {
+    def <(rhs: T): Boolean = lt(lhs, rhs)
+    def <=(rhs: T): Boolean = lteq(lhs, rhs)
+    def >(rhs: T): Boolean = gt(lhs, rhs)
+    def >=(rhs: T): Boolean = gteq(lhs, rhs)
+    @targetName("equivInfix")
+    def equiv(rhs: T): Boolean = outer.equiv(lhs, rhs)
+    @targetName("maxInfix")
+    def max(rhs: T): T = outer.max(lhs, rhs)
+    @targetName("minInfix")
+    def min(rhs: T): T = outer.min(lhs, rhs)
+  }
+
   // Bodies of the `orElse` and `orElseBy` lambdas, as emitted by Scala 2, kept for binary compatibility.
   // Called by the `Ordering$$anonfun$orElse$2` and `Ordering$$anonfun$orElseBy$2` classes from Scala 2,
   // which are reachable from Scala 2 code that inlined `orElse` or `orElseBy`.
@@ -273,6 +285,7 @@ trait Ordering[T] extends Comparator[T] with PartialOrdering[T] with Serializabl
    *
    *  @param lhs the left-hand side value for infix comparison operations
    */
+  @deprecated("use the extension methods available instead", since = "3.10.0")
   class OrderingOps(lhs: T) uses Ordering.this {
     def <(rhs: T): Boolean = lt(lhs, rhs)
     def <=(rhs: T): Boolean = lteq(lhs, rhs)
@@ -289,7 +302,8 @@ trait Ordering[T] extends Comparator[T] with PartialOrdering[T] with Serializabl
    *  @param lhs the value to enrich with ordering operators
    *  @return an `OrderingOps` wrapping `lhs` and providing infix comparison operators
    */
-  implicit def mkOrderingOps(lhs: T): OrderingOps = new OrderingOps(lhs)
+  @deprecated("use the extension methods available instead", since = "3.10.0")
+  def mkOrderingOps(lhs: T): OrderingOps = new OrderingOps(lhs)
 }
 
 trait LowPriorityOrderingImplicits {
@@ -415,7 +429,8 @@ object Ordering extends LowPriorityOrderingImplicits {
      *  @param ord the implicit `Ordering` instance for type `T`
      *  @return an `OrderingOps` instance providing infix comparison operators
      */
-    implicit def infixOrderingOps[T](x: T)(implicit ord: Ordering[T]): Ordering[T]#OrderingOps = new ord.OrderingOps(x)
+    @deprecated("use the extension methods available instead", since = "3.10.0")
+    def infixOrderingOps[T](x: T)(implicit ord: Ordering[T]): Ordering[T]#OrderingOps = new ord.OrderingOps(x)
   }
 
   /** An object containing implicits which are not in the default scope. */
