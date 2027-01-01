@@ -53,6 +53,13 @@ class DependencyLockFileTest extends munit.FunSuite:
     assertEquals(repositoryPath(Some(s"$mirror/$a")), Right(a))
   }
 
+  test("only the SemanticDB plugins Metals adds are artifacts added by an IDE") {
+    assert(DependencyLockFile.isAddedByIde("com/sourcegraph/semanticdb-javac/0.12.3/semanticdb-javac-0.12.3.jar"))
+    assert(DependencyLockFile.isAddedByIde("org/scalameta/semanticdb-scalac_2.13.18/4.17.0/semanticdb-scalac_2.13.18-4.17.0.jar"))
+    assert(!DependencyLockFile.isAddedByIde("com/sourcegraph/semanticdb-javac-other/1.0/semanticdb-javac-other-1.0.jar"))
+    assert(!DependencyLockFile.isAddedByIde(a))
+  }
+
   test("an artifact downloaded from another repository can't be pinned") {
     assert(repositoryPath(Some(s"https://example.org/maven2/$a")).isLeft)
     // not Maven Central, even though it starts like it

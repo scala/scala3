@@ -15,7 +15,7 @@ import DependencyLockFile.{Artifacts, Hashes, Problem}
  *  We resolve from Maven Central, and from a mirror of it when it fails us (see `MavenCentralFallback`).
  *  The lock file is how we know that we get the same artifacts either way:
  *   - whenever a project resolves its dependencies (`update`), it fails unless its artifacts are in the lock file,
- *     with its hashes,
+ *     with its hashes (it only warns about the ones IDEs add which are not in the lock file),
  *   - when the build is loaded, it fails if the artifacts of its sbt plugins don't have the hashes of the lock file,
  *   - `dependencyLockCheck` checks that the resolved artifacts are exactly the ones of the lock file,
  *   - `dependencyLockVerify` checks the lock file against the SHA-1 checksums Maven Central publishes,
@@ -79,6 +79,9 @@ object DependencyLock extends AutoPlugin {
 
   private def hashes(file: File): Hashes =
     hashesCache.computeIfAbsent((file, file.lastModified, file.length), _ => DependencyLockFile.hashes(IO.readBytes(file)))
+
+  /** The artifacts added by an IDE we already warned about, as most projects of the build have the same ones */
+  private val warnedAddedByIde = ConcurrentHashMap.newKeySet[String]()
 
   /** Set while the `dependencyLockWrite` command runs, which resolves artifacts which are not in the lock file yet */
   private val writing = AttributeKey[Boolean]("dependencyLockWriting")
@@ -218,13 +221,19 @@ object DependencyLock extends AutoPlugin {
   )
 
   override def projectSettings: Seq[Setting[?]] = Seq(
-    // No artifact we resolve gets used unless it is in the lock file, with its hashes
+    // No artifact we resolve gets used unless it is in the lock file, with its hashes.
+    // The ones IDEs add to the projects are only warned about, like their sbt plugins: they can't be pinned, as
+    // the CI does not have them. `dependencyLockCheck` fails on them.
     update := {
       val report = update.value
       val files = lockFiles.value
-      val notPinned = checkHashes(Seq(report), files)
+      val log = streams.value.log
+      val (addedByIde, notPinned) = checkHashes(Seq(report), files).partition(DependencyLockFile.isAddedByIde)
       if (notPinned.nonEmpty && !state.value.get(writing).contains(true))
         throw new MessageOnlyException(message(notPinnedDescription, notPinned, files))
+      val toWarn = addedByIde.filter(warnedAddedByIde.add(_))
+      if (toWarn.nonEmpty)
+        log.warn(message("Artifacts added by an IDE whose hashes are not pinned", toWarn, files))
       report
     },
   )

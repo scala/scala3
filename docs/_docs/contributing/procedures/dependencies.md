@@ -28,6 +28,8 @@ a dependency is still a matter of trusting its publisher.
 
 - Whenever sbt resolves the dependencies of a project (`update`): the build fails if an artifact is not in the lock
   file, or does not have its hashes. This happens locally and in every CI job, including the release ones.
+  The SemanticDB plugins which Metals adds to the projects (`com.sourcegraph:semanticdb-javac` and
+  `org.scalameta:semanticdb-scalac`) only get a warning when they are not in the lock file, as the CI does not have them.
 - When the build is loaded, for its sbt plugins: the build fails if an artifact of a plugin does not have the hashes
   of the lock file. A plugin which is not in the lock file only gets a warning, as IDEs and contributors add their
   own (e.g. `project/metals.sbt`, `project/local-plugins.sbt`).
