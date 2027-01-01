@@ -73,9 +73,10 @@ import scala.util.FromDigits
     case _: Even =>
   }
 
-  try println(FromDigits.floatFromDigits("+0.0"))
+  // prints differently for scalajs so just verify that it no longer throws
+  try FromDigits.floatFromDigits("+0.0")
   catch case ex: FromDigits.NumberTooSmall => println("tiny +0.0")
-  try println(FromDigits.floatFromDigits("-0.0"))
+  try FromDigits.floatFromDigits("-0.0")
   catch case ex: FromDigits.NumberTooSmall => println("tiny -0.0")
   println(-2: Even)
   println(-0: Even)
