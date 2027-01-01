@@ -153,7 +153,7 @@ object FromDigits {
   def longFromDigits(digits: String, radix: Int = 10): Long =
     integerFromDigits(digits, radix, Long.MaxValue)
 
-  @sharable private val zeroFloat = raw"-?[0.]+(?:[eE][+-]?[0-9]+)?[fFdD]?".r
+  @sharable private val zeroFloat = raw"[+-]?[0.]+(?:[eE][+-]?[0-9]+)?[fFdD]?".r
 
   /** Converts digit string to Float number.
    *

@@ -5,3 +5,6 @@
 1.00000000000000001234E-203
 Even(1234)
 malformed
+Even(-2)
+Even(0)
+Even(0)
