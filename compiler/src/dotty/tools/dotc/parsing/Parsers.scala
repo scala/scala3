@@ -2062,7 +2062,7 @@ object Parsers {
                      && !(isIdent(nme.as) && sourceVersion.enablesNewGivens && inContextBound)
                      && nextCanFollowOperator(canStartInfixTypeTokens))
 
-    /** RefinedType   ::=  WithType {[nl] Refinement} [`^` CaptureSet]
+    /** RefinedType   ::=  WithType {[nl] Refinement} [`^` [CaptureSet]]
      */
     val refinedTypeFn: Location => Tree = _ => refinedType()
 
@@ -2070,7 +2070,7 @@ object Parsers {
       refinedTypeRest(withType(inPatternType))
 
     /** Disambiguation: a `^` is treated as a postfix operator meaning `^{any}`
-     *  if followed by `{`, `->`, or `?->`,
+     *  if followed by `{`, `->`, `?->`, `|`, or `&`,
      *  or followed by a new line (significant or not),
      *  or followed by a token that cannot start an infix type.
      *  Otherwise it is treated as an infix operator.
@@ -2080,6 +2080,8 @@ object Parsers {
       ahead.token == LBRACE
       || ahead.isIdent(nme.PUREARROW)
       || ahead.isIdent(nme.PURECTXARROW)
+      || ahead.isIdent(nme.raw.BAR)
+      || ahead.isIdent(nme.raw.AMP)
       || !canStartInfixTypeTokens.contains(ahead.token)
       || ahead.lineOffset > 0
 
@@ -2095,7 +2097,13 @@ object Parsers {
         refinedTypeRest(atSpan(startOffset(t)) {
           RefinedTypeTree(rejectWildcardType(t), refinement(indentOK = true))
         })
-      else if Feature.ccEnabled && in.isIdent(nme.UPARROW) && isCaptureUpArrow then
+      else captureSetPostfixOpt(t)
+    }
+
+    /** [`^` [CaptureSet]]   -- under captureChecking, if `^` is a postfix capture operator
+     */
+    def captureSetPostfixOpt(t: Tree): Tree =
+      if Feature.ccEnabled && in.isIdent(nme.UPARROW) && isCaptureUpArrow then
         atSpan(t.span.start):
           in.nextToken()
           if in.token == LBRACE
@@ -2103,7 +2111,6 @@ object Parsers {
           else makeRetaining(t, Nil, tpnme.retainsCap)
       else
         t
-    }
 
     /** WithType ::= AnnotType {`with' AnnotType}    (error since 3.10, deprecated since 3.4)
      *
@@ -4726,7 +4733,9 @@ object Parsers {
      *                      |   DefTermParamClause
      *                      |   '(' FunArgTypes ')'
      *                      |   GivenType
-     *  GivenType          ::=  AnnotType1 {id [nl] AnnotType1}
+     *  GivenType          ::=  GivenOperand {id [nl] GivenOperand}
+     *  GivenOperand       ::=  AnnotType1
+     *                      |   AnnotType1 `^` [CaptureSet]   -- under captureChecking
      */
     def givenDef(start: Offset, mods: Modifiers, givenMod: Mod) = atSpan(start, nameStart) {
       var mods1 = addMod(mods, givenMod)
@@ -4741,8 +4750,8 @@ object Parsers {
         else constrApp() match
           case parent: Apply => parent :: moreConstrApps()
           case parent if in.isIdent && newSyntaxAllowed =>
-            infixTypeRest()(parent, _ => annotType1()) :: Nil
-          case parent => parent :: moreConstrApps()
+            infixTypeRest()(captureSetPostfixOpt(parent), _ => captureSetPostfixOpt(annotType1())) :: Nil
+          case parent => captureSetPostfixOpt(parent) :: moreConstrApps()
 
       // The term parameters and parent references */
       def newTermParamssAndParents(numLeadParams: Int): (List[List[ValDef]], List[Tree]) =
