@@ -102,7 +102,7 @@ class ArrayDequeTest {
   def sliding(): Unit = ArrayDequeTest.genericSlidingTest(ArrayDeque, "ArrayDeque")
 
 
-  class PeekingArrayDeque[C] extends ArrayDeque[C] {
+  class PeekingArrayDeque[C](initialSize: Int = ArrayDeque.DefaultInitialSize) extends ArrayDeque[C](initialSize) {
     def capacity = array.length
   }
 
@@ -111,11 +111,105 @@ class ArrayDequeTest {
     val a = new PeekingArrayDeque().addAll(0 to 255)
 
     a.trimToSize()  // Can't shrink
-    assertEquals(a.capacity, 512)
-    a.remove(0)     // No reallocation because array isn't empty enough
-    assertEquals(a.capacity, 512)
-    a.trimToSize()  // Shrink to 256
-    assertEquals(a.capacity, 256)
+    assertEquals(256, a.capacity)
+    a.remove(0)
+    assertEquals(256, a.capacity)
+    a.trimToSize()
+    assertEquals(255, a.capacity)
+  }
+
+  @Test
+  def fillsArrayCompletely(): Unit = {
+    val a = new PeekingArrayDeque[Int](8)
+    a ++= Seq(2, 3, 4, 5, 6, 7)
+    a.prepend(1).prepend(0) // wraps around the end of the array
+    assertEquals(8, a.capacity)
+    assertEquals(ArrayDeque(0, 1, 2, 3, 4, 5, 6, 7), a)
+    assertEquals(7, a.remove(7))
+    a.insert(1, 10)
+    assertEquals(ArrayDeque(0, 10, 1, 2, 3, 4, 5, 6), a)
+    assertEquals(8, a.capacity)
+    assertEquals(List(0, 10, 1, 2, 3, 4, 5, 6), a.clone().toList)
+    a += 7
+    assertEquals(ArrayDeque(0, 10, 1, 2, 3, 4, 5, 6, 7), a)
+    assertEquals(16, a.capacity)
+  }
+
+  @Test
+  def exactlySizedArrays(): Unit = {
+    // Arrays whose length is not a power of two are used like in ArrayBuffer, without wrapping around
+    val a = new PeekingArrayDeque[Int](5)
+    a ++= Seq(1, 2, 3, 4, 5)
+    assertEquals(5, a.capacity)
+    assertEquals(5, a.remove(4))
+    a.insert(1, 10) // shifts the suffix instead of wrapping
+    assertEquals(ArrayDeque(1, 10, 2, 3, 4), a)
+    assertEquals(5, a.capacity)
+    a.remove(4)
+    a.prepend(0) // moves the elements to a power-of-two array, where they can wrap
+    assertEquals(ArrayDeque(0, 1, 10, 2, 3), a)
+    assertEquals(16, a.capacity)
+  }
+
+  @Test
+  def sortWrapped(): Unit = {
+    val a = new ArrayDeque[Int](8)
+    a ++= Seq(5, 3, 1)
+    a.prependAll(Seq(4, 2)) // wraps around the end of the array
+    assertEquals(ArrayDeque(1, 2, 3, 4, 5), a.sortInPlace())
+  }
+
+  @Test
+  def sameAsArrayBuffer(): Unit = {
+    val rnd = new scala.util.Random(42)
+    for (round <- 0 until 2000) {
+      val d = new PeekingArrayDeque[Int](rnd.nextInt(5))
+      val b = ArrayBuffer.empty[Int]
+      val ops = ArrayBuffer.empty[String]
+      def step(name: String)(f: Buffer[Int] => Any): Unit = {
+        ops += name
+        val expected = f(b)
+        val actual = f(d)
+        assertEquals(s"$name after ${ops.mkString("; ")}", expected, actual)
+        assertEquals(s"after ${ops.mkString("; ")}", b, d)
+        assertTrue(d.length <= d.capacity)
+      }
+      for (_ <- 0 until (if (round % 10 == 0) 600 else 60)) {
+        val n = b.length
+        val x = rnd.nextInt(100)
+        val xs = List.fill(rnd.nextInt(6))(rnd.nextInt(100))
+        rnd.nextInt(12) match {
+          case 0 | 1 | 2 => step(s"+= $x")(_ += x)
+          case 3 | 4 | 5 => step(s"prepend $x")(_.prepend(x))
+          case 6 => val i = rnd.nextInt(n + 1); step(s"insert $i $x")(_.insert(i, x))
+          case 7 => val i = rnd.nextInt(n + 1); step(s"insertAll $i $xs")(_.insertAll(i, if (rnd.nextBoolean()) xs else xs.iterator))
+          case 8 => step(s"prependAll $xs")(_.prependAll(xs))
+          case 9 => step(s"addAll $xs")(_.addAll(if (rnd.nextBoolean()) xs.toVector else xs.iterator))
+          case 10 => if (n > 0) { val i = rnd.nextInt(n); val c = rnd.nextInt(n - i + 1); step(s"remove $i $c")(_.remove(i, c)) }
+          case 11 => if (n > 0) { val r = rnd.nextBoolean(); if (rnd.nextBoolean()) step(s"removeHead $r")(bb => if (bb eq d) d.removeHead(r) else b.remove(0)) else step(s"removeLast $r")(bb => if (bb eq d) d.removeLast(r) else b.remove(n - 1)) }
+        }
+      }
+    }
+  }
+
+  @Test def `iterators slice like List`: Unit = {
+    val linear = ArrayDeque(1, 2, 3, 4, 5)
+    val wrapped = new PeekingArrayDeque[Int](8)
+    wrapped ++= Seq(4, 5)
+    wrapped.prependAll(Seq(1, 2, 3)) // wraps around the end of the array
+    assertEquals(8, wrapped.capacity)
+    for (d <- List(linear, wrapped); i <- -1 to 6; j <- -1 to 6; k <- -1 to 6) {
+      def check(expected: List[Int], it: => Iterator[Int]): Unit = {
+        assertEquals(s"drop $i", expected.drop(i), it.drop(i).toList)
+        assertEquals(s"take $i", expected.take(i), it.take(i).toList)
+        assertEquals(s"slice $i $j", expected.slice(i, j), it.slice(i, j).toList)
+        assertEquals(s"drop $i slice $j $k", expected.drop(i).slice(j, k), it.drop(i).slice(j, k).toList)
+        assertEquals(s"slice $i $j drop $k", expected.slice(i, j).drop(k), it.slice(i, j).drop(k).toList)
+        assertEquals(s"slice $i $j knownSize", expected.slice(i, j).size, it.slice(i, j).knownSize)
+      }
+      check(List(1, 2, 3, 4, 5), d.iterator)
+      check(List(5, 4, 3, 2, 1), d.reverseIterator)
+    }
   }
 
   @Test def `head of empty throws NoSuchElement`: Unit =
@@ -140,6 +234,46 @@ class ArrayDequeTest {
     assertEquals(2, it.next().size)
     sut.addOne(100)
     assertThrows[java.util.ConcurrentModificationException](it.hasNext)
+  }
+
+  @Test
+  def prependAllViewOfItself(): Unit = {
+    for (initialSize <- List(4, 16)) {
+      val d = new ArrayDeque[Int](initialSize)
+      d ++= List(1, 2, 3)
+      d.prependAll(d.view.map(_ * 10))
+      assertEquals(List(10, 20, 30, 1, 2, 3), d.toList)
+    }
+  }
+
+  @Test
+  def prependAllWrappingAround(): Unit = {
+    // An iterator need not advance in `copyToArray`
+    val src = new scala.collection.AbstractIterable[Int] {
+      override def knownSize = 3
+      def iterator = new scala.collection.AbstractIterator[Int] {
+        private val it = List(7, 8, 9).iterator
+        def hasNext = it.hasNext
+        def next() = it.next()
+        override def copyToArray[B >: Int](dest: Array[B], start: Int, len: Int): Int = List(7, 8, 9).copyToArray(dest, start, len)
+      }
+    }
+    val d = new ArrayDeque[Int](8)
+    d ++= List(1, 2, 3)
+    d.removeHead()
+    d.prependAll(src)
+    assertEquals(List(7, 8, 9, 2, 3), d.toList)
+  }
+
+  @Test
+  def insertAllItself(): Unit = {
+    for (idx <- 1 to 3) {
+      val d = ArrayDeque(1, 2, 3, 4)
+      val b = ArrayBuffer(1, 2, 3, 4)
+      d.insertAll(idx, d)
+      b.insertAll(idx, b)
+      assertEquals(b, d)
+    }
   }
 }
 
@@ -172,4 +306,5 @@ object ArrayDequeTest {
       assertEquals(1, it.size)
     }
   }
+
 }
