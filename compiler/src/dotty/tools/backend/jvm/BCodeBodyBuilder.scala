@@ -1482,7 +1482,7 @@ trait BCodeBodyBuilder(val primitives: ScalaPrimitives) extends BCodeSkelBuilder
           bc.invokestatic(receiverName, staticName, staticDesc, isInterface, pos)
         } else {
           if (isInterface) {
-            superCallTargets.add(ownerBType.asClassBType)
+            superCallTargets.add(method.owner.asClass)
           }
           // invokespecial on non-interfaces is only allowed for the direct superclass,
           // so we must keep track of the fact we emitted this to ensure the class is a direct superclass

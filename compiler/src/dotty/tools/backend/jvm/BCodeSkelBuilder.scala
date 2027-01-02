@@ -143,7 +143,7 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers {
     private var isCZStaticModule    = false
 
     // keep track of interfaces that are used in super calls, as they need to be directly inherited even if they are also indirectly inherited
-    val superCallTargets = mutable.LinkedHashSet.empty[ClassBType]
+    val superCallTargets = mutable.LinkedHashSet.empty[ClassSymbol]
 
     /* ---------------- idiomatic way to ask questions to typer ---------------- */
 
@@ -390,12 +390,10 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers {
       // (This somewhat convoluted sequence of operations exists to maintain the exact order of inheritance from a previous version.
       //  It could be cleaned up given some work to make sure changing the order isn't a problem.)
       val directInterfaces = claszSymbol.directlyInheritedTraits
-      val directInterfacesBTypes = directInterfaces.map(bTypeLoader.classBTypeFromSymbol)
-      val baseClassesBTypes = directInterfaces.iterator.flatMap(_.asClass.baseClasses.drop(1)).map(bTypeLoader.classBTypeFromSymbol).toSet
-      val additionalBTypes = superCallTargets.filter(!directInterfacesBTypes.contains(_))
-      val interfaces = directInterfacesBTypes.filter(t => !baseClassesBTypes(t) || superCallTargets(t)) ++ additionalBTypes
+      val inheritedBaseClasses = directInterfaces.iterator.flatMap(_.baseClasses.drop(1)).toSet
+      val additionalInterfaces = superCallTargets.filter(!directInterfaces.contains(_))
+      val interfaces0 = directInterfaces.filter(t => !inheritedBaseClasses(t) || superCallTargets(t)) ++ additionalInterfaces
 
-      val interfaceNames0 = interfaces.iterator.map(_.internalName).toList
       /* To avoid deadlocks when combining objects, lambdas and multi-threading,
        * lambdas in objects are compiled to instance methods of the module class
        * instead of static methods (see tests/run/deadlock.scala and
@@ -410,15 +408,16 @@ trait BCodeSkelBuilder(val bTypes: KnownBTypes) extends BCodeHelpers {
        * certainly seems preferable to deadlocks.
        * This cannot be done earlier because Scala.js would not like it (#9596).
        */
-      val interfaceNames =
-        if (claszSymbol.is(ModuleClass) && !interfaceNames0.contains("java/io/Serializable"))
-          interfaceNames0 :+ "java/io/Serializable"
+      val interfaces =
+        if claszSymbol.is(ModuleClass) && !interfaces0.contains(defn.JavaSerializableClass) then
+          interfaces0 :+ defn.JavaSerializableClass
         else
-          interfaceNames0
+          interfaces0
+      val interfaceNames = interfaces.map(bTypeLoader.classBTypeFromSymbol(_).internalName)
 
       val flags = BCodeUtils.javaFlags(claszSymbol)
 
-      val thisSignature = BCSignatureGen.getGenericSignature(claszSymbol, null)
+      val thisSignature = BCSignatureGen.getGenericSignature(claszSymbol, null, interfaces)
       val lengthOk = if thisSignature ne null then BCodeUtils.checkConstantStringLength(thisSignature)
                                               else BCodeUtils.checkConstantStringLength(thisName)
       if !lengthOk then

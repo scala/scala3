@@ -32,13 +32,19 @@ object GenericSignatures {
    *  @param sym0 The symbol for which to define the signature
    *  @param info The type of the symbol
    *  @param onClassRef Invoked for every class whose name is written into the signature
+   *  @param interfaces If `sym0` is a class, the interfaces it directly implements in the class file
    *  @return The signature if it could be generated, `null` otherwise.
    */
-  def javaSig(sym0: Symbol, info: Type, onClassRef: ClassSymbol => Unit)(using Context): StringBuilder | Null =
+  def javaSig(
+      sym0: Symbol,
+      info: Type,
+      onClassRef: ClassSymbol => Unit,
+      interfaces: List[ClassSymbol] = Nil
+  )(using Context): StringBuilder | Null =
     ctx.handleRecursive("generating the generic signature of", sym0, sym0):
       atPhase(erasurePhase):
         if mayNeedSignature(sym0, info) then
-          javaSig0(sym0, info, onClassRef)
+          javaSig0(sym0, info, onClassRef, interfaces)
         else null
 
   private def mayNeedSignature(sym0: Symbol, info: Type)(using Context) = {
@@ -53,7 +59,12 @@ object GenericSignatures {
     else mayNeedSignature(info)
   }
 
-  private def javaSig0(sym0: Symbol, info: Type, onClassRef: ClassSymbol => Unit)(using Context): StringBuilder | Null = {
+  private def javaSig0(
+      sym0: Symbol,
+      info: Type,
+      onClassRef: ClassSymbol => Unit,
+      interfaces: List[ClassSymbol]
+  )(using Context): StringBuilder | Null = {
     // This works as long as mangled names are always valid Java identifiers (see git history of this method).
     def sanitizeName(name: Name): String = name.mangledString
 
@@ -79,21 +90,12 @@ object GenericSignatures {
     }
 
     def superSig(cls: Symbol, parents: List[Type]): Unit = {
-      def isInterfaceOrTrait(sym: Symbol) = sym.is(PureInterface) || sym.is(Trait)
-
-      val minParents = minimizeParents(cls, parents)
-      val validParents =
-        if sym0.enclosingClass.is(Trait) then
-          // java is unthrilled about seeing interfaces inherit from classes
-          minParents filter (p => isInterfaceOrTrait(p.classSymbol))
-        else minParents
-
-      // a signature should always start with a class
-      validParents.headOption match
-        case None => jsig(defn.ObjectType)
-        case Some(head) if isInterfaceOrTrait(head.typeSymbol) => jsig(defn.ObjectType)
-        case _ => ()
-      validParents.foreach(boxedSig)
+      // A signature always starts with the superclass, which is `Object` for interfaces.
+      if cls.is(Trait) || parents.isEmpty then jsig(defn.ObjectType)
+      else boxedSig(parents.head)
+      // Follow `interfaces` rather than `parents`, for `getGenericInterfaces` to match `getInterfaces`.
+      // The ones added during or after erasure, e.g. for specialized traits, have no base type here.
+      interfaces.foreach(intf => boxedSig(cls.thisType.baseType(intf).orElse(intf.typeRef)))
     }
 
     inline def boxedSig(tp: Type): Unit = jsig(tp.widenDealias, vcBoxing = ValueClassBoxing.Box)
@@ -447,24 +449,6 @@ object GenericSignatures {
     if builder.length == 0
     then null
     else builder
-  }
-
-  /* Drop redundant types (ones which are implemented by some other parent) from the immediate parents.
-   * This is important on Android because there is otherwise an interface explosion.
-   */
-  private def minimizeParents(cls: Symbol, parents: Iterable[Type])(using Context): Iterable[Type] = if (parents.isEmpty) parents else {
-    var leaves = collection.mutable.ListBuffer.empty[Type]
-    for candidate <- parents do
-      val candidateSym = candidate.typeSymbol
-      val required = !leaves.exists(t => t.typeSymbol.isSubClass(candidateSym))
-      if (required) {
-        leaves = leaves filter { t =>
-          val ts = t.typeSymbol
-          !(ts.is(Trait) || ts.is(PureInterface)) || !candidateSym.isSubClass(ts)
-        }
-        leaves += candidate
-      }
-    leaves
   }
 
   private def hiBounds(bounds: TypeBounds)(using Context): List[Type] = bounds.hi.widenDealias match {
