@@ -24,7 +24,7 @@ object Main {
         assert(implicitly[thatSelf.type <:< that.This] != null)
       }
       val that: HasThisType[?] = Foo() // null.asInstanceOf
-      testSelf(that) // error: recursion limit exceeded
+      testSelf(that)
     }
 
     // ---- ---- ---- ----

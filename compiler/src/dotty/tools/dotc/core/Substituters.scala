@@ -263,6 +263,8 @@ object Substituters:
         if (tp.prefix `eq` NoPrefix) tp else derivedSelect(tp, apply(tp.prefix))
       case _: ThisType | _: BoundType =>
         tp
+      case tp: LazyRef =>
+        apply(tp.ref) // map eagerly, since mapping later would lose the current variance
       case _ =>
         mapOver(tp)
     }

@@ -2603,7 +2603,7 @@ object Types extends TypeUtils, TypeApplications {
         val argInfo = args(idx) match {
           case arg: TypeBounds =>
             val v = param.paramVarianceSign
-            val pbounds = param.paramInfo
+            val pbounds = param.paramInfoForTycon(prefix.baseType(cls).typeConstructor)
             if (v > 0 && pbounds.loBound.dealiasKeepAnnots.isExactlyNothing
                 && !pbounds.hiBound.existsPart(_.isInstanceOf[LazyRef], forceLazy = false))
               TypeAlias(arg.hiBound & rebase(pbounds.hiBound))
