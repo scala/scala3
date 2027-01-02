@@ -37,7 +37,7 @@ class PrintingTest {
       if (!(new File(flagsFilePath)).exists) Nil
       else Using(Source.fromFile(flagsFilePath, StandardCharsets.UTF_8.name))(_.getLines().toList).get
 
-    Main.process((path.toString :: options(phase, flags)).toArray, reporter, null)
+    Main.process((path.toString :: options(phase, flags)).toArray, reporter)
 
     val actualLines = byteStream.toString(StandardCharsets.UTF_8.name).linesIterator
     FileDiff.checkAndDumpOrUpdate(path.toString, actualLines.toIndexedSeq, checkFilePath, tolerateMissingCheckFile = false)

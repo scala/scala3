@@ -63,7 +63,7 @@ public class CompilerBridgeDriver extends Driver {
     return lookup.computeIfAbsent(sourceFile.file(), path -> {
       reportMissingFile(reporter, sourceFile);
       var pathBasedFile = sourceFile.jfile();
-      if (pathBasedFile.isPresent())
+      if (pathBasedFile.nonEmpty())
         return new FallbackPathBasedFile(sourceFile, pathBasedFile.get().toPath());
       else
         return new FallbackVirtualFile(sourceFile);

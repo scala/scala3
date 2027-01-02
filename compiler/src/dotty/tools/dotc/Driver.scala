@@ -140,31 +140,6 @@ class Driver {
       ctx1.setSetting(ctx1.settings.classpath, fullClassPath)
     else ctx
 
-  /** Entry point to the compiler that can be conveniently used with Java reflection.
-   *
-   *  This entry point can easily be used without depending on the `dotty` package,
-   *  you only need to depend on `dotty-interfaces` and call this method using
-   *  reflection. This allows you to write code that will work against multiple
-   *  versions of dotty without recompilation.
-   *
-   *  The trade-off is that you can only pass a SimpleReporter to this method
-   *  and not a normal Reporter which is more powerful.
-   *
-   *  Usage example: [[https://github.com/scala/scala3/tree/master/compiler/test/dotty/tools/dotc/InterfaceEntryPointTest.scala]]
-   *
-   *  @param args       Arguments to pass to the compiler.
-   *  @param simple     Used to log errors, warnings, and info messages.
-   *                    The default reporter is used if this is `null`.
-   *  @param callback   Used to execute custom code during the compilation
-   *                    process. No callbacks will be executed if this is `null`.
-   *  @return
-   */
-  final def process(args: Array[String], simple: interfaces.SimpleReporter | Null,
-    callback: interfaces.CompilerCallback | Null): interfaces.ReporterResult = {
-    val reporter = if (simple == null) null else Reporter.fromSimpleReporter(simple)
-    process(args, reporter, callback)
-  }
-
   /** Principal entry point to the compiler.
    *
    *  Usage example: [[https://github.com/scala/scala3/tree/master/compiler/test/dotty/tools/dotc/EntryPointsTest.scala.disabled]]
@@ -178,13 +153,10 @@ class Driver {
    *  @return           The `Reporter` used. Use `Reporter#hasErrors` to check
    *                    if compilation succeeded.
    */
-  final def process(args: Array[String], reporter: Reporter | Null = null,
-    callback: interfaces.CompilerCallback | Null = null): Reporter = {
+  final def process(args: Array[String], reporter: Reporter | Null = null): Reporter = {
     val compileCtx = initCtx.fresh
     if (reporter != null)
       compileCtx.setReporter(reporter)
-    if (callback != null)
-      compileCtx.setCompilerCallback(callback)
     process(args, compileCtx)
   }
 
@@ -197,7 +169,7 @@ class Driver {
    *  with sbt.
    */
   def process(args: Array[String]): Reporter =
-    process(args, null: Reporter | Null, null: interfaces.CompilerCallback | Null)
+    process(args, null: Reporter | Null)
 
   /** Entry point to the compiler using a custom `Context`.
    *
