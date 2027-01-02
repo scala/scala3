@@ -157,12 +157,7 @@ object WConf:
       _used = usedState
     def markSuperseded(): Unit =
       _used = supersededState
-    def matches(dia: Diagnostic): Boolean =
-      val pos = dia.pos
-      def posMatches =
-          start <= pos.start && pos.end <= end
-        || pos.inlinePosStack.exists(p => start <= p.start && p.end <= end)
-      pos.exists && posMatches && filters.forall(_.matches(dia))
-
+    def matches(dia: Diagnostic, pos: SourcePosition): Boolean =
+      pos.exists && start <= pos.start && pos.end <= end && filters.forall(_.matches(dia))
     override def toString = s"Suppress in ${annotPos.source} $start..$end [${filters.mkString(", ")}]"
 end WConf

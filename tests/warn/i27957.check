@@ -1,0 +1,4 @@
+-- Warning: tests/warn/i27957/test.scala:16:0 --------------------------------------------------------------------------
+16 |@nowarn // warn unused
+   |^^^^^^^
+   |@nowarn annotation does not suppress any warnings but matches a diagnostic
