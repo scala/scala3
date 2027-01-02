@@ -3,7 +3,7 @@ package tools
 package vulpix
 
 
-import java.io.{File as JFile, PrintStream}
+import java.io.{File as JFile, IOException, PrintStream}
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.{Files, NoSuchFileException, Paths}
 import java.nio.charset.{Charset, StandardCharsets}
@@ -279,13 +279,16 @@ trait ParallelTesting extends RunnerOrchestration with CoverageSupport:
      * If not, fails the test.
      */
     final def diffTest(testSource: TestSource, checkFile: JFile, actual: List[String], reporters: Seq[TestReporter], logger: LoggedRunnable) = {
+      def checkOut = checkFile.toPath.resolveSibling(s"${checkFile.toPath.getFileName}.out")
       for (msg <- FileDiff.check(testSource.title, actual, checkFile.getPath)) {
         if (Properties.testsUpdateCheckfile) {
           FileDiff.dump(checkFile.toPath.toString, actual)
-          echo("Updated checkfile: " + checkFile.getPath)
+          echo(s"Updated checkfile: ${checkFile.getPath}")
+          try Files.deleteIfExists(checkOut): Unit
+          catch case _: IOException => ()
         } else {
           onFailure(testSource, reporters, logger, Some(msg))
-          val outFile = checkFile.toPath.resolveSibling(s"${checkFile.toPath.getFileName}.out").toString
+          val outFile = checkOut.toString
           FileDiff.dump(outFile, actual)
           echo(FileDiff.diffMessage(checkFile.getPath, outFile))
         }
