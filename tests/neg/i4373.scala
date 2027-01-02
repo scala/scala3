@@ -1,3 +1,5 @@
+//> using options -source 3.10
+
 trait Base
 trait TypeConstr[X]
 
