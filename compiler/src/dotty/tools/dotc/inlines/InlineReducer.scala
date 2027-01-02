@@ -340,7 +340,11 @@ class InlineReducer(inliner: Inliner)(using Context):
 
               val paramType = mt.paramInfos.head
               val paramCls = paramType.classSymbol
-              if (paramCls.is(Case) && unapp.symbol.is(Synthetic) && scrut <:< paramType) {
+              // `Tuple.unapply` on a tuple of known arity, which returns the tuple like the synthetic extractor of the tuple class
+              val isTupleUnapply =
+                unapp.symbol.owner == defn.TupleModule.moduleClass
+                && (defn.isTupleClass(paramCls) || paramCls == defn.EmptyTupleModule.moduleClass)
+              if (paramCls.is(Case) && (unapp.symbol.is(Synthetic) || isTupleUnapply) && scrut <:< paramType) {
                 val caseAccessors =
                   if paramCls.is(Scala2x) then paramCls.caseAccessors
                   else paramCls.asClass.paramAccessors

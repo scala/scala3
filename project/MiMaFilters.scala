@@ -49,11 +49,18 @@ object MiMaFilters {
         ProblemFilters.exclude[MissingTypesProblem]("scala.util.hashing.MurmurHash3$"),
         // MurmurHash3 is now compiled by Scala 3 instead of copied from Scala 2.13, so it has a default value for a method that is no longer final
         ProblemFilters.exclude[FinalMethodProblem]("scala.util.hashing.MurmurHash3.productHash$default$3()Boolean"),
+        // new extractor for `Tuple(...)` patterns on tuples of unknown arity
+        ProblemFilters.exclude[DirectMissingMethodProblem]("scala.Tuple.unapplySeq"),
+        ProblemFilters.exclude[MissingClassProblem]("scala.Tuple$UnapplySeqWrapper"),
+        ProblemFilters.exclude[MissingClassProblem]("scala.Tuple$UnapplySeqWrapper$"),
       ) ++ (0 to 22).flatMap { n =>
         // `applyUsing` for arity `n` is defined in the companion object of `FunctionN`,
         // which is a new object for all arities except 1
         ProblemFilters.exclude[DirectMissingMethodProblem](s"scala.Function$n.applyUsing") +:
         (if (n == 1) Nil else Seq(ProblemFilters.exclude[MissingClassProblem](s"scala.Function$n$$")))
+      } ++ (1 to 22).map { n =>
+        // new `Tuple(...)` extractor for arity `n`
+        ProblemFilters.exclude[DirectMissingMethodProblem](s"scala.Tuple.unapply$n")
       }),
 
       // Additions since last LTS

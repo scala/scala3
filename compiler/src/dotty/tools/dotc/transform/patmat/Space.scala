@@ -404,7 +404,11 @@ object SpaceEngine {
       val funRef = fun1.tpe.asInstanceOf[TermRef]
       if (fun.symbol.name == nme.unapplySeq)
         val (arity, elemTp, resultTp) = unapplySeqInfo(fun.tpe.widen.finalResultType, fun.srcPos)
-        if fun.symbol.owner == defn.SeqFactoryClass && toUnderlying(pat.tpe).dealias.derivesFrom(defn.ListClass) then
+        if fun.symbol.owner == defn.TupleModule.moduleClass then
+          // `Tuple(...)` on a tuple of statically unknown arity: project it on `*:` and
+          // `EmptyTuple`, so that it combines with the decomposition of `Tuple`.
+          projectTupleSeq(pats)
+        else if fun.symbol.owner == defn.SeqFactoryClass && toUnderlying(pat.tpe).dealias.derivesFrom(defn.ListClass) then
           // The exhaustivity and reachability logic already handles decomposing sum types (into its subclasses)
           // and product types (into its components).  To get better counter-examples for patterns that are of type
           // List (or a super-type of list, like LinearSeq) we project them into spaces that use `::` and Nil.
@@ -417,6 +421,10 @@ object SpaceEngine {
           else
             Prod(erase(pat.tpe.stripAnnots, isValue = false), funRef, pats.take(arity - 1).map(project) :+ projectSeq(pats.drop(arity - 1)))
         }
+      else if fun.symbol.owner == defn.TupleModule.moduleClass then
+        // `Tuple(...)` on a tuple of known arity: project it as the tuple pattern `(...)`,
+        // so that the two kinds of patterns combine.
+        projectTuple(fun, pat.tpe, pats)
       else
         Prod(erase(pat.tpe.stripAnnots, isValue = false), funRef, pats.map(project))
 
@@ -541,6 +549,33 @@ object SpaceEngine {
       Prod(consTp, unapplyTp, project(pat) :: acc :: Nil)
     }
   }
+
+  /** Space of the `Tuple.unapplySeq` pattern `Tuple(p1, ..., pn)` (resp. `Tuple(p1, ..., pn, rest*)`),
+   *  as the space of `p1 *: ... *: pn *: EmptyTuple` (resp. `p1 *: ... *: pn *: (_: Tuple)`).
+   */
+  def projectTupleSeq(pats: List[Tree])(using Context): Space =
+    val (items, zero) =
+      if pats.nonEmpty && isWildcardStarArg(pats.last) then
+        (pats.init, Typ(defn.TupleTypeRef, decomposed = false))
+      else
+        (pats, Typ(defn.EmptyTupleModule.termRef, decomposed = false))
+    val consTp = defn.PairClass.typeRef.appliedTo(defn.AnyType, defn.TupleTypeRef)
+    val unapplyTp = defn.PairClass.companionModule.termRef.select(nme.unapply)
+    items.foldRight[Space](zero): (pat, acc) =>
+      Prod(consTp, unapplyTp, project(pat) :: acc :: Nil)
+
+  /** Space of the `Tuple.unapply` pattern `Tuple(p1, ..., pn)` on an n-tuple, as the space of
+   *  the tuple pattern `(p1, ..., pn)` (resp. of `EmptyTuple` if `n == 0`).
+   */
+  def projectTuple(fun: Tree, patTp: Type, pats: List[Tree])(using Context): Space =
+    // The parameter type of the extractor, not the number of patterns, gives the arity:
+    // `Tuple(a, b)` on a `Tuple1[(A, B)]` is `Tuple1((a, b))`.
+    val tupleCls = fun.tpe.widen.firstParamTypes.head.classSymbol
+    if tupleCls == defn.EmptyTupleModule.moduleClass then
+      Typ(defn.EmptyTupleModule.termRef, decomposed = false)
+    else
+      val unapplyTp = tupleCls.companionModule.termRef.select(nme.unapply)
+      Prod(erase(patTp.stripAnnots, isValue = false), unapplyTp, pats.map(project))
 
   def isPrimToBox(tp: Type, pt: Type)(using Context): Boolean =
     tp.isPrimitiveValueType && (defn.boxedType(tp).classSymbol eq pt.classSymbol)
