@@ -614,7 +614,7 @@ object Inferencing {
   def captureWildcards(tp: Type)(using Context): Type = derivedOnDealias(tp) {
     case tp @ AppliedType(tycon, args) if tp.hasWildcardArg =>
       val tparams = tycon.typeParamSymbols
-      val args1 = args.zipWithConserve(tparams.map(_.paramInfo.substApprox(tparams, args))) {
+      val args1 = args.zipWithConserve(tparams.map(_.paramInfoForTycon(tycon).substApprox(tparams, args))) {
         case (TypeBounds(lo, hi), bounds) =>
           val skolem = SkolemType(defn.TypeBoxClass.typeRef.appliedTo(lo | bounds.loBound, hi & bounds.hiBound))
           TypeRef(skolem, defn.TypeBox_CAP)

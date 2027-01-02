@@ -1870,7 +1870,8 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
      *  wildcard arguments).
      */
     def paramBounds(tparam: Symbol): TypeBounds =
-      tparam.info.substApprox(tparams2.asInstanceOf[List[Symbol]], args2).bounds
+      tparam.paramInfoForTycon(tp1.typeConstructor)
+        .substApprox(tparams2.asInstanceOf[List[Symbol]], args2).bounds
 
     /** Test all arguments. Incomplete argument tests (according to isIncomplete) are deferred in
      *  the first run and picked up in the second.
@@ -1940,9 +1941,9 @@ class TypeComparer(@constructorOnly initctx: Context) extends ConstraintHandling
                 // TypeError to be thrown in argDenot
                 false
             else if (v > 0)
-              isSubType(paramBounds(tparam).hi, arg2)
+              isSubType((arg1 & paramBounds(tparam)).hi, arg2)
             else if (v < 0)
-              isSubType(arg2, paramBounds(tparam).lo)
+              isSubType(arg2, (arg1 & paramBounds(tparam)).lo)
             else
               false
           case _ =>
