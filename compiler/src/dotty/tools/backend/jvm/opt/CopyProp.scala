@@ -27,7 +27,7 @@ import OptimizerUtils.*
 
 import org.objectweb.asm
 
-class CopyProp(callGraph: CallGraph, inliner: Inliner, ts: OptimizerKnownBTypes, settings: OptimizerSettings) {
+class CopyProp(callGraph: CallGraph, inliner: GlobalOptimizer, ts: OptimizerKnownBTypes, settings: OptimizerSettings) {
 
   private val modulesAllowSkipInitialization: InternalName => Boolean =
     if settings.optAllowSkipCoreModuleInit then OptimizerUtils.modulesAllowSkipInitialization else Set.empty

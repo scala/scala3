@@ -150,8 +150,9 @@ import OptimizerUtils.*
  * Note on updating the call graph: whenever an optimization eliminates a callsite or a closure
  * instantiation, we eliminate the corresponding entry from the call graph.
  */
-final class LocalOptimizer(callGraph: CallGraph, inliner: Inliner,
-                           ts: OptimizerKnownBTypes, bTypesFromClassfile: BTypesFromClassfile,
+final class LocalOptimizer(callGraph: CallGraph,
+                           bTypesFromClassfile: BTypesFromClassfile, ts: OptimizerKnownBTypes,
+                           inliner: GlobalOptimizer,
                            settings: OptimizerSettings) {
 
   import LocalOptImpls.*

@@ -19,7 +19,7 @@ import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
 import org.objectweb.asm
 import org.objectweb.asm.Opcodes.*
-import org.objectweb.asm.{Opcodes, Type}
+import org.objectweb.asm.{Handle, Opcodes, Type}
 import org.objectweb.asm.tree.*
 import org.objectweb.asm.tree.analysis.Value
 import dotty.tools.backend.jvm.BTypes.InternalName
@@ -27,13 +27,11 @@ import dotty.tools.backend.jvm.analysis.*
 import AnalysisUtils.LambdaMetaFactoryCall
 import BCodeUtils.*
 
-abstract class Inliner {
-  def inlineCallsites(method: MethodNode, toInline: Iterable[MethodInsnNode]): Unit
-}
-
-final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: ClassBType.Cache, bTypesFromClassfile: BTypesFromClassfile, byteCodeRepository: BCodeRepository,
+final class GlobalOptimizer(callGraph: OptimizerCallGraph, bTypesFromClassfile: BTypesFromClassfile,
+                            classBTypeCache: ClassBType.Cache, byteCodeRepository: BCodeRepository,
                             heuristics: InlinerHeuristics, closureOptimizer: ClosureOptimizer,
-                            settings: OptimizerSettings) extends Inliner {
+                            jliLambdaDeserializeBootstrapHandle: Handle,
+                            settings: OptimizerSettings) {
   def run(classNodesAndSourcePaths: Iterable[(ClassNode, String)], issueSink: OptimizerIssue => Unit): Unit = {
     // add classes to the bytecode repo before building the call graph: the latter needs to
     // look up classes and methods in the code repo.
@@ -74,6 +72,11 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
       round += 1
     }
   }
+
+  /** Call for all optimized class nodes at the end of the compilation pipeline. Adds lambda deserialization code to the given class node. */
+  def finalize(classNode: ClassNode): Unit =
+    // this is the reason we need the handle as a class parameter: it gets loaded through a Context, but we don't have one here, so it must be loaded eagerly
+    LambdaSerializer.addLambdaDeserialize(classNode, jliLambdaDeserializeBootstrapHandle)
 
   /**
    * @param methods The methods to check for callsites to inline. If not defined, check all methods.
@@ -685,7 +688,7 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
     instructionMap
   }
 
-  override def inlineCallsites(method: MethodNode, toInline: Iterable[MethodInsnNode]): Unit = {
+  def inlineCallsites(method: MethodNode, toInline: Iterable[MethodInsnNode]): Unit = {
       var css = toInline.flatMap(callGraph.getCallsite(method, _))
         .collect { case k: KnownCallsite => k }
         .toList
@@ -799,7 +802,7 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
         (fieldNode, fieldDeclClassNode) <- byteCodeRepository.fieldNode(fieldRefClass.internalName, name, desc)
         fieldDeclClass <- bTypesFromClassfile.classBTypeFromParsedClassfile(fieldDeclClassNode)
       } yield {
-        val res = Inliner.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
+        val res = GlobalOptimizer.memberIsAccessible(fieldNode.access, fieldDeclClass, fieldRefClass, destinationClass)
         if res then
           // ensure the result ClassBType is cached (for stack map frame calculation)
           bTypesFromClassfile.bTypeForDescriptorFromClassfile(desc)
@@ -817,7 +820,7 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
             // private method and super calls can only be inlined into the same class.
             destinationClass == calleeDeclarationClass
           else // INVOKEVIRTUAL, INVOKESTATIC, INVOKEINTERFACE and INVOKESPECIAL of constructors
-            Inliner.memberIsAccessible(methodNode.access, methodDeclClass, methodRefClass, destinationClass)
+            GlobalOptimizer.memberIsAccessible(methodNode.access, methodDeclClass, methodRefClass, destinationClass)
         if res then
           // ensure the result ClassBType is cached (for stack map frame calculation)
           val toLoad = descToLoad
@@ -841,11 +844,11 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
         // NEW, ANEWARRAY, CHECKCAST or INSTANCEOF. For these instructions, the reference
         // "must be a symbolic reference to a class, array, or interface type" (JVMS 6), so
         // it can be an internal name, or a full array descriptor.
-        bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ti.desc).map(Inliner.classIsAccessible(_, destinationClass))
+        bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ti.desc).map(GlobalOptimizer.classIsAccessible(_, destinationClass))
 
       case ma: MultiANewArrayInsnNode =>
         // "a symbolic reference to a class, array, or interface type"
-        bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ma.desc).map(Inliner.classIsAccessible(_, destinationClass))
+        bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(ma.desc).map(GlobalOptimizer.classIsAccessible(_, destinationClass))
 
       case fi: FieldInsnNode =>
         isInternal(fi.owner) match
@@ -925,7 +928,7 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
 
       case ci: LdcInsnNode => ci.cst match {
         case t: asm.Type =>
-          bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(t.getInternalName).map(Inliner.classIsAccessible(_, destinationClass))
+          bTypesFromClassfile.bTypeForDescriptorOrInternalNameFromClassfile(t.getInternalName).map(GlobalOptimizer.classIsAccessible(_, destinationClass))
         case h: asm.Handle =>
           if h.getTag == Opcodes.H_GETFIELD || h.getTag == Opcodes.H_GETSTATIC || h.getTag == Opcodes.H_PUTFIELD || h.getTag == Opcodes.H_PUTSTATIC then
             isAccessibleField(h.getOwner, h.getName, h.getDesc)
@@ -954,7 +957,7 @@ final class GlobalOptimizer(callGraph: OptimizerCallGraph, classBTypeCache: Clas
   }
 }
 
-object Inliner {
+object GlobalOptimizer {
   /**
    * Check if a type is accessible to some class, as defined in JVMS 5.4.4.
    * (A1) C is public

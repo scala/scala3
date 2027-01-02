@@ -144,7 +144,7 @@ final class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimiz
     val typeSym = typeDef.symbol
     try
       // First, generate the class nodes; the mirror is only generated if needed.
-      val mainClassNode = gen.genClassNode(typeDef)
+      val mainClassNode = gen.genClassNode(typeDef, lambdasMayChange = globalOpt.nonEmpty)
       val mirrorClassNode = gen.genMirrorClassNode(typeDef)
       // If the type def represents a class, and we have TASTY available, we must emit a TASTY attribute.
       // We must also store the TASTY for later emitting.
@@ -239,7 +239,9 @@ final class CodeGen(ownerPhase: Phase, gen: BCode, localOpt: Option[LocalOptimiz
     }
 
     // Do local optimizations on the class node if requested
-    localOpt.foreach(opt => opt.run(classNode))
+    localOpt.foreach(_.run(classNode))
+    // Serialize lambdas if this can't have been done earlier because lambdas may have been moved by optimizations
+    globalOpt.foreach(_.finalize(classNode))
     // Ensure we indicate all used inner classes, as required by the JVM
     classNode.innerClasses.clear()
     val (declared, referred) = collectNestedClasses()
