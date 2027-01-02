@@ -2204,7 +2204,7 @@ class Typer(@constructorOnly nestingLevel: Int = 0) extends Namer
                     defn.PartialFunctionOf(mt.firstParamTypes.head, mt.resultType)
                   else
                     errorType(em"result type of lambda is an underspecified SAM type $samParent", tree.srcPos)
-                TypeTree(targetTpe)
+                TypeTree(targetTpe, inferred = true)
               case _ =>
                 if (mt.isParamDependent)
                   errorTree(tree, ClosureCannotHaveInternalParameterDependencies(mt))

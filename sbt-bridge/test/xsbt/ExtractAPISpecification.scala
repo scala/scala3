@@ -284,6 +284,121 @@ class ExtractAPISpecification {
     assertEquals(Set("abc.package", "abc.package$.BuildInfoKey", "abc.package$.BuildInfoKey$.Entry"), apis.keySet)
   }
 
+  @Test
+  def extractInferredCaptureTypes = {
+    def compileAndGetApi(src: String, clsName: String): ClassLike = {
+      val compilerForTesting = new ScalaCompilerForUnitTesting
+      val apis = compilerForTesting.extractApiFromSrc(src)
+      apis.find(c => c.name() == clsName && c.definitionType() == DefinitionType.ClassDef).get
+    }
+
+    // Changing an inferred val's capture set without changing its pre-CC type must change the API
+    val valPure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Foo(val f: File^):
+         |  val g = () => ()
+         |""".stripMargin
+    val valImpure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Foo(val f: File^):
+         |  val g = () => f.read()
+         |""".stripMargin
+    assertFalse(
+      "Changing an inferred val's capture set must invalidate Zinc API",
+      SameAPI(compileAndGetApi(valPure, "Foo"), compileAndGetApi(valImpure, "Foo"))
+    )
+
+    // Changing an inferred def's capture set without changing its pre-CC type must change the API
+    val defPure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Foo:
+         |  def g(f: File^) = () => ()
+         |""".stripMargin
+    val defImpure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Foo:
+         |  def g(f: File^) = () => f.read()
+         |""".stripMargin
+    assertFalse(
+      "Changing an inferred def's capture set must invalidate Zinc API",
+      SameAPI(compileAndGetApi(defPure, "Foo"), compileAndGetApi(defImpure, "Foo"))
+    )
+
+    // Changing an inferred named self type (`self =>`) must change the API
+    val selfA =
+      """|import language.experimental.captureChecking
+         |class File
+         |class Outer(val a: File^, val b: File^, val c: File^):
+         |  trait Base1 { self: Base1^{a, b} => }
+         |  trait Base2 { self: Base2^{a, c} => }
+         |  class Sub extends Base1, Base2 { self => }
+         |""".stripMargin
+    val selfB =
+      """|import language.experimental.captureChecking
+         |class File
+         |class Outer(val a: File^, val b: File^, val c: File^):
+         |  trait Base1 { self: Base1^{a, b} => }
+         |  trait Base2 { self: Base2^{b, c} => }
+         |  class Sub extends Base1, Base2 { self => }
+         |""".stripMargin
+    assertFalse(
+      "Changing an inferred self type must invalidate Zinc API",
+      SameAPI(compileAndGetApi(selfA, "Outer.Sub"), compileAndGetApi(selfB, "Outer.Sub"))
+    )
+
+    // Changing a class's inferred use set must change the API
+    val usePure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Outer(val a: File^):
+         |  class Inner:
+         |    private def g(): Unit = ()
+         |""".stripMargin
+    val useImpure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Outer(val a: File^):
+         |  class Inner:
+         |    private def g(): Unit = a.read()
+         |""".stripMargin
+    assertFalse(
+      "Changing a class's inferred use set must invalidate Zinc API",
+      SameAPI(compileAndGetApi(usePure, "Outer.Inner"), compileAndGetApi(useImpure, "Outer.Inner"))
+    )
+
+    // Changing an auxiliary constructor's inferred use set must change the API
+    val auxPure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Outer(val a: File^):
+         |  class Inner(x: Int):
+         |    def this() = this(0)
+         |""".stripMargin
+    val auxImpure =
+      """|import language.experimental.captureChecking
+         |class File:
+         |  def read(): Unit = ()
+         |class Outer(val a: File^):
+         |  class Inner(x: Int):
+         |    def this() = { this(0); a.read() }
+         |""".stripMargin
+    assertFalse(
+      "Changing an auxiliary constructor's inferred use set must invalidate Zinc API",
+      SameAPI(compileAndGetApi(auxPure, "Outer.Inner"), compileAndGetApi(auxImpure, "Outer.Inner"))
+    )
+  }
+
   /**
    * Checks if self type is properly extracted in various cases of declaring a self type
    * with or without a self variable.

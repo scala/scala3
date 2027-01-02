@@ -73,6 +73,9 @@ object CheckCaptures:
 
     def outer = outer0.nn
 
+    /** Was a capture set charged to this environment that can still grow? */
+    var hasOpenUses: Boolean = false
+
     def isRoot(using Context) = owner.is(Package)
 
     def outersIterator(using Context): Iterator[Env] = new:
@@ -167,8 +170,16 @@ object CheckCaptures:
       // in ccState when printing a part of the offending type.
       var openExistentialScopes: List[MethodType] = Nil
 
+      /** Are we traversing the upper bound of a type parameter of a PolyType? */
+      private var inBound = false
+
       def traverse(t: Type) =
-        t.dealiasKeepAnnots match
+        if variance < 0 && !inBound then
+          // Setup keeps every `any` under a contravariant position, as in the function
+          // parameter types of `(C^ -> Unit) -> Unit` or `Box[C^] -> Unit`. Such an `any`
+          // belongs to the enclosing function type, no matter how it is nested.
+          ()
+        else t.dealiasKeepAnnots match
           case t: TypeRef =>
             if !seen.contains(t) then
               seen += t
@@ -205,15 +216,16 @@ object CheckCaptures:
             traverse(mt)
           case t: PolyType =>
             // The capture set of an upper bound only says what the type parameter can be
-            // instantiated with, as `{any}` in `[C^]`, so it is not checked. Method parameter
-            // types do not need this: where they are not contravariant, as in
-            // `Box[(f: File^) -> Unit]`, Setup maps their `any` to a local root, but it keeps
-            // `any` in bounds. Roots nested in a bound are still checked: with
+            // instantiated with, as `{any}` in `[C^]`, so it is not checked. Roots nested
+            // in a bound are still checked, also at contravariant positions: with
             // `[R, X <: Boxed[IO^] -> R]`, a function can pass a capability of its own to its
             // argument, see i21401.scala.
             for case TypeBounds(lo, hi) <- t.paramInfos do
               traverse(lo)
-              atVariance(-variance)(traverse(hi.stripCapturing))
+              val saved = inBound
+              inBound = true
+              try atVariance(-variance)(traverse(hi.stripCapturing))
+              finally inBound = saved
             traverse(t.resType)
           case t: MethodType if t.marksExistentialScope =>
             atVariance(-variance):
@@ -652,12 +664,14 @@ class CheckCaptures extends Recheck, SymTransformer:
           val included = cs.filter: c =>
             isVisibleFromEnv(c.pathOwner, env)
           checkSubset(included, env.captured, tree.srcPos, env.owner, provenance(env))
+          if !cs.isConst then env.hasOpenUses = true
           capt.println(i"Include call or box capture $included from $cs in ${env.owner} --> ${env.captured}")
           if !env.isRoot then
             val nextEnv = nextEnvToCharge(env)
             if nextEnv != null && !nextEnv.isRoot then
               if nextEnv.owner != env.owner
                   && env.owner.isReadOnlyMember
+                  && !env.owner.isConstructor // constructors can access exclusive capabilities
                   && env.owner.owner.derivesFrom(defn.Caps_Stateful)
               then
                 checkReadOnlyMethod(included, env.owner, tree.srcPos)
@@ -679,6 +693,21 @@ class CheckCaptures extends Recheck, SymTransformer:
           var locals = sym.useSet
           if sym.isConstructor then
             locals = sym.owner.asClass.mapClassCaptures(resType, locals)
+          else if sym.owner.isClass && !locals.elems.isEmpty then
+            // Capture set parameters of the method's class or its outer classes
+            // have to be seen from the prefix of the call
+            def isCapSetParam(ref: Capability) = ref match
+              case ref: TypeRef => ref.symbol.isType && ref.symbol.owner.isClass
+              case _ => false
+            methPart(tree) match
+              case Select(qual, _) =>
+                // This roundabout way is used in order to schedule a new run only if a
+                // new class capset parameter appears in locals. Otherwise, we'd just use
+                // a map.
+                locals = locals.filter(!isCapSetParam(_))
+                  ++ locals.filter(isCapSetParam)
+                      .map(TypeOps.AsSeenFromMap(qual.nuType.widen, sym.owner))
+              case _ =>
           markFree(locals.filter(isRetained), tree)
 
     /** Type arguments come either from a TypeApply node or from an AppliedType
@@ -1145,6 +1174,10 @@ class CheckCaptures extends Recheck, SymTransformer:
             && !qualType.hasBoxedCapset
             && !resultType.hasBoxedCapset
             && !meth.isConstructor
+            && !meth.needsResultRefinement
+              // The result of a synthetic `apply` or `copy` is refined like the
+              // result of a constructor, see `instantiate`. Its captures come from
+              // the created instance, not from the qualifier or the arguments.
             && !resultType.captureSet.containsResultCapability
 
             && qualCaptures.mightSubcapture(refs)
@@ -1368,7 +1401,7 @@ class CheckCaptures extends Recheck, SymTransformer:
      */
     private def checkSAMClosure(tree: Closure)(using Context): Unit =
       if !tree.tpt.isEmpty && !defn.isFunctionType(tree.tpt.tpe) then
-        tree.tpt.nuType match
+        tree.tpt.nuType.stripCapturing match
           case SAMType(samType, parent) =>
             val cs = tree.meth.symbol.useSet
             parent.classSymbol match
@@ -1409,6 +1442,19 @@ class CheckCaptures extends Recheck, SymTransformer:
           case CapturingType(_, refs) => !refs.isConst
           case _ => false
         tp.existsPart(isVarCapturing, stopAt = StopAt.Package)
+
+      /** Is the expected result type `tp` a non-function type that has a fixed capture
+       *  set with a root capability? Such a type is propagated even if it contains
+       *  capture set variables elsewhere, for instance in an inferred type argument.
+       *  A closure with a result type of its own would produce a `fresh` result
+       *  instead, which the root capability of the expected type does not subsume.
+       *  Function types are excluded since their results are matched separately.
+       */
+      def expectsRoot(tp: Type) = tp.dealias match
+        case CapturingType(parent, refs) =>
+          refs.isConst && refs.containsTerminalCapability
+          && !defn.isFunctionType(parent.stripCapturing)
+        case _ => false
 
       /** Use the capture sets of `tp2` in matching capture set variables in `tp1`.
        *  This is done by copying the elements from `tp2` sets to `tp1` sets
@@ -1467,7 +1513,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                   case _ =>
 
               // Propagate fully defined result types
-              if resType.isValueType && !hasCapsetVars(resType) then
+              if resType.isValueType && (!hasCapsetVars(resType) || expectsRoot(resType)) then
                 // Try to update the declared result type of the closure `mdef.tpt` with the expected
                 // result type, in order to propagate constraints into the closure.
                 // Note: We could use adoptCaptures instead, but this seems to give somewhat worse
@@ -2244,8 +2290,13 @@ class CheckCaptures extends Recheck, SymTransformer:
                 if (aargs1 eq aargs) && (ares1 eq ares) then actualShape // optimize to avoid redundant matches
                 else actualShape.derivedFunctionOrMethod(aargs1, ares1)
               curEnv.captured match
-                case cs: CaptureSet.Var => cs.markSolved(provisional = true)
+                case cs: CaptureSet.Var if alwaysConst || !curEnv.hasOpenUses =>
+                  cs.markSolved(provisional = true)
                 case _ =>
+                  // Keep the set open: a capture set variable that was charged to this
+                  // environment can still grow, for instance the capture set of an inferred
+                  // type argument that is constrained only by the comparison with the
+                  // expected type, which follows the adaptation.
               (resTp, curEnv.captured)
             finally curEnv = saved
           case _ =>
@@ -2420,7 +2471,8 @@ class CheckCaptures extends Recheck, SymTransformer:
     *  We need to do them here since only at this phase CaptureTypes are relevant
     *  But maybe we can then elide the check during the RefChecks phase under captureChecking?
     */
-    def checkOverrides = new TreeTraverser:
+    def checkOverrides = new TreeTraverserWithPreciseImportContexts:
+      // Imports matter here since a language import of unsafeNulls changes subtyping
       class OverridingPairsCheckerCC(clazz: ClassSymbol, self: Type, tree: Tree)(using Context) extends OverridingPairsChecker(clazz, self):
 
         /** Omit the check if one of {overriding,overridden} was nnot capture checked */
@@ -2513,9 +2565,9 @@ class CheckCaptures extends Recheck, SymTransformer:
         traverseChildren(t)
     end checkOverrides
 
-    /** Collect use sets, result types and self types inferred by capture checking
-     *  in the maps `inferredRetains` and `inferredType` of CCState, to be consulted
-     *  during pickling.
+    /** Record use sets (as `@retains` annotations on class/constructor denotations)
+     *  and collect inferred result types and self types in `inferredType`, to be
+     *  installed onto the original tree and symbol denotations by `copyInferred`.
      */
     object rememberInferred extends TreeTraverser:
 
@@ -2575,11 +2627,37 @@ class CheckCaptures extends Recheck, SymTransformer:
               inferredType(cls) = selfType
             case _ =>
 
-      /** Reverse the map in Setup which mapped a possibly annotated by-name type
-       *  to a ContextFunction0. Every type `() ?=> T` is mapped back to `=> T`. That's
-       *  safe since `() ?=> T` is not a legal type in source, so it must come from Setup.
+      /** Revert capture-checking Setup transformations in the inferred type `origType`
+       *  of `sym` so that it can be pickled:
+       *   - map by-name `() ?=> T` back to `=> T` with `@retainsByName` (safe since
+       *     `() ?=> T` is not a legal type in source, so it must come from Setup),
+       *   - rebuild `RefinedFunctionOf` into standard function types,
+       *   - map function-bound `ResultCap`s to `caps.fresh`,
+       *   - drop refinements of private parameter accessors (reporting an error if
+       *     non-trivial in a non-covariant position),
+       *   - eliminate unpicklable `Maybe(u)` capabilities (widening for non-contravariant
+       *     positions and dropping contravariantly), and
+       *   - reject foreign `LocalCap`s in invariant positions (including mutable `var`s).
+       *
+       *  @param sym       the definition (`val`, `var`, or `def`) whose inferred type is being
+       *                   reverted; used to initialize variance (`0` for mutable `var`s, `1`
+       *                   otherwise), identify `sym`'s own `LocalCap`s, and report errors at
+       *                   `sym.srcPos`.
+       *  @param origType  the full inferred type of `sym` prior to reverting, shown in
+       *                   explicit-type error diagnostics.
        */
-      def revertSetup(using Context) = new TypeMap:
+      class RevertSetup(sym: Symbol, origType: Type)(using Context) extends TypeMap:
+        variance = if sym.isMutableVar then 0 else 1
+
+        private var errorReported = false
+        private def fail(detail: String): Unit =
+          if !errorReported then
+            errorReported = true
+            val maybeResult = if sym.is(Method) then " result" else ""
+            report.error(
+              em"""$sym needs an explicit$maybeResult type because its inferred type $origType
+                  |$detail.""",
+              sym.srcPos)
 
         /** If `tp` is a by-name function type `() ?=> T`, the by-name type `=> T`,
          *  otherwise NoType. This is the inverse of `Recheck.mapExprType`:
@@ -2611,15 +2689,30 @@ class CheckCaptures extends Recheck, SymTransformer:
          */
         private var enclBinders: SimpleIdentitySet[MethodType] = SimpleIdentitySet.empty
 
+        private def isOwnCap(c: LocalCap): Boolean =
+          c.ccOwner.isContainedIn(sym)
+          || c.hiddenSet.owner.isContainedIn(sym)
+          || c.origin.match
+            case Origin.InDecl(s, _) => s == sym
+            case _ => false
+
         /** Map result capabilities bound by one of the `enclBinders` to `GlobalFresh`,
          *  so that they are pickled as `caps.fresh`. Other root capabilities are
          *  pickled as `caps.any`. That would not be correct for a result capability of
          *  an enclosing function type, since `any` in a function result is expanded
          *  to `fresh` only for methods, not for function values.
+         *  Reject foreign `LocalCap`s in invariant positions.
          *  All other capabilities are left as they are.
          */
         override def mapCapability(c: Capability): Capability | (CaptureSet, Boolean) = c match
           case ResultCap(binder: MethodType) if enclBinders.contains(binder) => GlobalFresh
+          case c: LocalCap if variance == 0 =>
+            if !isOwnCap(c) then
+              fail(i"contains unpicklable capability ${c.showAsCapability} in an invariant position")
+            c
+          case Maybe(u) =>
+            if variance >= 0 then mapCapability(u)
+            else (CaptureSet.empty, true)
           case c: DerivedCapability => super.mapCapability(c)
           case _ => c
 
@@ -2632,7 +2725,7 @@ class CheckCaptures extends Recheck, SymTransformer:
               // non-dependent.
               this(rinfo).toFunctionType(alwaysDependent = !rinfo.allParamNamesSynthetic)
             case t: MethodType =>
-              val paramInfos1 = t.paramInfos.mapConserve(this)
+              val paramInfos1 = atVariance(-variance)(t.paramInfos.mapConserve(this))
               val saved = enclBinders
               if t.marksExistentialScope then enclBinders = enclBinders + t
               val resType1 = try this(t.resType) finally enclBinders = saved
@@ -2644,11 +2737,17 @@ class CheckCaptures extends Recheck, SymTransformer:
               // cannot be selected from the refined type. This includes all by-name
               // parameter accessors.
               val member = parent.member(rname).symbol
-              if member.exists && member.originDenotation.is(Private) then this(parent)
+              if member.exists && member.originDenotation.is(Private) then
+                if variance <= 0 && !(parent.memberInfo(member) frozen_<:< rinfo) then
+                  fail(i"refines private parameter ${member.name} in a non-covariant position")
+                this(parent)
               else t.derivedRefinedType(this(parent), rname, this(rinfo))
             case _ =>
               mapOver(t)
-      end revertSetup
+      end RevertSetup
+
+      def revertSetup(sym: Symbol, tp: Type)(using Context): Type =
+        RevertSetup(sym, tp)(tp)
 
       def traverse(tree: Tree)(using Context): Unit =
         tree match
@@ -2658,6 +2757,10 @@ class CheckCaptures extends Recheck, SymTransformer:
             rememberSelfType(tree.symbol.asClass, impl)
           case tree: ValOrDefDef =>
             val sym = tree.symbol
+            // Primary constructors are handled above via `impl.constr`; auxiliary
+            // constructors of nested classes also have inferred use sets to pickle.
+            if sym.isConstructor && !sym.isPrimaryConstructor && !sym.isLocalToCompilationUnit then
+              rememberUseSet(tree)
             tree.tpt match
               case tpt: InferredTypeTree
               if tpt.hasNuType // Remember newly inferred (result-) type, provided ...
@@ -2668,7 +2771,7 @@ class CheckCaptures extends Recheck, SymTransformer:
                 && !Synthetics.isSyntheticCopyMethod(sym)  // case class apply or copy method.
                 && !(tpt.nuType frozen_=:= tpt.tpe)
                 =>
-                  inferredType(sym) = checkNoPrivateLeaks(sym, revertSetup(tpt.nuType))
+                  inferredType(sym) = checkNoPrivateLeaks(sym, revertSetup(sym, tpt.nuType))
               case _ =>
           case _ =>
         traverseChildren(tree)
@@ -2678,7 +2781,7 @@ class CheckCaptures extends Recheck, SymTransformer:
      *  symbol denotations after the cc phase.
      */
     object copyInferred extends TreeTraverser:
-    
+
       def updateType(tpt: Tree, tree: Tree)(using Context): Unit = tpt match
         case tpt: InferredTypeTree =>
           // Take the symbol only for inferred type trees. Other definitions, such as
@@ -2954,14 +3057,25 @@ class CheckCaptures extends Recheck, SymTransformer:
      * Run these tests only if preceding checks are error-free.
      */
     def postCheck(unit: tpd.Tree)(using Context): Unit =
-      val checker = new TreeTraverser:
+      val checker = new TreeTraverserWithPreciseImportContexts:
         def traverse(tree: Tree)(using Context): Unit =
           val lctx = tree match
             case _: DefTree | _: TypeDef if tree.symbol.exists => ctx.withOwner(tree.symbol)
             case _ => ctx
           trace(i"post check $tree"):
-            traverseChildren(tree)(using lctx)
-            check(tree)
+            if !isSyntheticFromProduct(tree) then
+              traverseChildren(tree)(using lctx)
+              check(tree)
+
+        /** Is `tree` the synthetic `fromProduct` method of a mirror? Its body creates
+         *  an instance of the mirrored class with type arguments that might violate
+         *  their bounds if the bounds are F-bounded, see `SyntheticMembers.fromProductBody`.
+         *  PostTyper does not check these arguments either, since the method is added
+         *  only after the rest of the class was checked.
+         */
+        def isSyntheticFromProduct(tree: Tree)(using Context) = tree match
+          case tree: DefDef => tree.symbol.is(Synthetic) && tree.name == nme.fromProduct
+          case _ => false
 
         def check(tree: Tree)(using Context) = tree match
           case TypeApply(fun, args) =>
@@ -2996,7 +3110,7 @@ class CheckCaptures extends Recheck, SymTransformer:
         // We dont report errors here if previous errors were reported, because other
         // errors often result in bad applied types, but flagging these bad types gives
         // often worse error messages than the original errors.
-        val checkAppliedTypes = new TreeTraverser:
+        val checkAppliedTypes = new TreeTraverserWithPreciseImportContexts:
           def traverse(t: Tree)(using Context) = t match
             case tree: InferredTypeTree =>
             case tree: New =>

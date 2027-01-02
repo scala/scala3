@@ -1,0 +1,11 @@
+-- [E223] CaptureChecking Error: tests/neg-custom-args/captures/use-sets-const-cycle/B_2.scala:9:19 --------------------
+9 |  def bad(): Int = C.f() // error
+  |                   ^
+  |                   Reference `p.C` is not included in the allowed capture set {}
+  |                   of the enclosing object PureObj in package q.
+  |
+  |                   Note that `p.C` is a capability because it uses {p.D, p.console}.
+  |
+  |                   External uses should be declared explicitly with a uses clause in object PureObj:
+  |
+  |                       uses p.C

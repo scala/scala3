@@ -957,14 +957,16 @@ object CaptureSet:
           assert(elem.subsumes(elem1),
             i"Skipped map ${tm.getClass} maps newly added $elem to $elem1 in $this")
 
-    protected def includeElem(elem: Capability)(using Context, VarState): Unit =
-      if !elems.contains(elem) then
+    protected def includeElem(elem: Capability)(using Context, VarState): Boolean =
+      if !myElems.contains(elem) then
         if debugVars && id == debugTarget then
           println(i"###INCLUDE $elem in $this")
           //new Error().printStackTrace()
-        elems += elem
+        elems = myElems + elem
         TypeComparer.logUndoAction: () =>
-          elems -= elem
+          elems = myElems - elem
+        true
+      else false
 
     def includeDep(cs: CaptureSet)(using Context): Unit =
       if !deps.contains(cs) then
@@ -987,7 +989,7 @@ object CaptureSet:
         // id == 108 then assert(false, i"trying to add $elem to $this")
         assert(elem.isWellformed, elem)
         assert(!this.isInstanceOf[HiddenSet] || summon[VarState].isSeparating, summon[VarState])
-        printOnAssertionError(i"error for incl $elem in $this, ${summon[VarState].toString}"):
+        val added = printOnAssertionError(i"error for incl $elem in $this, ${summon[VarState].toString}"):
           includeElem(elem)
         newElemAddedHandlers.foreach(_(elem))
         val normElem = if isMaybeSet then elem else elem.stripMaybe
@@ -1000,7 +1002,7 @@ object CaptureSet:
               dep.tryInclude(normElem, this)
         if ccConfig.checkSkippedMaps && res then checkSkippedMaps(elem)
         if !res then
-          elems -= elem
+          if added then elems = myElems - elem
           TypeComparer.updateErrorNotes:
             case note: IncludeFailure => note.addToTrace(this)
         res
@@ -1998,33 +2000,34 @@ object CaptureSet:
   /** Can capset `cs` be forced to be empty without making the global constraint inconsistent?
    */
   def tryForceEmpty(cs: CaptureSet)(using ctx: Context, vs: VarState): Boolean =
-    val assumedEmpty = mutable.Set[Var]()
+    val assumedEmpty = mutable.Set[CaptureSet]()
     def canBeEmpty(cs: CaptureSet): Boolean =
-      if cs.elems.isEmpty then true
-      else cs match
-        case cs: CaptureSet.Var =>
-          if assumedEmpty.contains(cs) then true
-          else
-            assumedEmpty += cs
-            try cs.elems.forall(canBeUntracked)
-            finally assumedEmpty -= cs
-        case _ =>
-          cs.elems.forall(canBeUntracked)
+      if cs.elems.isEmpty || assumedEmpty.contains(cs) then true
+      else
+        assumedEmpty += cs
+        try cs.elems.forall(canBeUntracked)
+        finally assumedEmpty -= cs
     def canBeUntracked(c: Capability): Boolean =
       c.core match
         case c: ObjectCapability => !c.derivesFromCapability && canBeEmpty(c.captureSetOfInfo)
         case _ => false
+    val forced = mutable.Set[CaptureSet]()
     def forceEmpty(cs: CaptureSet): Boolean =
-      val elems = cs.elems
-      val couldForce = cs match
-        case cs: CaptureSet.Var =>
-          if ccState.isSepCheck || cs.isConst then
-            cs.elems = emptyRefs
+      if !forced.add(cs) then true
+      else
+        val elems = cs.elems
+        val couldForce = cs match
+          case cs: CaptureSet.Var =>
+            if ccState.isSepCheck || cs.isConst then
+              if !elems.isEmpty then
+                cs.elems = emptyRefs
+                if !ccState.isSepCheck then
+                  TypeComparer.logUndoAction(() => cs.elems = elems)
+              true
+            else cs.addDependent(empty) // if this returns true, elems are empty afterwards
+          case _ =>
             true
-          else cs.addDependent(empty) // if this returns true, elems are empty afterwards
-        case _ =>
-          true
-      couldForce && elems.forall(forceUntracked)
+        couldForce && elems.forall(forceUntracked)
     def forceUntracked(c: Capability): Boolean =
       c.core match
         case c: ObjectCapability => forceEmpty(c.captureSetOfInfo)
