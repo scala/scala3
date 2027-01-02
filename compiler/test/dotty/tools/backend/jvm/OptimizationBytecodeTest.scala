@@ -18,6 +18,9 @@ trait OptimizationBytecodeTest extends DottyBytecodeTest {
       ""
   }
 
+  def formatSource(text: String, indent: Int = 0): String =
+    text.stripMargin.linesWithSeparators.mkString("  " * indent)
+
   def assertEquivalence(
       expectedSource: String,
       actualSource: String,
@@ -29,13 +32,15 @@ trait OptimizationBytecodeTest extends DottyBytecodeTest {
     ): Unit = {
     val genParamsString = if genericParams.isEmpty then "" else genericParams.mkString("[", ", ", "]")
     val source =
-      f"""
-         |$extraSource
+      s"""
+         |${formatSource(extraSource)}
          |${escapeSource(expectedSource + actualSource + extraMemberSources.mkString("\n"))}
          |final class Test {
-         |  ${extraMemberSources.mkString("\n  ")}
-         |  def actual$genParamsString(${params.mkString(", ")}): $returnType = { $actualSource }
-         |  def expected$genParamsString(${params.mkString(", ")}): $returnType = { $expectedSource }
+         |  ${extraMemberSources.map(formatSource(_, indent = 1)).mkString}
+         |  def actual$genParamsString(${params.mkString(", ")}): $returnType =
+         |    ${formatSource(actualSource, indent = 2)}
+         |  def expected$genParamsString(${params.mkString(", ")}): $returnType =
+         |    ${formatSource(expectedSource, indent = 2)}
          |}
          """.stripMargin
 
@@ -56,7 +61,7 @@ trait OptimizationBytecodeTest extends DottyBytecodeTest {
 
   def assertCalls(allowedCalls: (String, String) => Boolean, body: String, params: List[String] = Nil, extraMemberSources: List[String] = Nil, returnType: String = "Int"): Unit =
     val source =
-      f"""
+      s"""
          |${escapeSource(body + extraMemberSources.mkString("\n"))}
          |final class Test {
          |  ${extraMemberSources.mkString("\n  ")}

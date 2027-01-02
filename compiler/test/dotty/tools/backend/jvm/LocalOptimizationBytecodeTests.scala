@@ -46,4 +46,65 @@ class LocalOptimizationBytecodeTests extends OptimizationBytecodeTest {
       genericParams = List("T"),
       returnType = "T"
     )
+
+  // Ensure pattern matching on case classes is efficient, see scala/scala3#27949
+  @Test def patternMatchingCaseClass =
+    assertEquivalence(
+      "if (o.isInstanceOf[C]) { val c = o.asInstanceOf[C]; val x = c._1; val y = c._2; x + y } else { 42 }",
+      "o match { case C(x, y) => x + y ; case _ => 42 }",
+      extraSource = "case class C(x: Int, y: Int)",
+      params = List("o: AnyRef"),
+      returnType = "Int"
+    )
+  @Test def patternMatchingCaseClass2 =
+    assertEquivalence(
+      "if c != null then { val x = c._1; val y = c._2; x + y } else throw new MatchError(c)",
+      "c match { case C(x, y) => x + y }",
+      extraSource = "case class C(x: Int, y: Int)",
+      params = List("c: C"),
+      returnType = "Int"
+    )
+  @Test def patternMatchingCaseClass3 =
+    assertEquivalence(
+      "if c != null then { val x = c._1; val y = c._2; x + y } else throw new MatchError(c)",
+      "c match { case C(x, y) => x + y }",
+      extraSource = "case class C(x: Int, y: Int); type X = C",
+      params = List("c: X"),
+      returnType = "Int"
+    )
+  @Test def `match with exported unapply is deoptimized` =
+    assertEquivalence(
+      "if c != null then { val z = C.unapply(c); val x = z._1; val y = z._2; x + y } else throw new MatchError(c)",
+      "c match { case C(x, y) => x + y }",
+      extraSource =
+        """|case class C(x: Int, y: Int)
+           |object C { export D.unapply }
+           |object D { def unapply(c: C): C = new C(c.x, 27) }
+        """,
+      params = List("c: C"),
+      returnType = "Int"
+    )
+  @Test def `match with autotupling of tupled case element is semi-optimized` =
+    assertEquivalence(
+      """|if c != null then
+         |  val t = c._1
+         |  if t != null then
+         |    val x = t._1
+         |    val y = t._2
+         |    return x + y
+         |throw new MatchError(c)
+      """,
+      "c match { case C(x, y) => x + y }",
+      extraSource = "case class C(t: (Int, Int))",
+      params = List("c: C"),
+      returnType = "Int"
+    )
+  // To test the tuple case, use a form that won't be specialized, so we don't have to also test specialization-related stuff
+  @Test def patternMatchingTuple =
+    assertEquivalence(
+      "if (o.isInstanceOf[Tuple2[Int, AnyRef]]) { val t = o.asInstanceOf[Tuple2[Int, AnyRef]]; val x = t._1; val y = t._2; x + y.hashCode } else { 42 }",
+      "o match { case (x, y) => x + y.hashCode ; case _ => 42 }",
+      params = List("o: (Int, AnyRef) | Double"),
+      returnType = "Int"
+    )
 }
