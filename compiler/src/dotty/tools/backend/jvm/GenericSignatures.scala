@@ -219,7 +219,7 @@ object GenericSignatures {
                   // emit just `X` as a raw type if it's a class;
                   // this helps with Java compat in cases where the exact generic arguments were erased
                   if a.tycon.dealias.typeSymbol.isClass then
-                    jsig(a.tycon)
+                    boxedSig(a.tycon)
                   else
                     // but if it's an HKT, we cannot represent that in a Java generic signature, so emit a wildcard
                     builder.append("*")
@@ -261,7 +261,7 @@ object GenericSignatures {
       }
       if (args.nonEmpty) {
         builder.append('<')
-        args foreach argSig
+        args.foreach(argSig)
         builder.append('>')
       }
       builder.append(';')
